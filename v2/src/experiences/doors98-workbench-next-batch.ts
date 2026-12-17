@@ -1,8 +1,8 @@
 import type { Doors98ArcadeClassicsGame } from './doors98-arcade-classics-batch.ts';
 
 export const DOORS98_WORKBENCH_NEXT_IDS = Object.freeze([
-  'passphrase-lab', 'diff-studio', 'colour-workshop', 'html-workshop',
-  'csv-workshop', 'regex-bench', 'type-studio', 'receipt-press',
+  'diff-studio', 'colour-workshop', 'html-workshop', 'csv-workshop',
+  'regex-bench', 'type-studio', 'receipt-press',
 ] as const);
 export type Doors98WorkbenchNextId = typeof DOORS98_WORKBENCH_NEXT_IDS[number];
 
@@ -694,7 +694,6 @@ function createGames(root: HTMLElement): Record<Doors98WorkbenchNextId, Doors98A
     return [id, view];
   })) as Record<Doors98WorkbenchNextId, HTMLElement>;
   return {
-    'passphrase-lab': createPassphraseTool(views['passphrase-lab']),
     'diff-studio': createDiffTool(views['diff-studio']),
     'colour-workshop': createColourTool(views['colour-workshop']),
     'html-workshop': createHtmlTool(views['html-workshop']),

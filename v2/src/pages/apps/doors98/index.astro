@@ -313,6 +313,96 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           </div>
           <p class="d98-native-status" data-native-json-status role="status" aria-live="polite">JSON is parsed as data only. It is never executed.</p>
         </section>
+
+        <section class="d98-native-program-view" data-native-program-view="diff-studio" hidden aria-label="Text Diff">
+          <div class="d98-tool-heading"><strong>TEXT DIFF / SIDE BY SIDE CHANGE REVIEW</strong><small>Compare up to 500 lines per side. Results are generated locally and can be exported.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">ORIGINAL TEXT<textarea data-diff-left rows="9" maxlength="50000" spellcheck="false">The room is quiet.
+The lamp is on.
+A letter is waiting.</textarea></label>
+            <label class="d98-tool-label">REVISED TEXT<textarea data-diff-right rows="9" maxlength="50000" spellcheck="false">The room is quiet.
+The hallway lamp is on.
+A letter is waiting.</textarea></label>
+          </div>
+          <div class="d98-tool-actions"><button type="button" data-diff-run>COMPARE TEXT</button><button type="button" data-diff-export disabled>EXPORT DIFF</button></div>
+          <p class="d98-tool-status" data-diff-status role="status" aria-live="polite">Ready to compare.</p>
+          <div class="d98-diff-result d98-tool-result" data-diff-result aria-label="Text comparison results"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="colour-workshop" hidden aria-label="Colour Workshop">
+          <div class="d98-tool-heading"><strong>COLOUR WORKSHOP / FIVE-STEP PALETTE</strong><small>Build a harmonious palette, inspect contrast against black and white, and export CSS tokens.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">BASE COLOUR <input type="color" data-colour-input value="#48785f" /></label>
+            <div class="d98-tool-report"><strong>SELECTED COLOUR</strong><p data-colour-hex>#48785f</p><div data-colour-swatch class="d98-colour-swatch" aria-label="Selected colour preview"></div></div>
+          </div>
+          <div class="d98-palette-swatches" data-colour-palette aria-label="Generated palette"></div>
+          <div class="d98-colour-results d98-tool-report">
+            <div><strong>CONTRAST ON WHITE</strong><p data-colour-white>--</p></div><div><strong>CONTRAST ON BLACK</strong><p data-colour-black>--</p></div><div><strong>TEXT CHOICE</strong><p data-colour-aa>--</p></div>
+          </div>
+          <div class="d98-tool-actions"><button type="button" data-colour-copy>COPY CSS TOKENS</button><button type="button" data-colour-save>EXPORT CSS</button></div>
+          <p class="d98-tool-status" data-colour-status role="status" aria-live="polite">Choose a colour.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="html-workshop" hidden aria-label="HTML Workshop">
+          <div class="d98-tool-heading"><strong>HTML WORKSHOP / SANDBOXED PREVIEW</strong><small>Preview is isolated. Scripts, forms, navigation and network access are disabled.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">HTML SOURCE<textarea data-html-source rows="9" maxlength="250000" spellcheck="false"><main><h1>A small page</h1><p>Preview HTML and CSS safely.</p></main></textarea></label>
+            <label class="d98-tool-label">CSS SOURCE<textarea data-html-css rows="9" maxlength="100000" spellcheck="false">body { font: 16px system-ui; padding: 2rem; background: #f3f1e6; color: #23352e; }</textarea></label>
+          </div>
+          <div class="d98-tool-actions"><button type="button" data-html-render>UPDATE PREVIEW</button><button type="button" data-html-export>EXPORT HTML</button></div>
+          <p class="d98-tool-status" data-html-status role="status" aria-live="polite">Preview ready.</p>
+          <iframe data-html-preview class="d98-html-preview" title="Isolated HTML preview" sandbox="" referrerpolicy="no-referrer"></iframe>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="csv-workshop" hidden aria-label="CSV Table Editor">
+          <div class="d98-tool-heading"><strong>CSV TABLE EDITOR / STRUCTURED TEXT</strong><small>Parse quoted fields, preview rows and add a blank row without losing commas inside quoted cells.</small></div>
+          <label class="d98-tool-label">CSV SOURCE<textarea data-csv-source rows="9" maxlength="1000000" spellcheck="false">name,room,note
+Ada,Workshop,"A note, with a comma"
+Lin,Observatory,"Second row"</textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-csv-preview>PREVIEW TABLE</button><button type="button" data-csv-add-row>ADD ROW</button><button type="button" data-csv-export disabled>EXPORT CSV</button></div>
+          <p class="d98-tool-status" data-csv-status role="status" aria-live="polite">CSV preview ready.</p>
+          <div class="d98-csv-preview" data-csv-grid aria-label="CSV table preview"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="regex-bench" hidden aria-label="Regex Bench">
+          <div class="d98-tool-heading"><strong>REGEX BENCH / BOUNDED MATCH SEARCH</strong><small>Expressions run in a disposable worker with a hard time limit. Pattern, flags, source size and returned matches are capped.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">REGULAR EXPRESSION <input type="text" data-regex-pattern value="[A-Z]+" maxlength="300" spellcheck="false" /></label>
+            <label class="d98-tool-label">FLAGS <input type="text" data-regex-flags value="g" maxlength="7" spellcheck="false" /></label>
+          </div>
+          <label class="d98-tool-label">SOURCE TEXT<textarea data-regex-source rows="8" maxlength="50000" spellcheck="false">ALPHA beta BETA
+ROOM 98 / SIGNAL EXCHANGE</textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-regex-run>RUN REGEX</button></div>
+          <div class="d98-tool-report"><strong data-regex-count role="status" aria-live="polite">READY</strong><pre class="d98-tool-output" data-regex-results></pre></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="type-studio" hidden aria-label="Type Specimen Studio">
+          <div class="d98-tool-heading"><strong>TYPE SPECIMEN STUDIO / CSS TYPOGRAPHY STUDY</strong><small>Adjust a live specimen and export the corresponding local CSS rules.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">SPECIMEN TEXT <input type="text" data-type-sample value="The quick brown fox" maxlength="160" /></label>
+            <label class="d98-tool-label">TYPEFACE <select data-type-font><option value="system-ui">System Sans</option><option value="Georgia">Georgia</option><option value="ui-monospace">Monospace</option><option value="serif">Serif</option></select></label>
+            <label class="d98-tool-label">FONT SIZE <input type="range" data-type-size min="12" max="80" step="1" value="36" /></label>
+            <label class="d98-tool-label">WEIGHT <select data-type-weight><option value="400">Regular</option><option value="600">Semibold</option><option value="700">Bold</option><option value="900">Black</option></select></label>
+            <label class="d98-tool-label">LETTER SPACING <input type="range" data-type-spacing min="-2" max="12" step="1" value="0" /></label>
+          </div>
+          <div class="d98-type-preview" data-type-preview aria-label="Typography preview">The quick brown fox</div>
+          <strong class="d98-tool-heading">GENERATED CSS</strong><pre class="d98-tool-output" data-type-css></pre>
+          <div class="d98-tool-actions"><button type="button" data-type-copy>COPY CSS</button><button type="button" data-type-download>DOWNLOAD CSS</button></div>
+          <p class="d98-tool-status" data-type-status role="status" aria-live="polite">Specimen ready.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="receipt-press" hidden aria-label="Receipt Press">
+          <div class="d98-tool-heading"><strong>RECEIPT PRESS / ITEMISED TOTALS</strong><small>Create a sample receipt from supplied lines. This is a formatter, not a tax or accounting system.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">MERCHANT <input type="text" data-receipt-merchant value="CORNER SHOP" maxlength="100" /></label>
+            <label class="d98-tool-label">DATE <input type="date" data-receipt-date value="2026-12-17" /></label>
+            <label class="d98-tool-label">TAX PERCENT <input type="number" data-receipt-tax value="24" min="0" max="100" step="0.01" /></label>
+          </div>
+          <label class="d98-tool-label">ITEMS / ONE PER LINE: NAME | QUANTITY | UNIT PRICE<textarea data-receipt-items rows="7" maxlength="5000">Tea | 2 | 1.50
+Bread | 1 | 2.20</textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-receipt-create>CREATE RECEIPT</button><button type="button" data-receipt-download disabled>DOWNLOAD RECEIPT</button></div>
+          <p class="d98-tool-status" data-receipt-status role="status" aria-live="polite">Review all values before use.</p><pre class="d98-tool-output" data-receipt-report aria-label="Receipt preview"></pre>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="paint" hidden aria-label="Paint">
           <div class="d98-paint-tools">
             <label>INK <input type="color" data-native-paint-color value="#20382b" /></label>
@@ -1710,7 +1800,13 @@ Jun,32</textarea></label>
     .d98-ufd-media-preview{display:block;max-width:100%;max-height:240px;object-fit:contain;margin:0 auto;border-radius:5px}
     .d98-ufd-preview audio,.d98-ufd-preview video{display:block;width:100%;max-height:240px}
     @media(max-width:620px){.d98-ufd-toolbar,.d98-ufd-layout{grid-template-columns:1fr}.d98-ufd-list{max-height:200px}.d98-ufd-directory,.d98-ufd-inspector{min-height:0}.d98-ufd-meta>div{grid-template-columns:100px minmax(0,1fr)}}
-    .d98-paint-tools label{display:flex;align-items:center;gap:8px;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}
+    .d98-diff-result{display:grid;gap:2px;max-height:360px}.d98-diff-result>div{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:3px 6px;border-radius:3px}.d98-diff-result code{white-space:pre-wrap;overflow-wrap:anywhere}.d98-diff-same{color:#cbd9c9}.d98-diff-add{background:#173622;color:#c6f4bd}.d98-diff-remove{background:#3a201c;color:#ffc6bd}.d98-diff-add b{color:#a7f19b}.d98-diff-remove b{color:#ff9e91}
+.d98-colour-swatch{min-height:76px;margin-top:8px;border:1px solid #ffffff44;border-radius:5px;background:var(--selected-colour,#48785f)}
+.d98-colour-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.d98-colour-results p{margin:7px 0 0;color:#eaffcb;font:800 12px ui-monospace,monospace}
+.d98-html-preview{display:block;width:100%;height:min(38vh,340px);min-height:210px;border:1px solid #617968;border-radius:6px;background:#fff}
+.d98-type-preview{display:grid;place-items:center;min-height:140px;margin:12px 0;padding:16px;overflow-wrap:anywhere;border:1px solid #405b4d;border-radius:6px;background:#f2f1e9;color:#16251c;text-align:center}
+@media(max-width:620px){.d98-colour-results{grid-template-columns:1fr}.d98-type-preview{min-height:110px}}
+.d98-paint-tools label{display:flex;align-items:center;gap:8px;color:#b9c9b9;font-size:9px;font-weight:900;letter-spacing:.1em}
     .d98-paint-tools input[type="color"]{width:42px;height:34px;padding:2px;border:1px solid #5b7765;border-radius:5px;background:#0b1410}
     .d98-paint-tools input[type="range"]{width:min(180px,32vw);accent-color:#d8ff77}
     .d98-paint-tools span{color:#a7b9aa;font:800 9px ui-monospace,monospace}

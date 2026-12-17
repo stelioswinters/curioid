@@ -21,6 +21,7 @@ import { createDoors98ToolsBatch } from './doors98-tools-batch.ts';
 import { createDoors98FileUtilityBatch } from './doors98-file-utility-batch.ts';
 import { createDoors98ScienceLabsBatch } from './doors98-science-labs-batch.ts';
 import { createDoors98SystemBatch, DOORS98_SYSTEM_BATCH_IDS } from './doors98-system-batch.ts';
+import { createDoors98WorkbenchNextBatch, DOORS98_WORKBENCH_NEXT_IDS } from './doors98-workbench-next-batch.ts';
 
 export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dead-interface',
@@ -373,6 +374,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const nativeProgramPanel = root.querySelector<HTMLElement>('[data-doors98-native-panel]');
       if (!nativeProgramPanel) throw new Error('Doors98 native program panel is missing.');
       const systemBatch = createDoors98SystemBatch(root, desktopStorage, doors98ProgramsData.programs);
+      const workbenchNextBatch = createDoors98WorkbenchNextBatch(root);
       const nativeProgramTitle = root.querySelector<HTMLElement>('[data-native-program-title]');
       const nativeProgramViews = [...root.querySelectorAll<HTMLElement>('[data-native-program-view]')];
       const nativeCalcDisplay = root.querySelector<HTMLOutputElement>('[data-native-calc-display]');
@@ -473,7 +475,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
       const keyReturnedList = root.querySelector<HTMLElement>('[data-doors98-key-return-list]');
       const keyEmpty = root.querySelector<HTMLElement>('[data-doors98-key-empty]');
       const keyStatus = root.querySelector<HTMLElement>('[data-doors98-key-status]');
-      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 77 + DOORS98_SYSTEM_BATCH_IDS.length || !nativeSnakeView || !nativeMergeView || !nativeMemoryView || !nativeLightsView || !nativeTicTacToeView || !nativeTaskForm || !nativeTaskText || !nativeTaskDue || !nativeTaskSearch || !nativeTaskFilter || !nativeTaskCount || !nativeTaskList || !nativeTaskStatus || !nativeTaskImport || !nativeTaskImportFile || !nativeTaskReset || !nativeTaskRecoveryExport || !nativeMailList || !nativeMailCount || !nativeMailStatus || !nativeMailSender || !nativeMailSubject || !nativeMailBody || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
+      if (!startButton || !startMenu || !windowPanel || !sandboxRoot || !status || !wallpaperButton || !closeButton || !minimizeButton || !restoreButton || openButtons.length === 0 || !programSearch || !programGroup || !programRoom || !programCount || !programEmpty || programItems.length !== doors98ProgramsData.programs.length || !roomView || !roomViewCode || !roomViewTitle || !roomViewDescription || !roomViewProgramCount || !personalRoomForm || !personalRoomName || !personalRoomStatus || !personalRoomList || !keyRingPanel || !downloadsPanel || !nativeProgramPanel || !nativeProgramTitle || nativeProgramViews.length !== 77 + DOORS98_SYSTEM_BATCH_IDS.length + DOORS98_WORKBENCH_NEXT_IDS.length || !nativeSnakeView || !nativeMergeView || !nativeMemoryView || !nativeLightsView || !nativeTicTacToeView || !nativeTaskForm || !nativeTaskText || !nativeTaskDue || !nativeTaskSearch || !nativeTaskFilter || !nativeTaskCount || !nativeTaskList || !nativeTaskStatus || !nativeTaskImport || !nativeTaskImportFile || !nativeTaskReset || !nativeTaskRecoveryExport || !nativeMailList || !nativeMailCount || !nativeMailStatus || !nativeMailSender || !nativeMailSubject || !nativeMailBody || !nativeDocumentSource || !nativeDocumentName || !nativeDocumentText || !nativeDocumentStatus || !nativeStickyTitle || !nativeStickyColor || !nativeStickyText || !nativeStickyStatus || !nativePaintCanvas || !nativePaintColor || !nativePaintSize || !nativePaintStatus || !nativePaintUndo || !nativePaintRedo || !nativePaintClear || !nativePaintSave || !nativePaintExport || !nativeCalcDisplay || !nativeClockDisplay || !nativeClockDate || nativeWorldClockRows.length !== 5 || !nativeCalendarHeading || !nativeCalendarGrid || !nativeCalendarSelected || !nativeConverterKind || !nativeConverterValue || !nativeConverterFrom || !nativeConverterTo || !nativeConverterResult || !nativeTextInput || !nativeTextStats || !nativeJsonInput || !nativeJsonStatus || !nativeTimerInput || !nativeTimerDisplay || !nativeTimerStatus || !nativeNotesText || !nativeNotesStatus || !nativeAddressForm || !nativeAddressName || !nativeAddressEmail || !nativeAddressPhone || !nativeAddressCompany || !nativeAddressNotes || !nativeAddressSearch || !nativeAddressList || !nativeAddressCount || !nativeAddressSave || !nativeAddressNew || !nativeAddressDelete || !nativeAddressStatus || !nativeUfdSearch || !nativeUfdFilter || !nativeUfdCount || !nativeUfdList || !nativeUfdDetails || !nativeUfdPreview || !nativeUfdStatus || !monitorUptime || !monitorViewport || !monitorNetwork || !monitorHeap || !monitorScale || !monitorActive || !keyImport || !keyAssetCollectButton || !keyAssetCollectStatus || !keyRoom || !keyUsage || !keyMeter || !keyCount || !keyActiveList || !keyReturnedList || !keyEmpty || !keyStatus) {
         throw new Error('Doors98 desktop is missing a required control.');
       }
       const snakeGame = createDoors98SnakeGame(nativeSnakeView, desktopStorage);
@@ -2837,6 +2839,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         if (activeNativeProgram === 'lights-out') await lightsOutGame.close();
         if (activeNativeProgram === 'tic-tac-toe') await ticTacToeGame.close();
         if (systemBatch.has(activeNativeProgram)) await systemBatch.close(activeNativeProgram);
+        if (workbenchNextBatch.has(activeNativeProgram)) await workbenchNextBatch.close(activeNativeProgram);
         if (arcadeBatch.has(activeNativeProgram)) await arcadeBatch.close(activeNativeProgram);
         if (arcadeClassicsBatch.has(activeNativeProgram)) await arcadeClassicsBatch.close(activeNativeProgram);
         if (arcadeNextBatch.has(activeNativeProgram)) await arcadeNextBatch.close(activeNativeProgram);
@@ -2907,7 +2910,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
         setStatus('SANDBOX CLOSED / ITS SAVED DOCUMENTS REMAIN IN ITS OWN LIBRARY.');
       };
       const openNativeProgram = async (programId: string) => {
-        if (!(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe', 'room-code', 'simon-sequence', 'reaction-test', 'whack-a-mole', 'connect-four', 'word-guess', 'math-rush', 'window-pairs', 'room-sweep', 'pong', 'breakout', 'minefield', 'sliding-puzzle', 'maze-runner', 'pyramid-solitaire', 'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop', 'base64-lab', 'url-toolkit', 'text-analyzer', 'date-calculator', 'html-entity-tool', 'ascii-studio', 'password-generator', 'colour-palette', 'contrast-checker', 'csv-cleaner', 'image-metadata', 'file-splitter', 'csv-analyzer', 'image-compressor', 'file-converter', 'scientific-calculator', 'colour-vision-lab', 'backup-verifier', 'clipboard-bridge', 'keyboard-map', 'pendulum-lab', 'orbit-desk', 'spectral-lab', 'molecule-desk', 'cellular-desk', 'probability-desk', 'signal-scope', 'weather-station', 'afterimage-lab', 'data-forge', 'checksum-lab', 'chart-room'].includes(programId) || systemBatch.has(programId))) {
+        if (!(['calculator', 'clock', 'world-clock', 'calendar', 'timer-desk', 'notes', 'address', 'universal-file-desk', 'unit-converter', 'text-toolkit', 'json-workbench', 'virtual-pc', 'system-monitor', 'paint', 'sticky-notes', 'image-viewer', 'audio-player', 'document-editor', 'mail', 'task-board', 'snake', 'tile-2048', 'memory-match', 'lights-out', 'tic-tac-toe', 'room-code', 'simon-sequence', 'reaction-test', 'whack-a-mole', 'connect-four', 'word-guess', 'math-rush', 'window-pairs', 'room-sweep', 'pong', 'breakout', 'minefield', 'sliding-puzzle', 'maze-runner', 'pyramid-solitaire', 'tetris', 'flappy-bell', 'match-three', 'space-invaders', 'asteroids-mini', 'doodle-hop', 'bubble-pop', 'base64-lab', 'url-toolkit', 'text-analyzer', 'date-calculator', 'html-entity-tool', 'ascii-studio', 'password-generator', 'colour-palette', 'contrast-checker', 'csv-cleaner', 'image-metadata', 'file-splitter', 'csv-analyzer', 'image-compressor', 'file-converter', 'scientific-calculator', 'colour-vision-lab', 'backup-verifier', 'clipboard-bridge', 'keyboard-map', 'pendulum-lab', 'orbit-desk', 'spectral-lab', 'molecule-desk', 'cellular-desk', 'probability-desk', 'signal-scope', 'weather-station', 'afterimage-lab', 'data-forge', 'checksum-lab', 'chart-room'].includes(programId) || systemBatch.has(programId) || workbenchNextBatch.has(programId))) {
           setStatus('PROGRAM NOT AVAILABLE IN THE NATIVE 2.1 CATALOGUE.', 'bad');
           return;
         }
@@ -2983,6 +2986,8 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await scienceLabsBatch.open(programId);
         } else if (systemBatch.has(programId)) {
           await systemBatch.open(programId);
+        } else if (workbenchNextBatch.has(programId)) {
+          await workbenchNextBatch.open(programId);
         } else if (programId === 'mail') {
           nativeMailSelectedIndex = null;
           renderNativeInbox();
@@ -3295,6 +3300,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (fileUtilityBatch.has(activeNativeProgram)) fileUtilityBatch.pause(activeNativeProgram);
           if (scienceLabsBatch.has(activeNativeProgram)) scienceLabsBatch.pause(activeNativeProgram);
           if (systemBatch.has(activeNativeProgram)) systemBatch.pause(activeNativeProgram);
+          if (workbenchNextBatch.has(activeNativeProgram)) workbenchNextBatch.pause(activeNativeProgram);
         },
         async resume() {
           if (childSession?.state === 'paused' && windowOpen) await childSession.resume();
@@ -3315,6 +3321,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           if (fileUtilityBatch.has(activeNativeProgram)) fileUtilityBatch.resume(activeNativeProgram);
           if (scienceLabsBatch.has(activeNativeProgram)) scienceLabsBatch.resume(activeNativeProgram);
           if (systemBatch.has(activeNativeProgram)) systemBatch.resume(activeNativeProgram);
+          if (workbenchNextBatch.has(activeNativeProgram)) workbenchNextBatch.resume(activeNativeProgram);
           if (activeNativeProgram === 'virtual-pc') v86Room.resume();
         },
         async save() {
@@ -3334,6 +3341,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await fileUtilityBatch.save();
           await scienceLabsBatch.save();
           await systemBatch.save();
+          await workbenchNextBatch.save();
           await saveDesktopState();
         },
         async dispose() {
@@ -3353,6 +3361,7 @@ export function createDoors98Module(childHost: ExperienceHost, desktopStorage: A
           await fileUtilityBatch.dispose();
           await scienceLabsBatch.dispose();
           await systemBatch.dispose();
+          await workbenchNextBatch.dispose();
           if (clockInterval !== undefined) window.clearInterval(clockInterval);
           clockInterval = undefined;
           if (worldClockInterval !== undefined) window.clearInterval(worldClockInterval);

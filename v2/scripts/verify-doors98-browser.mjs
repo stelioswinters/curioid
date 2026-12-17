@@ -2146,6 +2146,90 @@ try {
   assert.equal(chartDownload.suggestedFilename(), 'chart-room.svg');
 
 
+
+  // Seven additional native Workbench programs.
+  const textDiff = await enterDoorsGame('TEXT DIFF', 'diff-studio', 'diff-studio');
+  await textDiff.locator('[data-diff-left]').fill('alpha\\nremove\\nshared');
+  await textDiff.locator('[data-diff-right]').fill('alpha\\nadded\\nshared');
+  await textDiff.locator('[data-diff-run]').click();
+  assert.match(await textDiff.locator('[data-diff-status]').textContent(), /1 ADDED \/ 1 REMOVED \/ 2 UNCHANGED/);
+  assert.equal(await textDiff.locator('.d98-diff-add').count(), 1);
+  assert.equal(await textDiff.locator('.d98-diff-remove').count(), 1);
+  const diffDownloadWait = page.waitForEvent('download');
+  await textDiff.locator('[data-diff-export]').click();
+  assert.equal((await diffDownloadWait).suggestedFilename(), 'doors98-text-diff.txt');
+
+  const colourWorkshop = await enterDoorsGame('COLOUR WORKSHOP', 'colour-workshop', 'colour-workshop');
+  await colourWorkshop.locator('[data-colour-input]').fill('#336699');
+  assert.equal(await colourWorkshop.locator('[data-colour-palette] [data-colour-choice]').count(), 5);
+  assert.match(await colourWorkshop.locator('[data-colour-status]').textContent(), /WCAG CONTRAST CALCULATED/);
+  assert.equal(await colourWorkshop.locator('[data-colour-hex]').textContent(), '#336699');
+  const paletteDownloadWait = page.waitForEvent('download');
+  await colourWorkshop.locator('[data-colour-save]').click();
+  assert.equal((await paletteDownloadWait).suggestedFilename(), 'doors98-colour-palette.css');
+
+  const htmlWorkshop = await enterDoorsGame('HTML WORKSHOP', 'html-workshop', 'html-workshop');
+  await htmlWorkshop.locator('[data-html-source]').fill('<main><h1>Local preview</h1><p>Scripts stay disabled.</p><script>document.body.dataset.ran = \'yes\'</script></main>');
+  await htmlWorkshop.locator('[data-html-css]').fill('h1 { color: rgb(10, 20, 30); }');
+  await htmlWorkshop.locator('[data-html-render]').click();
+  const previewFrame = htmlWorkshop.locator('[data-html-preview]');
+  assert.equal(await previewFrame.getAttribute('sandbox'), '');
+  const isolatedPreview = page.frameLocator('[data-html-preview]');
+  await isolatedPreview.locator('h1').waitFor();
+  assert.equal(await isolatedPreview.locator('h1').textContent(), 'Local preview');
+  assert.equal(await isolatedPreview.locator('body').getAttribute('data-ran'), null);
+  const htmlDownloadWait = page.waitForEvent('download');
+  await htmlWorkshop.locator('[data-html-export]').click();
+  assert.equal((await htmlDownloadWait).suggestedFilename(), 'doors98-page.html');
+
+  const csvWorkshop = await enterDoorsGame('CSV TABLE EDITOR', 'csv-workshop', 'csv-workshop');
+  await csvWorkshop.locator('[data-csv-source]').fill('name,note\\nAda,"A note, with a comma"\\nLin,Second row');
+  await csvWorkshop.locator('[data-csv-preview]').click();
+  assert.match(await csvWorkshop.locator('[data-csv-status]').textContent(), /3 ROWS \/ 2 COLUMNS/);
+  assert.equal(await csvWorkshop.locator('[data-csv-grid] tbody tr').count(), 3);
+  assert.equal(await csvWorkshop.locator('[data-csv-grid] tbody tr:nth-child(2) td:nth-child(2)').textContent(), 'A note, with a comma');
+  await csvWorkshop.locator('[data-csv-add-row]').click();
+  assert.equal(await csvWorkshop.locator('[data-csv-grid] tbody tr').count(), 4);
+  const csvDownloadWait = page.waitForEvent('download');
+  await csvWorkshop.locator('[data-csv-export]').click();
+  assert.equal((await csvDownloadWait).suggestedFilename(), 'doors98-table.csv');
+
+  const regexBench = await enterDoorsGame('REGEX BENCH', 'regex-bench', 'regex-bench');
+  await regexBench.locator('[data-regex-pattern]').fill('(?<word>[A-Z]+)');
+  await regexBench.locator('[data-regex-flags]').fill('g');
+  await regexBench.locator('[data-regex-source]').fill('ALPHA beta BETA');
+  await regexBench.locator('[data-regex-run]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="regex-bench"] [data-regex-count]')?.textContent || '').includes('2 MATCHES'));
+  assert.match(await regexBench.locator('[data-regex-results]').textContent(), /ALPHA/);
+  assert.match(await regexBench.locator('[data-regex-results]').textContent(), /BETA/);
+  await regexBench.locator('[data-regex-flags]').fill('gg');
+  await regexBench.locator('[data-regex-run]').click();
+  assert.equal(await regexBench.locator('[data-regex-count]').textContent(), 'INVALID FLAGS');
+
+  const typeStudio = await enterDoorsGame('TYPE SPECIMEN STUDIO', 'type-studio', 'type-studio');
+  await typeStudio.locator('[data-type-sample]').fill('CURIOID TYPE');
+  await typeStudio.locator('[data-type-font]').selectOption('Georgia');
+  await typeStudio.locator('[data-type-size]').evaluate(input => { input.value = '42'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await typeStudio.locator('[data-type-weight]').selectOption('700');
+  assert.equal(await typeStudio.locator('[data-type-preview]').textContent(), 'CURIOID TYPE');
+  assert.match(await typeStudio.locator('[data-type-preview]').evaluate(el => getComputedStyle(el).fontFamily), /Georgia/);
+  assert.match(await typeStudio.locator('[data-type-css]').textContent(), /font-size: 42px/);
+  const typeDownloadWait = page.waitForEvent('download');
+  await typeStudio.locator('[data-type-download]').click();
+  assert.equal((await typeDownloadWait).suggestedFilename(), 'doors98-type-specimen.css');
+
+  const receiptPress = await enterDoorsGame('RECEIPT PRESS', 'receipt-press', 'receipt-press');
+  await receiptPress.locator('[data-receipt-merchant]').fill('Corner Shop');
+  await receiptPress.locator('[data-receipt-items]').fill('Tea | 2 | 1.50\\nBread | 1 | 2.20');
+  await receiptPress.locator('[data-receipt-tax]').fill('24');
+  await receiptPress.locator('[data-receipt-create]').click();
+  assert.match(await receiptPress.locator('[data-receipt-report]').textContent(), /TOTAL  6\\.45/);
+  assert.match(await receiptPress.locator('[data-receipt-status]').textContent(), /RECEIPT READY/);
+  const receiptDownloadWait = page.waitForEvent('download');
+  await receiptPress.locator('[data-receipt-download]').click();
+  assert.equal((await receiptDownloadWait).suggestedFilename(), 'doors98-receipt.txt');
+  console.log('Doors98 Workbench acceptance passed: text diff, WCAG palette, isolated HTML preview, CSV editor, worker-bounded regex, type specimen and receipt formatter.');
+
   // The full 17-program SYSTEM group uses the same native Doors98 host and owner-scoped storage.
   const systemProgramIds = [
     'settings', 'task-manager', 'program-manager', 'network-console', 'terminal', 'help',
@@ -2364,7 +2448,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab, Chart Room and all 17 SYSTEM programs.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab, Chart Room and all 17 SYSTEM programs, Text Diff, Colour Workshop, HTML Workshop, CSV Table Editor, Regex Bench, Type Specimen Studio and Receipt Press.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);
