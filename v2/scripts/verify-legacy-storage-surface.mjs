@@ -40,6 +40,10 @@ const exactKeys = new Set(CURIOID_LEGACY_LOCAL_STORAGE_KEYS);
 const excludedKeys = new Map([
   ['curioid-exchange-sync', 'Transient cross-tab invalidation signal; not user data.'],
   ['curioid.doors98.curioapp-trusted-publishers.v1', 'Publisher trust decisions are security capabilities and must never migrate as ordinary app data.'],
+  ['curioid-system-restore-journal-v1', 'In-progress restore transaction marker; resolve it with the original backup recovery workflow and never import it as app data.'],
+  ['duo-qa-probe', 'Temporary DUO diagnostics probe written and removed in the same health check.'],
+  ['df-test', 'Temporary HYPNOGRAFT diagnostics probe written and removed in the same health check.'],
+  ['df-studio-test', 'Temporary HYPNOGRAFT diagnostics probe written and removed in the same health check.'],
 ]);
 const dynamicPatterns = CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.map(item => ({
   owner: item.ownerAppId,

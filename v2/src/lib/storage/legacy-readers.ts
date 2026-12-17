@@ -143,6 +143,7 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid-site-favorites-v1',
   'curioid-site-recents-v1',
   'curioid-site-window-session-v1',
+  'curioid-user-mode-v1',
   'curioid-site-memory-enabled-v1',
   'curioid-user-collections-v1',
   'curioid-ui-sounds:v1',
