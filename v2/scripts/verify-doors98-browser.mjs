@@ -2050,13 +2050,15 @@ try {
 
   // Science Labs: 12 real native launch targets, with numerical and interaction coverage.
   const pendulum = await enterDoorsGame('PENDULUM LAB', 'pendulum-lab', 'pendulum-lab');
-  assert.match(await pendulum.locator('[data-pendulum-period]').textContent(), /\d+\.\d{3} s/);
+  assert.match(await pendulum.locator('[data-pendulum-period]').textContent(), /\\d+\\.\\d{3} s/);
+  // Freeze the live simulation before asserting the exact launch angle.
+  await pendulum.locator('[data-pendulum-toggle]').click();
+  assert.equal(await pendulum.locator('[data-pendulum-toggle]').textContent(), 'Resume motion');
   await pendulum.locator('[data-pendulum-start]').evaluate(input => { input.value = '40'; input.dispatchEvent(new Event('input', { bubbles: true })); });
   assert.equal(await pendulum.locator('[data-pendulum-angle-out]').textContent(), '40.0°');
   await pendulum.locator('[data-pendulum-toggle]').click();
-  assert.equal(await pendulum.locator('[data-pendulum-toggle]').textContent(), 'Resume motion');
+  assert.equal(await pendulum.locator('[data-pendulum-toggle]').textContent(), 'Pause motion');
   await pendulum.locator('[data-pendulum-reset]').click();
-
   const orbit = await enterDoorsGame('ORBIT DESK', 'orbit-desk', 'orbit-desk');
   assert.equal(await orbit.locator('[data-orbit-state]').textContent(), 'BOUND ORBIT');
   await orbit.locator('[data-orbit-speed-factor]').evaluate(input => { input.value = '130'; input.dispatchEvent(new Event('input', { bubbles: true })); });
