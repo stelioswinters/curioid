@@ -2205,6 +2205,9 @@ try {
   await registry.locator('[data-sys-program="calculator"]').click();
   assert.match(await registry.locator('[data-sys-registry-detail]').textContent(), /NATIVE LAUNCH: YES/);
   assert.match(await registry.locator('[data-sys-registry-detail]').textContent(), /CALCULATOR/);
+  await registry.locator('[data-sys-record="desktop-state"]').click();
+  assert.match(await registry.locator('[data-sys-registry-detail]').textContent(), /OWNER: dead-interface/);
+  assert.match(await registry.locator('[data-sys-registry-detail]').textContent(), /NAMESPACE: dead-interface\/desktop/);
 
   const printQueue = await enterDoorsGame('PRINT QUEUE', 'print-queue', 'print-queue');
   await printQueue.locator('[data-sys-print-name]').fill('acceptance-note.txt');
@@ -2274,6 +2277,8 @@ try {
   await startup.locator('[data-sys-favorite="calculator"]').click();
   startupProfile = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'system-startup-profile');
   assert.equal(startupProfile?.payload?.favorites?.includes('calculator'), false);
+  await startup.locator('[data-sys-launch="calculator"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="calculator"]')?.hidden === false);
 
   console.log('Doors98 SYSTEM batch acceptance passed: all 17 native programs, settings persistence, catalogue-safe launch, browser-only diagnostics, allowlisted terminal, help search, record index, JSON archive, read-only registry, local print queue, device report, missing-only restore, cryptographic passphrases/passwords, educational cipher, dashboard and startup shortcuts.');
 
