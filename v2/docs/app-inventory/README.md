@@ -6,11 +6,11 @@ The inventory is generated from the recovered v0.1.628 runtime and records every
 
 ## Current inventory and acceptance baseline — 17 December 2026
 
-The live registry at code head `4e84abb4` contains 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games-category entries. Sandbox is intentionally hosted by Doors98. Doors98 separately contains 186 native 2.1 program launch paths across 14 program groups, including 27 entries in its internal Games group.
+The live registry at code head `34f8d601` contains 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games-category entries. Sandbox is intentionally hosted by Doors98. Doors98 separately contains 186 native 2.1 program launch paths across 14 program groups, including 27 entries in its internal Games group.
 
 Both full current-head workflows passed 76/76: [push](https://github.com/stelioswinters/curioid/actions/runs/50087029179) and [pull request](https://github.com/stelioswinters/curioid/actions/runs/50087045884). The current workflow includes the app-specific browser journeys documented here. Older source-commit notes saying a particular suite is “pending” describe that earlier checkpoint and are superseded by this exact-head result. Human, physical-device, historical data migration and production release gates remain open.
 
-See [the canonical completion matrix](../COMPLETION-STATUS.md) for the actual remaining work. This file records ownership and source-specific behavior; its historical per-app test notes must not be used as the current overall status.
+See [the canonical completion matrix](../COMPLETION-STATUS.md) for the actual remaining work. Synthetic Virtual PC coverage now includes five boot/extra/secondary-media policy combinations and a browser-verified CD-ROM + HDD + floppy device map; real-engine boot remains open. This file records ownership and source-specific behavior; older per-app test notes below are historical and must not be used as the current overall status.
 
 Do not rename an ID, change an old route, duplicate an experience or remove a nested mode without reviewing route compatibility, storage ownership and the source application. Category placement is discovery metadata only. Primary apps are counted once. Nested modes are counted separately.
 

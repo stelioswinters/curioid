@@ -4,26 +4,27 @@
 
 - Working branch: `rebuild/curioid-2.0-foundation`.
 - PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged against `main`.
-- Verified code head: `4e84abb4c9ec0ae1a0cb86b0531000bb651db761`.
-- Exact-head push [50087029179](https://github.com/stelioswinters/curioid/actions/runs/50087029179) and PR [50087045884](https://github.com/stelioswinters/curioid/actions/runs/50087045884) both passed 76/76 steps on the same SHA.
+- Verified code head: `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`.
+- Exact-head push [50091362863](https://github.com/stelioswinters/curioid/actions/runs/50091362863) and PR [50091380831](https://github.com/stelioswinters/curioid/actions/runs/50091380831) both passed 76/76 steps on the same SHA. Both uploaded the combined static release and four-viewport comparison artifacts.
 - Catalogue: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Doors98 is 186/186 native with 0 pending across 14 groups.
-- All automated application/browser stages passed, including Doors98/Sandbox, Field Notes, UMBRA, DUO, Espen Pro, creative studios, Digital Art, GLITCHYARD and the game suite.
-- Latest fixes include Sandbox module-placement readiness and safe Field Notes route waiting, plus Espen Pro linked-asset integrity validation.
-- Doors98 legacy C: selective import is complete and source-preserving. Virtual PC synthetic checks pass; real guest boot remains an owner-supplied-media and physical-device gate.
+- Full application/browser matrix passed, including Doors98/Sandbox, Field Notes, UMBRA, all 78 DUO games, imported games, Espen Pro, creative studios, Digital Art and GLITCHYARD.
+- V86 policy checks cover CD-ROM/floppy/hard-disk boot types, optional extra media and secondary disk, invalid device combinations and limits. Browser checks cover a mapped CD-ROM + HDD + floppy setup, network disabled, opaque-origin sandbox, pause/resume, synthetic snapshots, screenshot, keyboard and reset. Real guest OS boot remains a separate owner-supplied-media/physical-device gate.
+- DUO audit verifies every eligible post-action saved-match envelope and exact reload/resume fixture. Legacy unsupported action logs remain non-replayable history metadata; physical two-device relay/reconnect testing remains open.
+- Doors98 legacy C: selective import is complete and source-preserving. Sandbox placement loading, Field Notes wait behavior and Espen Pro linked-asset integrity are covered by the current full browser suite.
 - No main merge, production deployment, DNS/Cloudflare change or visitor-data operation has occurred.
 
 ## Current unfinished work — use the canonical matrix
 
-1. Close only demonstrated Espen Pro editor/media/export parity gaps against the protected original.
-2. Run real v86 guest boot/device acceptance with owner-supplied licensed engine, firmware and guest media.
-3. Complete DUO historical/non-eligible snapshot/action-log transforms where the source supports them, plus two-device adverse-network testing.
-4. Finish the app-owned localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory; add per-owner versioned transforms and read-back only where supported.
-5. Complete cross-app accessibility, physical-device and human product/playtesting.
-6. Finish independent security, backup/restore/rollback, offline/update, final artifact/checksum and production-baseline verification.
-7. Obtain explicit owner authorization before merging or deploying.
+1. Obtain licensed/compatible v86 engine, firmware and guest media; perform real boot, storage-device and physical-browser acceptance.
+2. Complete DUO two-device invitation, gameplay, relay, adverse-network reconnect and packet recovery tests.
+3. Finish the app-owned localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory; add per-owner versioned transforms and read-back only where supported.
+4. Complete cross-app accessibility, physical-device and human product/playtesting, including Food Foundry and Spark Palace balance.
+5. Close any demonstrated Espen Pro parity gaps; finish independent security, backup/restore/rollback, offline/update, final artifact/checksum and production-baseline verification.
+6. Obtain explicit owner authorization before merging or deploying.
 
-The detailed checklist and exact evidence are maintained in [`v2/docs/COMPLETION-STATUS.md`](../v2/docs/COMPLETION-STATUS.md) and [`ROADMAP.txt`](../ROADMAP.txt). Do not use any older progress count below as current.
+The detailed checklist and exact evidence are maintained in [`v2/docs/COMPLETION-STATUS.md`](../v2/docs/COMPLETION-STATUS.md) and [`/.github/docs/RELEASE-ACCEPTANCE-MATRIX.md`](../.github/docs/RELEASE-ACCEPTANCE-MATRIX.md). Do not use any older progress count below as current.
 
+## Historical implementation log — provenance only
 ## Historical implementation log — provenance only
 
 All entries below predate the current 17 December 2026 checkpoint. Their counts, branch heads and “next action” notes are archived history, not live instructions.

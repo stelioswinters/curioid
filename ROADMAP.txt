@@ -8,9 +8,9 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Verified code head `4e84abb4c9ec0ae1a0cb86b0531000bb651db761` (17 December 2026). Exact-head push workflow [50087029179](https://github.com/stelioswinters/curioid/actions/runs/50087029179) and PR workflow [50087045884](https://github.com/stelioswinters/curioid/actions/runs/50087045884) both passed 76/76 steps on that same SHA. PR #56 remains open and unmerged.
+Verified code head `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e` (17 December 2026). Exact-head push workflow [50091362863](https://github.com/stelioswinters/curioid/actions/runs/50091362863) and PR workflow [50091380831](https://github.com/stelioswinters/curioid/actions/runs/50091380831) both passed 76/76 steps on that same SHA. Both uploaded the combined static release candidate and responsive screenshot comparison. PR #56 remains open and unmerged.
 
-Canonical counts: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries; Doors98 has 186/186 native launch paths, 0 pending, across 14 groups. The full application/browser matrix is green on the verified SHA. This does not close real-device, human, complete historical-data migration, security, rollback or release authorization gates.
+Canonical counts: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries; Doors98 has 186/186 native launch paths, 0 pending, across 14 groups. The full application/browser matrix is green on the verified SHA. Virtual PC now has synthetic multi-device input-policy and guest-device mapping coverage; real-engine/physical-device acceptance remains open. DUO's full 78-game saved-match eligible reload/resume matrix passes; physical two-device network acceptance remains open. These automated results do not close human, full historical data migration, security, rollback or release authorization gates.
 
 The single current completion matrix is [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md). Detailed older implementation records remain in `.github/DEVELOPMENT-HANDOVER.md` and are historical unless reconfirmed there.
 PURPOSE
@@ -242,6 +242,6 @@ WORKING RULES
 
 NEXT ACTION
 -----------
-Continue Espen Pro source-parity work only where a concrete behavior gap is demonstrated. Do not repeat the accepted editor/storage checks or any of the 186 Doors98 migrations. Then finish Virtual PC real-engine/device acceptance, DUO historical-format transforms and two-device testing, exhaustive app storage-owner reconciliation, human/accessibility review, security/backup/release validation and owner-authorized production-baseline reconciliation.
+Complete the non-CI acceptance work that cannot be performed from repository-only tests: secure owner-supplied v86 engine/firmware/guest media for a real boot; physical DUO two-device relay/reconnect testing; human game balance and cross-app accessibility/device review. In parallel, continue the exhaustive owner-by-owner storage inventory and implement only clearly supported bounded migrations. For Espen Pro, change code only when a specific original-feature parity defect is reproduced. Finish independent security, backup/restore/rollback and release verification; reconcile the empty-tree production baseline with the protected recovery source and obtain explicit owner authorization before cutover.
 
-The ordered checklist and evidence are maintained in [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md).
+The ordered checklist and evidence are maintained in [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md) and [/.github/docs/RELEASE-ACCEPTANCE-MATRIX.md](.github/docs/RELEASE-ACCEPTANCE-MATRIX.md).

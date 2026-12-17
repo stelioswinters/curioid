@@ -6,12 +6,14 @@ This is the CURIOID 2.1 static-site rebuild candidate, maintained on `rebuild/cu
 
 - **Catalogue:** 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries. Sandbox is intentionally hosted inside Doors98.
 - **Doors98:** 186/186 native catalogue launch paths, 0 pending, across 14 groups.
-- **Latest code head:** `4e84abb4c9ec0ae1a0cb86b0531000bb651db761`.
-- **Full acceptance:** [push workflow 50087029179](https://github.com/stelioswinters/curioid/actions/runs/50087029179) and [PR workflow 50087045884](https://github.com/stelioswinters/curioid/actions/runs/50087045884) both passed 76/76 steps on that exact head.
+- **Latest code head:** `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`.
+- **Full acceptance:** [push workflow 50091362863](https://github.com/stelioswinters/curioid/actions/runs/50091362863) and [PR workflow 50091380831](https://github.com/stelioswinters/curioid/actions/runs/50091380831) both passed 76/76 steps on that exact head. The run also uploaded the combined release candidate and visual comparison artifacts.
 - **Review/release:** PR #56 remains open and unmerged. The candidate is not production. The current `main` ref is an empty-tree checkpoint and must be reconciled with the protected recovery source before any merge.
 - **Still open:** Espen Pro final source parity; real-engine Virtual PC boot/device checks; DUO historical-format and two-device tests; complete owner-specific storage migration inventory; human/accessibility/physical-device review; independent security, backup/rollback, release artifact and explicit owner authorization.
 
-The canonical ordered checklist is [`docs/COMPLETION-STATUS.md`](docs/COMPLETION-STATUS.md). Do not equate catalogue route counts or passing automated workflows with 100% product/release completion.
+The canonical ordered checklist is [`docs/COMPLETION-STATUS.md`](docs/COMPLETION-STATUS.md). Do not equate catalogue route counts or passing automated workflows with 100% product/release completion. See the [release acceptance matrix](../.github/docs/RELEASE-ACCEPTANCE-MATRIX.md) for all remaining physical, human and owner-side checks.
+
+The migration notes below are implementation provenance. Older per-app counts and statements that exact-head CI is pending refer to earlier commits; this live status section and the completion matrix are authoritative.
 ## Current migration bridge
 
 - One registry supplies all six discovery categories, 57 primary experience IDs and 15 nested workspace modes.
@@ -31,7 +33,7 @@ The canonical ordered checklist is [`docs/COMPLETION-STATUS.md`](docs/COMPLETION
 - App manifest/context/lifecycle contracts plus a small host that blocks duplicate mounts, supports pause/resume/save, aborts on disposal and cleans resources in reverse registration order.
 - Source-derived inventory report, registry assertions and app-host lifecycle tests.
 
-The candidate remains isolated from main and production. Its Cloudflare branch preview has deployed successfully; no production cutover has occurred. Automated acceptance uses synthetic browser profiles, not real visitor data. Migration code reads only exact allowlisted legacy inputs and keeps original source records read-only; migrated records are written to app-owned namespaces.
+The candidate remains isolated from main and production. GitHub Actions produced a combined static release artifact and a responsive comparison artifact for the verified code head; those artifacts are not a production deployment. Automated acceptance uses synthetic browser profiles, not real visitor data. Migration code reads only exact allowlisted legacy inputs and keeps original source records read-only; migrated records are written to app-owned namespaces.
 
 ## Responsive visual capture
 
@@ -168,4 +170,4 @@ The canonical catalogue contains 57 primary experiences and 15 nested modes. **5
 
 DUO, Aether and Espen Pro have registered 2.1 routes; remaining work is feature/data parity and real-device acceptance. Sandbox is intentionally hosted inside Doors98 and must not become a second desktop. Food Foundry now has a discoverable 2.1 private preview route, with human balance and enjoyment review still required before final acceptance. THROAT retains its standalone route and shared Echonoise pronunciation owner. Sandbox must not become a second desktop.
 
-The GLITCHYARD source-contract and Chromium browser checks are part of the foundation CI workflow and passed in both 17 December exact-head 76-step workflows. Human visual, accessibility and physical-device gates remain separate. Human visual, accessibility and physical-device gates remain separate.
+The GLITCHYARD source-contract and Chromium browser checks are part of the foundation CI workflow and passed in both 17 December exact-head 76-step workflows. Human visual, accessibility and physical-device gates remain separate.
