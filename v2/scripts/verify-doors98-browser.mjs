@@ -3115,13 +3115,13 @@ try {
   await pasteboard.locator('[data-final-field="title"]').fill('Signal note');
   await pasteboard.locator('[data-final-field="body"]').fill('A private local clipboard note.');
   await pasteboard.locator('[data-final-form] button[type="submit"]').click();
-  await pasteboard.locator('[data-final-list] strong').getByText('Signal note', { exact: true }).waitFor();
+  await pasteboard.locator('[data-final-list] strong').filter({ hasText: 'Signal note' }).waitFor();
 
   const slideStudio = await enterDoorsGame('SLIDE STUDIO', 'slide-studio', 'slide-studio');
   await slideStudio.locator('[data-final-field="title"]').fill('First slide');
   await slideStudio.locator('[data-final-field="body"]').fill('One clear idea.');
   await slideStudio.locator('[data-final-form] button[type="submit"]').click();
-  await slideStudio.locator('[data-final-slide-preview]').getByText('First slide', { exact: true }).waitFor();
+  await slideStudio.locator('[data-final-slide-preview]').filter({ hasText: 'First slide' }).waitFor();
 
   const formStudio = await enterDoorsGame('FORM STUDIO', 'form-studio', 'form-studio');
   await formStudio.locator('[data-final-field="field-name"]').fill('email');
@@ -3129,29 +3129,29 @@ try {
   await formStudio.locator('[data-final-form] button[type="submit"]').click();
   await formStudio.locator('[data-final-field="sample"]').fill('{}');
   await formStudio.locator('[data-final-action="validate"]').click();
-  await formStudio.locator('[data-final-form-result]').getByText('MISSING REQUIRED FIELDS', { exact: false }).waitFor();
+  await formStudio.locator('[data-final-form-result]').filter({ hasText: 'MISSING REQUIRED FIELDS' }).waitFor();
 
   const webRoom = await enterDoorsGame('BROWSER ROOM', 'web-room', 'web-room');
   await webRoom.locator('[data-final-field="title"]').fill('CURIOID');
   await webRoom.locator('[data-final-field="url"]').fill('https://example.com/reference');
   await webRoom.locator('[data-final-form] button[type="submit"]').click();
-  await webRoom.locator('[data-final-list]').getByText('https://example.com/reference', { exact: true }).waitFor();
+  await webRoom.locator('[data-final-list] p').filter({ hasText: 'https://example.com/reference' }).waitFor();
 
   const languageStudio = await enterDoorsGame('LANGUAGE STUDIO', 'language-studio', 'language-studio');
   await languageStudio.locator('[data-final-field="language"]').fill('Spanish');
   await languageStudio.locator('[data-final-field="phrase"]').fill('Good morning');
   await languageStudio.locator('[data-final-field="answer"]').fill('Buenos días');
   await languageStudio.locator('[data-final-form] button[type="submit"]').click();
-  await languageStudio.locator('[data-final-list]').getByText('TRANSLATION HIDDEN', { exact: false }).waitFor();
+  await languageStudio.locator('[data-final-list] p').filter({ hasText: 'TRANSLATION HIDDEN' }).waitFor();
   await languageStudio.locator('[data-final-list] [data-final-item-action="reveal"]').click();
-  await languageStudio.locator('[data-final-list]').getByText('Buenos días', { exact: true }).waitFor();
+  await languageStudio.locator('[data-final-list] p').filter({ hasText: 'Buenos días' }).waitFor();
 
   const timeTracker = await enterDoorsGame('TIME TRACKER', 'time-tracker', 'time-tracker');
   await timeTracker.locator('[data-final-field="project"]').fill('Migration');
   await timeTracker.locator('[data-final-field="task"]').fill('Browser acceptance');
   await timeTracker.locator('[data-final-action="start"]').click();
   await timeTracker.locator('[data-final-action="stop"]').click();
-  await timeTracker.locator('[data-final-list] strong').getByText('Migration', { exact: true }).waitFor();
+  await timeTracker.locator('[data-final-list] strong').filter({ hasText: 'Migration' }).waitFor();
 
   const invoicePress = await enterDoorsGame('INVOICE PRESS', 'invoice-studio', 'invoice-studio');
   await invoicePress.locator('[data-final-field="merchant"]').fill('Workshop');
@@ -3160,32 +3160,35 @@ try {
   await invoicePress.locator('[data-final-field="unit-price"]').fill('4.50');
   await invoicePress.locator('[data-final-field="tax"]').fill('20');
   await invoicePress.locator('[data-final-form] button[type="submit"]').click();
-  await invoicePress.locator('[data-final-list]').getByText('QTY 2', { exact: false }).waitFor();
+  await invoicePress.locator('[data-final-list] p').filter({ hasText: 'QTY 2' }).waitFor();
 
   const habitGrid = await enterDoorsGame('HABIT GRID', 'habit-grid', 'habit-grid');
   await habitGrid.locator('[data-final-field="habit"]').fill('Read');
   await habitGrid.locator('[data-final-form] button[type="submit"]').click();
   await habitGrid.locator('[data-final-list] [data-final-item-action="toggle"]').click();
-  await habitGrid.locator('[data-final-list] button').getByText('MARK OPEN', { exact: true }).waitFor();
+  await habitGrid.locator('[data-final-list] button').filter({ hasText: 'MARK OPEN' }).waitFor();
 
   const journal = await enterDoorsGame('DAILY JOURNAL', 'daily-journal', 'daily-journal');
   await journal.locator('[data-final-field="title"]').fill('Today');
   await journal.locator('[data-final-field="body"]').fill('A journal entry saved locally.');
   await journal.locator('[data-final-form] button[type="submit"]').click();
-  await journal.locator('[data-final-list]').getByText('A journal entry saved locally.', { exact: true }).waitFor();
+  await journal.locator('[data-final-list] p').filter({ hasText: 'A journal entry saved locally.' }).waitFor();
 
   const shopping = await enterDoorsGame('SHOPPING LIST', 'shopping-list', 'shopping-list');
   await shopping.locator('[data-final-field="item"]').fill('Olive oil');
   await shopping.locator('[data-final-field="quantity"]').fill('1 bottle');
   await shopping.locator('[data-final-form] button[type="submit"]').click();
   await shopping.locator('[data-final-list] [data-final-item-action="toggle"]').click();
-  await shopping.locator('[data-final-list] button').getByText('MARK OPEN', { exact: true }).waitFor();
+  await shopping.locator('[data-final-list] button').filter({ hasText: 'MARK OPEN' }).waitFor();
 
   const colourStudio = await enterDoorsGame('COLOUR STUDIO', 'colour-studio', 'colour-studio');
   await colourStudio.locator('[data-final-field="colour"]').evaluate(element => { element.value = '#2d7654'; element.dispatchEvent(new Event('input', { bubbles: true })); });
   await colourStudio.locator('[data-final-action="add-colour"]').click();
-  await colourStudio.locator('[data-final-list]').getByText('#2D7654', { exact: true }).waitFor();
+  await colourStudio.locator('[data-final-list] strong').filter({ hasText: '#2D7654' }).waitFor();
   assert.ok((await colourStudio.locator('[data-final-colour-output]').textContent()).includes('--palette-1'));
+  const cssDownloadWait = page.waitForEvent('download');
+  await colourStudio.locator('[data-final-action="export-css"]').click();
+  assert.equal((await cssDownloadWait).suggestedFilename(), 'doors98-colour-palette.css');
 
   const pixelStudio = await enterDoorsGame('PIXEL STUDIO', 'pixel-studio', 'pixel-studio');
   await pixelStudio.locator('[data-final-field="colour"]').evaluate(element => { element.value = '#ff3366'; element.dispatchEvent(new Event('input', { bubbles: true })); });

@@ -182,7 +182,7 @@ function safeMoney(cents: number): string {
   return (cents / 100).toFixed(2);
 }
 function svgElement(name: string, attrs: Record<string, string>, content?: string): SVGElement {
-  const element = document.createElementNS(SVG_NS, name);
+  const element = document.createElementNS(SVG_NS, name) as SVGElement;
   for (const [key, val] of Object.entries(attrs)) element.setAttribute(key, val);
   if (content !== undefined) element.textContent = content;
   return element;
@@ -669,7 +669,6 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
       if (action === 'open' && id === 'web-room') {
         const url = normalizeDoors98BookmarkUrl(String(item.data.url || ''));
         const opened = window.open(url, '_blank', 'noopener,noreferrer');
-        if (opened) opened.opener = null;
         setStatus(view, opened ? 'BOOKMARK OPENED IN A NEW TAB.' : 'POP-UP BLOCKED / USE YOUR BROWSER LINK PERMISSION.');
         return;
       }
@@ -724,7 +723,7 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
         setStatus(view, missing.length ? 'VALIDATION NEEDS ATTENTION.' : 'SAMPLE RESPONSE VALIDATED.');
       } else if (action === 'export-json') exportJson(id);
       else if (action === 'export-css' && id === 'colour-studio') {
-        const css = ':root {\\n' + state.items.map((item, index) => '  --palette-' + (index + 1) + ': ' + String(item.data.colour) + ';').join('\\n') + '\\n}\\n';
+        const css = [':root {', ...state.items.map((item, index) => '  --palette-' + (index + 1) + ': ' + String(item.data.colour) + ';'), '}', ''].join('\\n');
         downloadText('doors98-colour-palette.css', css, 'text/css;charset=utf-8');
         setStatus(view, 'CSS TOKEN FILE EXPORTED / PALETTE DATA REMAINS LOCAL.');
       } else if (action === 'clear-completed' && id === 'shopping-list') {
@@ -736,7 +735,7 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
         if (!/^#[0-9a-f]{6}$/i.test(colour)) throw new TypeError('Choose a valid HEX colour.');
         addItem(id, makeItem(colour.toUpperCase(), 'PALETTE COLOUR', { colour: colour.toLowerCase() }));
         render(view, id, state);
-        const css = ':root {\\n' + state.items.map((item, index) => '  --palette-' + (index + 1) + ': ' + String(item.data.colour) + ';').join('\\n') + '\\n}\\n';
+        const css = [':root {', ...state.items.map((item, index) => '  --palette-' + (index + 1) + ': ' + String(item.data.colour) + ';'), '}', ''].join('\\n');
         const output = view.querySelector<HTMLElement>('[data-final-colour-output]');
         if (output) output.textContent = css;
         await persist(id);
