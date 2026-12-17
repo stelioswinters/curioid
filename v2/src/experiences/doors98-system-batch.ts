@@ -9,7 +9,7 @@ export const DOORS98_SYSTEM_BATCH_IDS = Object.freeze([
 ] as const);
 export type Doors98SystemProgramId = typeof DOORS98_SYSTEM_BATCH_IDS[number];
 
-export interface Doors98SystemProgram { readonly id: string; readonly title: string; readonly groupTitle?: string; readonly roomTitle?: string; readonly description?: string; }
+export interface Doors98SystemProgram { readonly id: string; readonly title: string; readonly groupTitle?: string; readonly roomTitle?: string; readonly description?: string; readonly migrationStatus?: string; }
 export interface Doors98SystemBatch {
   has(id: string): id is Doors98SystemProgramId;
   open(id: Doors98SystemProgramId): Promise<void>;
@@ -194,7 +194,7 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
     }
     view.classList.add('d98-system-view'); views[id] = view;
   }
-  const nativeIds = new Set([...root.querySelectorAll<HTMLElement>('[data-doors98-action="program"][data-program-id]')].map(el => el.dataset.programId || '').filter(Boolean));
+  const nativeIds = new Set(programs.filter(program => program.migrationStatus === 'native-2.1').map(program => program.id));
   const programById = new Map(programs.map(program => [program.id, program]));
   let active: Doors98SystemProgramId | '' = '';
   let paused = false;
