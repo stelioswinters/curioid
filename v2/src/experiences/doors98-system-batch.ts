@@ -222,7 +222,7 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
     }
     throw new Error('Another Doors98 tab changed this record repeatedly. Reload before trying again.');
   };
-  const loadSettings = async () => {
+  const loadSettings = async (): Promise<{ density: 'compact' | 'comfortable'; motion: 'normal' | 'reduced'; contrast: 'normal' | 'high' }> => {
     const v = object(await read(SETTINGS_RECORD));
     return { density: v?.density === 'compact' ? 'compact' : 'comfortable', motion: v?.motion === 'reduced' ? 'reduced' : 'normal', contrast: v?.contrast === 'high' ? 'high' : 'normal' };
   };
@@ -370,7 +370,7 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
     if(action&&view.contains(action)){
       const name=action.dataset.sysAction||'';
       try{
-        if(name==='save-settings'){const density=required<HTMLSelectElement>(view,'[data-sys-density]').value==='compact'?'compact':'comfortable';const motion=required<HTMLSelectElement>(view,'[data-sys-motion]').value==='reduced'?'reduced':'normal';const contrast=required<HTMLSelectElement>(view,'[data-sys-contrast]').value==='high'?'high':'normal';const preferences={density,motion,contrast};await write(SETTINGS_RECORD,{version:1,...preferences});applySettings(preferences);status(view,'PREFERENCES SAVED IN THE DOORS98 OWNER NAMESPACE.');}
+        if(name==='save-settings'){const density=required<HTMLSelectElement>(view,'[data-sys-density]').value==='compact'?'compact':'comfortable';const motion=required<HTMLSelectElement>(view,'[data-sys-motion]').value==='reduced'?'reduced':'normal';const contrast=required<HTMLSelectElement>(view,'[data-sys-contrast]').value==='high'?'high':'normal';const preferences: { density: 'compact' | 'comfortable'; motion: 'normal' | 'reduced'; contrast: 'normal' | 'high' } = { density, motion, contrast };await write(SETTINGS_RECORD,{version:1,...preferences});applySettings(preferences);status(view,'PREFERENCES SAVED IN THE DOORS98 OWNER NAMESPACE.');}
         else if(name==='reset-settings'){await write(SETTINGS_RECORD,{version:1,density:'comfortable',motion:'normal',contrast:'normal'});await fillSettings();status(view,'PANEL PREFERENCES RESET.');}
         else if(name==='refresh-task')await fillTask();
         else if(name==='return-desktop')required<HTMLButtonElement>(root,'[data-doors98-action="room-home"]').click();
