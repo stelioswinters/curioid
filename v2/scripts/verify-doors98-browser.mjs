@@ -2312,7 +2312,7 @@ try {
   await snippetVault.locator('[data-productivity-field="tags"]').fill('text, utility');
   await snippetVault.locator('form[data-productivity-form] button[type="submit"]').click();
   await snippetVault.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
-  await snippetVault.locator('[data-productivity-list]').getByText('Safe text helper').waitFor();
+  await snippetVault.locator('[data-productivity-list]').getByText('Safe text helper', { exact: true }).waitFor();
   const snippetDownloadWait = page.waitForEvent('download');
   await snippetVault.locator('[data-productivity-export]').click();
   assert.equal((await snippetDownloadWait).suggestedFilename(), 'doors98-snippet-vault.csv');
@@ -2672,6 +2672,227 @@ try {
 
   console.log('Doors98 Work Tools acceptance passed: appointment book, font cabinet, table parser, safe code editor, Markdown safe preview, gzip round trip, focus cycle and quick capture.');
 
+
+
+  // Media Desk: 13 programs, local data and explicit device permissions.
+  const toneStudio = await enterDoorsGame('TONE STUDIO', 'voice-recorder', 'voice-recorder');
+  assert.match(await toneStudio.locator('[data-tone-status]').textContent(), /NO AUDIO WILL PLAY UNTIL START IS PRESSED/);
+  await toneStudio.locator('[data-tone-frequency]').evaluate(input => { input.value = '660'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+  await toneStudio.locator('[data-tone-start]').click();
+  await page.waitForFunction(() => /TONE PLAYING|WEB AUDIO IS UNAVAILABLE|AUDIO START FAILED/.test(
+    document.querySelector('[data-native-program-view="voice-recorder"] [data-tone-status]')?.textContent || '',
+  ));
+  if ((await toneStudio.locator('[data-tone-status]').textContent() || '').includes('TONE PLAYING')) {
+    await toneStudio.locator('[data-tone-stop]').click();
+    await page.waitForFunction(() => (document.querySelector('[data-native-program-view="voice-recorder"] [data-tone-status]')?.textContent || '').includes('TONE STOPPED'));
+  }
+
+  const audioWorkbench = await enterDoorsGame('AUDIO WORKBENCH', 'audio-workbench', 'audio-workbench');
+  await audioWorkbench.locator('[data-audio-file]').setInputFiles({
+    name: 'local-sample.wav', mimeType: 'audio/wav', buffer: Buffer.from('UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=', 'base64'),
+  });
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="audio-workbench"] [data-audio-status]')?.textContent || '').includes('LOCAL AUDIO LOADED'));
+  assert.equal(await audioWorkbench.locator('[data-audio-player]').evaluate(player => player.paused), true);
+  await audioWorkbench.locator('[data-audio-eject]').click();
+  assert.match(await audioWorkbench.locator('[data-audio-status]').textContent(), /EJECTED/);
+
+  const mailComposer = await enterDoorsGame('MAIL COMPOSER', 'mail-composer', 'mail-composer');
+  await mailComposer.locator('[data-mail-to]').fill('desk@example.invalid');
+  await mailComposer.locator('[data-mail-subject]').fill('Workshop notes');
+  await mailComposer.locator('[data-mail-body]').fill('The signal desk is ready.\\nNothing was sent.');
+  await mailComposer.locator('[data-mail-save]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="mail-composer"] [data-mail-status]')?.textContent || '').includes('SAVED LOCALLY'));
+  const mailDrafts = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'media-mail-composer');
+  assert.equal(mailDrafts.payload.length, 1);
+  const emlDownloadWait = page.waitForEvent('download');
+  await mailComposer.locator('[data-mail-export]').click();
+  assert.ok((await emlDownloadWait).suggestedFilename().endsWith('.eml'));
+
+  const transcriptDesk = await enterDoorsGame('TRANSCRIPT DESK', 'dictation-desk', 'dictation-desk');
+  await transcriptDesk.locator('[data-transcript-stamp]').click();
+  assert.match(await transcriptDesk.locator('[data-transcript-text]').inputValue(), /\\[\\d{1,2}:\\d{2}:\\d{2}/);
+  await transcriptDesk.locator('[data-transcript-text]').fill('A manually prepared transcript.');
+  await transcriptDesk.locator('[data-transcript-save]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="dictation-desk"] [data-transcript-status]')?.textContent || '').includes('SAVED'));
+  const transcript = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'media-transcript-desk');
+  assert.equal(transcript.payload.text, 'A manually prepared transcript.');
+  const transcriptDownloadWait = page.waitForEvent('download');
+  await transcriptDesk.locator('[data-transcript-export]').click();
+  assert.equal((await transcriptDownloadWait).suggestedFilename(), 'doors98-transcript.txt');
+
+  const metronome = await enterDoorsGame('METRONOME', 'metronome', 'metronome');
+  await metronome.locator('[data-metronome-bpm]').evaluate(input => { input.value = '120'; input.dispatchEvent(new Event('change', { bubbles: true })); });
+  await metronome.locator('[data-metronome-start]').click();
+  await page.waitForFunction(() => /RUNNING|AUDIO IS UNAVAILABLE|AUDIO START FAILED/.test(
+    document.querySelector('[data-native-program-view="metronome"] [data-metronome-status]')?.textContent || '',
+  ));
+  if ((await metronome.locator('[data-metronome-status]').textContent() || '').includes('RUNNING')) {
+    await metronome.locator('[data-metronome-stop]').click();
+  }
+
+  const speechStudio = await enterDoorsGame('PRONUNCIATION SCRIPT STUDIO', 'speech-studio', 'speech-studio');
+  await speechStudio.locator('[data-speech-text]').fill('A calm signal crosses the room.');
+  assert.match(await speechStudio.locator('[data-speech-stats]').textContent(), /6 WORD/);
+  assert.equal(await speechStudio.locator('[data-speech-stop]').isDisabled(), true);
+
+  const pdfRoom = await enterDoorsGame('PDF ROOM', 'pdf-viewer', 'pdf-viewer');
+  const pdfBytes = Buffer.from('%PDF-1.4\\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\\n2 0 obj<< /Type /Pages /Kids [] /Count 0 >>endobj\\ntrailer<< /Root 1 0 R >>\\n%%EOF', 'utf8');
+  await pdfRoom.locator('[data-pdf-file]').setInputFiles({ name: 'local-document.pdf', mimeType: 'application/pdf', buffer: pdfBytes });
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="pdf-viewer"] [data-pdf-status]')?.textContent || '').includes('LOCAL PDF OPENED'));
+  assert.equal(await pdfRoom.locator('[data-pdf-frame]').getAttribute('sandbox'), '');
+  await pdfRoom.locator('[data-pdf-clear]').click();
+  assert.match(await pdfRoom.locator('[data-pdf-status]').textContent(), /CLOSED/);
+
+  const videoRoom = await enterDoorsGame('VIDEO ROOM', 'video-viewer', 'video-viewer');
+  await videoRoom.locator('[data-video-file]').setInputFiles({ name: 'local-video.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(128) });
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="video-viewer"] [data-video-status]')?.textContent || '').includes('LOCAL VIDEO LOADED'));
+  assert.equal(await videoRoom.locator('[data-video-player]').evaluate(player => player.paused), true,
+    'Video Room must not autoplay a newly selected local clip.');
+  await videoRoom.locator('[data-video-clear]').click();
+
+  const pngSample = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j1x8AAAAASUVORK5CYII=', 'base64');
+  const imageLab = await enterDoorsGame('IMAGE LAB', 'image-lab', 'image-lab');
+  await imageLab.locator('[data-image-lab-file]').setInputFiles({ name: 'one-pixel.png', mimeType: 'image/png', buffer: pngSample });
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="image-lab"] [data-image-lab-status]')?.textContent || '').includes('IMAGE LOADED'));
+  assert.equal(await imageLab.locator('[data-image-lab-canvas]').evaluate(canvas => canvas.width > 0), true);
+  const imageDownloadWait = page.waitForEvent('download');
+  await imageLab.locator('[data-image-lab-export]').click();
+  assert.equal((await imageDownloadWait).suggestedFilename(), 'doors98-image-lab.png');
+
+  const imageBoard = await enterDoorsGame('IMAGE BOARD', 'screen-capture', 'screen-capture');
+  await imageBoard.locator('[data-board-files]').setInputFiles([
+    { name: 'one.png', mimeType: 'image/png', buffer: pngSample },
+    { name: 'two.png', mimeType: 'image/png', buffer: pngSample },
+  ]);
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="screen-capture"] [data-board-status]')?.textContent || '').includes('PLACED ON THE BOARD'));
+  assert.equal(await imageBoard.locator('[data-board-canvas]').evaluate(canvas => canvas.width), 960);
+  const boardDownloadWait = page.waitForEvent('download');
+  await imageBoard.locator('[data-board-export]').click();
+  assert.equal((await boardDownloadWait).suggestedFilename(), 'doors98-image-board.png');
+
+  const portraitStudio = await enterDoorsGame('PORTRAIT STUDIO', 'camera-booth', 'camera-booth');
+  assert.match(await portraitStudio.locator('[data-portrait-status]').textContent(), /NO PERMISSION REQUESTED/);
+  assert.equal(await portraitStudio.locator('[data-portrait-start]').isEnabled(), true);
+  assert.equal(await portraitStudio.locator('[data-portrait-stop]').isDisabled(), true);
+  // Do not request CI runner camera permission; the explicit opt-in path remains user-controlled.
+
+  const storyboard = await enterDoorsGame('STORYBOARD STUDIO', 'screen-recorder', 'screen-recorder');
+  await storyboard.locator('[name="title"]').fill('Opening sequence');
+  await storyboard.locator('[name="duration"]').fill('8');
+  await storyboard.locator('[name="description"]').fill('A quiet establishing shot.');
+  await storyboard.locator('form[data-storyboard-form] button[type="submit"]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="screen-recorder"] [data-storyboard-status]')?.textContent || '').includes('SAVED'));
+  const storyboardRecord = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'media-screen-recorder');
+  assert.equal(storyboardRecord.payload.length, 1);
+  const storyboardDownloadWait = page.waitForEvent('download');
+  await storyboard.locator('[data-storyboard-export]').click();
+  assert.equal((await storyboardDownloadWait).suggestedFilename(), 'doors98-storyboard.json');
+
+  const mediaLibrary = await enterDoorsGame('MEDIA LIBRARY', 'media-library', 'media-library');
+  await mediaLibrary.locator('[data-library-files]').setInputFiles({ name: 'local-note.txt', mimeType: 'text/plain', buffer: Buffer.from('private bytes stay local') });
+  assert.match(await mediaLibrary.locator('[data-library-status]').textContent(), /FILE DESCRIPTION/);
+  await mediaLibrary.locator('[data-library-save]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="media-library"] [data-library-status]')?.textContent || '').includes('INVENTORY SAVED'));
+  const inventory = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'media-media-library');
+  assert.equal(inventory.payload.length, 1);
+  assert.equal(inventory.payload[0].fields.bytes, Buffer.byteLength('private bytes stay local'));
+  assert.equal(Object.prototype.hasOwnProperty.call(inventory.payload[0].fields, 'content'), false);
+  console.log('Doors98 Media Desk acceptance passed: opt-in Tone Studio, manual local audio, offline .eml drafts, transcript save/export, manual metronome, device-local voice phrase, sandboxed local PDF, no-autoplay video, local image editing, image board export, no-permission camera default, storyboard persistence and metadata-only media library.');
+
+  // Oddities & Other: ten distinct native programs.
+  const oracle = await enterDoorsGame('WINDOW ORACLE', 'window-oracle', 'window-oracle');
+  await oracle.locator('[data-oracle-mode]').selectOption('split');
+  assert.equal(await oracle.locator('[data-oracle-preview] .d98-oracle-pane').count(), 2);
+  assert.match(await oracle.locator('[data-oracle-detail]').textContent(), /50% WIDTH/);
+  assert.match(await oracle.locator('[data-oracle-status]').textContent(), /PREVIEW ONLY/);
+
+  const minuteBureau = await enterDoorsGame('MINUTE BUREAU', 'minute-bureau', 'minute-bureau');
+  await minuteBureau.locator('[data-minute-start]').fill('23:30');
+  await minuteBureau.locator('[data-minute-end]').fill('01:15');
+  await minuteBureau.locator('[data-minute-calculate]').click();
+  assert.match(await minuteBureau.locator('[data-minute-result]').textContent(), /1 h 45 min/);
+  assert.match(await minuteBureau.locator('[data-minute-result]').textContent(), /105/);
+
+  const dreamPrinter = await enterDoorsGame('DREAM PRINTER', 'dream-printer', 'dream-printer');
+  await dreamPrinter.locator('[data-dream-generate]').click();
+  assert.match(await dreamPrinter.locator('[data-dream-output]').inputValue(), /DREAM SEED/);
+  await dreamPrinter.locator('[data-dream-save]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="dream-printer"] [data-dream-status]')?.textContent || '').includes('SAVED LOCALLY'));
+  const dreamArchive = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'oddities-dream-printer');
+  assert.equal(Array.isArray(dreamArchive?.payload), true);
+  assert.equal(dreamArchive.payload.length, 1);
+
+  const lostProperty = await enterDoorsGame('LOST PROPERTY', 'lost-property', 'lost-property');
+  await lostProperty.locator('[name="name"]').fill('Blue umbrella');
+  await lostProperty.locator('[name="location"]').fill('Workshop entrance');
+  await lostProperty.locator('[name="detail"]').fill('Wooden handle, small silver mark');
+  await lostProperty.locator('form[data-lost-form] button[type="submit"]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="lost-property"] [data-lost-status]')?.textContent || '').includes('RECORDED LOCALLY'));
+  assert.match(await lostProperty.locator('[data-lost-list]').textContent(), /Blue umbrella/);
+  const lostItems = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'oddities-lost-property');
+  assert.equal(lostItems.payload.length, 1);
+  await lostProperty.locator('[data-lost-toggle]').click();
+  assert.match(await lostProperty.locator('[data-lost-list]').textContent(), /RETURNED/);
+
+  const signalPost = await enterDoorsGame('SIGNAL POST', 'signal-post', 'signal-post');
+  await signalPost.locator('[name="title"]').fill('Workshop reminder');
+  await signalPost.locator('[name="priority"]').selectOption('IMPORTANT');
+  await signalPost.locator('[name="message"]').fill('Bring the repaired tape deck.');
+  await signalPost.locator('form[data-signal-form] button[type="submit"]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="signal-post"] [data-signal-status]')?.textContent || '').includes('NOT TRANSMITTED'));
+  assert.match(await signalPost.locator('[data-signal-list]').textContent(), /Bring the repaired tape deck/);
+  const posts = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'oddities-signal-post');
+  assert.equal(posts.payload.length, 1);
+
+  const weatherLedger = await enterDoorsGame('FICTIONAL WEATHER LEDGER', 'weather-ledger', 'weather-ledger');
+  await weatherLedger.locator('[data-weather-sky]').selectOption('PAPER SNOW');
+  await weatherLedger.locator('[data-weather-temp]').fill('-4');
+  await weatherLedger.locator('[data-weather-wind]').selectOption('GENTLE WEST');
+  await weatherLedger.locator('[data-weather-note]').fill('The station lights glow softly.');
+  await weatherLedger.locator('[data-weather-generate]').click();
+  assert.match(await weatherLedger.locator('[data-weather-report]').textContent(), /PAPER SNOW/);
+  assert.match(await weatherLedger.locator('[data-weather-report]').textContent(), /FICTIONAL WEATHER/);
+  await weatherLedger.locator('[data-weather-save]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="weather-ledger"] [data-weather-status]')?.textContent || '').includes('SAVED LOCALLY'));
+  const weatherRecords = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'oddities-weather-ledger');
+  assert.equal(weatherRecords.payload.length, 1);
+
+  const paperclip = await enterDoorsGame('PAPERCLIP THEATRE', 'paperclip-theatre', 'paperclip-theatre');
+  await paperclip.locator('[data-paperclip-mode]').selectOption('parade');
+  await paperclip.locator('[data-paperclip-start]').click();
+  await page.waitForFunction(() => /ON STAGE|REDUCED MOTION/.test(
+    document.querySelector('[data-native-program-view="paperclip-theatre"] [data-paperclip-status]')?.textContent || '',
+  ));
+  await paperclip.locator('[data-paperclip-stop]').click();
+  assert.match(await paperclip.locator('[data-paperclip-status]').textContent(), /STOPPED|REDUCED MOTION/);
+
+  const census = await enterDoorsGame('DOOR CENSUS', 'door-census', 'door-census');
+  assert.match(await census.locator('[data-census-overview]').textContent(), /186/);
+  assert.match(await census.locator('[data-census-overview]').textContent(), /172/);
+  assert.match(await census.locator('[data-census-overview]').textContent(), /27/);
+  await census.locator('[data-census-search]').fill('MOTH LIBRARY');
+  assert.match(await census.locator('[data-census-list]').textContent(), /MOTH LIBRARY/);
+
+  const lostFrequency = await enterDoorsGame('LOST FREQUENCY', 'lost-frequency', 'lost-frequency');
+  await lostFrequency.locator('[data-frequency-value]').evaluate(input => {
+    input.value = '880'; input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  assert.match(await lostFrequency.locator('[data-frequency-report]').textContent(), /880 HZ/);
+  await lostFrequency.locator('[data-frequency-scan]').click();
+  assert.match(await lostFrequency.locator('[data-frequency-status]').textContent(), /SYNTHETIC SWEEP/);
+
+  const mothLibrary = await enterDoorsGame('MOTH LIBRARY', 'moth-library', 'moth-library');
+  await mothLibrary.locator('[data-moth-id="glass-orbit"]').click();
+  assert.match(await mothLibrary.locator('[data-moth-detail]').textContent(), /Glass Orbit/);
+  await mothLibrary.locator('[data-moth-note]').fill('Silver circles for a night poster.');
+  await mothLibrary.locator('[data-moth-save]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="moth-library"] [data-moth-status]')?.textContent || '').includes('SAVED LOCALLY'));
+  const mothRecords = await readRecord(page, 'dead-interface', 'dead-interface/desktop', 'oddities-moth-library');
+  assert.equal(mothRecords.payload.length, 1);
+  assert.equal(mothRecords.payload[0].fields.mothId, 'glass-orbit');
+
+  console.log('Doors98 Oddities & Other acceptance passed: window layout preview, midnight duration arithmetic, generated and saved dream seed, found-item register, local bulletin, fictional weather ledger, reduced-motion paperclip theatre, 186-entry catalogue census, synthetic signal scope and fictional moth library.');
+
   // The full 17-program SYSTEM group uses the same native Doors98 host and owner-scoped storage.
   const systemProgramIds = [
     'settings', 'task-manager', 'program-manager', 'network-console', 'terminal', 'help',
@@ -2860,7 +3081,7 @@ try {
   await page.waitForFunction(() =>
     (document.querySelector('[data-native-program-view="system-dashboard"] [data-sys-dashboard-stats]')?.children.length || 0) >= 8);
   assert.ok(await dashboard.locator('[data-sys-dashboard-stats] .d98-sys-card').count() >= 8);
-  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /149/);
+  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /172/);
   await dashboard.locator('[data-sys-action="refresh-dashboard"]').click();
 
   const startup = await enterDoorsGame('STARTUP MANAGER', 'startup-manager', 'startup-manager');
@@ -2890,7 +3111,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab, Chart Room and all 17 SYSTEM programs, seven Workbench tools and seven Rooms & Signals programs.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab, Chart Room and all 17 SYSTEM programs, seven Workbench tools, seven Rooms & Signals programs, ten Oddities & Other programs and thirteen Media Desk programs.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);

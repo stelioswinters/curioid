@@ -1099,6 +1099,133 @@ Bread | 1 | 2.20</textarea></label>
           </div>
           <p class="d98-tool-status" data-moth-status role="status" aria-live="polite">CHOOSE A FICTIONAL SPECIMEN.</p>
         </section>
+
+        <section class="d98-native-program-view" data-native-program-view="voice-recorder" hidden aria-label="Tone Studio">
+          <div class="d98-tool-heading"><strong>TONE STUDIO / LOCAL SIGNAL GENERATOR</strong><small>Generate a simple test tone through your device audio output. Audio starts only after you press Start and stops when the program closes or pauses.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">WAVEFORM <select data-tone-wave><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="square">Square</option><option value="sawtooth">Sawtooth</option></select></label>
+            <label class="d98-tool-label">FREQUENCY <input type="range" data-tone-frequency min="40" max="2000" step="1" value="440" /></label>
+            <label class="d98-tool-label">LEVEL <input type="range" data-tone-volume min="0" max="40" step="1" value="12" /></label>
+          </div>
+          <div class="d98-tone-display" data-tone-display>440 HZ / SINE</div>
+          <div class="d98-tool-actions"><button type="button" data-tone-start>START TONE</button><button type="button" data-tone-stop disabled>STOP TONE</button></div>
+          <p class="d98-tool-status" data-tone-status role="status" aria-live="polite">READY / NO AUDIO WILL PLAY UNTIL START IS PRESSED.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="audio-workbench" hidden aria-label="Audio Workbench">
+          <div class="d98-tool-heading"><strong>AUDIO WORKBENCH / LOCAL FILE PLAYER</strong><small>Load a sound file from this device and adjust playback speed. The file is not uploaded; playback remains user-controlled.</small></div>
+          <label class="d98-tool-label">CHOOSE AUDIO FILE <input type="file" data-audio-file accept="audio/*" /></label>
+          <audio data-audio-player controls preload="metadata" class="d98-media-player"></audio>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">PLAYBACK SPEED <select data-audio-rate><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+            <button type="button" data-audio-eject disabled>EJECT AUDIO</button>
+          </div>
+          <p class="d98-tool-status" data-audio-status role="status" aria-live="polite">NO LOCAL AUDIO LOADED.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="mail-composer" hidden aria-label="Mail Composer">
+          <div class="d98-tool-heading"><strong>MAIL COMPOSER / OFFLINE DRAFTS</strong><small>Create and save message drafts on this device. Nothing is sent; export an .eml file and open it in your chosen mail application when ready.</small></div>
+          <label class="d98-tool-label">TO <input type="email" data-mail-to maxlength="240" autocomplete="off" /></label>
+          <label class="d98-tool-label">SUBJECT <input type="text" data-mail-subject maxlength="240" required /></label>
+          <label class="d98-tool-label">MESSAGE <textarea data-mail-body rows="8" maxlength="20000" required></textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-mail-save>SAVE LOCAL DRAFT</button><button type="button" data-mail-export disabled>EXPORT SELECTED .EML</button></div>
+          <p class="d98-tool-status" data-mail-status role="status" aria-live="polite">OFFLINE DRAFTS / NOTHING SENT.</p>
+          <div class="d98-media-list" data-mail-drafts aria-label="Saved email drafts"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="dictation-desk" hidden aria-label="Transcript Desk">
+          <div class="d98-tool-heading"><strong>TRANSCRIPT DESK / MANUAL TRANSCRIPTION</strong><small>Write or paste a transcript and insert local timestamps. No microphone or remote transcription service is requested.</small></div>
+          <label class="d98-tool-label">TRANSCRIPT <textarea data-transcript-text rows="12" maxlength="100000" placeholder="Type or paste transcript text here..."></textarea></label>
+          <div class="d98-tool-actions"><button type="button" data-transcript-stamp>INSERT TIMESTAMP</button><button type="button" data-transcript-save>SAVE TRANSCRIPT</button><button type="button" data-transcript-export disabled>EXPORT TXT</button></div>
+          <p class="d98-tool-status" data-transcript-status role="status" aria-live="polite">READY / MANUAL TRANSCRIPTION ONLY.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="metronome" hidden aria-label="Metronome">
+          <div class="d98-tool-heading"><strong>METRONOME / LOCAL TEMPO GUIDE</strong><small>Set a tempo and time signature. Clicks are generated locally after Start; no recording or microphone access is used.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">TEMPO / BPM <input type="range" data-metronome-bpm min="30" max="240" value="100" /><span data-metronome-count>0 / 4</span></label>
+            <label class="d98-tool-label">TIME SIGNATURE <select data-metronome-signature><option value="2">2 / 4</option><option value="3">3 / 4</option><option value="4" selected>4 / 4</option><option value="5">5 / 4</option><option value="6">6 / 4</option></select></label>
+          </div>
+          <div class="d98-tool-actions"><button type="button" data-metronome-start>START METRONOME</button><button type="button" data-metronome-stop disabled>STOP</button></div>
+          <p class="d98-tool-status" data-metronome-status role="status" aria-live="polite">READY / AUDIO STARTS ONLY AFTER USER ACTION.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="speech-studio" hidden aria-label="Pronunciation Script Studio">
+          <div class="d98-tool-heading"><strong>PRONUNCIATION SCRIPT STUDIO / DEVICE-LOCAL VOICES</strong><small>Prepare a phrase and read it aloud only with a device-local voice. Remote voices are not offered.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">LANGUAGE <select data-speech-language><option value="en-US">English</option><option value="el-GR">Greek</option><option value="es-ES">Spanish</option><option value="fr-FR">French</option><option value="de-DE">German</option></select></label>
+            <label class="d98-tool-label">LOCAL VOICE <select data-speech-voice></select></label>
+          </div>
+          <label class="d98-tool-label">PHRASE <textarea data-speech-text rows="6" maxlength="4000" placeholder="Enter a phrase to practise..."></textarea></label>
+          <strong class="d98-productivity-total" data-speech-stats>0 WORDS / 0 CHARACTERS</strong>
+          <div class="d98-tool-actions"><button type="button" data-speech-speak disabled>READ ALOUD</button><button type="button" data-speech-stop disabled>STOP</button></div>
+          <p class="d98-tool-status" data-speech-status role="status" aria-live="polite">DEVICE-LOCAL VOICE SUPPORT WILL BE CHECKED.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="pdf-viewer" hidden aria-label="PDF Room">
+          <div class="d98-tool-heading"><strong>PDF ROOM / LOCAL DOCUMENT VIEWER</strong><small>Open a PDF selected from this device. It is displayed locally in a restricted frame and is not uploaded or saved.</small></div>
+          <label class="d98-tool-label">CHOOSE PDF <input type="file" data-pdf-file accept="application/pdf,.pdf" /></label>
+          <div class="d98-tool-actions"><button type="button" data-pdf-clear disabled>CLOSE PDF</button></div>
+          <iframe data-pdf-frame class="d98-pdf-frame" title="Local PDF preview" sandbox=""></iframe>
+          <p class="d98-tool-status" data-pdf-status role="status" aria-live="polite">NO PDF OPEN.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="video-viewer" hidden aria-label="Video Room">
+          <div class="d98-tool-heading"><strong>VIDEO ROOM / LOCAL CLIP PLAYER</strong><small>Preview a video file from your device. It will not autoplay, upload or enter another user's storage.</small></div>
+          <label class="d98-tool-label">CHOOSE VIDEO <input type="file" data-video-file accept="video/*" /></label>
+          <video data-video-player class="d98-media-video" controls preload="metadata"></video>
+          <div class="d98-tool-actions"><button type="button" data-video-clear disabled>CLOSE VIDEO</button></div>
+          <p class="d98-tool-status" data-video-status role="status" aria-live="polite">NO VIDEO OPEN.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="image-lab" hidden aria-label="Image Lab">
+          <div class="d98-tool-heading"><strong>IMAGE LAB / LOCAL PIXEL ADJUSTMENTS</strong><small>Adjust brightness and contrast on a local image, then export a PNG. Source pixels never leave this browser.</small></div>
+          <label class="d98-tool-label">CHOOSE IMAGE <input type="file" data-image-lab-file accept="image/*" /></label>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">BRIGHTNESS <input type="range" data-image-lab-brightness min="50" max="150" value="100" /></label>
+            <label class="d98-tool-label">CONTRAST <input type="range" data-image-lab-contrast min="50" max="150" value="100" /></label>
+          </div>
+          <canvas data-image-lab-canvas class="d98-media-canvas" width="1" height="1" aria-label="Adjusted image preview"></canvas>
+          <div class="d98-tool-actions"><button type="button" data-image-lab-export disabled>EXPORT PNG</button></div>
+          <p class="d98-tool-status" data-image-lab-status role="status" aria-live="polite">NO IMAGE LOADED.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="screen-capture" hidden aria-label="Image Board">
+          <div class="d98-tool-heading"><strong>IMAGE BOARD / LOCAL FOUR-FRAME COLLAGE</strong><small>Arrange up to four local images into a simple board and export it as PNG. No capture or upload permission is requested.</small></div>
+          <label class="d98-tool-label">CHOOSE UP TO FOUR IMAGES <input type="file" data-board-files accept="image/*" multiple /></label>
+          <canvas data-board-canvas class="d98-media-canvas" width="1" height="1" aria-label="Image board preview"></canvas>
+          <div class="d98-tool-actions"><button type="button" data-board-export disabled>EXPORT IMAGE BOARD</button></div>
+          <p class="d98-tool-status" data-board-status role="status" aria-live="polite">NO IMAGES PLACED.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="camera-booth" hidden aria-label="Portrait Studio">
+          <div class="d98-tool-heading"><strong>PORTRAIT STUDIO / EXPLICIT CAMERA CAPTURE</strong><small>Camera permission is requested only after Start Camera. Captured frames stay local; all camera tracks stop when the program closes or pauses.</small></div>
+          <video data-portrait-video class="d98-media-video" autoplay muted playsinline></video>
+          <div class="d98-tool-actions"><button type="button" data-portrait-start>START CAMERA</button><button type="button" data-portrait-capture disabled>CAPTURE FRAME</button><button type="button" data-portrait-stop disabled>STOP CAMERA</button><button type="button" data-portrait-export>EXPORT PORTRAIT</button></div>
+          <canvas data-portrait-canvas class="d98-media-canvas" width="1" height="1" aria-label="Captured portrait frame"></canvas>
+          <p class="d98-tool-status" data-portrait-status role="status" aria-live="polite">CAMERA OFF / NO PERMISSION REQUESTED.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="screen-recorder" hidden aria-label="Storyboard Studio">
+          <div class="d98-tool-heading"><strong>STORYBOARD STUDIO / SCENE PLANNER</strong><small>Organise a sequence of scenes with durations and notes. This builds a storyboard; it does not record your screen.</small></div>
+          <form data-storyboard-form class="d98-oddity-form">
+            <label class="d98-tool-label">SCENE TITLE <input name="title" maxlength="160" required /></label>
+            <div class="d98-tool-grid"><label class="d98-tool-label">DURATION / SECONDS <input name="duration" type="number" min="1" max="600" value="5" required /></label><label class="d98-tool-label">DESCRIPTION <input name="description" maxlength="1000" /></label></div>
+            <button type="submit">ADD SCENE</button>
+          </form>
+          <div class="d98-media-list" data-storyboard-list aria-label="Storyboard scenes"></div>
+          <div class="d98-tool-actions"><button type="button" data-storyboard-export disabled>EXPORT STORYBOARD JSON</button></div>
+          <p class="d98-tool-status" data-storyboard-status role="status" aria-live="polite">NO SCENES SAVED.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="media-library" hidden aria-label="Media Library">
+          <div class="d98-tool-heading"><strong>MEDIA LIBRARY / LOCAL FILE INVENTORY</strong><small>Index filenames, media types, sizes and modified dates. This catalog stores descriptions only, never the underlying file content.</small></div>
+          <label class="d98-tool-label">ADD LOCAL FILES <input type="file" data-library-files multiple /></label>
+          <label class="d98-tool-label">FILTER INVENTORY <input type="search" data-library-search maxlength="120" placeholder="Search filename or media type..." /></label>
+          <div class="d98-tool-actions"><button type="button" data-library-save>SAVE FILE INVENTORY</button><button type="button" data-library-export disabled>EXPORT JSON</button></div>
+          <div class="d98-media-list" data-library-list aria-label="Local file descriptions"></div>
+          <p class="d98-tool-status" data-library-status role="status" aria-live="polite">NO FILE DESCRIPTIONS SAVED.</p>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="paint" hidden aria-label="Paint">
           <div class="d98-paint-tools">
             <label>INK <input type="color" data-native-paint-color value="#20382b" /></label>
@@ -2547,6 +2674,15 @@ Jun,32</textarea></label>
 .d98-moth-detail{min-width:0;padding:10px;border:1px solid #3e5b4c;border-radius:6px;background:#0c1a16}
 .d98-moth-detail h3{margin:4px 0;color:#e9e9c6}.d98-moth-detail p{color:#c3d5c7;font-size:12px;line-height:1.55}.d98-moth-detail small{color:#d7c68b}
 @media(max-width:620px){.d98-census-overview{grid-template-columns:1fr}.d98-moth-layout{grid-template-columns:1fr}.d98-oracle-preview{min-height:140px}.d98-oracle-pane{min-height:124px}}
+.d98-tone-display{padding:18px;margin:12px 0;text-align:center;border:1px solid #3b5a4d;border-radius:6px;background:#07130f;color:#e3f0c7;font:800 clamp(28px,6vw,48px) ui-monospace,monospace}
+.d98-media-player,.d98-media-video{display:block;width:100%;max-height:360px;margin:10px 0;border:1px solid #385448;border-radius:6px;background:#07120d}
+.d98-pdf-frame{display:block;width:100%;height:420px;max-height:58vh;margin:10px 0;border:1px solid #385448;border-radius:6px;background:#fff}
+.d98-media-canvas{display:block;width:100%;max-height:420px;height:auto;margin:10px 0;border:1px solid #385448;border-radius:6px;background:#08130f}
+.d98-media-list{display:grid;gap:7px;max-height:420px;overflow:auto;margin:10px 0}
+.d98-media-item{display:grid;gap:5px;padding:9px;border:1px solid #385448;border-radius:5px;background:#0b1a14}
+.d98-media-item strong{color:#e6f0dc}.d98-media-item small{color:#a3bca9}.d98-media-item button{justify-self:start}
+.d98-media-actions{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:620px){.d98-pdf-frame{height:320px}.d98-media-video{max-height:240px}}
 .d98-diff-result{display:grid;gap:2px;max-height:360px}.d98-diff-result>div{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:3px 6px;border-radius:3px}.d98-diff-result code{white-space:pre-wrap;overflow-wrap:anywhere}.d98-diff-same{color:#cbd9c9}.d98-diff-add{background:#173622;color:#c6f4bd}.d98-diff-remove{background:#3a201c;color:#ffc6bd}.d98-diff-add b{color:#a7f19b}.d98-diff-remove b{color:#ff9e91}
 .d98-colour-swatch{min-height:76px;margin-top:8px;border:1px solid #ffffff44;border-radius:5px;background:var(--selected-colour,#48785f)}
 .d98-colour-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.d98-colour-results p{margin:7px 0 0;color:#eaffcb;font:800 12px ui-monospace,monospace}

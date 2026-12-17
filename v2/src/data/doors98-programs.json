@@ -997,7 +997,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "system-restore",
@@ -1237,7 +1237,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "video-viewer",
@@ -1247,7 +1247,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "image-lab",
@@ -1257,7 +1257,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "checksum-lab",
@@ -1367,7 +1367,7 @@
       "groupTitle": "IMAGE ROOM",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "audio-workbench",
@@ -1377,7 +1377,7 @@
       "groupTitle": "SIGNAL EXCHANGE",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "slide-studio",
@@ -1407,7 +1407,7 @@
       "groupTitle": "SIGNAL EXCHANGE",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "form-studio",
@@ -1617,7 +1617,7 @@
       "groupTitle": "IMAGE ROOM",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "screen-recorder",
@@ -1627,7 +1627,7 @@
       "groupTitle": "IMAGE ROOM",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "dictation-desk",
@@ -1637,7 +1637,7 @@
       "groupTitle": "SIGNAL EXCHANGE",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "daily-journal",
@@ -1677,7 +1677,7 @@
       "groupTitle": "IMAGE ROOM",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "shopping-list",
@@ -1817,7 +1817,7 @@
       "groupTitle": "SIGNAL EXCHANGE",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "source-notebook",
@@ -1967,7 +1967,7 @@
       "groupTitle": "SIGNAL EXCHANGE",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "url-toolkit",
