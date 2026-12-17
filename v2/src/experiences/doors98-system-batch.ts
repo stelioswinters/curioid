@@ -180,6 +180,7 @@ function status(view: HTMLElement, value: string): void {
 
 export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage, programs: readonly Doors98SystemProgram[]): Doors98SystemBatch {
   const panel = required<HTMLElement>(root, '[data-doors98-native-panel]');
+  const workspaceRoot = root.closest<HTMLElement>('[data-experience-root]') ?? root;
   const created: HTMLElement[] = [];
   if (!panel.querySelector('[data-doors98-system-styles]')) panel.prepend(styleNode());
   const views = {} as Record<Doors98SystemProgramId, HTMLElement>;
@@ -255,9 +256,9 @@ export function createDoors98SystemBatch(root: HTMLElement, storage: AppStorage,
     required<HTMLSelectElement>(view, '[data-sys-motion]').value = value.motion;
     required<HTMLSelectElement>(view, '[data-sys-contrast]').value = value.contrast;
     view.dataset.density = value.density; view.dataset.motion = value.motion; view.dataset.contrast = value.contrast;
-    root.dataset.doors98Density = value.density;
-    root.dataset.doors98Motion = value.motion;
-    root.dataset.doors98Contrast = value.contrast;
+    workspaceRoot.dataset.doors98Density = value.density;
+    workspaceRoot.dataset.doors98Motion = value.motion;
+    workspaceRoot.dataset.doors98Contrast = value.contrast;
   };
   const fillSettings = async () => applySettings(await loadSettings());
   const fillTask = async () => {
