@@ -2440,6 +2440,71 @@ try {
 
   console.log('Doors98 Productivity acceptance passed: 13 owner-scoped tools, CAS saves, safe rename-plan export, workflow updates, focus timer and resume export.');
 
+
+  // Everyday Life: shared expenses, meal planning, itinerary, recipes, decisions and loan estimates.
+  const expenseSplitter = await enterDoorsGame('EXPENSE SPLITTER', 'expense-splitter', 'expense-splitter');
+  await expenseSplitter.locator('[data-productivity-field="description"]').fill('Cabin supplies');
+  await expenseSplitter.locator('[data-productivity-field="amount"]').fill('90');
+  await expenseSplitter.locator('[data-productivity-field="participants"]').fill('3');
+  await expenseSplitter.locator('[data-productivity-field="paidBy"]').fill('Alex');
+  await expenseSplitter.locator('form[data-productivity-form] button[type="submit"]').click();
+  await expenseSplitter.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  assert.match(await expenseSplitter.locator('[data-productivity-list]').textContent(), /30\.00 EACH/);
+
+  const mealPlanner = await enterDoorsGame('MEAL PLANNER', 'meal-planner', 'meal-planner');
+  await mealPlanner.locator('[data-productivity-field="date"]').fill('2026-12-18');
+  await mealPlanner.locator('[data-productivity-field="meal"]').selectOption('Dinner');
+  await mealPlanner.locator('[data-productivity-field="dish"]').fill('Roasted vegetables');
+  await mealPlanner.locator('[data-productivity-field="servings"]').fill('4');
+  await mealPlanner.locator('[data-productivity-field="ingredients"]').fill('Potatoes, carrots, olive oil');
+  await mealPlanner.locator('form[data-productivity-form] button[type="submit"]').click();
+  await mealPlanner.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await mealPlanner.locator('[data-productivity-list]').getByText('Roasted vegetables').waitFor();
+
+  const tripPlanner = await enterDoorsGame('TRIP PLANNER', 'trip-planner', 'trip-planner');
+  await tripPlanner.locator('[data-productivity-field="destination"]').fill('Crete');
+  await tripPlanner.locator('[data-productivity-field="startDate"]').fill('2027-05-01');
+  await tripPlanner.locator('[data-productivity-field="endDate"]').fill('2027-05-07');
+  await tripPlanner.locator('[data-productivity-field="budget"]').fill('800');
+  await tripPlanner.locator('[data-productivity-field="notes"]').fill('Confirm transport and accommodation.');
+  await tripPlanner.locator('form[data-productivity-form] button[type="submit"]').click();
+  await tripPlanner.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await tripPlanner.locator('[data-productivity-list]').getByText('Crete').waitFor();
+
+  const recipeNotebook = await enterDoorsGame('RECIPE NOTEBOOK', 'recipe-notebook', 'recipe-notebook');
+  await recipeNotebook.locator('[data-productivity-field="title"]').fill('Lemon chickpeas');
+  await recipeNotebook.locator('[data-productivity-field="servings"]').fill('2');
+  await recipeNotebook.locator('[data-productivity-field="prepMinutes"]').fill('20');
+  await recipeNotebook.locator('[data-productivity-field="ingredients"]').fill('Chickpeas, lemon, parsley');
+  await recipeNotebook.locator('[data-productivity-field="method"]').fill('Warm, season and finish with lemon.');
+  await recipeNotebook.locator('form[data-productivity-form] button[type="submit"]').click();
+  await recipeNotebook.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await recipeNotebook.locator('[data-productivity-list]').getByText('Lemon chickpeas').waitFor();
+
+  const decisionDesk = await enterDoorsGame('DECISION DESK', 'decision-desk', 'decision-desk');
+  await decisionDesk.locator('[data-productivity-field="decision"]').fill('Choose the release cut');
+  await decisionDesk.locator('[data-productivity-field="options"]').fill('A: all features / B: stable core');
+  await decisionDesk.locator('[data-productivity-field="criteria"]').fill('Risk, testing time and user impact');
+  await decisionDesk.locator('[data-productivity-field="chosen"]').fill('B: stable core');
+  await decisionDesk.locator('[data-productivity-field="reviewDate"]').fill('2026-12-20');
+  await decisionDesk.locator('form[data-productivity-form] button[type="submit"]').click();
+  await decisionDesk.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  assert.match(await decisionDesk.locator('[data-productivity-list]').textContent(), /B: stable core/);
+
+  const financeCalculator = await enterDoorsGame('FINANCE CALCULATOR', 'finance-calculator', 'finance-calculator');
+  await financeCalculator.locator('[data-productivity-field="principal"]').fill('10000');
+  await financeCalculator.locator('[data-productivity-field="annualRate"]').fill('0');
+  await financeCalculator.locator('[data-productivity-field="months"]').fill('12');
+  await financeCalculator.locator('[data-productivity-field="label"]').fill('Zero-rate test');
+  await financeCalculator.locator('form[data-productivity-form] button[type="submit"]').click();
+  await financeCalculator.locator('[data-productivity-status]').filter({ hasText: 'SAVED' }).waitFor();
+  assert.match(await financeCalculator.locator('[data-productivity-list]').textContent(), /833\.33 \/ MONTH/);
+  const financeDownloadWait = page.waitForEvent('download');
+  await financeCalculator.locator('[data-productivity-export]').click();
+  assert.equal((await financeDownloadWait).suggestedFilename(), 'doors98-finance-calculator.csv');
+
+  console.log('Doors98 Everyday Life acceptance passed: expense split, meal plan, trip plan, recipe card, decision record and payment estimate.');
+
   // The full 17-program SYSTEM group uses the same native Doors98 host and owner-scoped storage.
   const systemProgramIds = [
     'settings', 'task-manager', 'program-manager', 'network-console', 'terminal', 'help',
@@ -2628,7 +2693,7 @@ try {
   await page.waitForFunction(() =>
     (document.querySelector('[data-native-program-view="system-dashboard"] [data-sys-dashboard-stats]')?.children.length || 0) >= 8);
   assert.ok(await dashboard.locator('[data-sys-dashboard-stats] .d98-sys-card').count() >= 8);
-  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /129/);
+  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /135/);
   await dashboard.locator('[data-sys-action="refresh-dashboard"]').click();
 
   const startup = await enterDoorsGame('STARTUP MANAGER', 'startup-manager', 'startup-manager');

@@ -1747,7 +1747,7 @@
       "groupTitle": "EVERYDAY LIFE",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "meal-planner",
@@ -1757,7 +1757,7 @@
       "groupTitle": "EVERYDAY LIFE",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "password-generator",
@@ -1887,7 +1887,7 @@
       "groupTitle": "EVERYDAY LIFE",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "recipe-notebook",
@@ -1897,7 +1897,7 @@
       "groupTitle": "EVERYDAY LIFE",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "mind-map",
@@ -2017,7 +2017,7 @@
       "groupTitle": "EVERYDAY LIFE",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "backup-verifier",
@@ -2107,7 +2107,7 @@
       "groupTitle": "EVERYDAY LIFE",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "clipboard-bridge",

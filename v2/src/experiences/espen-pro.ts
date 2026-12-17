@@ -10,6 +10,7 @@ declare global { interface Window { CurioidEspenProEditor?: EditorApi } }
 const ENGINE_SRC = '/curioid/espen-pro/espen-pro-engine.js';
 const EDITOR_SRC = '/curioid/espen-pro/espen-pro-app.js';
 const ENGINE_SRI = 'sha384-kEt/hbchrPqzAFBB+XrXZqBry53Pkr0FBeKtrAZhL5+HHs0p0vFclwD5bkU1FvAu';
+// Refresh this pin in the same commit as every Espen Pro editor asset change.
 const EDITOR_SRI = 'sha384-2ATC+9CVUtLNbEkFCN22ZXqC48hF7eCyc/ZBbFRkFIlxqtNhzmNfephkeT+a/Vv0';
 function loadScript(id: string, src: string, integrity: string): Promise<void> {
   const existing = document.getElementById(id) as HTMLScriptElement | null;

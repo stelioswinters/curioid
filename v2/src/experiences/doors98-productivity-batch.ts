@@ -6,6 +6,7 @@ export const DOORS98_PRODUCTIVITY_IDS = Object.freeze([
   'key-search', 'budget-ledger', 'snippet-vault', 'reading-list', 'batch-renamer',
   'kanban-board', 'daily-planner', 'goal-tracker', 'pomodoro-desk',
   'meeting-minutes', 'work-log', 'window-layouts', 'resume-studio',
+  'expense-splitter', 'meal-planner', 'trip-planner', 'recipe-notebook', 'decision-desk', 'finance-calculator',
 ] as const);
 export type Doors98ProductivityId = typeof DOORS98_PRODUCTIVITY_IDS[number];
 
@@ -165,6 +166,93 @@ const DEFINITIONS: Record<Exclude<Doors98ProductivityId, 'pomodoro-desk' | 'key-
     maxItems: 10, itemLabel: 'RESUME',
     summary: record => String(record.fields.role || 'Professional profile'),
   },
+  'expense-splitter': {
+    heading: 'EXPENSE SPLITTER / FAIR PER-PERSON SHARE',
+    description: 'Record a shared expense and calculate an equal split. This is a simple arithmetic helper and does not send payment requests.',
+    fields: [
+      { key: 'description', label: 'EXPENSE', required: true },
+      { key: 'amount', label: 'TOTAL AMOUNT', type: 'number', required: true },
+      { key: 'participants', label: 'NUMBER OF PEOPLE', type: 'number', required: true },
+      { key: 'paidBy', label: 'PAID BY' },
+      { key: 'date', label: 'DATE', type: 'date' },
+    ],
+    maxItems: 300, itemLabel: 'SPLIT',
+    summary: record => {
+      const amount = Math.max(0, Number(record.fields.amount) || 0);
+      const people = Math.max(1, Math.floor(Number(record.fields.participants) || 1));
+      return amount.toFixed(2) + ' TOTAL / ' + people + ' PEOPLE / ' + (amount / people).toFixed(2) + ' EACH';
+    },
+  },
+  'meal-planner': {
+    heading: 'MEAL PLANNER / WEEKLY MENU NOTES',
+    description: 'Plan meals and ingredients by date. This is a personal menu notebook, not a medical nutrition planner.',
+    fields: [
+      { key: 'date', label: 'DATE', type: 'date' },
+      { key: 'meal', label: 'MEAL', type: 'select', options: ['Breakfast', 'Lunch', 'Dinner', 'Snack'] },
+      { key: 'dish', label: 'DISH', required: true },
+      { key: 'servings', label: 'SERVINGS', type: 'number' },
+      { key: 'ingredients', label: 'INGREDIENTS', type: 'textarea' },
+    ],
+    maxItems: 250, itemLabel: 'MEAL',
+    summary: record => String(record.fields.meal || 'Meal') + ' / ' + String(record.fields.date || '') + ' / ' + String(record.fields.servings || '—') + ' servings',
+  },
+  'trip-planner': {
+    heading: 'TRIP PLANNER / ITINERARY NOTES',
+    description: 'Keep destinations, travel dates, budget notes and practical reminders together. Prices are your own estimates, not live quotes.',
+    fields: [
+      { key: 'destination', label: 'DESTINATION', required: true },
+      { key: 'startDate', label: 'START DATE', type: 'date' },
+      { key: 'endDate', label: 'END DATE', type: 'date' },
+      { key: 'budget', label: 'ESTIMATED BUDGET', type: 'number' },
+      { key: 'notes', label: 'ITINERARY AND NOTES', type: 'textarea' },
+    ],
+    maxItems: 120, itemLabel: 'TRIP',
+    summary: record => String(record.fields.startDate || '') + ' to ' + String(record.fields.endDate || '') + ' / EST. ' + Number(record.fields.budget || 0).toFixed(2),
+  },
+  'recipe-notebook': {
+    heading: 'RECIPE NOTEBOOK / PERSONAL RECIPE CARDS',
+    description: 'Save recipes with ingredients, preparation notes and serving counts. Recipes are kept locally in this app’s storage.',
+    fields: [
+      { key: 'title', label: 'RECIPE NAME', required: true },
+      { key: 'servings', label: 'SERVINGS', type: 'number' },
+      { key: 'prepMinutes', label: 'PREPARATION MINUTES', type: 'number' },
+      { key: 'ingredients', label: 'INGREDIENTS', type: 'textarea', required: true },
+      { key: 'method', label: 'METHOD', type: 'textarea' },
+    ],
+    maxItems: 200, itemLabel: 'RECIPE',
+    summary: record => String(record.fields.servings || '—') + ' SERVINGS / ' + String(record.fields.prepMinutes || '—') + ' MIN',
+  },
+  'decision-desk': {
+    heading: 'DECISION DESK / OPTIONS AND CRITERIA',
+    description: 'Write down a decision, compare alternatives and record the choice. This tool structures thinking; it does not choose for you.',
+    fields: [
+      { key: 'decision', label: 'DECISION TO MAKE', required: true },
+      { key: 'options', label: 'OPTIONS', type: 'textarea', required: true },
+      { key: 'criteria', label: 'CRITERIA AND TRADE-OFFS', type: 'textarea' },
+      { key: 'chosen', label: 'CHOSEN OPTION / OUTCOME' },
+      { key: 'reviewDate', label: 'REVIEW DATE', type: 'date' },
+    ],
+    maxItems: 150, itemLabel: 'DECISION',
+    summary: record => 'CHOICE / ' + String(record.fields.chosen || 'NOT DECIDED') + ' / REVIEW ' + String(record.fields.reviewDate || '—'),
+  },
+  'finance-calculator': {
+    heading: 'FINANCE CALCULATOR / LOAN PAYMENT ESTIMATE',
+    description: 'Estimate an amortising monthly payment from a principal, annual nominal rate and number of months. Excludes fees, taxes and changing rates.',
+    fields: [
+      { key: 'principal', label: 'PRINCIPAL', type: 'number', required: true },
+      { key: 'annualRate', label: 'ANNUAL RATE (%)', type: 'number', required: true },
+      { key: 'months', label: 'NUMBER OF MONTHS', type: 'number', required: true },
+      { key: 'label', label: 'CALCULATION LABEL' },
+    ],
+    maxItems: 100, itemLabel: 'ESTIMATE',
+    summary: record => {
+      const principal = Number(record.fields.principal) || 0;
+      const monthlyRate = (Number(record.fields.annualRate) || 0) / 1200;
+      const months = Math.max(1, Math.floor(Number(record.fields.months) || 1));
+      const payment = monthlyRate === 0 ? principal / months : principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months));
+      return 'EST. ' + payment.toFixed(2) + ' / MONTH / ' + (payment * months - principal).toFixed(2) + ' INTEREST';
+    },
+  },
 };
 
 function required<T extends Element>(root: HTMLElement, selector: string): T {
@@ -314,7 +402,12 @@ function createCollectionTool(
       if (id === 'budget-ledger' && Number(values.amount) <= 0) { status.textContent = 'AMOUNT MUST BE GREATER THAN ZERO.'; return; }
       if (id === 'goal-tracker' && Number(values.target) <= 0) { status.textContent = 'TARGET MUST BE GREATER THAN ZERO.'; return; }
       if (id === 'work-log' && Number(values.minutes) <= 0) { status.textContent = 'MINUTES MUST BE GREATER THAN ZERO.'; return; }
-      const titleKey = id === 'budget-ledger' ? 'description' : id === 'work-log' ? 'project' : id === 'resume-studio' ? 'name' : 'title';
+      if (id === 'expense-splitter' && (!Number.isInteger(Number(values.participants)) || Number(values.participants) < 1 || Number(values.participants) > 100)) { status.textContent = 'PEOPLE MUST BE AN INTEGER BETWEEN 1 AND 100.'; return; }
+      if (id === 'expense-splitter' && Number(values.amount) <= 0) { status.textContent = 'AMOUNT MUST BE GREATER THAN ZERO.'; return; }
+      if (id === 'trip-planner' && Number(values.budget || 0) < 0) { status.textContent = 'BUDGET CANNOT BE NEGATIVE.'; return; }
+      if (id === 'trip-planner' && values.startDate && values.endDate && String(values.endDate) < String(values.startDate)) { status.textContent = 'END DATE CANNOT PRECEDE START DATE.'; return; }
+      if (id === 'finance-calculator' && (Number(values.principal) <= 0 || !Number.isInteger(Number(values.months)) || Number(values.months) < 1 || Number(values.months) > 600 || Number(values.annualRate) < 0 || Number(values.annualRate) > 100)) { status.textContent = 'CHECK THE PRINCIPAL, 1-600 MONTHS AND 0-100% ANNUAL RATE.'; return; }
+      const titleKey = id === 'budget-ledger' || id === 'expense-splitter' ? 'description' : id === 'work-log' ? 'project' : id === 'resume-studio' ? 'name' : id === 'meal-planner' ? 'dish' : id === 'trip-planner' ? 'destination' : id === 'decision-desk' ? 'decision' : 'title';
       const record: ProductivityRecord = { id: 'item-' + crypto.randomUUID(), title: String(values[titleKey] || definition.itemLabel), createdAt: new Date().toISOString(), fields: values };
       records = [...records, record];
       void persist().then(render).catch(error => { status.textContent = 'SAVE FAILED / ' + String((error as Error).message || error).slice(0, 180); });
@@ -492,6 +585,12 @@ export function createDoors98ProductivityBatch(root: HTMLElement, storage: AppSt
     'work-log': createCollectionTool(views['work-log'], 'work-log', storage),
     'window-layouts': createCollectionTool(views['window-layouts'], 'window-layouts', storage),
     'resume-studio': createCollectionTool(views['resume-studio'], 'resume-studio', storage),
+    'expense-splitter': createCollectionTool(views['expense-splitter'], 'expense-splitter', storage),
+    'meal-planner': createCollectionTool(views['meal-planner'], 'meal-planner', storage),
+    'trip-planner': createCollectionTool(views['trip-planner'], 'trip-planner', storage),
+    'recipe-notebook': createCollectionTool(views['recipe-notebook'], 'recipe-notebook', storage),
+    'decision-desk': createCollectionTool(views['decision-desk'], 'decision-desk', storage),
+    'finance-calculator': createCollectionTool(views['finance-calculator'], 'finance-calculator', storage),
   };
   return {
     has: (id): id is Doors98ProductivityId => (DOORS98_PRODUCTIVITY_IDS as readonly string[]).includes(id),
