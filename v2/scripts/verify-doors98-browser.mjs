@@ -2524,7 +2524,7 @@ try {
   await flashcards.locator('[data-flashcard-front]').fill('What is photosynthesis?');
   await flashcards.locator('[data-flashcard-back]').fill('Conversion of light energy into chemical energy.');
   await flashcards.locator('form[data-flashcard-form] button[type="submit"]').click();
-  await flashcards.locator('[data-flashcard-status]').filter({ hasText: 'SAVED' }).waitFor();
+  await flashcards.locator('[data-flashcard-status]').filter({ hasText: /^1 FLASHCARD\(S\) SAVED\./ }).waitFor();
   assert.match(await flashcards.locator('[data-flashcard-card]').textContent(), /What is photosynthesis/);
   await flashcards.locator('[data-flashcard-card]').click();
   assert.match(await flashcards.locator('[data-flashcard-card]').textContent(), /Conversion of light energy/);
