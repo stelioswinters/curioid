@@ -876,9 +876,18 @@ function createClipboardBridgeTool(view: HTMLElement, storage: AppStorage): Door
     });
     listen(write, 'click', async () => {
       write.disabled = true;
-      try { await writeDoors98InternalClipboard(storage, input.value); status.textContent = 'CLIPBOARD SAVED AND VERIFIED / DOORS98 ONLY'; }
-      catch (error) { status.textContent = 'NOT SAVED / ' + String((error as Error).message || error).slice(0, 180); }
-      finally { write.disabled = false; }
+      const textToSave = input.value;
+      status.textContent = 'SAVING INTERNAL CLIPBOARD...';
+      try {
+        await writeDoors98InternalClipboard(storage, textToSave);
+        const roundTrip = await readDoors98InternalClipboard(storage);
+        if (roundTrip !== textToSave) throw new Error('The saved clipboard did not match its verified read-back.');
+        status.textContent = 'CLIPBOARD SAVED AND VERIFIED / ' + textToSave.length + ' CHARACTERS / DOORS98 ONLY';
+      } catch (error) {
+        status.textContent = 'NOT SAVED / ' + String((error as Error).message || error).slice(0, 180);
+      } finally {
+        write.disabled = false;
+      }
     });
     listen(download, 'click', () => {
       downloadDoors98Blob(new Blob([input.value], { type: 'text/plain;charset=utf-8' }), 'doors98-clipboard.txt');

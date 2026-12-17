@@ -8,7 +8,7 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Candidate `b6e828a5565dd1a5e1a03d537364f25dfbe011cf`: Doors98 catalogue is 85/186 native, 101 pending. Strict build, route assembly, Aether, homepage, THROAT and One-Button checks passed on this head. Both full workflows still failed at Clipboard Bridge: even after waiting for the read value/status, the 5-second browser condition timed out. The next correction adds an explicit synchronous READING status, distinguishes an empty internal clipboard from a successful read, and makes the verifier report the actual terminal status and returned value. The Science Labs batch remains unaccepted until both exact-head workflows pass.
+Candidate `092ec269c77138f96bd6cfa1db00cc24a26e5a95`: Doors98 remains 85/186 native, 101 pending. Strict build and all earlier app journeys pass. The Clipboard Bridge read diagnostic now shows the UI reaches a terminal state but reports an empty internal clipboard after the UI write status had reported success. The next test checks the exact IndexedDB record under Doors98 owner `dead-interface` and namespace `dead-interface/desktop` immediately after write and after clearing the editor, to identify whether the value is stored incorrectly or lost later.
 
 PURPOSE
 -------

@@ -2061,3 +2061,10 @@ Continue the remaining app-by-app storage migration mapping and choose the next 
 - The previous wait checked only for the final successful status and the expected value. It did not expose whether the read handler was never entered, returned an empty record, or rejected.
 - The controller now publishes `READING INTERNAL CLIPBOARD...` synchronously, then reports exactly one terminal result: verified read, empty clipboard, or the actual bounded error. The browser test waits for a terminal state and asserts both exact status and exact private text, so any remaining failure is diagnostic rather than an opaque wait.
 - Re-run the exact-head push and PR workflows on the correction commit. Do not mark the Science Labs batch accepted or begin the SYSTEM promotion until the browser and both full workflows pass.
+
+## 2026-12-17 Clipboard Bridge storage-scope proof
+
+- The diagnostic UI state on commit `092ec269c77138f96bd6cfa1db00cc24a26e5a95` reports `INTERNAL CLIPBOARD IS EMPTY` after the write handler had reported save/read-back verification. The issue is therefore not a 5-second Playwright race.
+- The write handler now captures the exact text at click time and performs an additional independent read-back comparison before showing success. The browser acceptance queries the exact IndexedDB record key for owner `dead-interface`, namespace `dead-interface/desktop`, record `internal-clipboard-text` immediately after save and again after the textarea is cleared.
+- This identifies whether the payload is never committed, later overwritten, or the UI is using an inconsistent AppStorage instance. The test remains strict and does not substitute a different storage backend.
+- Re-run both exact-head workflows. Keep the Science Labs batch unaccepted and defer the SYSTEM migration until the clipboard persistence contract and full app journeys pass.

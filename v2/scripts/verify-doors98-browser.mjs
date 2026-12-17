@@ -2002,7 +2002,28 @@ try {
   await clipboard.locator('[data-clipbridge-text]').fill('Private note shared inside Doors98');
   await clipboard.locator('[data-clipbridge-write]').click();
   await page.waitForFunction(() => document.querySelector('[data-clipbridge-status]')?.textContent?.includes('SAVED AND VERIFIED') === true);
+  const readStoredClipboard = async () => page.evaluate(() => new Promise(resolve => {
+    const open = indexedDB.open('curioid-v2-storage-v1');
+    open.onerror = () => resolve({ error: open.error?.message || 'IndexedDB open failed' });
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction('records', 'readonly');
+        const request = tx.objectStore('records').get(JSON.stringify(['dead-interface', 'dead-interface/desktop', 'internal-clipboard-text']));
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => resolve({ error: request.error?.message || 'Clipboard record read failed' });
+        tx.oncomplete = () => db.close();
+        tx.onerror = () => { const error = tx.error?.message || 'Clipboard transaction failed'; db.close(); resolve({ error }); };
+      } catch (error) { db.close(); resolve({ error: String(error) }); }
+    };
+  }));
+  const persistedClipboard = await readStoredClipboard();
+  assert.equal(persistedClipboard?.payload?.text, 'Private note shared inside Doors98',
+    'Clipboard was reported saved but the owner-scoped record did not contain the input: ' + JSON.stringify(persistedClipboard));
   await clipboard.locator('[data-clipbridge-text]').fill('');
+  const persistedClipboardAfterClear = await readStoredClipboard();
+  assert.equal(persistedClipboardAfterClear?.payload?.text, 'Private note shared inside Doors98',
+    'Clearing the editor changed the saved clipboard record: ' + JSON.stringify(persistedClipboardAfterClear));
   await clipboard.locator('[data-clipbridge-read]').click();
   await page.waitForFunction(() => {
     const status = document.querySelector('[data-clipbridge-status]')?.textContent || '';
