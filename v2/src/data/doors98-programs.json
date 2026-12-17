@@ -537,7 +537,7 @@
       "groupTitle": "ROOMS & SIGNALS",
       "room": "reception",
       "roomTitle": "RECEPTION",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "defrag",
@@ -557,7 +557,7 @@
       "groupTitle": "ROOMS & SIGNALS",
       "room": "unnumbered",
       "roomTitle": "ROOM 00",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "modem",
@@ -567,7 +567,7 @@
       "groupTitle": "ROOMS & SIGNALS",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "room",
@@ -577,7 +577,7 @@
       "groupTitle": "ROOMS & SIGNALS",
       "room": "unnumbered",
       "roomTitle": "ROOM 00",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "tape",
@@ -587,7 +587,7 @@
       "groupTitle": "ROOMS & SIGNALS",
       "room": "signals",
       "roomTitle": "SIGNAL EXCHANGE",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "room-sweep",
@@ -937,7 +937,7 @@
       "groupTitle": "ROOMS & SIGNALS",
       "room": "unnumbered",
       "roomTitle": "ROOM 00",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "signal-scope",
@@ -1187,7 +1187,7 @@
       "groupTitle": "ROOMS & SIGNALS",
       "room": "reception",
       "roomTitle": "RECEPTION",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "table-studio",

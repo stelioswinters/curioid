@@ -604,7 +604,7 @@ try {
   await page.waitForFunction(() => Array.from(document.querySelectorAll('#lane-caption .clip'))
     .some(clip => (clip.textContent || '').includes('Welcome to the workshop.')));
   await page.locator('#lane-caption .clip')
-    .filter({ hasText: 'Welcome to the workshop.' }).click();
+    .filter({ hasText: 'Welcome to the workshop.' }).press('Enter');
   await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().selectedId === 'caption-primary');
   await page.locator('#captionEditor').fill('um hello uh world basically strange');
   await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips

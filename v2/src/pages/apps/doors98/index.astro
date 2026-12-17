@@ -314,6 +314,69 @@ const virtualPcFrameSrc = '/curioid/doors98-v86-frame.html';
           <p class="d98-native-status" data-native-json-status role="status" aria-live="polite">JSON is parsed as data only. It is never executed.</p>
         </section>
 
+
+        <section class="d98-native-program-view" data-native-program-view="observatory" hidden aria-label="Observatory">
+          <div class="d98-tool-heading"><strong>OBSERVATORY / LOCAL ORBIT MODEL</strong><small>Explore approximate planetary periods and relative orbital positions. This educational diagram is simplified and is not a live sky tracker.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">PLANET <select data-observatory-body><option value="mercury">Mercury</option><option value="venus">Venus</option><option value="earth" selected>Earth</option><option value="mars">Mars</option><option value="jupiter">Jupiter</option><option value="saturn">Saturn</option></select></label>
+            <label class="d98-tool-label">DAYS FROM MODEL EPOCH <input type="range" data-observatory-day min="0" max="12000" step="1" value="0" /><span data-observatory-day-value>0 EARTH DAYS</span></label>
+          </div>
+          <canvas data-observatory-canvas class="d98-observatory-canvas" width="640" height="320" aria-label="Simplified orbital diagram"></canvas>
+          <p class="d98-tool-report" data-observatory-facts aria-live="polite"></p>
+          <p class="d98-tool-status" role="status">EDUCATIONAL ORBIT MODEL / LOCAL DATA ONLY.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="screensaver" hidden aria-label="Screen Saver">
+          <div class="d98-tool-heading"><strong>SCREEN SAVER / GENERATIVE MOTION STUDY</strong><small>Procedural scenes render locally. Motion can be stopped at any time and the system reduced-motion preference is respected.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">SCENE <select data-screensaver-mode><option value="orbit">Orbital Rings</option><option value="ribbons">Ribbons</option><option value="constellation">Constellation</option></select></label>
+          </div>
+          <canvas data-screensaver-canvas class="d98-screensaver-canvas" width="640" height="300" aria-label="Procedural screensaver scene"></canvas>
+          <div class="d98-tool-actions"><button type="button" data-screensaver-start>START SCREENSAVER</button><button type="button" data-screensaver-stop>STOP MOTION</button></div>
+          <p class="d98-tool-status" data-screensaver-status role="status" aria-live="polite">READY / START WHEN YOU CHOOSE.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="modem" hidden aria-label="Modem Dialer">
+          <div class="d98-tool-heading"><strong>MODEM DIALER / OFFLINE HANDSHAKE SIMULATION</strong><small>Educational modem sequence only. This program never places telephone calls or opens network connections.</small></div>
+          <label class="d98-tool-label">SIMULATED DIAL STRING <input type="text" data-modem-number value="555-0100" maxlength="32" autocomplete="off" /></label>
+          <div class="d98-tool-actions"><button type="button" data-modem-dial>DIAL SIMULATION</button><button type="button" data-modem-cancel disabled>CANCEL / HANG UP</button></div>
+          <p class="d98-tool-status" data-modem-status role="status" aria-live="polite">READY / NO LINE CONNECTED.</p>
+          <div class="d98-modem-log" data-modem-log aria-label="Modem handshake log"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="room" hidden aria-label="Room Finder">
+          <div class="d98-tool-heading"><strong>ROOM FINDER / PROGRAM DIRECTORY SEARCH</strong><small>Search the complete 186-entry directory by title, program ID or description, then narrow by room.</small></div>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">SEARCH PROGRAMS <input type="search" data-room-finder-search maxlength="120" placeholder="Find a program or service..." /></label>
+            <label class="d98-tool-label">ROOM <select data-room-finder-room><option value="all">All Rooms</option><option>RECEPTION</option><option>ROOM 00</option><option>WORKSHOP</option><option>RECORDS</option><option>IMAGE STUDIO</option><option>SIGNAL EXCHANGE</option><option>OBSERVATORY</option><option>SERVICE</option><option>ODDITIES ANNEX</option></select></label>
+          </div>
+          <p class="d98-tool-status" data-room-finder-status role="status" aria-live="polite">DIRECTORY READY.</p>
+          <div class="d98-room-list" data-room-finder-results aria-label="Matching programs"></div>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="tape" hidden aria-label="Tape Deck">
+          <div class="d98-tool-heading"><strong>TAPE DECK / LOCAL AUDIO PLAYER</strong><small>Load an audio file from this device. Playback is user-controlled; the file is not uploaded or saved to CURIOID storage.</small></div>
+          <label class="d98-tool-label">CHOOSE LOCAL AUDIO <input type="file" data-tape-file accept="audio/*" /></label>
+          <audio data-tape-audio controls preload="metadata" class="d98-tape-audio"></audio>
+          <div class="d98-tool-grid">
+            <label class="d98-tool-label">PLAYBACK SPEED <select data-tape-rate><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+            <button type="button" data-tape-unload disabled>EJECT TAPE</button>
+          </div>
+          <p class="d98-tool-status" data-tape-status role="status" aria-live="polite">NO TAPE LOADED.</p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="room-atlas" hidden aria-label="Room Atlas">
+          <div class="d98-tool-heading"><strong>ROOM ATLAS / INTERACTIVE FLOOR MAP</strong><small>Select a room to inspect its programme inventory and see how the Doors98 spaces connect.</small></div>
+          <div class="d98-room-atlas-map" data-room-atlas-map aria-label="Connected room map"></div>
+          <p class="d98-tool-report" data-room-atlas-detail aria-live="polite"></p>
+        </section>
+
+        <section class="d98-native-program-view" data-native-program-view="room-index" hidden aria-label="Room Directory">
+          <div class="d98-tool-heading"><strong>ROOM DIRECTORY / COMPLETE ROOM INDEX</strong><small>Browse every named room and its registered Doors98 programmes.</small></div>
+          <label class="d98-tool-label">FILTER ROOMS <input type="search" data-room-index-search maxlength="120" placeholder="Search rooms and programmes..." /></label>
+          <div class="d98-room-chip-list" data-room-index-list aria-label="Room index entries"></div>
+          <div class="d98-tool-report" data-room-index-detail aria-live="polite">Select a room to view its programme list.</div>
+        </section>
         <section class="d98-native-program-view" data-native-program-view="diff-studio" hidden aria-label="Text Diff">
           <div class="d98-tool-heading"><strong>TEXT DIFF / SIDE BY SIDE CHANGE REVIEW</strong><small>Compare up to 500 lines per side. Results are generated locally and can be exported.</small></div>
           <div class="d98-tool-grid">
@@ -1800,7 +1863,17 @@ Jun,32</textarea></label>
     .d98-ufd-media-preview{display:block;max-width:100%;max-height:240px;object-fit:contain;margin:0 auto;border-radius:5px}
     .d98-ufd-preview audio,.d98-ufd-preview video{display:block;width:100%;max-height:240px}
     @media(max-width:620px){.d98-ufd-toolbar,.d98-ufd-layout{grid-template-columns:1fr}.d98-ufd-list{max-height:200px}.d98-ufd-directory,.d98-ufd-inspector{min-height:0}.d98-ufd-meta>div{grid-template-columns:100px minmax(0,1fr)}}
-    .d98-diff-result{display:grid;gap:2px;max-height:360px}.d98-diff-result>div{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:3px 6px;border-radius:3px}.d98-diff-result code{white-space:pre-wrap;overflow-wrap:anywhere}.d98-diff-same{color:#cbd9c9}.d98-diff-add{background:#173622;color:#c6f4bd}.d98-diff-remove{background:#3a201c;color:#ffc6bd}.d98-diff-add b{color:#a7f19b}.d98-diff-remove b{color:#ff9e91}
+    .d98-observatory-canvas,.d98-screensaver-canvas{display:block;width:100%;height:auto;max-height:360px;background:#07121c;border:1px solid #28485a;border-radius:6px}
+.d98-modem-log{display:grid;gap:4px;max-height:220px;overflow:auto;padding:8px;background:#07131a;border:1px solid #294454;border-radius:5px;color:#b9dbe5;font:11px/1.5 ui-monospace,monospace}
+.d98-modem-log p{margin:0}.d98-room-list{display:grid;gap:6px;max-height:440px;overflow:auto}
+.d98-room-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px;border:1px solid #365044;border-radius:5px;background:#0d1a18}
+.d98-room-row small{display:block;margin-top:3px;color:#9eb4a4}.d98-room-chip-list{display:flex;flex-wrap:wrap;gap:6px}
+.d98-room-chip,.d98-atlas-node{border:1px solid #486451;border-radius:5px;padding:8px 10px;background:#10231b;color:#e3f2e7}
+.d98-room-atlas-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;background:linear-gradient(140deg,#07151c,#0d241e);border:1px solid #315247;border-radius:7px}
+.d98-atlas-node{display:grid;gap:5px;min-height:74px;text-align:left}.d98-atlas-node[aria-pressed="true"]{border-color:#b8d985;background:#243a2a}
+.d98-atlas-index{color:#93bba9;font:10px ui-monospace,monospace}.d98-atlas-node small{color:#a7c3ad}.d98-tape-audio{width:100%;margin:12px 0}
+@media(max-width:620px){.d98-room-atlas-map{grid-template-columns:repeat(2,minmax(0,1fr))}.d98-room-row{align-items:flex-start}}
+.d98-diff-result{display:grid;gap:2px;max-height:360px}.d98-diff-result>div{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:3px 6px;border-radius:3px}.d98-diff-result code{white-space:pre-wrap;overflow-wrap:anywhere}.d98-diff-same{color:#cbd9c9}.d98-diff-add{background:#173622;color:#c6f4bd}.d98-diff-remove{background:#3a201c;color:#ffc6bd}.d98-diff-add b{color:#a7f19b}.d98-diff-remove b{color:#ff9e91}
 .d98-colour-swatch{min-height:76px;margin-top:8px;border:1px solid #ffffff44;border-radius:5px;background:var(--selected-colour,#48785f)}
 .d98-colour-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.d98-colour-results p{margin:7px 0 0;color:#eaffcb;font:800 12px ui-monospace,monospace}
 .d98-html-preview{display:block;width:100%;height:min(38vh,340px);min-height:210px;border:1px solid #617968;border-radius:6px;background:#fff}

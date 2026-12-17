@@ -2230,6 +2230,62 @@ try {
   assert.equal((await receiptDownloadWait).suggestedFilename(), 'doors98-receipt.txt');
   console.log('Doors98 Workbench acceptance passed: text diff, WCAG palette, isolated HTML preview, CSV editor, worker-bounded regex, type specimen and receipt formatter.');
 
+
+  // Rooms & Signals: local orbit model, lifecycle-safe screensaver and offline modem.
+  const observatory = await enterDoorsGame('OBSERVATORY', 'observatory', 'observatory');
+  await observatory.locator('[data-observatory-body]').selectOption('mars');
+  assert.match(await observatory.locator('[data-observatory-facts]').textContent(), /MARS/);
+  await observatory.locator('[data-observatory-day]').evaluate(input => {
+    input.value = '120';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  assert.match(await observatory.locator('[data-observatory-day-value]').textContent(), /120/);
+  assert.ok(await observatory.locator('[data-observatory-canvas]').evaluate(canvas => canvas.width > 0));
+
+  const screensaver = await enterDoorsGame('SCREEN SAVER', 'screensaver', 'screensaver');
+  await screensaver.locator('[data-screensaver-mode]').selectOption('constellation');
+  await screensaver.locator('[data-screensaver-start]').click();
+  await page.waitForFunction(() => /RUNNING|REDUCED MOTION/.test(
+    document.querySelector('[data-native-program-view="screensaver"] [data-screensaver-status]')?.textContent || '',
+  ));
+  await screensaver.locator('[data-screensaver-stop]').click();
+  assert.match(await screensaver.locator('[data-screensaver-status]').textContent(), /STOPPED|REDUCED MOTION/);
+
+  const modem = await enterDoorsGame('MODEM DIALER', 'modem', 'modem');
+  await modem.locator('[data-modem-number]').fill('555-0100');
+  await modem.locator('[data-modem-dial]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="modem"] [data-modem-status]')?.textContent || '').includes('SIMULATION COMPLETE'), null, { timeout: 10000 });
+  assert.match(await modem.locator('[data-modem-log]').textContent(), /HANDSHAKE NEGOTIATED/);
+
+  const roomFinder = await enterDoorsGame('ROOM FINDER', 'room', 'room');
+  await roomFinder.locator('[data-room-finder-search]').fill('DIFF');
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="room"] [data-room-finder-results]')?.textContent?.includes('TEXT DIFF'));
+  assert.match(await roomFinder.locator('[data-room-finder-status]').textContent(), /PROGRAM MATCH/);
+  await roomFinder.locator('[data-room-open-program="diff-studio"]').click();
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="diff-studio"]')?.hidden === false);
+
+  const tape = await enterDoorsGame('TAPE DECK', 'tape', 'tape');
+  await tape.locator('[data-tape-file]').setInputFiles({
+    name: 'local-sample.wav', mimeType: 'audio/wav', buffer: Buffer.alloc(64),
+  });
+  await page.waitForFunction(() => (document.querySelector('[data-native-program-view="tape"] [data-tape-status]')?.textContent || '').includes('LOCAL AUDIO LOADED'));
+  assert.equal(await tape.locator('[data-tape-audio]').evaluate(audio => audio.paused), true,
+    'Tape Deck must never start local audio automatically.');
+  await tape.locator('[data-tape-unload]').click();
+  assert.match(await tape.locator('[data-tape-status]').textContent(), /TAPE EJECTED/);
+
+  const atlas = await enterDoorsGame('ROOM ATLAS', 'room-atlas', 'room-atlas');
+  await atlas.locator('[data-atlas-room="SIGNAL EXCHANGE"]').click();
+  assert.match(await atlas.locator('[data-room-atlas-detail]').textContent(), /SIGNAL EXCHANGE/);
+
+  const roomDirectory = await enterDoorsGame('ROOM DIRECTORY', 'room-index', 'room-index');
+  await roomDirectory.locator('[data-room-index-search]').fill('ROOM 00');
+  await page.waitForFunction(() => document.querySelector('[data-native-program-view="room-index"] [data-room-index-list]')?.textContent?.includes('ROOM 00'));
+  assert.match(await roomDirectory.locator('[data-room-index-detail]').textContent(), /ROOM 00/);
+
+  console.log('Doors98 Rooms & Signals acceptance passed: observatory, reduced-motion screensaver, offline modem, native room finder launch, local tape playback controls, room atlas and full room directory.');
+
+
   // The full 17-program SYSTEM group uses the same native Doors98 host and owner-scoped storage.
   const systemProgramIds = [
     'settings', 'task-manager', 'program-manager', 'network-console', 'terminal', 'help',
@@ -2418,7 +2474,7 @@ try {
   await page.waitForFunction(() =>
     (document.querySelector('[data-native-program-view="system-dashboard"] [data-sys-dashboard-stats]')?.children.length || 0) >= 8);
   assert.ok(await dashboard.locator('[data-sys-dashboard-stats] .d98-sys-card').count() >= 8);
-  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /109/);
+  assert.match(await dashboard.locator('[data-sys-dashboard-stats]').textContent(), /116/);
   await dashboard.locator('[data-sys-action="refresh-dashboard"]').click();
 
   const startup = await enterDoorsGame('STARTUP MANAGER', 'startup-manager', 'startup-manager');
@@ -2448,7 +2504,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab, Chart Room and all 17 SYSTEM programs, Text Diff, Colour Workshop, HTML Workshop, CSV Table Editor, Regex Bench, Type Specimen Studio and Receipt Press.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab, Chart Room and all 17 SYSTEM programs, seven Workbench tools and seven Rooms & Signals programs.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);
