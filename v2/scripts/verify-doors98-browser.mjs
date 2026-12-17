@@ -1754,7 +1754,8 @@ try {
 
   // Seven additional native games retain their original arcade controls and operate inside one Doors98 host.
   const enterDoorsGame = async (label, programId, nativeView) => {
-    await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]:visible').click();
+    // A previous program can launch Downloads Room or Key Ring directly, not just another native panel.
+    await page.locator('[data-doors98-action="room-home"]:visible').first().click();
     await page.locator('[data-doors98-action="start"]').click();
     await page.locator('[data-doors98-program-search]').fill(label);
     await page.locator('[data-doors98-program][data-program-id="' + programId + '"] [data-doors98-action="program"]').click();
