@@ -379,6 +379,54 @@ const v86TestSettings = { bootType: 'cdrom', extraType: 'none', memoryMiB: 64 };
 const v86Policy = validateDoors98V86Selection(v86TestSelection, v86TestSettings);
 assert.equal(v86Policy.network, 'disabled');
 assert.equal(v86Policy.totalBytes, 19);
+
+// Exercise every supported boot-media family and optional secondary/extra
+// device combination with synthetic local files. These are policy tests,
+// not a claim that a real guest OS was booted.
+const v86FixtureFile = (name, type = 'application/octet-stream') =>
+  new File([new Uint8Array([0x56, 0x38, 0x36, 0x01])], name, { type });
+const v86DeviceCases = [
+  { bootType: 'cdrom', extraType: 'none', secondary: false },
+  { bootType: 'cdrom', extraType: 'floppy', secondary: true },
+  { bootType: 'floppy', extraType: 'cdrom', secondary: true },
+  { bootType: 'disk', extraType: 'cdrom', secondary: false },
+  { bootType: 'disk', extraType: 'floppy', secondary: true },
+];
+for (const [index, testCase] of v86DeviceCases.entries()) {
+  const selection = {
+    ...v86TestSelection,
+    boot: v86FixtureFile('boot-' + index + (testCase.bootType === 'cdrom' ? '.iso' : testCase.bootType === 'floppy' ? '.ima' : '.img')),
+    secondary: testCase.secondary ? v86FixtureFile('secondary-' + index + '.img') : null,
+    extra: testCase.extraType === 'none' ? null : v86FixtureFile('extra-' + index + (testCase.extraType === 'floppy' ? '.ima' : '.iso')),
+  };
+  const settings = { bootType: testCase.bootType, extraType: testCase.extraType, memoryMiB: 64 };
+  const policy = validateDoors98V86Selection(selection, settings);
+  assert.equal(policy.bootType, testCase.bootType);
+  assert.equal(policy.extraType, testCase.extraType);
+  assert.equal(policy.network, 'disabled');
+  const fingerprint = await fingerprintDoors98V86Machine(selection, settings, webcrypto.subtle);
+  assert.equal(fingerprint.bootType, testCase.bootType);
+  assert.equal(fingerprint.extraType, testCase.extraType);
+  assert.equal(Boolean(fingerprint.assets.secondary), testCase.secondary);
+  assert.equal(Boolean(fingerprint.assets.extra), testCase.extraType !== 'none');
+}
+assert.throws(() => validateDoors98V86Selection({
+  ...v86TestSelection, extra: v86FixtureFile('duplicate.iso'),
+}, { bootType: 'cdrom', extraType: 'cdrom', memoryMiB: 64 }), /distinct optional extra/i);
+assert.throws(() => validateDoors98V86Selection({
+  ...v86TestSelection, extra: v86FixtureFile('unexpected.ima'),
+}, { bootType: 'cdrom', extraType: 'none', memoryMiB: 64 }), /extra installer media/i);
+assert.throws(() => validateDoors98V86Selection({
+  ...v86TestSelection, extra: null,
+}, { bootType: 'cdrom', extraType: 'floppy', memoryMiB: 64 }), /extra installer media/i);
+assert.throws(() => validateDoors98V86Selection({
+  ...v86TestSelection, boot: new File([], 'empty.iso'),
+}, { bootType: 'cdrom', extraType: 'none', memoryMiB: 64 }), /readable local file/i);
+const oversizedFloppy = new File([new Uint8Array(8 * 1024 * 1024 + 1)], 'oversized.ima');
+assert.throws(() => validateDoors98V86Selection({
+  ...v86TestSelection, boot: oversizedFloppy,
+}, { bootType: 'floppy', extraType: 'none', memoryMiB: 64 }), /8 MiB safety limit/i);
+
 const v86Machine = await fingerprintDoors98V86Machine(v86TestSelection, v86TestSettings, webcrypto.subtle);
 const v86State = new Uint8Array([0x56, 0x38, 0x36]).buffer;
 const v86Snapshot = await createDoors98V86Snapshot(v86State, v86Machine, webcrypto.subtle);

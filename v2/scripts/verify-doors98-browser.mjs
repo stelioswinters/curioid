@@ -674,6 +674,13 @@ try {
   const fakeV86 = `window.V86 = class FakeV86 {
     constructor(options) {
       this.listeners = new Map();
+      window.__fakeV86DeviceMap = {
+        bootOrder: options.boot_order,
+        cdrom: Boolean(options.cdrom), hda: Boolean(options.hda),
+        hdb: Boolean(options.hdb), fda: Boolean(options.fda),
+        fdb: Boolean(options.fdb),
+        network: Boolean(options.network || options.network_adapter || options.network_relay_url),
+      };
       const canvas = options.screen_container.querySelector('canvas');
       if (canvas) canvas.style.display = 'block';
       window.setTimeout(() => this.listeners.get('emulator-ready')?.(), 0);
@@ -706,13 +713,23 @@ try {
   await virtualPcPage.locator('[data-v86-vga-bios]').setInputFiles(
     v86Fixture('vgabios.bin', 'application/octet-stream', [5, 6, 7, 8]));
   await virtualPcPage.locator('[data-v86-boot]').setInputFiles(
-    v86Fixture('guest-disk.iso', 'application/octet-stream', [9, 10, 11, 12]));
+    v86Fixture('guest-installer.iso', 'application/octet-stream', [9, 10, 11, 12]));
+  await virtualPcPage.locator('[data-v86-secondary]').setInputFiles(
+    v86Fixture('guest-target.img', 'application/octet-stream', [13, 14, 15, 16]));
+  await virtualPcPage.locator('[data-v86-extra-type]').selectOption('floppy');
+  await virtualPcPage.locator('[data-v86-extra]').setInputFiles(
+    v86Fixture('guest-tools.ima', 'application/octet-stream', [17, 18, 19, 20]));
   await virtualPcPage.locator('[data-v86-memory]').selectOption('64');
   await virtualPcPage.locator('[data-v86-start]').click();
   await virtualPcPage.waitForFunction(() =>
     (document.querySelector('[data-v86-status]')?.textContent || '').includes('GUEST RUNNING'), null, { timeout: 15000 });
   const guestFrame = virtualPcPage.locator('[data-v86-frame-host] iframe');
   assert.equal(await guestFrame.count(), 1);
+  const mappedDevices = await virtualPcPage.evaluate(() => window.__fakeV86DeviceMap);
+  assert.deepEqual(mappedDevices, {
+    bootOrder: 0x213, cdrom: true, hda: true, hdb: false,
+    fda: true, fdb: false, network: false,
+  }, 'CD/DVD boot must map its installer, secondary HDD and extra floppy to distinct devices with networking disabled.');
   assert.equal(await guestFrame.getAttribute('sandbox'), 'allow-scripts',
     'The guest must keep its opaque origin; allow-same-origin is forbidden.');
   assert.equal(await guestFrame.getAttribute('referrerpolicy'), 'no-referrer');
