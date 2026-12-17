@@ -601,7 +601,10 @@ try {
 
   // Caption Editor mutates only the selected caption clip. Select the fixture
   // caption explicitly after the media-lane rename/track changes above.
-  await page.locator('#lane-caption .clip').first().click();
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('#lane-caption .clip'))
+    .some(clip => (clip.textContent || '').includes('Welcome to the workshop.')));
+  await page.locator('#lane-caption .clip')
+    .filter({ hasText: 'Welcome to the workshop.' }).click();
   await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().selectedId === 'caption-primary');
   await page.locator('#captionEditor').fill('um hello uh world basically strange');
   await page.waitForFunction(() => window.CurioidEspenProEditor.getProject().clips
