@@ -481,6 +481,7 @@ try {
     });
     return {
       clip: { x: clip.x, y: clip.y, w: clip.w, h: clip.h, keyX: key.x, keyY: key.y },
+      keyframeTime: Math.round(Math.max(0, Math.min(time - clip.start, clip.end - clip.start)) * 1000) / 1000,
       scaleX: rect.width / canvas.width,
       scaleY: rect.height / canvas.height,
       center: toScreen(ox + clip.w / 2, oy + clip.h / 2),
@@ -496,11 +497,11 @@ try {
     { steps: 8 },
   );
   await page.mouse.up();
-  await page.waitForFunction(({ clipId, x, y }) => {
+  await page.waitForFunction(({ clipId, keyframeTime, x, y }) => {
     const clip = window.CurioidEspenProEditor.getProject().clips.find(item => item.id === clipId);
-    const key = clip?.keyframes?.find(item => Math.abs(item.time - 1) < 0.001);
+    const key = clip?.keyframes?.find(item => Math.abs(item.time - keyframeTime) < 0.001);
     return key && Math.abs(key.x - x - 20) < 2 && Math.abs(key.y - y - 12) < 2;
-  }, { clipId: motionTargetId, x: stageBeforeMove.clip.keyX, y: stageBeforeMove.clip.keyY }, { timeout: 5000 });
+  }, { clipId: motionTargetId, keyframeTime: stageBeforeMove.keyframeTime, x: stageBeforeMove.clip.keyX, y: stageBeforeMove.clip.keyY }, { timeout: 5000 });
   const stageAfterMove = await readStageGeometry();
   await page.mouse.move(stageAfterMove.resize.x, stageAfterMove.resize.y);
   await page.mouse.down();
