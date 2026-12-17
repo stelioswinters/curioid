@@ -310,6 +310,28 @@ const loaded = await service.load('project-alpha');
 assert.ok(loaded);
 assert.equal(loaded.project.mediaAssets.length, 1);
 assert.equal(loaded.project.project.clips.find(clip => clip.id === 'screen-main')?.requiresMediaRelink, false);
+
+// A persisted clip may claim it is linked only when a compatible OPFS reference exists.
+const missingLinkedAsset = structuredClone(loaded.project);
+missingLinkedAsset.mediaAssets = [];
+assert.equal(validateEspenProProject(missingLinkedAsset), false,
+  'A linked video clip must not validate after its only OPFS asset reference disappears.');
+
+const wrongLinkedMimeType = structuredClone(loaded.project);
+wrongLinkedMimeType.mediaAssets[0].reference.mimeType = 'image/png';
+assert.equal(validateEspenProProject(wrongLinkedMimeType), false,
+  'A video clip must not accept an image asset reference.');
+
+const unsafeLinkedFileName = structuredClone(loaded.project);
+unsafeLinkedFileName.mediaAssets[0].fileName = '../outside.webm';
+assert.equal(validateEspenProProject(unsafeLinkedFileName), false,
+  'Stored media metadata must not contain path-like filenames.');
+
+const emptyLinkedAsset = structuredClone(loaded.project);
+emptyLinkedAsset.mediaAssets[0].reference.sizeBytes = 0;
+assert.equal(validateEspenProProject(emptyLinkedAsset), false,
+  'A linked media reference must describe a non-empty source asset.');
+
 const reopenedMedia = await service.readMedia('project-alpha', 'screen-capture');
 assert.equal(reopenedMedia.type, 'video/webm');
 assert.deepEqual(Buffer.from(await reopenedMedia.arrayBuffer()), Buffer.from(await localVideo.arrayBuffer()));
