@@ -3110,9 +3110,111 @@ try {
 
   console.log('Doors98 SYSTEM batch acceptance passed: all 17 native programs, settings persistence, catalogue-safe launch, browser-only diagnostics, allowlisted terminal, help search, record index, JSON archive, read-only registry, local print queue, device report, missing-only restore, cryptographic passphrases/passwords, educational cipher, dashboard and startup shortcuts.');
 
+
+  const pasteboard = await enterDoorsGame('CURIOID PASTEBOARD', 'clipboard-vault', 'clipboard-vault');
+  await pasteboard.locator('[data-final-field="title"]').fill('Signal note');
+  await pasteboard.locator('[data-final-field="body"]').fill('A private local clipboard note.');
+  await pasteboard.locator('[data-final-form] button[type="submit"]').click();
+  await pasteboard.locator('[data-final-list] strong').getByText('Signal note', { exact: true }).waitFor();
+
+  const slideStudio = await enterDoorsGame('SLIDE STUDIO', 'slide-studio', 'slide-studio');
+  await slideStudio.locator('[data-final-field="title"]').fill('First slide');
+  await slideStudio.locator('[data-final-field="body"]').fill('One clear idea.');
+  await slideStudio.locator('[data-final-form] button[type="submit"]').click();
+  await slideStudio.locator('[data-final-slide-preview]').getByText('First slide', { exact: true }).waitFor();
+
+  const formStudio = await enterDoorsGame('FORM STUDIO', 'form-studio', 'form-studio');
+  await formStudio.locator('[data-final-field="field-name"]').fill('email');
+  await formStudio.locator('[data-final-field="required"]').check();
+  await formStudio.locator('[data-final-form] button[type="submit"]').click();
+  await formStudio.locator('[data-final-field="sample"]').fill('{}');
+  await formStudio.locator('[data-final-action="validate"]').click();
+  await formStudio.locator('[data-final-form-result]').getByText('MISSING REQUIRED FIELDS', { exact: false }).waitFor();
+
+  const webRoom = await enterDoorsGame('BROWSER ROOM', 'web-room', 'web-room');
+  await webRoom.locator('[data-final-field="title"]').fill('CURIOID');
+  await webRoom.locator('[data-final-field="url"]').fill('https://example.com/reference');
+  await webRoom.locator('[data-final-form] button[type="submit"]').click();
+  await webRoom.locator('[data-final-list]').getByText('https://example.com/reference', { exact: true }).waitFor();
+
+  const languageStudio = await enterDoorsGame('LANGUAGE STUDIO', 'language-studio', 'language-studio');
+  await languageStudio.locator('[data-final-field="language"]').fill('Spanish');
+  await languageStudio.locator('[data-final-field="phrase"]').fill('Good morning');
+  await languageStudio.locator('[data-final-field="answer"]').fill('Buenos días');
+  await languageStudio.locator('[data-final-form] button[type="submit"]').click();
+  await languageStudio.locator('[data-final-list]').getByText('TRANSLATION HIDDEN', { exact: false }).waitFor();
+  await languageStudio.locator('[data-final-list] [data-final-item-action="reveal"]').click();
+  await languageStudio.locator('[data-final-list]').getByText('Buenos días', { exact: true }).waitFor();
+
+  const timeTracker = await enterDoorsGame('TIME TRACKER', 'time-tracker', 'time-tracker');
+  await timeTracker.locator('[data-final-field="project"]').fill('Migration');
+  await timeTracker.locator('[data-final-field="task"]').fill('Browser acceptance');
+  await timeTracker.locator('[data-final-action="start"]').click();
+  await timeTracker.locator('[data-final-action="stop"]').click();
+  await timeTracker.locator('[data-final-list] strong').getByText('Migration', { exact: true }).waitFor();
+
+  const invoicePress = await enterDoorsGame('INVOICE PRESS', 'invoice-studio', 'invoice-studio');
+  await invoicePress.locator('[data-final-field="merchant"]').fill('Workshop');
+  await invoicePress.locator('[data-final-field="description"]').fill('Design service');
+  await invoicePress.locator('[data-final-field="quantity"]').fill('2');
+  await invoicePress.locator('[data-final-field="unit-price"]').fill('4.50');
+  await invoicePress.locator('[data-final-field="tax"]').fill('20');
+  await invoicePress.locator('[data-final-form] button[type="submit"]').click();
+  await invoicePress.locator('[data-final-list]').getByText('QTY 2', { exact: false }).waitFor();
+
+  const habitGrid = await enterDoorsGame('HABIT GRID', 'habit-grid', 'habit-grid');
+  await habitGrid.locator('[data-final-field="habit"]').fill('Read');
+  await habitGrid.locator('[data-final-form] button[type="submit"]').click();
+  await habitGrid.locator('[data-final-list] [data-final-item-action="toggle"]').click();
+  await habitGrid.locator('[data-final-list] button').getByText('MARK OPEN', { exact: true }).waitFor();
+
+  const journal = await enterDoorsGame('DAILY JOURNAL', 'daily-journal', 'daily-journal');
+  await journal.locator('[data-final-field="title"]').fill('Today');
+  await journal.locator('[data-final-field="body"]').fill('A journal entry saved locally.');
+  await journal.locator('[data-final-form] button[type="submit"]').click();
+  await journal.locator('[data-final-list]').getByText('A journal entry saved locally.', { exact: true }).waitFor();
+
+  const shopping = await enterDoorsGame('SHOPPING LIST', 'shopping-list', 'shopping-list');
+  await shopping.locator('[data-final-field="item"]').fill('Olive oil');
+  await shopping.locator('[data-final-field="quantity"]').fill('1 bottle');
+  await shopping.locator('[data-final-form] button[type="submit"]').click();
+  await shopping.locator('[data-final-list] [data-final-item-action="toggle"]').click();
+  await shopping.locator('[data-final-list] button').getByText('MARK OPEN', { exact: true }).waitFor();
+
+  const colourStudio = await enterDoorsGame('COLOUR STUDIO', 'colour-studio', 'colour-studio');
+  await colourStudio.locator('[data-final-field="colour"]').evaluate(element => { element.value = '#2d7654'; element.dispatchEvent(new Event('input', { bubbles: true })); });
+  await colourStudio.locator('[data-final-action="add-colour"]').click();
+  await colourStudio.locator('[data-final-list]').getByText('#2D7654', { exact: true }).waitFor();
+  assert.ok((await colourStudio.locator('[data-final-colour-output]').textContent()).includes('--palette-1'));
+
+  const pixelStudio = await enterDoorsGame('PIXEL STUDIO', 'pixel-studio', 'pixel-studio');
+  await pixelStudio.locator('[data-final-field="colour"]').evaluate(element => { element.value = '#ff3366'; element.dispatchEvent(new Event('input', { bubbles: true })); });
+  await pixelStudio.locator('[data-final-pixel="0"]').click();
+  await pixelStudio.locator('[data-final-action="save-pixels"]').click();
+  assert.equal(await pixelStudio.locator('[data-final-pixel="0"]').evaluate(element => element.style.backgroundColor), 'rgb(255, 51, 102)');
+
+  const svgWorkshop = await enterDoorsGame('SVG WORKSHOP', 'svg-workshop', 'svg-workshop');
+  await svgWorkshop.locator('[data-final-field="shape"]').selectOption('circle');
+  await svgWorkshop.locator('[data-final-field="label"]').fill('Circle');
+  await svgWorkshop.locator('[data-final-form] button[type="submit"]').click();
+  assert.equal(await svgWorkshop.locator('[data-final-svg-preview] svg circle').count(), 1);
+  const svgDownloadWait = page.waitForEvent('download');
+  await svgWorkshop.locator('[data-final-action="export-svg"]').click();
+  assert.equal((await svgDownloadWait).suggestedFilename(), 'doors98-svg-art.svg');
+
+  const mindMap = await enterDoorsGame('MIND MAP', 'mind-map', 'mind-map');
+  await mindMap.locator('[data-final-field="label"]').fill('Root idea');
+  await mindMap.locator('[data-final-form] button[type="submit"]').click();
+  await mindMap.locator('[data-final-field="parent"]').selectOption({ label: 'Root idea' });
+  await mindMap.locator('[data-final-field="label"]').fill('Child idea');
+  await mindMap.locator('[data-final-form] button[type="submit"]').click();
+  assert.equal(await mindMap.locator('[data-final-map-preview] svg rect').count(), 2);
+
+  console.log('Doors98 final batch acceptance passed: Pasteboard, Slide Studio, Form Studio, Browser Room, Language Studio, Time Tracker, Invoice Press, Habit Grid, Daily Journal, Shopping List, Colour Studio, Pixel Studio, SVG Workshop and Mind Map.');
+
   assert.deepEqual(pageErrors, [], 'Doors98/Sandbox acceptance raised uncaught browser errors.');
 
-  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab, Chart Room and all 17 SYSTEM programs, seven Workbench tools, seven Rooms & Signals programs, ten Oddities & Other programs and thirteen Media Desk programs.');
+  console.log('Doors98/Sandbox browser acceptance passed: hosted mount, opaque preview, distinct owners, saved workspaces, optional Field Notes lifecycle, native Snake, Number Merge, Memory Match, Lights Out, Tic-Tac-Toe, Room Code, Simon Sequence, Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush, Window Pairs, Room Sweep, Twin Paddle, Wall Sweep, Minefield, Sliding Puzzle, Maze Runner, Pyramid Solitaire, Block Stack, Flappy Bell, Match Three, Night Patrol, Orbital Cleanup, Doodle Hop, Bubble Pop, Base64 Lab, URL Toolkit, Text Analyzer, Date Calculator, HTML Entity Tool, ASCII Studio, Password Generator, Colour Palette, Contrast Checker and CSV Cleaner, Image Metadata, File Splitter, CSV Analyzer, Image Compressor, File Converter, Scientific Calculator, Colour Vision Lab, Backup Verifier, Clipboard Bridge and Keyboard Map round-trips. Pendulum Lab, Orbit Desk, Spectral Bench, Molecule Registry, Cellular Desk, Probability Desk, Signal Scope, Room Weather Simulator, Afterimage Lab, Format Bench, Checksum Lab, Chart Room and all 17 SYSTEM programs, seven Workbench tools, seven Rooms & Signals programs, ten Oddities & Other programs, thirteen Media Desk programs and all fourteen final Work Tools / Image Room / Creative Tools.');
   await context.close();
 } catch (error) {
   console.error(`Doors98/Sandbox browser verification failed.\n${serverOutput}`);

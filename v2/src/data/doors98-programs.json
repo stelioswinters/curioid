@@ -1037,7 +1037,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "appointment-book",
@@ -1387,7 +1387,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "budget-ledger",
@@ -1417,7 +1417,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "web-room",
@@ -1427,7 +1427,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "reception",
       "roomTitle": "RECEPTION",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "cipher-room",
@@ -1467,7 +1467,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "password-studio",
@@ -1567,7 +1567,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "invoice-studio",
@@ -1577,7 +1577,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "chart-room",
@@ -1607,7 +1607,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "camera-booth",
@@ -1647,7 +1647,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "workshop",
       "roomTitle": "WORKSHOP",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "reading-list",
@@ -1687,7 +1687,7 @@
       "groupTitle": "WORK TOOLS",
       "room": "records",
       "roomTitle": "RECORDS",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "colour-studio",
@@ -1697,7 +1697,7 @@
       "groupTitle": "IMAGE ROOM",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "system-dashboard",
@@ -1787,7 +1787,7 @@
       "groupTitle": "CREATIVE TOOLS",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "svg-workshop",
@@ -1797,7 +1797,7 @@
       "groupTitle": "CREATIVE TOOLS",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "grade-book",
@@ -1907,7 +1907,7 @@
       "groupTitle": "CREATIVE TOOLS",
       "room": "image-studio",
       "roomTitle": "IMAGE STUDIO",
-      "migrationStatus": "legacy-only"
+      "migrationStatus": "native-2.1"
     },
     {
       "id": "citation-maker",

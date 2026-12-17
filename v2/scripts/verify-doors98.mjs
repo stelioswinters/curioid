@@ -24,6 +24,7 @@ import { DOORS98_ROOMS_BATCH_IDS } from '../src/experiences/doors98-rooms-batch.
 import { DOORS98_PRODUCTIVITY_IDS } from '../src/experiences/doors98-productivity-batch.ts';
 import { DOORS98_ODDITIES_IDS, formatDoors98Duration, buildDoors98OracleLayout, createDoors98DreamPrompt, summarizeDoors98Census } from '../src/experiences/doors98-oddities-batch.ts';
 import { DOORS98_MEDIA_IDS } from '../src/experiences/doors98-media-batch.ts';
+import { DOORS98_FINAL_BATCH_IDS, calculateDoors98Invoice, normalizeDoors98BookmarkUrl, calculateDoors98HabitStreak, createDoors98PixelSvg, layoutDoors98MindMap } from '../src/experiences/doors98-final-batch.ts';
 import { SANDBOX_MANIFEST } from '../src/experiences/sandbox-workspace.ts';
 import { FIELD_NOTES_MANIFEST } from '../src/experiences/field-notes.ts';
 import doors98ProgramsData from '../src/data/doors98-programs.json' with { type: 'json' };
@@ -45,10 +46,47 @@ assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
 const pendingDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'legacy-only').length;
-assert.equal(nativeDoors98ProgramCount, 172);
-assert.equal(pendingDoors98ProgramCount, 14);
+assert.equal(nativeDoors98ProgramCount, 186);
+assert.equal(pendingDoors98ProgramCount, 0);
 assert.equal(nativeDoors98ProgramCount + pendingDoors98ProgramCount, doors98ProgramsData.programs.length,
   'Every original Doors98 program must be explicitly classified as native or migration-pending.');
+
+assert.deepEqual(DOORS98_FINAL_BATCH_IDS, [
+  'clipboard-vault', 'slide-studio', 'form-studio', 'web-room', 'language-studio',
+  'time-tracker', 'invoice-studio', 'habit-grid', 'daily-journal', 'shopping-list',
+  'colour-studio', 'pixel-studio', 'svg-workshop', 'mind-map',
+]);
+for (const id of DOORS98_FINAL_BATCH_IDS) {
+  const program = doors98ProgramsData.programs.find(item => item.id === id);
+  assert.ok(program, 'Final Doors98 source program ' + id + ' must remain in the inventory.');
+  assert.equal(program.migrationStatus, 'native-2.1', id + ' must have a native 2.1 launch path.');
+}
+assert.deepEqual(calculateDoors98Invoice([{ quantity: 2, unitPrice: 4.5 }], 20), {
+  subtotalCents: 900, taxCents: 180, totalCents: 1080,
+});
+assert.throws(() => calculateDoors98Invoice([{ quantity: 0, unitPrice: 4.5 }], 20), /quantity or unit price/);
+assert.throws(() => calculateDoors98Invoice([{ quantity: 1, unitPrice: 4.5 }], 101), /between zero and 100/);
+assert.equal(normalizeDoors98BookmarkUrl('https://example.com/path'), 'https://example.com/path');
+assert.throws(() => normalizeDoors98BookmarkUrl('javascript:alert(1)'), /HTTP and HTTPS/);
+assert.throws(() => normalizeDoors98BookmarkUrl('https://user:pass@example.com/'), /without embedded credentials/);
+assert.equal(calculateDoors98HabitStreak(['2026-12-15', '2026-12-16', '2026-12-17'], '2026-12-17'), 3);
+assert.equal(calculateDoors98HabitStreak(['2026-12-15'], '2026-12-17'), 0);
+const pixelSvg = createDoors98PixelSvg(Array(256).fill('#aabbcc'), 16);
+assert.match(pixelSvg, /<svg/);
+assert.match(pixelSvg, /fill="#aabbcc"/);
+assert.throws(() => createDoors98PixelSvg(['url(javascript:1)'], 1), /six-digit HEX/);
+const mapLayout = layoutDoors98MindMap([
+  { id: 'root', label: 'Root', parentId: null },
+  { id: 'branch', label: 'Branch', parentId: 'root' },
+]);
+assert.deepEqual(mapLayout.map(node => node.depth), [0, 1]);
+assert.throws(() => layoutDoors98MindMap([
+  { id: 'a', label: 'A', parentId: 'b' },
+  { id: 'b', label: 'B', parentId: 'a' },
+]), /cycle/);
+assert.throws(() => layoutDoors98MindMap([
+  { id: 'a', label: 'A', parentId: 'missing' },
+]), /missing node/);
 
 assert.deepEqual(DOORS98_SCIENCE_LABS_IDS, [
   'pendulum-lab', 'orbit-desk', 'spectral-lab', 'molecule-desk', 'cellular-desk',

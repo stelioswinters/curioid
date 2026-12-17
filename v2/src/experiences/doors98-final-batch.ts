@@ -248,7 +248,9 @@ function renderItems(view: HTMLElement, id: Doors98FinalBatchId, state: FinalSta
     const heading = document.createElement('strong');
     heading.textContent = item.title;
     const detail = document.createElement('p');
-    detail.textContent = item.detail;
+    detail.textContent = id === 'language-studio' && state.extra['reveal-' + item.id] !== true
+      ? 'TRANSLATION HIDDEN / REVEAL WHEN READY'
+      : item.detail;
     const meta = document.createElement('small');
     meta.textContent = new Date(item.createdAt).toLocaleString();
     article.append(heading, detail, meta);
@@ -511,12 +513,14 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
   };
   const finalizeTimer = async (id: Doors98FinalBatchId) => {
     const state = stateFor(id);
-    if (state.extra.running !== true) return;
+    if (state.extra.running !== true && state.extra.wasRunning !== true) return;
     const started = Number(state.extra.startedAt ?? Date.now());
-    const elapsed = Math.max(0, Number(state.extra.elapsedMs ?? 0) + Date.now() - started);
+    const elapsed = Math.max(0, Number(state.extra.elapsedMs ?? 0) +
+      (state.extra.running === true ? Date.now() - started : 0));
     state.extra.elapsedMs = 0;
     state.extra.startedAt = 0;
     state.extra.running = false;
+    state.extra.wasRunning = false;
     addItem(id, makeItem(
       text(state.extra.project || 'Untitled project', 120),
       text(state.extra.task || 'Work session', 240) + ' / ' + Math.floor(elapsed / 60000) + 'm ' + Math.floor((elapsed % 60000) / 1000) + 's',
@@ -624,11 +628,7 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
       } else {
         throw new Error('This program does not accept a form submission.');
       }
-      form.reset();
-      if (id === 'invoice-studio') {
-        const quantity = input(view, 'quantity') as HTMLInputElement; quantity.value = '1';
-        const tax = input(view, 'tax') as HTMLInputElement; tax.value = '0';
-      }
+      if (id !== 'invoice-studio') form.reset();
       render(view, id, state);
       await persist(id);
     } catch (error) {
@@ -748,6 +748,7 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
         setExtra(state, 'task', value(view, 'task', 240) || 'Work session');
         setExtra(state, 'startedAt', Date.now());
         setExtra(state, 'running', true);
+        setExtra(state, 'wasRunning', false);
         setStatus(view, 'TIMER RUNNING / TIME IS MEASURED WHILE THIS PROGRAM IS ACTIVE.');
         startInterval();
         await persist(id);
@@ -809,6 +810,7 @@ export function createDoors98FinalBatch(root: HTMLElement, storage: AppStorage):
       const elapsed = Number(state.extra.elapsedMs ?? 0) + Math.max(0, Date.now() - Number(state.extra.startedAt ?? Date.now()));
       setExtra(state, 'elapsedMs', elapsed);
       setExtra(state, 'startedAt', 0);
+      setExtra(state, 'running', false);
       setExtra(state, 'wasRunning', true);
       stopInterval();
       render(views[id], id, state);

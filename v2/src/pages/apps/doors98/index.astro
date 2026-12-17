@@ -2056,6 +2056,180 @@ Jun,32</textarea></label>
           <p class="d98-native-status" data-native-ufd-status role="status" aria-live="polite">READ-ONLY FILE INSPECTION / NATIVE FILES AND WEBASSEMBLY ARE NEVER EXECUTED.</p>
           <p class="d98-native-help">Reads only files already stored in the Doors98 Key Ring. Text and source are displayed as text, never rendered as HTML. Media previews are local and do not autoplay. Native executables, installers, archives and WebAssembly modules are identified only; nothing is run. Export retrieves the original through its SHA-256 verified owner-scoped asset reference. No device scan, folder permission, upload or background access.</p>
         </section>
+              <section class="d98-native-program-view d98-final-view" data-native-program-view="clipboard-vault" hidden aria-label="CURIOID PASTEBOARD">
+          <div class="d98-final-heading"><strong>CURIOID PASTEBOARD / LOCAL SNIPPETS AND EXPLICIT CLIPBOARD IMPORT</strong><small>A private text shelf. Clipboard access happens only after you press Paste.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>SNIPPET NAME <input data-final-field="title" maxlength="120" placeholder="Useful note" /></label>
+            <label>TEXT <textarea data-final-field="body" rows="7" maxlength="50000" placeholder="Write or paste text here"></textarea></label>
+            <div class="d98-final-actions"><button type="button" data-final-action="paste">PASTE FROM CLIPBOARD</button><button type="submit">SAVE SNIPPET</button><button type="button" data-final-action="export-json">EXPORT BACKUP</button></div>
+          </form>
+          <div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="slide-studio" hidden aria-label="SLIDE STUDIO">
+          <div class="d98-final-heading"><strong>SLIDE STUDIO / SMALL LOCAL PRESENTATION DECKS</strong><small>Create an ordered set of slides and preview the deck before exporting.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>SLIDE HEADING <input data-final-field="title" maxlength="120" placeholder="Opening thought" /></label>
+            <label>SLIDE BODY <textarea data-final-field="body" rows="5" maxlength="3000" placeholder="Key points and notes"></textarea></label>
+            <button type="submit">ADD SLIDE</button>
+          </form>
+          <div class="d98-final-preview" data-final-slide-preview>ADD A SLIDE TO BEGIN THE DECK.</div>
+          <div class="d98-final-list" data-final-list></div>
+          <button type="button" data-final-action="export-json">EXPORT DECK JSON</button>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="form-studio" hidden aria-label="FORM STUDIO">
+          <div class="d98-final-heading"><strong>FORM STUDIO / STRUCTURED FIELD BUILDER AND SAMPLE VALIDATION</strong><small>Define fields, mark required values and validate a JSON sample. Nothing is submitted to a server.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>FIELD NAME <input data-final-field="field-name" maxlength="48" required placeholder="email_address" /></label>
+            <label>FIELD TYPE <select data-final-field="field-type"><option value="text">Text</option><option value="number">Number</option><option value="email">Email</option><option value="date">Date</option></select></label>
+            <label class="d98-final-check"><input type="checkbox" data-final-field="required" /> REQUIRED FIELD</label>
+            <button type="submit">ADD FIELD</button>
+          </form>
+          <div class="d98-final-list" data-final-field-list></div>
+          <label class="d98-final-wide">SAMPLE RESPONSE / JSON <textarea data-final-field="sample" rows="5" maxlength="5000">{}</textarea></label>
+          <div class="d98-final-actions"><button type="button" data-final-action="validate">VALIDATE SAMPLE</button><button type="button" data-final-action="export-json">EXPORT FORM JSON</button></div>
+          <p class="d98-final-preview" data-final-form-result role="status">Add fields, then validate a sample JSON object.</p>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="web-room" hidden aria-label="BROWSER ROOM">
+          <div class="d98-final-heading"><strong>BROWSER ROOM / LOCAL BOOKMARK ORGANISER</strong><small>Save safe HTTP and HTTPS links. Each link opens only after you choose it.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>BOOKMARK NAME <input data-final-field="title" maxlength="120" placeholder="Reference site" /></label>
+            <label>HTTP(S) ADDRESS <input data-final-field="url" type="url" maxlength="2048" required placeholder="https://example.com/" /></label>
+            <button type="submit">SAVE BOOKMARK</button>
+          </form><div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="language-studio" hidden aria-label="LANGUAGE STUDIO">
+          <div class="d98-final-heading"><strong>LANGUAGE STUDIO / PHRASE AND TRANSLATION CARDS</strong><small>Build a personal phrase deck and reveal translations on demand.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>LANGUAGE <input data-final-field="language" maxlength="48" placeholder="Spanish" /></label>
+            <label>PHRASE <input data-final-field="phrase" maxlength="500" required placeholder="Good morning" /></label>
+            <label>TRANSLATION <textarea data-final-field="answer" rows="3" maxlength="500" required placeholder="Buenos días"></textarea></label>
+            <button type="submit">ADD PHRASE CARD</button>
+          </form>
+          <div class="d98-final-actions"><button type="button" data-final-action="reveal">SHOW / HIDE TRANSLATIONS</button><button type="button" data-final-action="export-json">EXPORT PHRASE DECK</button></div>
+          <div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="time-tracker" hidden aria-label="TIME TRACKER">
+          <div class="d98-final-heading"><strong>TIME TRACKER / PROJECT AND ACTIVITY SESSIONS</strong><small>Track elapsed time while this program is active. No background tracking.</small></div>
+
+          <div class="d98-final-form">
+            <label>PROJECT <input data-final-field="project" maxlength="120" placeholder="Project name" /></label>
+            <label>ACTIVITY <input data-final-field="task" maxlength="240" placeholder="What are you working on?" /></label>
+          </div>
+          <div class="d98-final-timer" data-final-timer-display>00:00</div>
+          <div class="d98-final-actions"><button type="button" data-final-action="start">START</button><button type="button" data-final-action="stop">STOP AND SAVE</button><button type="button" data-final-action="reset-timer">RESET</button><button type="button" data-final-action="export-json">EXPORT SESSIONS</button></div>
+          <div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="invoice-studio" hidden aria-label="INVOICE PRESS">
+          <div class="d98-final-heading"><strong>INVOICE PRESS / LOCAL ITEMISED INVOICE CALCULATOR</strong><small>Calculate item totals and tax from values you enter. This is a formatter, not tax or accounting advice.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>ISSUER / MERCHANT <input data-final-field="merchant" maxlength="120" placeholder="Your business name" /></label>
+            <label>LINE DESCRIPTION <input data-final-field="description" maxlength="200" required placeholder="Service or item" /></label>
+            <div class="d98-final-grid">
+              <label>QUANTITY <input data-final-field="quantity" type="number" min="0.01" max="100000" step="0.01" value="1" required /></label>
+              <label>UNIT PRICE <input data-final-field="unit-price" type="number" min="0" max="100000000" step="0.01" value="0" required /></label>
+              <label>TAX % <input data-final-field="tax" type="number" min="0" max="100" step="0.01" value="0" /></label>
+            </div>
+            <p class="d98-final-total" data-final-invoice-total>SUBTOTAL 0.00 / TAX 0.00 / TOTAL 0.00</p>
+            <button type="submit">SAVE INVOICE LINE</button>
+          </form><div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="habit-grid" hidden aria-label="HABIT GRID">
+          <div class="d98-final-heading"><strong>HABIT GRID / DAILY CHECK-IN TRACKER</strong><small>Track your own completion dates locally. No health data or external account is used.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>HABIT NAME <input data-final-field="habit" maxlength="120" required placeholder="Read for ten minutes" /></label>
+            <button type="submit">ADD HABIT</button>
+          </form>
+          <p class="d98-final-note">Mark a habit complete for today. The streak counts consecutive local calendar dates.</p>
+          <div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="daily-journal" hidden aria-label="DAILY JOURNAL">
+          <div class="d98-final-heading"><strong>DAILY JOURNAL / DATE-BASED PRIVATE NOTES</strong><small>Write and save journal entries in this browser only.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>DATE <input data-final-field="date" type="date" /></label>
+            <label>ENTRY TITLE <input data-final-field="title" maxlength="120" placeholder="A thought worth keeping" /></label>
+            <label>JOURNAL TEXT <textarea data-final-field="body" rows="7" maxlength="10000" required placeholder="Write privately in this browser..."></textarea></label>
+            <button type="submit">SAVE JOURNAL ENTRY</button>
+          </form><div class="d98-final-actions"><button type="button" data-final-action="export-json">EXPORT JOURNAL BACKUP</button></div><div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="shopping-list" hidden aria-label="SHOPPING LIST">
+          <div class="d98-final-heading"><strong>SHOPPING LIST / REUSABLE LOCAL CHECKLIST</strong><small>Add items, mark them bought and clear completed entries.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>ITEM <input data-final-field="item" maxlength="160" required placeholder="Olive oil" /></label>
+            <div class="d98-final-grid"><label>QUANTITY <input data-final-field="quantity" maxlength="40" value="1" /></label><label>CATEGORY <input data-final-field="category" maxlength="48" placeholder="Groceries" /></label></div>
+            <button type="submit">ADD TO LIST</button>
+          </form>
+          <div class="d98-final-actions"><button type="button" data-final-action="clear-completed">CLEAR BOUGHT ITEMS</button><button type="button" data-final-action="export-json">EXPORT LIST</button></div>
+          <div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="colour-studio" hidden aria-label="COLOUR STUDIO">
+          <div class="d98-final-heading"><strong>COLOUR STUDIO / PALETTE AND CSS TOKEN BUILDER</strong><small>Collect colours and export a reusable CSS variable palette.</small></div>
+
+          <div class="d98-final-form">
+            <label>CHOOSE COLOUR <input data-final-field="colour" type="color" value="#2d7654" /></label>
+            <button type="button" data-final-action="add-colour">ADD TO PALETTE</button>
+            <button type="button" data-final-action="export-json">EXPORT PALETTE JSON</button>
+          </div>
+          <pre class="d98-final-preview" data-final-colour-output>:root { }</pre>
+          <div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="pixel-studio" hidden aria-label="PIXEL STUDIO">
+          <div class="d98-final-heading"><strong>PIXEL STUDIO / 16 × 16 PIXEL-ART CANVAS</strong><small>Paint individual cells, save the grid and export crisp SVG artwork.</small></div>
+
+          <div class="d98-final-form">
+            <label>BRUSH COLOUR <input data-final-field="colour" type="color" value="#2d7654" /></label>
+            <div class="d98-final-actions"><button type="button" data-final-action="save-pixels">SAVE CANVAS</button><button type="button" data-final-action="clear-pixels">CLEAR</button><button type="button" data-final-action="export-pixels">EXPORT SVG</button></div>
+          </div>
+          <div class="d98-final-pixel-grid" data-final-pixel-grid aria-label="16 by 16 pixel art canvas"></div>
+          <p class="d98-final-note">Select a colour, then paint cells. The canvas is stored locally in the Doors98 workspace.</p>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="svg-workshop" hidden aria-label="SVG WORKSHOP">
+          <div class="d98-final-heading"><strong>SVG WORKSHOP / SAFE VECTOR SHAPE COMPOSER</strong><small>Add basic shapes and text using structured controls. Raw SVG and scripts are never executed.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>SHAPE <select data-final-field="shape"><option value="rect">Rectangle</option><option value="circle">Circle</option><option value="text">Text</option></select></label>
+            <label>LABEL / TEXT <input data-final-field="label" maxlength="80" placeholder="SVG text" /></label>
+            <div class="d98-final-grid"><label>X <input data-final-field="x" type="number" min="0" max="600" value="30" /></label><label>Y <input data-final-field="y" type="number" min="0" max="360" value="30" /></label><label>WIDTH <input data-final-field="width" type="number" min="1" max="640" value="150" /></label><label>HEIGHT <input data-final-field="height" type="number" min="1" max="400" value="90" /></label><label>RADIUS <input data-final-field="radius" type="number" min="1" max="200" value="40" /></label><label>FILL <input data-final-field="fill" type="color" value="#4d9475" /></label></div>
+            <button type="submit">ADD SHAPE</button>
+          </form>
+          <div class="d98-final-svg-preview" data-final-svg-preview></div>
+          <div class="d98-final-actions"><button type="button" data-final-action="export-svg">EXPORT SVG</button><button type="button" data-final-action="export-json">EXPORT SHAPE DATA</button></div>
+          <div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
+        <section class="d98-native-program-view d98-final-view" data-native-program-view="mind-map" hidden aria-label="MIND MAP">
+          <div class="d98-final-heading"><strong>MIND MAP / HIERARCHICAL IDEA ORGANISER</strong><small>Create linked nodes and preview their structure. Cycles and missing parents are rejected.</small></div>
+
+          <form class="d98-final-form" data-final-form>
+            <label>NODE LABEL <input data-final-field="label" maxlength="120" required placeholder="Main idea" /></label>
+            <label>CONNECT TO <select data-final-field="parent"><option value="">ROOT NODE</option></select></label>
+            <button type="submit">ADD NODE</button>
+          </form>
+          <div class="d98-final-svg-preview" data-final-map-preview></div>
+          <div class="d98-final-actions"><button type="button" data-final-action="export-map">EXPORT MAP JSON</button></div>
+          <div class="d98-final-list" data-final-list></div>
+          <p class="d98-final-status" data-final-status role="status" aria-live="polite">READY / LOCAL-ONLY PROGRAM.</p>
+        </section>
       </section>
 
       <section class="d98-window" data-doors98-window hidden aria-label="Sandbox application window">
@@ -2838,6 +3012,38 @@ Jun,32</textarea></label>
     .d98-chart-stage{max-width:100%;overflow:auto;margin:12px 0;border:1px solid #405b4d;border-radius:6px;background:#f3f1e6}
     .d98-chart-stage canvas{display:block;width:100%;height:auto}
     @media(max-width:620px){.d98-science-controls{grid-template-columns:1fr}.d98-science-toolbar{align-items:stretch}.d98-science-toolbar button{flex:1 1 40%}.d98-life-grid{gap:1px;padding:4px}.d98-life-cell{border-radius:1px}.d98-weather-main strong{font-size:34px}}
+
+    .d98-final-view{max-width:900px;margin:0 auto;padding:10px 0;color:#e5f1e8}
+    .d98-final-heading{display:grid;gap:6px;margin:2px 0 14px;padding:13px;border:1px solid #405b4d;border-radius:6px;background:#14231a}
+    .d98-final-heading strong{color:#eaffcb;font:900 11px ui-monospace,monospace;letter-spacing:.1em}
+    .d98-final-heading small,.d98-final-note{color:#a7b9aa;font:700 9px/1.6 ui-monospace,monospace}
+    .d98-final-form{display:grid;gap:9px;margin:12px 0;padding:12px;border:1px solid #405b4d;border-radius:6px;background:#101b16}
+    .d98-final-form label,.d98-final-wide{display:grid;gap:6px;color:#b9c9b9;font:800 9px ui-monospace,monospace;letter-spacing:.04em}
+    .d98-final-form input,.d98-final-form textarea,.d98-final-form select,.d98-final-wide textarea{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid #506b59;border-radius:5px;background:#08140e;color:#eff5e9;font:11px/1.5 ui-monospace,monospace}
+    .d98-final-form input[type=color]{height:38px;padding:3px;cursor:pointer}
+    .d98-final-form input[type=checkbox]{width:auto;accent-color:#d8ff77}
+    .d98-final-form .d98-final-check{display:flex;align-items:center;gap:8px}
+    .d98-final-form button,.d98-final-actions button,.d98-final-item-actions button{min-height:34px;padding:8px 11px;border:1px solid #617968;border-radius:5px;background:#1a2c25;color:#eff5e9;font:800 9px ui-monospace,monospace;cursor:pointer}
+    .d98-final-form button:hover,.d98-final-actions button:hover,.d98-final-item-actions button:hover{border-color:#d8ff77;color:#d8ff77}
+    .d98-final-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:9px}
+    .d98-final-actions,.d98-final-item-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:9px 0}
+    .d98-final-list{display:grid;gap:8px;max-height:430px;overflow:auto;margin:12px 0}
+    .d98-final-item{display:grid;gap:5px;padding:10px;border:1px solid #365044;border-radius:5px;background:#0d1a18}
+    .d98-final-item strong{color:#e5f3d9;font:800 11px ui-monospace,monospace;overflow-wrap:anywhere}
+    .d98-final-item p{margin:2px 0;color:#c7d4cb;font:11px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+    .d98-final-item small{color:#9fc0a7;font:8px ui-monospace,monospace}
+    .d98-final-item-actions{margin:3px 0 0}
+    .d98-final-empty{color:#a7b9aa;font:10px ui-monospace,monospace}
+    .d98-final-preview,.d98-final-total,.d98-final-timer{display:block;max-width:100%;margin:12px 0;padding:15px;border:1px solid #405b4d;border-radius:6px;background:#08140e;color:#eaffcb;font:11px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+    .d98-final-timer{text-align:center;font-size:clamp(34px,8vw,60px);font-weight:900}
+    .d98-final-svg-preview{max-width:100%;overflow:auto;margin:12px 0;padding:10px;border:1px solid #405b4d;border-radius:6px;background:#f1f0e7}
+    .d98-final-svg-preview svg{display:block;max-width:100%;height:auto}
+    .d98-final-pixel-grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;width:min(100%,520px);margin:14px auto;padding:7px;border:1px solid #536b5b;border-radius:6px;background:#09140e}
+    .d98-final-pixel-grid button{min-width:0;aspect-ratio:1;border:1px solid #ffffff22;border-radius:2px;cursor:crosshair}
+    .d98-final-pixel-grid button:focus-visible{outline:2px solid #d8ff77;outline-offset:1px}
+    .d98-final-status{display:block;min-height:20px;margin:12px 0;padding:10px;border:1px solid #405b4d;border-radius:5px;background:#101b16;color:#d8ff77;font:800 9px/1.55 ui-monospace,monospace;overflow-wrap:anywhere}
+    @media(max-width:620px){.d98-final-form{padding:9px}.d98-final-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.d98-final-pixel-grid{gap:1px;padding:4px}}
+
   </style>
 
   <script is:inline type="module" src="/curioid/generated/doors98.js"></script>
