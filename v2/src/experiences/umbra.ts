@@ -719,6 +719,7 @@ function showUmbraMigrationChoice(
     freshButton.disabled = true;
     status.textContent = 'Re-reading the original project and preferences, then saving verified rollback copies...';
     void (async () => {
+      const completed: string[] = [];
       try {
         for (const task of migration.tasks) {
           await executeOwnerMigration(task.plan, task.preview, {
@@ -726,16 +727,22 @@ function showUmbraMigrationChoice(
             readSourceSnapshot: task.readSourceSnapshot,
             persistSafetySnapshot: snapshot => persistUmbraMigrationSafetySnapshot(storage, snapshot),
           });
+          completed.push(task.plan.destinationRecordId === 'active' ? 'project' : 'preferences');
         }
         status.textContent = 'Previous UMBRA data imported and verified. Reloading the editor...';
         window.location.reload();
       } catch (error) {
         const detail = error instanceof Error ? error.message : 'Unknown migration error.';
         const stale = /source changed after preview|source changed during migration verification|destination changed after preview/i.test(detail);
-        status.textContent = stale
-          ? 'The original project or preferences changed after review. Reload to review current data, or start fresh; nothing was overwritten.'
-          : 'Import did not complete. Original project and preference sources remain unchanged. You can retry or start fresh. ' + detail;
-        importButton.disabled = stale;
+        if (completed.length) {
+          status.textContent = 'The UMBRA ' + completed.join(' and ') +
+            ' import completed and passed read-back. The remaining item was not imported. Reload to review the current profile and remaining original sources. ' + detail;
+        } else {
+          status.textContent = stale
+            ? 'The original project or preferences changed after review. Reload to review current data, or start fresh; nothing was overwritten.'
+            : 'Import did not complete. Original project and preference sources remain unchanged. You can retry or start fresh. ' + detail;
+        }
+        importButton.disabled = stale || completed.length > 0;
         freshButton.disabled = false;
       }
     })();
