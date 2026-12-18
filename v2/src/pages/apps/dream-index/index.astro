@@ -18,7 +18,16 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       <p>An atlas of places you almost remember. Follow small clues, collect fragments, and move through an atmosphere that changes with every location.</p>
     </section>
 
-    <div class="dream-layout">
+    <section class="dream-migration" data-dream-migration hidden aria-labelledby="dream-migration-title">
+      <p class="dream-eyebrow" id="dream-migration-title">PREVIOUS NOTEBOOK FOUND</p>
+      <p class="dream-migration-message" data-dream-migration-message aria-live="polite">Choose whether to import the previous notebook or start a fresh one.</p>
+      <div class="dream-migration-actions">
+        <button type="button" class="dream-button primary" data-dream-migration-import>Import previous notebook</button>
+        <button type="button" class="dream-button" data-dream-migration-fresh>Start fresh</button>
+      </div>
+    </section>
+
+    <div class="dream-layout" data-dream-layout>
       <section class="dream-stage-panel" aria-label="Dream location explorer">
         <div class="dream-scene">
           <div class="dream-scene-art" data-dream-art role="img" aria-label="Illustrated dream location">
@@ -76,14 +85,14 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
             <button type="button" class="dream-button" data-action="dream-export">Export notes</button>
             <button type="button" class="dream-button danger" data-action="dream-clear">Clear notebook</button>
           </div>
-          <p class="dream-small">Your notebook is saved locally in this browser. Original edition records are copied into the 2.0 app store and left untouched. Room tone is generated locally and only starts when requested.</p>
+          <p class="dream-small">Your notebook is saved locally in this browser. A previous notebook is imported only after you choose; both original records remain untouched. Room tone is generated locally and only starts when requested.</p>
           <p class="dream-state" data-dream-state role="status" aria-live="polite">Opening your notebook…</p>
         </div>
       </aside>
     </div>
 
     <footer class="dream-footer">
-      <span>CURIOID 2.0 / A FICTIONAL ATLAS</span>
+      <span>CURIOID 2.1 / A FICTIONAL ATLAS</span>
       <a href="/curioid/">Back to discovery ↗</a>
     </footer>
   </main>
@@ -108,6 +117,11 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   .dream-intro h1 span { color:var(--acid); }
   .dream-intro>p:last-child { max-width:650px; margin:0; color:#aaa7b3; font-size:14px; line-height:1.75; }
   .dream-layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr); align-items:start; gap:16px; }
+  .dream-migration { margin:0 0 16px; padding:17px 18px; border:1px solid #627047; border-radius:12px; background:#1b2019; }
+  .dream-migration-message { margin:0 0 13px; color:#c7c4ce; font-size:12px; line-height:1.7; }
+  .dream-migration-actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .dream-migration-actions .dream-button { min-width:155px; }
+  .dream-migration-actions .dream-button:disabled { opacity:.5; cursor:not-allowed; }
   .dream-stage-panel,.dream-record-panel { min-width:0; border:1px solid #30313b; border-radius:17px; background:#11141b; box-shadow:0 14px 34px #0004; }
   .dream-stage-panel { padding:clamp(12px,2.4vw,22px); }
   .dream-record-panel { display:grid; gap:0; overflow:hidden; }
