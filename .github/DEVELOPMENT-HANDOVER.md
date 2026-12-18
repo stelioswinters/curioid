@@ -1,16 +1,22 @@
 # CURIOID 2.1 development handover
 
-## Current verified checkpoint — 17 December 2026
+## Current migration checkpoint — 18 December 2026
 
 - Working branch: `rebuild/curioid-2.0-foundation`.
 - PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged against `main`.
-- Verified code head: `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`.
-- Exact-head push [50091362863](https://github.com/stelioswinters/curioid/actions/runs/50091362863) and PR [50091380831](https://github.com/stelioswinters/curioid/actions/runs/50091380831) both passed 76/76 steps on the same SHA. Both uploaded the combined static release and four-viewport comparison artifacts.
+- Last fully verified baseline: `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`; push [50091362863](https://github.com/stelioswinters/curioid/actions/runs/50091362863) and PR [50091380831](https://github.com/stelioswinters/curioid/actions/runs/50091380831) both passed 76/76.
+- Current migration batch code head: `cbbdd514e4f725ad25ed30d6df3f5f045728374a`.
+- Exact-head PR workflow [50310201980](https://github.com/stelioswinters/curioid/actions/runs/50310201980) passed 76/76, including the new One-Button Ritual opt-in migration browser journey.
+- Matching push workflow [50310192358](https://github.com/stelioswinters/curioid/actions/runs/50310192358) is still finishing its full rerun; at the last update 68 steps had succeeded with no failed steps.
 - Catalogue: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Doors98 is 186/186 native with 0 pending across 14 groups.
 - Full application/browser matrix passed, including Doors98/Sandbox, Field Notes, UMBRA, all 78 DUO games, imported games, Espen Pro, creative studios, Digital Art and GLITCHYARD.
 - V86 policy checks cover CD-ROM/floppy/hard-disk boot types, optional extra media and secondary disk, invalid device combinations and limits. Browser checks cover a mapped CD-ROM + HDD + floppy setup, network disabled, opaque-origin sandbox, pause/resume, synthetic snapshots, screenshot, keyboard and reset. Real guest OS boot remains a separate owner-supplied-media/physical-device gate.
 - DUO audit verifies every eligible post-action saved-match envelope and exact reload/resume fixture. Legacy unsupported action logs remain non-replayable history metadata; physical two-device relay/reconnect testing remains open.
 - Doors98 legacy C: selective import is complete and source-preserving. Sandbox placement loading, Field Notes wait behavior and Espen Pro linked-asset integrity are covered by the current full browser suite.
+- No main merge, production deployment, DNS/Cloudflare change or visitor-data operation has occurred.
+
+- One-Button Ritual's legacy best-chain import now requires explicit owner approval, preserves the original key, saves and verifies a same-owner rollback record, rejects stale previews and persists the imported value through gameplay/reload. The import, start-fresh and stale-source browser paths passed in the current PR workflow.
+- Three explicit owner-specific migration pilots are now recorded: Borrowed Gravity, Room Remembers and One-Button Ritual. Dream Index, Museum of Almost Real Things, Strange Archives and UMBRA still need first-use legacy-copy review.
 - No main merge, production deployment, DNS/Cloudflare change or visitor-data operation has occurred.
 
 ## Current unfinished work — use the canonical matrix
@@ -27,7 +33,7 @@ The detailed checklist and exact evidence are maintained in [`v2/docs/COMPLETION
 ## Historical implementation log — provenance only
 ## Historical implementation log — provenance only
 
-All entries below predate the current 17 December 2026 checkpoint. Their counts, branch heads and “next action” notes are archived history, not live instructions.
+All entries below predate the current 18 December 2026 checkpoint. Their counts, branch heads and “next action” notes are archived history, not live instructions.
 ## Latest Doors98 continuation: 46 native paths (exact-head CI pending)
 
 **Branch:** `rebuild/curioid-2.0-foundation`; PR #56 remains open and unmerged.  
