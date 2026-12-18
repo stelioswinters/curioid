@@ -590,6 +590,129 @@ function loadRuntime(): Promise<void> {
   });
 }
 
+function showUmbraMigrationChoice(
+  root: HTMLElement,
+  storage: AppStorage,
+  migration: UmbraMigrationInspection,
+  signal: AbortSignal,
+): void {
+  if (!migration.tasks.length) return;
+  const previousPosition = root.style.position;
+  if (!previousPosition) root.style.position = 'relative';
+  const inertState = Array.from(root.children).map(element => ({
+    element: element as HTMLElement,
+    inert: (element as HTMLElement).inert,
+  }));
+  for (const item of inertState) item.element.inert = true;
+
+  const overlay = document.createElement('section');
+  overlay.dataset.umbraMigration = '';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-labelledby', 'umbra-migration-title');
+  Object.assign(overlay.style, {
+    position: 'absolute', inset: '0', zIndex: '10000', display: 'grid',
+    placeItems: 'center', padding: '22px', overflow: 'auto',
+    background: 'rgba(9, 10, 14, .94)', color: '#f0f1e7',
+    fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+  });
+  const panel = document.createElement('div');
+  Object.assign(panel.style, {
+    width: 'min(100%, 620px)', padding: 'clamp(20px, 4vw, 34px)',
+    border: '1px solid rgba(214,255,105,.28)', borderRadius: '12px',
+    background: '#171a18', boxShadow: '0 24px 80px rgba(0,0,0,.45)',
+  });
+  const eyebrow = document.createElement('p');
+  eyebrow.textContent = 'PREVIOUS UMBRA DATA FOUND';
+  Object.assign(eyebrow.style, {
+    margin: '0 0 10px', color: '#c7e77a', font: '800 10px ui-monospace, monospace',
+    letterSpacing: '.14em',
+  });
+  const title = document.createElement('h2');
+  title.id = 'umbra-migration-title';
+  title.textContent = 'Choose how to open UMBRA';
+  Object.assign(title.style, {
+    margin: '0', fontSize: 'clamp(24px, 4vw, 36px)', lineHeight: '1.05',
+    letterSpacing: '-.04em',
+  });
+  const message = document.createElement('p');
+  message.textContent = migration.message + (migration.warning ? ' ' + migration.warning : '');
+  Object.assign(message.style, {
+    color: '#c3c6b8', fontSize: '13px', lineHeight: '1.75',
+    margin: '15px 0 18px',
+  });
+  const actions = document.createElement('div');
+  Object.assign(actions.style, { display: 'flex', flexWrap: 'wrap', gap: '9px' });
+  const makeButton = (text: string, primary: boolean): HTMLButtonElement => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = text;
+    Object.assign(button.style, {
+      minHeight: '42px', padding: '0 15px', borderRadius: '7px',
+      border: '1px solid ' + (primary ? 'rgba(214,255,105,.4)' : 'rgba(220,226,194,.2)'),
+      background: primary ? 'rgba(214,255,105,.13)' : '#202223',
+      color: primary ? '#e8f4c3' : '#c2c8b3',
+      font: '700 11px system-ui, sans-serif', cursor: 'pointer',
+    });
+    return button;
+  };
+  const importButton = makeButton('Import previous project and preferences', true);
+  importButton.dataset.umbraMigrationImport = '';
+  const freshButton = makeButton('Start fresh', false);
+  freshButton.dataset.umbraMigrationFresh = '';
+  const status = document.createElement('p');
+  status.dataset.umbraMigrationStatus = '';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  Object.assign(status.style, {
+    minHeight: '1.5em', margin: '14px 0 0', color: '#aeb69d',
+    fontSize: '11px', lineHeight: '1.6',
+  });
+  actions.append(importButton, freshButton);
+  panel.append(eyebrow, title, message, actions, status);
+  overlay.append(panel);
+  root.append(overlay);
+
+  const restore = (): void => {
+    overlay.remove();
+    for (const item of inertState) item.element.inert = item.inert;
+    root.style.position = previousPosition;
+  };
+  freshButton.addEventListener('click', () => {
+    restore();
+    const appStatus = root.querySelector<HTMLElement>('[data-u-status]');
+    if (appStatus) appStatus.textContent = 'A fresh UMBRA workspace is ready. The original project and preferences remain untouched.';
+  }, { signal });
+  importButton.addEventListener('click', () => {
+    if (importButton.disabled) return;
+    importButton.disabled = true;
+    freshButton.disabled = true;
+    status.textContent = 'Re-reading the original project and preferences, then saving verified rollback copies...';
+    void (async () => {
+      try {
+        for (const task of migration.tasks) {
+          await executeOwnerMigration(task.plan, task.preview, {
+            approved: true,
+            readSourceSnapshot: task.readSourceSnapshot,
+            persistSafetySnapshot: snapshot => persistUmbraMigrationSafetySnapshot(storage, snapshot),
+          });
+        }
+        status.textContent = 'Previous UMBRA data imported and verified. Reloading the editor...';
+        window.location.reload();
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'Unknown migration error.';
+        const stale = /source changed after preview|source changed during migration verification|destination changed after preview/i.test(detail);
+        status.textContent = stale
+          ? 'The original project or preferences changed after review. Reload to review current data, or start fresh; nothing was overwritten.'
+          : 'Import did not complete. Original project and preference sources remain unchanged. You can retry or start fresh. ' + detail;
+        importButton.disabled = stale;
+        freshButton.disabled = false;
+      }
+    })();
+  }, { signal });
+  signal.addEventListener('abort', restore, { once: true });
+}
+
 export function createUmbraModule(storage: AppStorage): ExperienceModule {
   return {
     async mount(context: ExperienceContext) {
@@ -632,13 +755,14 @@ export function createUmbraModule(storage: AppStorage): ExperienceModule {
         throw error;
       }
 
-      if (migration.warning) {
+      if (migration?.tasks.length) showUmbraMigrationChoice(root, storage, migration, context.signal);
+      if (migration?.warning) {
         root.dispatchEvent(new CustomEvent('curioid:umbra-migration-warning', { detail: { message: migration.warning } }));
         const status = root.querySelector<HTMLElement>('[data-u-status]');
         if (status) status.textContent = migration.warning;
         console.warn('[CURIOID] UMBRA migration:', migration.warning);
       }
-      if (migration.migrated) console.info('[CURIOID] UMBRA legacy document copied read-only into the app-owned 2.0 store.');
+      if (migration?.tasks.length) console.info('[CURIOID] UMBRA is awaiting an explicit owner migration choice.');
       const lifecycle = () => bridge.getLifecycle();
 
       return {
