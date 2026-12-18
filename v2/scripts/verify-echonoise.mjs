@@ -135,6 +135,10 @@ assert.ok(source.includes('migration-choice')&&source.includes("choice:'fresh'")
   'Echonoise fresh choice must be a durable owner-scoped decision record, not a partial slot import.');
 assert.ok(!source.includes('function readLegacy(key:string)'),
   'Echonoise must not read legacy localStorage opportunistically from individual slot migrations.');
+assert.ok(source.includes("else if(validFreshChoice)")&&source.includes("else if(bundleRecord)"),
+  'An explicit fresh choice must bypass an invalid preserved migration bundle on reload.');
+assert.ok(source.includes("The Echonoise recovery bundle is invalid")&&source.includes("migrationFreshButton.disabled=false"),
+  'An invalid recovery bundle must preserve a fresh-workspace escape path.');
 assert.ok(source.includes('data-echo-migration-import')&&source.includes('data-echo-migration-fresh'),
   'Echonoise must present explicit import and start-fresh choices.');
 console.log('Echonoise static contracts passed: read-only migration allowlist, owner isolation, 2.1 route, five-track audio UI, lazy shared lexicon, THROAT read-only reference, dataset SHA-256/SRI and worker shell.');
