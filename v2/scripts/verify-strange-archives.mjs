@@ -21,6 +21,8 @@ assert.ok(moduleSource.includes('previewOwnerMigration')&&moduleSource.includes(
 assert.ok(moduleSource.includes('saveMigrationSafetySnapshot'),
   'Strange Archive imports must write and verify a same-owner rollback snapshot.');
 assert.ok(moduleSource.includes('createArchiveMigrationPlan')&&moduleSource.includes('saved-records.v1-to-v1'),
+assert.ok(moduleSource.includes('data-archive-field-notes-import')&&moduleSource.includes('fieldNotes.apiObject.importLegacy()'),
+  'Missing Minutes must offer explicit Field Notes import before exposing optional Room 00-59.');
   'The three exact legacy owners must use versioned owner-specific transforms.');
 assert.ok(!moduleSource.includes('copied into CURIOID 2.0'),
   'Strange Archive saves must not be copied silently on first use.');
