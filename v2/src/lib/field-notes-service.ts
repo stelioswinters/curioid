@@ -1,5 +1,5 @@
 import type { AppStorage } from './storage/app-storage.ts';
-import type { JsonValue, StoredRecord } from './storage/model.ts';
+import type { JsonValue } from './storage/model.ts';
 import { readLegacyLocalStorageKeys } from './storage/legacy-readers.ts';
 import {
   executeOwnerMigration,
