@@ -384,17 +384,19 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
   if(kind!=='tomorrow'&&(!search||!list||!detail||!count||!savedCount))throw new Error(appTitle+' has an incomplete interface.');
   let filtered:number[]=futureRecords.map((_,i)=>i);
   const persist=async(next:string[])=>{
-   if(readOnly||saving||disposed||kind==='tomorrow')return;
+   if(readOnly||saving||migrationPending||disposed||kind==='tomorrow')return;
    saving=true;
    try{
-    const result=await storage.compareAndPut('records',revision,payload(next));
+    const result=await storage.compareAndPut('records',revision,payload(next,recordSource));
     if(!result){const current=await storage.getRecord('records'),latest=current?parseStored(kind,current.payload):null;
-     if(current&&latest){savedIds=latest;revision=current.updatedAt;}
+     if(current&&latest){savedIds=latest;revision=current.updatedAt;const marker=(current.payload as {[key:string]:JsonValue}).source;recordSource=typeof marker==='string'?marker:'2.0-existing';}
      lock('This archive changed in another tab. The newer record was preserved. Reload before editing.');
     }else{savedIds=next;revision=result.updatedAt;setStatus('Saved in this browser. The original record remains unchanged.','good');}
    }catch(error){lock('The change could not be saved. Existing records were left untouched. '+String((error as Error)?.message||error).slice(0,100));}
    finally{saving=false;render();}
   };
+  migrationImportButton.addEventListener('click',()=>{void importLegacyRecords();},{signal:context.signal});
+  migrationFreshButton.addEventListener('click',()=>{void startFreshRecords();},{signal:context.signal});
   const render=()=>{
    const active=document.activeElement instanceof HTMLElement?document.activeElement:null;
    const focusedRecord=active?.closest<HTMLElement>('[data-archive-index]');
