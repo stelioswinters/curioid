@@ -56,7 +56,7 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
    count.textContent=snapshot.available?String(snapshot.count)+' FILED':snapshot.migrationPending?'IMPORT PENDING':'READ ONLY';
    list.replaceChildren();
    if(!snapshot.available){
-    const message=snapshot.migrationPending?'Choose whether to import the previous notebook or start a fresh collection.':snapshot.reason||'Field Notes are read-only until their original data can be recovered.';
+    const message=snapshot.migrationPending?(snapshot.migrationMessage||'Choose whether to import the previous notebook or start a fresh collection.'):snapshot.reason||'Field Notes are read-only until their original data can be recovered.';
     list.appendChild(appendText('p','field-notes-empty',message));status.textContent=message;
    }else{
     const activeNotes=snapshot.notes.filter(note=>note.status!=='archived').slice().sort((a,b)=>b.discoveredAt-a.discoveredAt);
