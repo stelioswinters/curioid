@@ -194,14 +194,14 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
         const record = await storage.getRecord(RECORD_ID);
         if (!record) return false;
         const payload = record.payload as unknown as { notebook?: unknown; source?: unknown };
-        if (!payload || typeof payload !== 'object' || !('notebook' in payload)) {
-          throw new Error('The Dream Index 2.0 notebook record is malformed. Its original bytes remain in local storage.');
+        if (!payload || typeof payload !== 'object' || !('notebook' in payload) || typeof payload.source !== 'string') {
+          throw new Error('The Dream Index 2.1 notebook record is malformed. Its original bytes remain in local storage.');
         }
         notebook = normalizeDreamNotebook(payload.notebook, DREAM_LOCATIONS.length);
         currentIndex = notebook.lastIndex;
         currentRevision = record.updatedAt;
         migrationSource = typeof payload.source === 'string' ? payload.source : 'native-2.1';
-        setState('Your 2.0 notebook is ready. The original notebook keys remain untouched.', 'good');
+        setState('Your 2.1 notebook is ready. The original notebook keys remain untouched.', 'good');
         return true;
       };
 
@@ -283,6 +283,9 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
 
       const finishNotebookSelection = (record: StoredRecord, message: string): void => {
         const payload = record.payload as unknown as DreamStoredPayload;
+        if (!payload || typeof payload !== 'object' || typeof payload.source !== 'string') {
+          throw new Error('The selected Dream Index notebook has an invalid source marker.');
+        }
         notebook = normalizeDreamNotebook(payload.notebook, DREAM_LOCATIONS.length);
         currentIndex = notebook.lastIndex;
         currentRevision = record.updatedAt;
@@ -353,15 +356,26 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
             JSON.parse(JSON.stringify(freshPayload)) as JsonValue,
           );
           if (created) {
-            finishNotebookSelection(created, 'A fresh Dream Index notebook is ready. Both original notebooks remain untouched.');
+            const readBack = await storage.getRecord(RECORD_ID);
+            if (!readBack || readBack.updatedAt !== created.updatedAt ||
+                readBack.ownerAppId !== DREAM_INDEX_MANIFEST.storage.owner ||
+                readBack.namespace !== DREAM_INDEX_MANIFEST.storage.namespace ||
+                readBack.schemaVersion !== DREAM_INDEX_MANIFEST.storage.schemaVersion) {
+              throw new Error('The fresh Dream Index notebook failed owner/schema/revision read-back.');
+            }
+            finishNotebookSelection(readBack, 'A fresh Dream Index notebook is ready. Both original notebooks remain untouched.');
             return;
           }
           const existing = await storage.getRecord(RECORD_ID);
           if (existing) {
             const payload = existing.payload as unknown as { notebook?: unknown; source?: unknown };
-            if (payload && typeof payload === 'object' && 'notebook' in payload) {
+            try {
+              if (!payload || typeof payload !== 'object' || !('notebook' in payload) || typeof payload.source !== 'string') {
+                throw new Error('The concurrent notebook source marker is invalid.');
+              }
+              normalizeDreamNotebook(payload.notebook, DREAM_LOCATIONS.length);
               finishNotebookSelection(existing, 'A notebook created in another tab was preserved and loaded.');
-            } else {
+            } catch {
               canWrite = false;
               migrationPending = false;
               layout.inert = false;
