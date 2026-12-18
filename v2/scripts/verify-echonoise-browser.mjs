@@ -389,6 +389,67 @@ try{
   assert.equal(await malformedPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),'{malformed');
   await malformedContext.close();
 
+  // Invalid pre-existing bundle: keep it for recovery but still allow an explicit fresh-workspace choice.
+  const invalidContext=await browserInstance.newContext({viewport:{width:900,height:800},serviceWorkers:'block'});
+  const invalidSeedPage=await invalidContext.newPage();
+  assert.equal((await invalidSeedPage.goto(baseUrl,{waitUntil:'domcontentloaded'}))?.status(),200);
+  await invalidSeedPage.evaluate(async()=>{
+    const request=indexedDB.open('curioid-v2-storage-v1',1);
+    const db=await new Promise((resolve,reject)=>{
+      request.onupgradeneeded=()=>{
+        const database=request.result;
+        if(!database.objectStoreNames.contains('records')){
+          const store=database.createObjectStore('records',{keyPath:'storageKey'});
+          store.createIndex('byOwnerNamespace',['ownerAppId','namespace'],{unique:false});
+          store.createIndex('byOwner','ownerAppId',{unique:false});
+          store.createIndex('byUpdatedAt','updatedAt',{unique:false});
+        }
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    const now=new Date().toISOString();
+    const tx=db.transaction('records','readwrite');
+    tx.objectStore('records').put({
+      storageKey:JSON.stringify(['echonoise-os','echonoise-os/workspace','legacy-migration-bundle']),
+      ownerAppId:'echonoise-os',
+      namespace:'echonoise-os/workspace',
+      id:'legacy-migration-bundle',
+      schemaVersion:1,
+      createdAt:now,
+      updatedAt:now,
+      payload:{format:'broken-echonoise-bundle',version:99}
+    });
+    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+    db.close();
+  });
+  const invalidPage=await invalidContext.newPage();
+  assert.equal((await invalidPage.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'}))?.status(),200);
+  await invalidPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+  await invalidPage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
+  assert.equal(await invalidPage.locator('[data-echo-migration-import]').isDisabled(),true,
+    'An invalid recovery bundle must never be treated as importable.');
+  assert.equal(await invalidPage.locator('[data-echo-migration-fresh]').isEnabled(),true,
+    'A fresh workspace must remain available when an invalid bundle is preserved.');
+  await invalidPage.locator('[data-echo-migration-fresh]').click();
+  await invalidPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true'
+    &&document.querySelector('[data-echo-migration]')?.hidden===true);
+  const invalidRows=await allRecords(invalidPage);
+  const preservedInvalid=invalidRows.find(row=>row.id==='legacy-migration-bundle');
+  const freshChoice=invalidRows.find(row=>row.id==='migration-choice');
+  assert.equal(preservedInvalid?.payload?.format,'broken-echonoise-bundle',
+    'The invalid source bundle must remain preserved for manual recovery.');
+  assert.equal(freshChoice?.payload?.choice,'fresh',
+    'The fresh choice must explicitly bypass the invalid recovery bundle.');
+  assert.equal(await invalidPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),null);
+  await invalidPage.reload({waitUntil:'domcontentloaded'});
+  await invalidPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true'
+    &&document.querySelector('[data-echo-migration]')?.hidden===true);
+  const afterInvalidReload=await allRecords(invalidPage);
+  assert.equal(afterInvalidReload.find(row=>row.id==='legacy-migration-bundle')?.payload?.format,'broken-echonoise-bundle');
+  assert.equal(afterInvalidReload.find(row=>row.id==='migration-choice')?.payload?.choice,'fresh');
+  await invalidContext.close();
+
   console.log('Echonoise/THROAT Chromium acceptance passed: explicit eleven-key import bundle, same-owner rollback, fresh start, stale-source rejection, malformed-source preservation, five slot stores, five-voice sequencer, arrangement playback, piano roll, Songbook, reload recovery, voicebank lifecycle and standalone THROAT handoff.');
 }catch(error){
   console.error('Echonoise/THROAT browser verification failed.\n'+serverOutput);
