@@ -240,6 +240,11 @@ try{
     await page.keyboard.press('Enter');
     assert.ok(await page.locator('[data-tomorrow-next]').isVisible(),'Next-proposal navigation should remain keyboard reachable.');
    }else if(item.kind==='side-room'){
+    const importChoice=page.locator('[data-side-room-migration-import]');
+    assert.equal(await importChoice.count(),1,'A legacy Field Notes owner must be offered an explicit import choice before the Side Room can use its clues.');
+    await importChoice.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>!document.querySelector('[data-side-room-migration-import]')&&Boolean(document.querySelector('[data-side-room-file]')));
     const file=page.locator('[data-side-room-file]');
     assert.equal(await file.count(),1,'The prerequisite and Curious mode should reveal the Side Room sign action.');
     await file.focus();await page.keyboard.press('Enter');
