@@ -44,6 +44,7 @@ assert.throws(() => normalizeDreamNotebook({ lastIndex: 'one' }), /current locat
 assert.equal(normalizeDreamNotebook({ kept: Array.from({ length: 90 }, (_, i) => ['Place ' + i, 'Context', 'Fragment']) }).kept.length, 80);
 
 assert.equal(DREAM_INDEX_MANIFEST.id, 'dream-index');
+assert.equal(DREAM_INDEX_MANIFEST.version, '2.1.0');
 assert.equal(DREAM_INDEX_MANIFEST.storage.owner, 'dream-index');
 assert.equal(DREAM_INDEX_MANIFEST.storage.namespace, 'dream-index/notebook');
 assert.deepEqual(
@@ -58,6 +59,14 @@ const moduleSource = await read('src/experiences/dream-index.ts');
 assert.ok(moduleSource.includes('storage.compareAndPut'), 'Notebook saves must use atomic compare-and-set.');
 assert.ok(moduleSource.includes('curioid:dream-index:notebook:v1'), 'The original cross-tab notebook lock must remain stable.');
 assert.ok(moduleSource.includes('readLegacyLocalStorageKeys'), 'Legacy notebook migration must use the read-only reader.');
+assert.ok(moduleSource.includes('previewOwnerMigration') && moduleSource.includes('executeOwnerMigration'),
+  'Dream Index migration must require an explicit owner-approved transaction.');
+assert.ok(moduleSource.includes('saveMigrationSafetySnapshot'),
+  'Dream Index import must save and verify a same-owner rollback snapshot before writing.');
+assert.ok(moduleSource.includes('dreamLegacySnapshot') && moduleSource.includes('dream-index-notebook.v3-v2-to-v1'),
+  'The exact v3/v2 source pair must use the versioned owner transform.');
+assert.ok(!moduleSource.includes('copied into Dream Index 2.0'),
+  'Dream Index must not silently copy legacy notebook data on first launch.');
 assert.ok(!moduleSource.includes('localStorage.setItem('), 'The migration must never overwrite legacy localStorage.');
 assert.ok(!moduleSource.includes('localStorage.removeItem('), 'The migration must never delete legacy localStorage.');
 assert.ok(moduleSource.includes('ROOM TONE / PLAYING'), 'Locally generated room tone must remain available.');
@@ -72,6 +81,8 @@ assert.ok(page.includes('prefers-reduced-motion'));
 assert.ok(page.includes('data-dream-map'));
 assert.ok(page.includes('data-dream-hotspots'));
 assert.ok(page.includes('data-dream-state'));
+assert.ok(page.includes('data-dream-layout') && page.includes('data-dream-migration-import') && page.includes('data-dream-migration-fresh'),
+  'Dream Index must block notebook editing until an explicit import-or-fresh choice is made.');
 const pkg = JSON.parse(await read('package.json'));
 assert.ok(pkg.scripts.build.includes('build-dream-index.mjs'));
 assert.ok(pkg.scripts.dev.includes('build-dream-index.mjs'));
