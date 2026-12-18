@@ -17,6 +17,13 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
       <div><h2>Score recovery</h2><p data-moth-recovery-message></p></div>
       <button type="button" data-moth-recovery-download>Download recovery copy</button>
     </section>
+    <section class="moth-migration" data-moth-migration hidden aria-labelledby="moth-migration-title" aria-live="polite">
+      <div><h2 id="moth-migration-title">Previous best found</h2><p data-moth-migration-message></p></div>
+      <div class="moth-migration-actions">
+        <button type="button" class="moth-migration-import" data-moth-migration-import>Import previous best</button>
+        <button type="button" data-moth-migration-fresh>Start fresh</button>
+      </div>
+    </section>
     <section class="moth-layout">
       <div class="moth-game-panel">
         <div class="moth-stage" data-moth-stage>
@@ -126,8 +133,15 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .moth-note{margin-top:4px;padding-top:12px;border-top:1px solid #29302d}
     .moth-recovery{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid #a8584c88;border-radius:10px;background:#a8584c12}
     .moth-recovery[hidden]{display:none}.moth-recovery h2{margin:0 0 4px;color:#e3a095;font-size:14px}.moth-recovery p{margin:0;color:#c5a6a0;font-size:11px;line-height:1.45}
+    .moth-migration{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;border:1px solid #7f925a;border-radius:10px;background:#b8d9780c}
+    .moth-migration[hidden]{display:none}.moth-migration h2{margin:0 0 5px;color:#d6ff69;font-size:14px}.moth-migration p{margin:0;max-width:760px;color:#c0c9b8;font-size:11px;line-height:1.6}
+    .moth-migration-actions{display:flex;flex:none;flex-wrap:wrap;gap:8px}
+    .moth-migration-actions button{min-height:40px;padding:0 13px;border:1px solid #56634a;border-radius:7px;background:#192119;color:#e2ead7;font:700 10px ui-monospace,monospace;cursor:pointer}
+    .moth-migration-actions .moth-migration-import{background:#d6ff69;border-color:#d6ff69;color:#11170c}
+    .moth-migration-actions button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    .moth-migration-actions button:disabled{opacity:.55;cursor:wait}
     .moth-footer{margin-top:auto;padding-top:12px;color:#68746a;font:9px ui-monospace,monospace}
-    @media(max-width:760px){.moth-page{width:calc(100% - 16px);padding-top:12px}.moth-layout{grid-template-columns:1fr}.moth-settings{display:grid;grid-template-columns:1fr 1fr}.moth-settings .moth-eyebrow,.moth-note{grid-column:1/-1}.moth-settings label{margin:0}.moth-settings select,.moth-settings input{min-width:0}.moth-stats div{padding:8px 6px}.moth-stats strong{font-size:15px}.moth-recovery{align-items:flex-start;flex-direction:column}}
+    @media(max-width:760px){.moth-page{width:calc(100% - 16px);padding-top:12px}.moth-layout{grid-template-columns:1fr}.moth-settings{display:grid;grid-template-columns:1fr 1fr}.moth-settings .moth-eyebrow,.moth-note{grid-column:1/-1}.moth-settings label{margin:0}.moth-settings select,.moth-settings input{min-width:0}.moth-stats div{padding:8px 6px}.moth-stats strong{font-size:15px}.moth-recovery,.moth-migration{align-items:flex-start;flex-direction:column}.moth-migration-actions{width:100%}.moth-migration-actions button{flex:1}}
     @media(max-width:370px){.moth-stats{gap:4px}.moth-stats strong{font-size:13px}}
     @media(prefers-reduced-motion:reduce){.moth-actions button{transition:none}}
   </style>

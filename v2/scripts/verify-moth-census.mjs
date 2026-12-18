@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {
   advanceMothPopulation, createMothPopulation, inspectMothsAt, mothAccuracyPercent,
+  MOTH_CENSUS_MANIFEST, parseMothLegacyBest,
 } from '../src/experiences/moth-census.ts';
-import { CURIOID_LEGACY_LOCAL_STORAGE_KEYS } from '../src/lib/storage/legacy-readers.ts';
+import { CURIOID_LEGACY_LOCAL_STORAGE_KEYS, readLegacyLocalStorageKeys } from '../src/lib/storage/legacy-readers.ts';
 
 const fixed = createMothPopulation(8, () => 0.5);
 assert.equal(fixed.length, 12);
@@ -34,4 +35,34 @@ const stationary = createMothPopulation(8, () => 0.5);
 advanceMothPopulation(stationary, 2, 0.62, 'calm', 1);
 assert.ok(stationary.every(moth => moth.x === 0.5 && moth.y === 0.5));
 assert.ok(CURIOID_LEGACY_LOCAL_STORAGE_KEYS.includes('curioid-moth-census-best'));
-console.log('Moth Census core rules passed: population bounds, real/decoy classification, one-time counting, accuracy, bounded movement and legacy allowlist.');
+assert.equal(MOTH_CENSUS_MANIFEST.storage.owner, 'moth-census');
+assert.equal(MOTH_CENSUS_MANIFEST.storage.namespace, 'moth-census/records');
+assert.equal(MOTH_CENSUS_MANIFEST.storage.legacySources?.[0]?.name, 'curioid-moth-census-best');
+assert.equal(MOTH_CENSUS_MANIFEST.storage.legacySources?.[0]?.access, 'read-only');
+assert.equal(parseMothLegacyBest(null), 0);
+assert.equal(parseMothLegacyBest('3'), 3);
+assert.equal(parseMothLegacyBest('0'), 0);
+assert.equal(parseMothLegacyBest('-1'), null);
+assert.equal(parseMothLegacyBest('3.5'), null);
+assert.equal(parseMothLegacyBest('03'), null);
+assert.equal(parseMothLegacyBest('not-a-score'), null);
+assert.deepEqual(
+  readLegacyLocalStorageKeys({ getItem: key => key === 'curioid-moth-census-best' ? '3' : null }, ['curioid-moth-census-best']),
+  [{ key: 'curioid-moth-census-best', value: '3' }],
+);
+const experienceSource = await readFile(new URL('../src/experiences/moth-census.ts', import.meta.url), 'utf8');
+const pageSource = await readFile(new URL('../src/pages/apps/moth-census/index.astro', import.meta.url), 'utf8');
+assert.ok(experienceSource.includes('previewOwnerMigration') && experienceSource.includes('executeOwnerMigration'));
+assert.ok(experienceSource.includes('saveMigrationSafetySnapshot'));
+assert.ok(experienceSource.includes('migrationPending'));
+assert.ok(!experienceSource.includes('readLegacyBestScore()'));
+assert.ok(pageSource.includes('data-moth-migration-import') && pageSource.includes('data-moth-migration-fresh'));
+const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+assert.ok(packageJson.scripts['build:moth-census']);
+assert.ok(packageJson.scripts['check:moth-census']);
+assert.ok(packageJson.scripts['check:moth-census-browser']);
+for (const path of ['../src/experiences/moth-census.ts','../src/pages/apps/moth-census/index.astro']) {
+  const source = await readFile(new URL(path, import.meta.url), 'utf8');
+  assert.ok(!source.includes('\\u2014'), path + ' must not contain em dashes.');
+}
+console.log('Moth Census core rules passed: game rules, strict legacy score parsing, explicit import/fresh choice and owner-scoped migration safeguards.');

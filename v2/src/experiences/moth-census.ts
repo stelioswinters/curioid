@@ -2,6 +2,13 @@ import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '..
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
+import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
 
 export type MothNightCondition = 'calm' | 'wind' | 'wrong';
 export interface CensusMoth {
@@ -91,13 +98,29 @@ function parseBestScore(value: unknown): number | null {
   const score = (value as { bestScore?: unknown }).bestScore;
   return Number.isSafeInteger(score) && Number(score) >= 0 ? Number(score) : null;
 }
-function readLegacyBestScore(): number {
+export function parseMothLegacyBest(rawValue: string | null): number | null {
+  if (rawValue === null) return 0;
+  if (!/^(?:0|[1-9][0-9]*)$/.test(rawValue)) return null;
+  const score = Number(rawValue);
+  return Number.isSafeInteger(score) ? score : null;
+}
+interface LegacyBestRead {
+  readonly rawValue: string | null;
+  readonly best: number;
+  readonly invalid: boolean;
+  readonly unavailable: boolean;
+}
+function readLegacyBest(): LegacyBestRead {
   try {
-    const raw = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_BEST_KEY])[0]?.value;
-    if (raw === null || raw === undefined || raw.trim() === '') return 0;
-    const score = Number(raw);
-    return Number.isSafeInteger(score) && score >= 0 ? score : 0;
-  } catch { return 0; }
+    const rawValue = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_BEST_KEY])[0]?.value ?? null;
+    const parsed = parseMothLegacyBest(rawValue);
+    return { rawValue, best: parsed ?? 0, invalid: rawValue !== null && parsed === null, unavailable: false };
+  } catch {
+    return { rawValue: null, best: 0, invalid: false, unavailable: true };
+  }
+}
+function legacyBestSnapshot(rawValue: string | null): JsonValue {
+  return { key: LEGACY_BEST_KEY, rawValue };
 }
 function downloadRecovery(raw: string): void {
   const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
@@ -105,8 +128,46 @@ function downloadRecovery(raw: string): void {
   link.hidden = true; document.body.append(link); link.click(); link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1200);
 }
-function bestScoreRecord(score: number): JsonValue {
-  return { bestScore: score, updatedAt: new Date().toISOString(), source: 'moth-census-2.1' };
+function bestScoreRecord(score: number, migrationSource?: string): JsonValue {
+  return {
+    bestScore: score,
+    updatedAt: new Date().toISOString(),
+    source: 'moth-census-2.1',
+    ...(migrationSource ? { migrationSource } : {}),
+  };
+}
+function createMothCensusMigrationPlan(storage: AppStorage): OwnerMigrationPlan {
+  return {
+    ownerAppId: MOTH_CENSUS_MANIFEST.storage.owner,
+    sourceId: `localStorage:${LEGACY_BEST_KEY}`,
+    sourceSchemaVersion: 1,
+    destination: storage,
+    destinationRecordId: RECORD_ID,
+    transformId: 'moth-census-best-score.v1-to-record.v1',
+    transform(sourceSnapshot: JsonValue): JsonValue {
+      if (!sourceSnapshot || typeof sourceSnapshot !== 'object' || Array.isArray(sourceSnapshot)) {
+        throw new TypeError('The Moth Census legacy snapshot must be an exact key/value object.');
+      }
+      const source = sourceSnapshot as { [key: string]: JsonValue };
+      if (source.key !== LEGACY_BEST_KEY || (source.rawValue !== null && typeof source.rawValue !== 'string')) {
+        throw new Error('The Moth Census legacy snapshot does not match the declared source key.');
+      }
+      const best = parseMothLegacyBest(source.rawValue as string | null);
+      if (best === null || best < 1) {
+        throw new Error('The Moth Census legacy score is invalid or does not contain a score to import.');
+      }
+      return bestScoreRecord(best, LEGACY_BEST_KEY);
+    },
+    validate(destinationPayload: JsonValue): void {
+      const payload = destinationPayload as { [key: string]: JsonValue };
+      if (parseBestScore(destinationPayload) === null ||
+          payload.bestScore === 0 ||
+          payload.source !== 'moth-census-2.1' ||
+          payload.migrationSource !== LEGACY_BEST_KEY) {
+        throw new Error('The Moth Census migration did not produce a valid best-score record.');
+      }
+    },
+  };
 }
 
 export function createMothCensusModule(storage: AppStorage): ExperienceModule {
@@ -131,10 +192,15 @@ export function createMothCensusModule(storage: AppStorage): ExperienceModule {
     const recoveryPanel = root.querySelector<HTMLElement>('[data-moth-recovery]');
     const recoveryMessage = root.querySelector<HTMLElement>('[data-moth-recovery-message]');
     const recoveryButton = root.querySelector<HTMLButtonElement>('[data-moth-recovery-download]');
+    const migrationPanel = root.querySelector<HTMLElement>('[data-moth-migration]');
+    const migrationMessage = root.querySelector<HTMLElement>('[data-moth-migration-message]');
+    const migrationImportButton = root.querySelector<HTMLButtonElement>('[data-moth-migration-import]');
+    const migrationFreshButton = root.querySelector<HTMLButtonElement>('[data-moth-migration-fresh]');
     const stage = root.querySelector<HTMLElement>('[data-moth-stage]');
     if (!canvas || !scoreOut || !missesOut || !accuracyOut || !timeOut || !bestOut || !status || !overlayStatus
       || !targetCountOut || !populationInput || !movementInput || !nightInput || !movementValue
-      || !startButton || !resetButton || !hintButton || !stage) {
+      || !startButton || !resetButton || !hintButton || !stage
+      || !migrationPanel || !migrationMessage || !migrationImportButton || !migrationFreshButton) {
       throw new Error('Moth Census is missing a required interface element.');
     }
 
@@ -142,6 +208,11 @@ export function createMothCensusModule(storage: AppStorage): ExperienceModule {
     let showDecoys = false, score = 0, misses = 0, remaining = SESSION_SECONDS, elapsed = 0;
     let lastFrame = 0, lastReadout = 0, frameId = 0, width = 0, height = 0, best = 0;
     let readOnly = false, storageAvailable = true, recoveryRaw: string | null = null;
+    let migrationPending = false;
+    let migrationPlan: OwnerMigrationPlan | null = null;
+    let migrationPreview: OwnerMigrationPreview | null = null;
+    let startupStatusMessage = 'A new local census is ready. Count carefully.';
+    let startupStatusTone: 'normal' | 'good' | 'bad' = 'good';
     let saveQueue: Promise<void> = Promise.resolve(), cursor = { x: 0.5, y: 0.5 };
     let observer: ResizeObserver | null = null, resizeFallback = false;
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -165,34 +236,203 @@ export function createMothCensusModule(storage: AppStorage): ExperienceModule {
       targetCountOut.textContent = String(targetCount); movementValue.textContent = movementInput.value + '%';
       root.dataset.mothScore = String(score); stage.dataset.targetCount = String(targetCount);
     };
+    const saveMigrationSafetySnapshot = async (snapshot: OwnerMigrationSafetySnapshot): Promise<void> => {
+      const id = `migration-safety-${snapshot.sourceSnapshotSha256.slice(0, 12)}-${snapshot.destinationPayloadSha256.slice(0, 12)}`;
+      const json = JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+      const matchesSnapshot = (value: JsonValue): boolean => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+        const saved = value as { [key: string]: JsonValue };
+        return saved.format === snapshot.format &&
+          saved.formatVersion === snapshot.formatVersion &&
+          saved.ownerAppId === snapshot.ownerAppId &&
+          saved.destinationNamespace === snapshot.destinationNamespace &&
+          saved.destinationRecordId === snapshot.destinationRecordId &&
+          saved.sourceSnapshotSha256 === snapshot.sourceSnapshotSha256 &&
+          saved.destinationPayloadSha256 === snapshot.destinationPayloadSha256 &&
+          JSON.stringify(saved.sourceSnapshot) === JSON.stringify(snapshot.sourceSnapshot) &&
+          JSON.stringify(saved.previousDestinationRecord) === JSON.stringify(snapshot.previousDestinationRecord);
+      };
+      const inserted = await storage.compareAndPut(id, null, json);
+      if (!inserted) {
+        const existing = await storage.getRecord(id);
+        if (!existing || !matchesSnapshot(existing.payload)) {
+          throw new Error('The Moth Census safety snapshot already exists with different source or destination content.');
+        }
+      }
+      const readBack = await storage.getRecord(id);
+      if (!readBack ||
+          readBack.ownerAppId !== MOTH_CENSUS_MANIFEST.storage.owner ||
+          readBack.namespace !== MOTH_CENSUS_MANIFEST.storage.namespace ||
+          readBack.schemaVersion !== MOTH_CENSUS_MANIFEST.storage.schemaVersion ||
+          readBack.id !== id ||
+          !matchesSnapshot(readBack.payload)) {
+        throw new Error('The Moth Census safety snapshot failed owner/schema/payload read-back.');
+      }
+    };
+    const finishProfileSelection = (nextBest: number, message: string): void => {
+      best = nextBest;
+      migrationPending = false;
+      migrationPlan = null;
+      migrationPreview = null;
+      migrationPanel.hidden = true;
+      startButton.disabled = false;
+      migrationImportButton.disabled = false;
+      migrationFreshButton.disabled = false;
+      updateReadouts();
+      setStatus(message, 'good');
+    };
+    const importLegacyBest = async (): Promise<void> => {
+      if (disposed || !migrationPending || !migrationPlan || !migrationPreview) return;
+      migrationImportButton.disabled = true;
+      migrationFreshButton.disabled = true;
+      setStatus('Checking the original score and saving a recovery snapshot...', 'normal');
+      try {
+        const result = await executeOwnerMigration(migrationPlan, migrationPreview, {
+          approved: true,
+          readSourceSnapshot: async () => {
+            const values = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_BEST_KEY]);
+            return legacyBestSnapshot(values[0]?.value ?? null);
+          },
+          persistSafetySnapshot: saveMigrationSafetySnapshot,
+        });
+        const importedBest = parseBestScore(result.record.payload);
+        const payload = result.record.payload as { [key: string]: JsonValue };
+        if (importedBest === null || importedBest < 1 || payload.migrationSource !== LEGACY_BEST_KEY) {
+          throw new Error('The imported Moth Census record failed its owner-specific read-back validation.');
+        }
+        finishProfileSelection(
+          importedBest,
+          'Previous best imported and verified. A same-owner rollback copy was saved; the original key is unchanged.',
+        );
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown migration error.';
+        const stalePreview = /source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+        if (stalePreview) {
+          migrationImportButton.disabled = true;
+          setStatus('The original score or new profile changed after review. Reload to review the current data; nothing was overwritten.', 'bad');
+          console.warn('[CURIOID] Moth Census migration preview became stale:', message);
+        } else {
+          migrationImportButton.disabled = false;
+          migrationFreshButton.disabled = false;
+          setStatus('Import did not complete. The original score was left untouched. You can retry or start fresh. ' + message, 'bad');
+          console.error('[CURIOID] Moth Census migration:', error);
+        }
+      }
+    };
+    const startFreshProfile = async (): Promise<void> => {
+      if (disposed || !migrationPending) return;
+      migrationImportButton.disabled = true;
+      migrationFreshButton.disabled = true;
+      try {
+        const created = await storage.compareAndPut(RECORD_ID, null, bestScoreRecord(0));
+        if (created) {
+          if (created.ownerAppId !== MOTH_CENSUS_MANIFEST.storage.owner ||
+              created.namespace !== MOTH_CENSUS_MANIFEST.storage.namespace ||
+              created.schemaVersion !== MOTH_CENSUS_MANIFEST.storage.schemaVersion ||
+              created.id !== RECORD_ID) {
+            setRecovery('A fresh score record failed its owner/schema read-back. Existing data was not overwritten.',
+              JSON.stringify(created.payload));
+            return;
+          }
+          finishProfileSelection(0, 'A fresh Moth Census profile is ready. The original best score remains unchanged.');
+          return;
+        }
+        const existing = await storage.getRecord(RECORD_ID);
+        const existingBest = existing ? parseBestScore(existing.payload) : null;
+        if (existing && existingBest !== null &&
+            existing.ownerAppId === MOTH_CENSUS_MANIFEST.storage.owner &&
+            existing.namespace === MOTH_CENSUS_MANIFEST.storage.namespace &&
+            existing.schemaVersion === MOTH_CENSUS_MANIFEST.storage.schemaVersion) {
+          finishProfileSelection(existingBest, 'A profile created in another tab was preserved and loaded.');
+        } else {
+          setRecovery('A fresh score record could not be created safely. Existing data was preserved; reload to review it.',
+            existing ? JSON.stringify(existing.payload) : null);
+        }
+      } catch (error) {
+        migrationImportButton.disabled = false;
+        migrationFreshButton.disabled = false;
+        setStatus('A fresh profile could not be created. The original best score remains untouched. ' +
+          (error instanceof Error ? error.message : 'Unknown storage error.'), 'bad');
+        console.error('[CURIOID] Moth Census fresh profile:', error);
+      }
+    };
+    const onMigrationImport = () => { void importLegacyBest(); };
+    const onMigrationFresh = () => { void startFreshProfile(); };
+    migrationImportButton.addEventListener('click', onMigrationImport);
+    migrationFreshButton.addEventListener('click', onMigrationFresh);
+
+    const legacy = readLegacyBest();
     try {
-      const current = await storage.getRecord(RECORD_ID), legacyBest = readLegacyBestScore();
+      const current = await storage.getRecord(RECORD_ID);
       if (current) {
         const savedBest = parseBestScore(current.payload);
         if (savedBest === null) {
           setRecovery('The saved Moth Census score is invalid. The game remains playable, but this record will not be overwritten. Download a recovery copy before editing it.',
             JSON.stringify(current.payload));
+          startupStatusMessage = 'The saved score is invalid and has been kept intact. Download a recovery copy before editing it.';
+          startupStatusTone = 'bad';
         } else {
-          best = Math.max(savedBest, legacyBest);
-          setStatus(legacyBest > savedBest
-            ? 'Your previous best remains in the original save. New scores will be saved here.'
-            : 'Your Moth Census profile is ready on this device.', 'good');
+          best = Math.max(savedBest, legacy.best);
+          startupStatusMessage = legacy.invalid
+            ? 'Your saved profile is ready. The invalid original score was left unchanged.'
+            : legacy.best > savedBest
+              ? 'Your previous best remains in the original save. New scores will be saved here.'
+              : 'Your Moth Census profile is ready on this device.';
+        }
+      } else if (!legacy.invalid && !legacy.unavailable && legacy.best > 0) {
+        best = legacy.best;
+        migrationPlan = createMothCensusMigrationPlan(storage);
+        try {
+          migrationPreview = await previewOwnerMigration(migrationPlan, legacyBestSnapshot(legacy.rawValue));
+          if (migrationPreview.destinationSnapshot) {
+            const concurrentBest = parseBestScore(migrationPreview.destinationSnapshot.payload);
+            if (concurrentBest !== null) {
+              best = Math.max(concurrentBest, legacy.best);
+              startupStatusMessage = 'A profile created in another tab was preserved. The original score remains unchanged.';
+            } else {
+              setRecovery('Another tab created an invalid Moth Census score while this page was opening. Its contents were preserved.',
+                JSON.stringify(migrationPreview.destinationSnapshot.payload));
+              startupStatusMessage = 'A concurrent profile needs recovery before it can be edited.';
+              startupStatusTone = 'bad';
+            }
+            migrationPlan = null;
+            migrationPreview = null;
+          } else {
+            migrationPending = true;
+            startButton.disabled = true;
+            migrationMessage.textContent = `A previous best of ${legacy.best} moths was found. Choose whether to import it into this profile or start fresh. The original key will not be changed, and an owner-scoped rollback copy is saved before import.`;
+            migrationPanel.hidden = false;
+            startupStatusMessage = 'Previous best found. Review the import choice before starting a new census.';
+            startupStatusTone = 'normal';
+          }
+        } catch (error) {
+          migrationPlan = null;
+          migrationPreview = null;
+          startupStatusMessage = 'The previous best could not be safely previewed. Its original value is unchanged; reload to review again.';
+          startupStatusTone = 'bad';
+          console.warn('[CURIOID] Moth Census migration preview:', error);
         }
       } else {
-        best = legacyBest;
-        setStatus(legacyBest > 0 ? 'Your original best score was read safely. The original save remains unchanged.'
-          : 'A new local census is ready. Count carefully.', 'good');
+        best = legacy.best;
+        startupStatusMessage = legacy.invalid
+          ? 'The original best score is invalid and has been left unchanged. New scores can be saved here.'
+          : legacy.unavailable
+            ? 'The original score could not be read. No migration was attempted; you can still play.'
+            : 'A new local census is ready. Count carefully.';
+        startupStatusTone = legacy.invalid || legacy.unavailable ? 'bad' : 'good';
       }
     } catch (error) {
-      storageAvailable = false; best = readLegacyBestScore();
-      setStatus('Local score storage is unavailable. You can play, but a new best score cannot be saved.', 'bad');
+      storageAvailable = false;
+      best = legacy.best;
+      startupStatusMessage = 'Local score storage is unavailable. You can play, but a new best score cannot be saved.';
+      startupStatusTone = 'bad';
       console.error('[CURIOID] Moth Census storage:', error);
     }
 
     const persistBest = (candidate: number): Promise<void> => {
-      if (candidate <= best || readOnly || !storageAvailable) return Promise.resolve();
+      if (candidate <= best || readOnly || !storageAvailable || migrationPending) return Promise.resolve();
       const task = saveQueue.then(async () => {
-        if (disposed || readOnly || !storageAvailable || candidate <= best) return;
+        if (disposed || readOnly || !storageAvailable || migrationPending || candidate <= best) return;
         let current: StoredRecord | null = await storage.getRecord(RECORD_ID);
         let currentBest = current ? parseBestScore(current.payload) : 0;
         if (currentBest === null) {
@@ -333,7 +573,10 @@ export function createMothCensusModule(storage: AppStorage): ExperienceModule {
       draw(); if (running) ensureFrame();
     };
     const ensureFrame = () => { if (!disposed && !paused && running && frameId === 0) frameId = window.requestAnimationFrame(frame); };
-    const onStart = () => { reset(); running = true; setStatus('SURVEY ACTIVE / COUNT THE MOTHS'); canvas.focus(); draw(); ensureFrame(); };
+    const onStart = () => {
+      if (migrationPending || readOnly || disposed) return;
+      reset(); running = true; setStatus('SURVEY ACTIVE / COUNT THE MOTHS'); canvas.focus(); draw(); ensureFrame();
+    };
     const onReset = () => reset();
     const onHint = () => {
       showDecoys = !showDecoys; hintButton.textContent = showDecoys ? 'Hide decoys' : 'Show decoys';
@@ -351,6 +594,8 @@ export function createMothCensusModule(storage: AppStorage): ExperienceModule {
       canvas.removeEventListener('focus', onFocus); canvas.removeEventListener('blur', onBlur);
       startButton.removeEventListener('click', onStart); resetButton.removeEventListener('click', onReset);
       hintButton.removeEventListener('click', onHint); recoveryButton?.removeEventListener('click', onRecoveryDownload);
+      migrationImportButton.removeEventListener('click', onMigrationImport);
+      migrationFreshButton.removeEventListener('click', onMigrationFresh);
       populationInput.removeEventListener('change', onPopulationChange);
       movementInput.removeEventListener('input', onMovementInput); nightInput.removeEventListener('change', onNightChange);
     };
@@ -364,7 +609,7 @@ export function createMothCensusModule(storage: AppStorage): ExperienceModule {
     movementInput.addEventListener('input', onMovementInput); nightInput.addEventListener('change', onNightChange);
     if (typeof ResizeObserver === 'function') { observer = new ResizeObserver(resize); observer.observe(canvas); }
     else { resizeFallback = true; window.addEventListener('resize', resize); }
-    resize(); reset(); root.dataset.mothReady = 'true';
+    resize(); reset(); setStatus(startupStatusMessage, startupStatusTone); root.dataset.mothReady = 'true';
     context.registerCleanup(dispose, 'Moth Census canvas, animation, input and resize resources');
     context.signal.addEventListener('abort', dispose, { once: true });
     return { pause, resume, save: async () => { await saveQueue; }, dispose };
