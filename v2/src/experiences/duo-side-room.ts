@@ -3,7 +3,7 @@ import {FieldNotesService,type FieldNotesMode} from '../lib/field-notes-service.
 
 export const DUO_SIDE_ROOM_MANIFEST:ExperienceManifest=Object.freeze({
  id:'duo-side-room',title:'DUO / Side Room 00-59',summary:'A quiet bulletin-board clue connected to your Field Notes.',
- version:'2.0.0',coreApiVersion:'2.0',category:'stories',entry:'duo-side-room',
+ version:'2.1.0',coreApiVersion:'2.0',category:'stories',entry:'duo-side-room',
  routeAliases:['duo-side-room','apps/duo-side-room'],capabilities:[] as const,
  presentations:['standalone'] as const,
  storage:{owner:'duo-side-room',namespace:'duo-side-room/board',schemaVersion:1,migrationIds:[] as const},
@@ -36,6 +36,22 @@ export function createDuoSideRoomModule(fieldNotes:FieldNotesService):Experience
    const hasSign=notes.some(note=>note.eventId===SIDE_EVENT);
    board.replaceChildren();
    board.dataset.sideRoomFiled=String(hasSign);
+   if(snapshot.migrationPending){
+    board.append(
+     textNode('p','duo-side-room-eyebrow','FIELD NOTES / PREVIOUS NOTEBOOK FOUND'),
+     textNode('h2','duo-side-room-card-title','Choose how to open the register'),
+     textNode('p','duo-side-room-copy',snapshot.migrationMessage||'A previous Field Notes notebook was found. Choose whether to import it or start fresh.'),
+    );
+    const actions=document.createElement('div');actions.className='duo-side-room-migration-actions';
+    const importButton=document.createElement('button');importButton.type='button';importButton.dataset.sideRoomMigrationImport='';
+    importButton.className='duo-side-room-button';importButton.textContent='Import previous notebook';
+    importButton.disabled=snapshot.migrationImportBlocked;
+    const freshButton=document.createElement('button');freshButton.type='button';freshButton.dataset.sideRoomMigrationFresh='';
+    freshButton.className='duo-side-room-button secondary';freshButton.textContent='Start fresh';
+    actions.append(importButton,freshButton);board.append(actions);
+    status.textContent='Choose whether to import your previous Field Notes or start a fresh register.';
+    return;
+   }
    if(!snapshot.available){
     board.append(textNode('h2','duo-side-room-card-title','The board is closed'),textNode('p','duo-side-room-copy',snapshot.reason||'Field Notes could not be recovered safely. The original notebook has not been changed.'));
     status.textContent='This bulletin board is read-only.';
@@ -82,6 +98,30 @@ export function createDuoSideRoomModule(fieldNotes:FieldNotesService):Experience
   root.addEventListener('click',event=>{
    const target=event.target;
    if(!(target instanceof Element))return;
+   const importChoice=target.closest<HTMLButtonElement>('[data-side-room-migration-import]');
+   if(importChoice){
+    importChoice.disabled=true;
+    const fresh=board.querySelector<HTMLButtonElement>('[data-side-room-migration-fresh]');
+    if(fresh)fresh.disabled=true;
+    void fieldNotes.apiObject.importLegacy().then(result=>{
+     status.textContent=result.ok?'Previous Field Notes imported and verified. A same-owner rollback copy was saved; the original key is unchanged.':result.reason||'The previous notebook could not be imported.';
+     render();
+     if(result.ok)board.focus({preventScroll:true});
+    });
+    return;
+   }
+   const freshChoice=target.closest<HTMLButtonElement>('[data-side-room-migration-fresh]');
+   if(freshChoice){
+    freshChoice.disabled=true;
+    const importButton=board.querySelector<HTMLButtonElement>('[data-side-room-migration-import]');
+    if(importButton)importButton.disabled=true;
+    void fieldNotes.apiObject.startFresh().then(result=>{
+     status.textContent=result.ok?'A fresh Field Notes register is ready. The original notebook remains untouched.':result.reason||'A fresh register could not be created.';
+     render();
+     if(result.ok)board.focus({preventScroll:true});
+    });
+    return;
+   }
    const file=target.closest<HTMLButtonElement>('[data-side-room-file]');
    if(!file)return;
    file.disabled=true;
