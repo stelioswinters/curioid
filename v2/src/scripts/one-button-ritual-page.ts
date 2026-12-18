@@ -11,6 +11,9 @@ if (root) {
     appId: ONE_BUTTON_RITUAL_MANIFEST.storage.owner,
     namespace: ONE_BUTTON_RITUAL_MANIFEST.storage.namespace,
     schemaVersion: ONE_BUTTON_RITUAL_MANIFEST.storage.schemaVersion,
+    ...(ONE_BUTTON_RITUAL_MANIFEST.storage.legacySources
+      ? { legacySources: ONE_BUTTON_RITUAL_MANIFEST.storage.legacySources }
+      : {}),
   }, driver);
 
   void host.mount(
