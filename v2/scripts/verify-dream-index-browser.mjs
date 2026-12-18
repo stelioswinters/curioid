@@ -210,11 +210,16 @@ try {
     localStorage.setItem('curioid-dream-index-fragments-v2', raw);
   }, v2Raw);
   const v2Page = await startRoute(v2Context);
-  await v2Page.waitForFunction(() => (document.querySelector('[data-dream-state]')?.textContent || '').includes('copied into Dream Index 2.0'));
+  await v2Page.waitForFunction(() => document.querySelector('[data-dream-migration]')?.hidden === false);
+  assert.equal(await getNotebook(v2Page), null, 'The v2-only notebook must not be copied before explicit approval.');
+  await v2Page.locator('[data-dream-migration-import]').click();
+  await v2Page.waitForFunction(() => document.querySelector('[data-dream-migration]')?.hidden === true
+    && (document.querySelector('[data-dream-state]')?.textContent || '').includes('imported and verified'));
   assert.equal(await v2Page.locator('[data-dream-title]').textContent(), 'Museum of Unfinished Sounds');
   assert.equal(await v2Page.locator('[data-dream-kept]').textContent(), '1');
+  assert.equal((await getNotebook(v2Page)).payload.source, 'legacy-read-only-migration-v2');
   assert.equal(await v2Page.evaluate(() => localStorage.getItem('curioid-dream-index-fragments-v3')), null,
-    'A v2-only visitor must not receive a newly written legacy v3 key.');
+    'A v2-only owner must not receive a newly written legacy v3 key.');
   assert.equal(await v2Page.evaluate(() => localStorage.getItem('curioid-dream-index-fragments-v2')), v2Raw);
   await v2Context.close();
 
