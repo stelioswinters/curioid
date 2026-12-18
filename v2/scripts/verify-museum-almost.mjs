@@ -35,6 +35,19 @@ for (const id of ['atlas-unclaimed','missing-minutes','unreturned-doors','unbuil
 }
 const legacyReaders = await readFile(resolve(here, '../src/lib/storage/legacy-readers.ts'), 'utf8');
 assert.match(legacyReaders, /'curioid-museum-favorites-v2'/);
+const moduleSource = await readFile(resolve(here, '../src/experiences/museum-almost.ts'), 'utf8');
+const pageSource = await readFile(resolve(here, '../src/pages/apps/museum-almost/index.astro'), 'utf8');
+assert.ok(moduleSource.includes('previewOwnerMigration') && moduleSource.includes('executeOwnerMigration'),
+  'Museum favorites must use an owner-approved migration transaction.');
+assert.ok(moduleSource.includes('saveMigrationSafetySnapshot'),
+  'Museum import must persist and read back a same-owner rollback snapshot before destination write.');
+assert.ok(moduleSource.includes('legacyFavoritesSnapshot') && moduleSource.includes(\"localStorage:${LEGACY_FAVORITES_KEY}\"),
+  'Museum migration must snapshot the exact legacy favorites key.');
+assert.ok(!moduleSource.includes('copied into CURIOID 2.0'),
+  'Museum legacy favorites must not be copied silently on first use.');
+assert.ok(pageSource.includes('data-museum-migration-import') && pageSource.includes('data-museum-migration-fresh'),
+  'Museum must offer explicit import and start-fresh choices.');
+
 const legacyCore = await readFile(resolve(here, '../../runtime/projects/projects-core.js'), 'utf8');
 assert.match(legacyCore, /const artifacts=\[/);
 assert.match(legacyCore, /The Last Page of a Blank Notebook/);
