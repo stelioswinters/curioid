@@ -182,6 +182,12 @@ try{
    await mount(page,base+'apps/'+item.route+'/');
    await keyboardSkip(page,item.kind==='side-room'?'.duo-side-room-skip':'.archive-skip',item.kind==='side-room'?'duo-side-room-title':'archive-title',item.route+' '+viewport.name);
    await axe(page,item.route+' '+viewport.name);
+   if(item.kind==='minutes'){
+    await page.waitForSelector('[data-archive-field-notes-migration]');
+    await page.locator('[data-archive-field-notes-import]').click();
+    await page.waitForFunction(()=>document.querySelector('[data-archive-field-notes-migration]')?.hidden===true);
+    await page.waitForSelector('[data-archive-index="24"]');
+   }
 
    if(item.list){
     const first=page.locator(item.list);
