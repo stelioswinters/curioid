@@ -33,6 +33,24 @@ async function getNotebook(page) {
   });
 }
 
+async function getOwnerRecords(page) {
+  return page.evaluate(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const transaction = db.transaction('records', 'readonly');
+    const rows = await new Promise((resolve, reject) => {
+      const get = transaction.objectStore('records').getAll();
+      get.onsuccess = () => resolve(get.result || []);
+      get.onerror = () => reject(get.error);
+    });
+    db.close();
+    return rows.filter(row => row.ownerAppId === 'dream-index' && row.namespace === 'dream-index/notebook');
+  });
+}
+
 async function startRoute(context) {
   const page = await context.newPage();
   const response = await page.goto(baseUrl + 'apps/dream-index/', { waitUntil: 'domcontentloaded' });
