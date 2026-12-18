@@ -14,6 +14,25 @@ server.stdout.on('data',chunk=>{serverOutput+=chunk.toString();});
 server.stderr.on('data',chunk=>{serverOutput+=chunk.toString();});
 let browser;
 
+async function getAllRecords(page){
+  return page.evaluate(async()=>{
+    const request=indexedDB.open('curioid-v2-storage-v1');
+    const db=await new Promise((resolve,reject)=>{
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    if(!db.objectStoreNames.contains('records')){db.close();return[];}
+    const transaction=db.transaction('records','readonly');
+    const rows=await new Promise((resolve,reject)=>{
+      const read=transaction.objectStore('records').getAll();
+      read.onsuccess=()=>resolve(read.result||[]);
+      read.onerror=()=>reject(read.error);
+    });
+    db.close();
+    return rows;
+  });
+}
+
 async function getRecord(page,owner,namespace,id){
   return page.evaluate(async({owner,namespace,id})=>{
     const request=indexedDB.open('curioid-v2-storage-v1');
@@ -98,6 +117,16 @@ try{
   const response=await page.goto(baseUrl+'apps/umbra/',{waitUntil:'domcontentloaded'});
   assert.equal(response?.status(),200,'The standalone UMBRA 2.0 route did not return HTTP 200.');
   await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true',null,{timeout:15000});
+  await page.waitForSelector('[data-umbra-migration]',{timeout:15000});
+  assert.equal(await getRecord(page,'umbra-os','umbra-os/workspace','active'),null,
+    'UMBRA must not copy the legacy project before explicit owner approval.');
+  assert.equal(await getRecord(page,'umbra-os','umbra-os/workspace','preferences'),null,
+    'UMBRA must not copy legacy preferences before explicit owner approval.');
+  assert.equal((await getAllRecords(page)).filter(record=>record.ownerAppId==='umbra-os').length,0,
+    'Opening the migration choice must not create profile or rollback records.');
+  await page.locator('[data-umbra-migration-import]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true'
+    &&document.querySelector('[data-umbra-migration]')===null,null,{timeout:20000});
   await page.waitForSelector('.umbra-os[data-theme="violet"]',{timeout:15000});
   await page.waitForFunction(()=>{
     const title=document.querySelector('[data-u-doc-title]')?.textContent||'';
@@ -119,6 +148,17 @@ try{
   assert.equal(preferences?.ownerAppId,'umbra-os');
   assert.equal(preferences?.payload?.values?.['curioid-umbra-appearance-v1'],'violet');
   assert.deepEqual(JSON.parse(preferences?.payload?.values?.['curioid-umbra-arcade-scores-v1']||'{}'),{circle:93.5,one:88.2});
+  const migrationSafety=(await getAllRecords(page)).filter(record=>record.ownerAppId==='umbra-os'&&record.id.startsWith('migration-safety-'));
+  assert.equal(migrationSafety.length,2,'Project and preferences imports must each have a separate same-owner rollback copy.');
+  const projectSafety=migrationSafety.find(record=>record.payload.destinationRecordId==='active');
+  const preferenceSafety=migrationSafety.find(record=>record.payload.destinationRecordId==='preferences');
+  assert.ok(projectSafety&&preferenceSafety);
+  assert.equal(projectSafety.payload.format,'curioid-owner-migration-safety');
+  assert.equal(projectSafety.payload.ownerAppId,'umbra-os');
+  assert.equal(projectSafety.payload.sourceSnapshot?.database,'curioid-umbra-studio-v1');
+  assert.equal(projectSafety.payload.sourceSnapshot?.value?.doc?.name,'Legacy browser recovery');
+  assert.equal(preferenceSafety.payload.sourceSnapshot?.appearance,'violet');
+  assert.equal(preferenceSafety.payload.sourceSnapshot?.arcade,legacySeed.scores);
 
   const untouchedLegacy=await page.evaluate(async()=>{
     const database=await new Promise((resolve,reject)=>{
@@ -212,6 +252,81 @@ try{
 
   console.log('UMBRA 2.0 Chromium acceptance passed: read-only legacy project/preferences migration, isolated app-owned save, layer edit/autosave, editable project export, reload recovery and unchanged legacy records/preferences.');
   await context.close();
+
+  // Start fresh: previous preferences stay in their legacy keys and are not copied.
+  const freshContext=await browser.newContext({viewport:{width:1100,height:800}});
+  const freshPage=await freshContext.newPage();
+  await freshPage.addInitScript(()=>{
+    localStorage.setItem('curioid-umbra-appearance-v1','ice');
+    localStorage.setItem('curioid-umbra-arcade-scores-v1','{"fresh":72}');
+  });
+  const freshResponse=await freshPage.goto(baseUrl+'apps/umbra/',{waitUntil:'domcontentloaded'});
+  assert.equal(freshResponse?.status(),200);
+  await freshPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+  await freshPage.waitForSelector('[data-umbra-migration]');
+  assert.equal(await getRecord(freshPage,'umbra-os','umbra-os/workspace','preferences'),null);
+  await freshPage.locator('[data-umbra-migration-fresh]').click();
+  await freshPage.waitForFunction(()=>document.querySelector('[data-umbra-migration]')===null);
+  assert.equal(await getRecord(freshPage,'umbra-os','umbra-os/workspace','preferences'),null,
+    'Starting fresh must not create an imported preferences record.');
+  const freshSource=await freshPage.evaluate(()=>({
+    appearance:localStorage.getItem('curioid-umbra-appearance-v1'),
+    arcade:localStorage.getItem('curioid-umbra-arcade-scores-v1'),
+  }));
+  assert.equal(freshSource.appearance,'ice');
+  assert.equal(freshSource.arcade,'{"fresh":72}');
+  assert.equal((await getAllRecords(freshPage)).some(record=>record.id.startsWith('migration-safety-')),false);
+  await freshContext.close();
+
+  // Stale preferences: changes after preview must be refused before destination or safety writes.
+  const staleContext=await browser.newContext({viewport:{width:1100,height:800}});
+  const stalePage=await staleContext.newPage();
+  await stalePage.addInitScript(()=>{
+    localStorage.setItem('curioid-umbra-appearance-v1','violet');
+    localStorage.setItem('curioid-umbra-arcade-scores-v1','{"old":30}');
+  });
+  const staleResponse=await stalePage.goto(baseUrl+'apps/umbra/',{waitUntil:'domcontentloaded'});
+  assert.equal(staleResponse?.status(),200);
+  await stalePage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+  await stalePage.waitForSelector('[data-umbra-migration]');
+  await stalePage.evaluate(()=>localStorage.setItem('curioid-umbra-appearance-v1','signal'));
+  await stalePage.locator('[data-umbra-migration-import]').click();
+  await stalePage.waitForFunction(()=>document.querySelector('[data-umbra-migration-status]')?.textContent?.includes('changed after review'));
+  assert.equal(await getRecord(stalePage,'umbra-os','umbra-os/workspace','preferences'),null);
+  assert.equal((await getAllRecords(stalePage)).filter(record=>record.ownerAppId==='umbra-os'&&record.id.startsWith('migration-safety-')).length,0);
+  assert.equal(await stalePage.evaluate(()=>localStorage.getItem('curioid-umbra-appearance-v1')),'signal');
+  await stalePage.locator('[data-umbra-migration-fresh]').click();
+  await stalePage.waitForFunction(()=>document.querySelector('[data-umbra-migration]')===null);
+  assert.equal(await stalePage.evaluate(()=>localStorage.getItem('curioid-umbra-appearance-v1')),'signal');
+  await staleContext.close();
+
+  // A malformed preference key is preserved and disclosed, while a separately valid
+  // preference can still be imported through its owner-approved transform.
+  const partialContext=await browser.newContext({viewport:{width:1100,height:800}});
+  const partialPage=await partialContext.newPage();
+  const malformedArcade='{"broken":';
+  await partialPage.addInitScript(raw=>{
+    localStorage.setItem('curioid-umbra-appearance-v1','amber');
+    localStorage.setItem('curioid-umbra-arcade-scores-v1',raw);
+  },malformedArcade);
+  const partialResponse=await partialPage.goto(baseUrl+'apps/umbra/',{waitUntil:'domcontentloaded'});
+  assert.equal(partialResponse?.status(),200);
+  await partialPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+  await partialPage.waitForSelector('[data-umbra-migration]');
+  assert.match(await partialPage.locator('[data-umbra-migration]')?.textContent()||'',/arcade score record is malformed/i);
+  await partialPage.locator('[data-umbra-migration-import]').click();
+  await partialPage.waitForFunction(()=>document.querySelector('[data-umbra-migration]')===null,null,{timeout:20000});
+  const partialPreferences=await getRecord(partialPage,'umbra-os','umbra-os/workspace','preferences');
+  assert.equal(partialPreferences?.payload?.values?.['curioid-umbra-appearance-v1'],'amber');
+  assert.equal(partialPreferences?.payload?.values?.['curioid-umbra-arcade-scores-v1'],undefined,
+    'Malformed legacy arcade scores must not be copied into the new preference record.');
+  const partialSafety=(await getAllRecords(partialPage)).find(record=>
+    record.ownerAppId==='umbra-os'&&record.id.startsWith('migration-safety-'));
+  assert.equal(partialSafety?.payload?.sourceSnapshot?.arcade,malformedArcade,
+    'The exact malformed original bytes must be preserved in the same-owner rollback snapshot.');
+  assert.equal(await partialPage.evaluate(()=>localStorage.getItem('curioid-umbra-appearance-v1')),'amber');
+  assert.equal(await partialPage.evaluate(()=>localStorage.getItem('curioid-umbra-arcade-scores-v1')),malformedArcade);
+  await partialContext.close();
 }catch(error){
   console.error(`UMBRA 2.0 browser verification failed.\\n${serverOutput}`);
   throw error;
