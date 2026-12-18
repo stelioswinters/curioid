@@ -537,18 +537,20 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       const storedBundle=bundleRecord?parseEchonoiseMigrationBundle(bundleRecord.payload):null;
       const validFreshChoice=Boolean(choiceRecord&&isRecord(choiceRecord.payload)&&
         choiceRecord.payload.format==='curioid-echonoise-migration-choice'&&choiceRecord.payload.version===1&&choiceRecord.payload.choice==='fresh');
-      if(bundleRecord){
-        if(!storedBundle){
-          migrationPanel.hidden=true;
-          hideWorkspace();
-          setEarlyStatus('The Echonoise migration bundle is invalid. Existing app-owned slots were preserved; export or restore the original source bundle before continuing.','bad');
-          migrationImportButton.disabled=true;
-          migrationFreshButton.disabled=true;
-          return{pause:()=>{},resume:()=>{},save:async()=>{},dispose:migrationCleanup};
-        }
+      if(storedBundle){
         legacyValues=storedBundle;
       }else if(validFreshChoice){
+        // An explicit fresh choice safely bypasses any stale or malformed recovery bundle.
+        // The bundle remains intact for manual recovery and is never overwritten.
         legacyValues=emptyEchonoiseLegacyValues();
+      }else if(bundleRecord){
+        migrationMessage.textContent='An existing Echonoise recovery bundle is invalid and has been preserved. You can start a fresh workspace without importing it; the invalid bundle and all eleven original keys will remain untouched.';
+        hideWorkspace();
+        setEarlyStatus('The Echonoise recovery bundle is invalid. Import is disabled; a fresh workspace is still available.','bad');
+        migrationImportButton.disabled=true;
+        migrationFreshButton.disabled=false;
+        migrationFreshButton.addEventListener('click',()=>{void startFreshMigration();},{signal:context.signal});
+        return{pause:()=>{},resume:()=>{},save:async()=>{},dispose:migrationCleanup};
       }else{
         try{
           const snapshot=readEchonoiseLegacyValues();
@@ -616,9 +618,12 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
             legacyValues=snapshot;
           }
         }catch(error){
-          migrationPanel.hidden=true;
+          migrationMessage.textContent='Legacy Echonoise storage could not be read safely. You can start a fresh workspace; the original records will remain untouched. '+String((error as Error)?.message||error).slice(0,120);
           hideWorkspace();
-          setEarlyStatus('Legacy Echonoise storage cannot be read safely. The original records are preserved; export them before restoring this workspace. '+String((error as Error)?.message||error).slice(0,120),'bad');
+          migrationImportButton.disabled=true;
+          migrationFreshButton.disabled=false;
+          setEarlyStatus('Legacy records could not be read. Import is disabled; a fresh workspace is available.','bad');
+          migrationFreshButton.addEventListener('click',()=>{void startFreshMigration();},{signal:context.signal});
           return{pause:()=>{},resume:()=>{},save:async()=>{},dispose:migrationCleanup};
         }
       }
