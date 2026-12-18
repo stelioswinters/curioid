@@ -1,6 +1,14 @@
 import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
+import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
+import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
 import { DREAM_LOCATIONS } from './dream-index-data.ts';
 import {
   emptyDreamNotebook,
@@ -19,7 +27,7 @@ export const DREAM_INDEX_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'dream-index',
   title: 'Dream Index',
   summary: 'An atlas of places you almost remember. Follow small clues, collect fragments, and move through an atmosphere that changes with every location.',
-  version: '2.0.0',
+  version: '2.1.0',
   coreApiVersion: '2.0',
   category: 'web-experiments',
   entry: 'dream-index',
@@ -32,8 +40,8 @@ export const DREAM_INDEX_MANIFEST: ExperienceManifest = Object.freeze({
     schemaVersion: 1,
     migrationIds: ['dream-index-fragments-v3', 'dream-index-fragments-v2'],
     legacySources: [
-      { kind: 'local-storage', name: LEGACY_CURRENT_KEY, access: 'read-only', notes: 'Current legacy notebook. Copy once into the Dream Index 2.0 owned store. Never overwrite or remove.' },
-      { kind: 'local-storage', name: LEGACY_PREVIOUS_KEY, access: 'read-only', notes: 'Previous notebook fallback used only when the current legacy notebook has no saved fragments.' },
+      { kind: 'local-storage', name: LEGACY_CURRENT_KEY, access: 'read-only', notes: 'Current legacy notebook. Import only after explicit owner approval; never overwrite or remove.' },
+      { kind: 'local-storage', name: LEGACY_PREVIOUS_KEY, access: 'read-only', notes: 'Previous notebook fallback used only when the current legacy notebook has no saved fragments. Import only after explicit owner approval.' },
     ] as const,
   },
   nestedModeIds: [] as const,
@@ -42,6 +50,63 @@ export const DREAM_INDEX_MANIFEST: ExperienceManifest = Object.freeze({
 interface DreamStoredPayload {
   readonly notebook: DreamNotebook;
   readonly source: string;
+}
+
+function dreamLegacySnapshot(currentRaw: string | null, previousRaw: string | null): JsonValue {
+  return {
+    keys: [LEGACY_CURRENT_KEY, LEGACY_PREVIOUS_KEY],
+    currentRaw,
+    previousRaw,
+  };
+}
+
+function createDreamIndexMigrationPlan(storage: AppStorage): OwnerMigrationPlan {
+  return {
+    ownerAppId: DREAM_INDEX_MANIFEST.storage.owner,
+    sourceId: `localStorage:${LEGACY_CURRENT_KEY}|${LEGACY_PREVIOUS_KEY}`,
+    sourceSchemaVersion: 3,
+    destination: storage,
+    destinationRecordId: RECORD_ID,
+    transformId: 'dream-index-notebook.v3-v2-to-v1',
+    transform(sourceSnapshot: JsonValue): JsonValue {
+      if (!sourceSnapshot || typeof sourceSnapshot !== 'object' || Array.isArray(sourceSnapshot)) {
+        throw new TypeError('The Dream Index legacy snapshot must be an exact two-key record.');
+      }
+      const source = sourceSnapshot as { [key: string]: JsonValue };
+      if (!Array.isArray(source.keys) || source.keys.length !== 2 ||
+          source.keys[0] !== LEGACY_CURRENT_KEY || source.keys[1] !== LEGACY_PREVIOUS_KEY ||
+          (source.currentRaw !== null && typeof source.currentRaw !== 'string') ||
+          (source.previousRaw !== null && typeof source.previousRaw !== 'string')) {
+        throw new Error('The Dream Index snapshot does not match the declared v3/v2 source keys.');
+      }
+      const currentRaw = source.currentRaw as string | null;
+      const previousRaw = source.previousRaw as string | null;
+      let notebook: DreamNotebook;
+      let sourceVersion: string;
+      if (currentRaw !== null) {
+        const current = parseLegacyDreamNotebook(currentRaw, DREAM_LOCATIONS.length);
+        notebook = current;
+        sourceVersion = 'legacy-read-only-migration-v3';
+        if (current.kept.length === 0 && previousRaw !== null) {
+          notebook = mergeLegacyDreamNotebooks(currentRaw, previousRaw, DREAM_LOCATIONS.length);
+        }
+      } else {
+        notebook = parseLegacyDreamNotebook(previousRaw, DREAM_LOCATIONS.length);
+        sourceVersion = 'legacy-read-only-migration-v2';
+      }
+      return JSON.parse(JSON.stringify({ notebook, source: sourceVersion })) as JsonValue;
+    },
+    validate(destinationPayload: JsonValue): void {
+      if (!destinationPayload || typeof destinationPayload !== 'object' || Array.isArray(destinationPayload)) {
+        throw new TypeError('The imported Dream Index notebook must be an object.');
+      }
+      const payload = destinationPayload as { [key: string]: JsonValue };
+      if (!['legacy-read-only-migration-v3', 'legacy-read-only-migration-v2'].includes(String(payload.source))) {
+        throw new Error('The Dream Index migration source marker is invalid.');
+      }
+      normalizeDreamNotebook(payload.notebook, DREAM_LOCATIONS.length);
+    },
+  };
 }
 
 export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
@@ -64,6 +129,11 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
       const keptReadout = need<HTMLElement>('[data-dream-kept]');
       const visitedReadout = need<HTMLElement>('[data-dream-visited]');
       const stateReadout = need<HTMLElement>('[data-dream-state]');
+      const layout = need<HTMLElement>('[data-dream-layout]');
+      const migrationPanel = need<HTMLElement>('[data-dream-migration]');
+      const migrationMessage = need<HTMLElement>('[data-dream-migration-message]');
+      const migrationImportButton = need<HTMLButtonElement>('[data-dream-migration-import]');
+      const migrationFreshButton = need<HTMLButtonElement>('[data-dream-migration-fresh]');
       const soundButton = need<HTMLButtonElement>('[data-action="dream-sound"]');
       const soundStatus = need<HTMLElement>('[data-dream-audio-status]');
       const keepButton = need<HTMLButtonElement>('[data-action="dream-keep"]');
@@ -82,7 +152,10 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
       let pendingSave: Promise<boolean> = Promise.resolve(true);
       let recoveryRaw: string | null = null;
       let recoveryKey = '';
-      let migrationSource = 'native-2.0';
+      let migrationSource = 'native-2.1';
+      let migrationPending = false;
+      let migrationPlan: OwnerMigrationPlan | null = null;
+      let migrationPreview: OwnerMigrationPreview | null = null;
       let audioContext: AudioContext | null = null;
       let audioMaster: GainNode | null = null;
       let audioNodes: Array<OscillatorNode | AudioBufferSourceNode> = [];
@@ -127,13 +200,13 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
         notebook = normalizeDreamNotebook(payload.notebook, DREAM_LOCATIONS.length);
         currentIndex = notebook.lastIndex;
         currentRevision = record.updatedAt;
-        migrationSource = typeof payload.source === 'string' ? payload.source : 'native-2.0';
+        migrationSource = typeof payload.source === 'string' ? payload.source : 'native-2.1';
         setState('Your 2.0 notebook is ready. The original notebook keys remain untouched.', 'good');
         return true;
       };
 
       const persist = (): Promise<boolean> => {
-        if (!canWrite || disposed) return Promise.resolve(false);
+        if (!canWrite || migrationPending || disposed) return Promise.resolve(false);
         const payload = storedPayload();
         pendingSave = pendingSave.then(async () => {
           const commit = async (): Promise<boolean> => {
@@ -168,6 +241,148 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
         return pendingSave;
       };
 
+      const readDreamLegacySnapshot = (): { readonly currentRaw: string | null; readonly previousRaw: string | null } => {
+        const values = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_CURRENT_KEY, LEGACY_PREVIOUS_KEY]);
+        return {
+          currentRaw: values.find(item => item.key === LEGACY_CURRENT_KEY)?.value ?? null,
+          previousRaw: values.find(item => item.key === LEGACY_PREVIOUS_KEY)?.value ?? null,
+        };
+      };
+
+      const saveMigrationSafetySnapshot = async (snapshot: OwnerMigrationSafetySnapshot): Promise<void> => {
+        const id = `migration-safety-${snapshot.sourceSnapshotSha256.slice(0, 12)}-${snapshot.destinationPayloadSha256.slice(0, 12)}`;
+        const json = JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+        const matches = (value: JsonValue): boolean => {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+          const saved = value as { [key: string]: JsonValue };
+          return saved.format === snapshot.format &&
+            saved.formatVersion === snapshot.formatVersion &&
+            saved.ownerAppId === snapshot.ownerAppId &&
+            saved.destinationNamespace === snapshot.destinationNamespace &&
+            saved.destinationRecordId === snapshot.destinationRecordId &&
+            saved.sourceSnapshotSha256 === snapshot.sourceSnapshotSha256 &&
+            saved.destinationPayloadSha256 === snapshot.destinationPayloadSha256 &&
+            JSON.stringify(saved.sourceSnapshot) === JSON.stringify(snapshot.sourceSnapshot) &&
+            JSON.stringify(saved.previousDestinationRecord) === JSON.stringify(snapshot.previousDestinationRecord);
+        };
+        const inserted = await storage.compareAndPut(id, null, json);
+        if (!inserted) {
+          const existing = await storage.getRecord(id);
+          if (!existing || !matches(existing.payload)) {
+            throw new Error('The Dream Index safety snapshot already exists with different source or destination content.');
+          }
+        }
+        const readBack = await storage.getRecord(id);
+        if (!readBack || readBack.ownerAppId !== DREAM_INDEX_MANIFEST.storage.owner ||
+            readBack.namespace !== DREAM_INDEX_MANIFEST.storage.namespace ||
+            readBack.schemaVersion !== DREAM_INDEX_MANIFEST.storage.schemaVersion ||
+            !matches(readBack.payload)) {
+          throw new Error('The Dream Index safety snapshot failed owner/schema/payload read-back.');
+        }
+      };
+
+      const finishNotebookSelection = (record: StoredRecord, message: string): void => {
+        const payload = record.payload as unknown as DreamStoredPayload;
+        notebook = normalizeDreamNotebook(payload.notebook, DREAM_LOCATIONS.length);
+        currentIndex = notebook.lastIndex;
+        currentRevision = record.updatedAt;
+        migrationSource = payload.source;
+        canWrite = true;
+        migrationPending = false;
+        layout.inert = false;
+        migrationPanel.hidden = true;
+        migrationImportButton.disabled = false;
+        migrationFreshButton.disabled = false;
+        setState(message, 'good');
+        render();
+      };
+
+      const importLegacyNotebook = async (): Promise<void> => {
+        if (disposed || !migrationPending || !migrationPlan || !migrationPreview) return;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        setState('Checking both original notebooks and saving a recovery snapshot...', 'normal');
+        try {
+          const result = await executeOwnerMigration(migrationPlan, migrationPreview, {
+            approved: true,
+            readSourceSnapshot: async () => {
+              const values = readDreamLegacySnapshot();
+              return dreamLegacySnapshot(values.currentRaw, values.previousRaw);
+            },
+            persistSafetySnapshot: saveMigrationSafetySnapshot,
+          });
+          const payload = result.record.payload as unknown as DreamStoredPayload;
+          const verified = normalizeDreamNotebook(payload.notebook, DREAM_LOCATIONS.length);
+          if (!['legacy-read-only-migration-v3', 'legacy-read-only-migration-v2'].includes(payload.source)) {
+            throw new Error('The imported Dream Index notebook failed its owner-specific source validator.');
+          }
+          notebook = verified;
+          currentIndex = verified.lastIndex;
+          finishNotebookSelection(
+            result.record,
+            'Previous notebook imported and verified. A same-owner rollback copy was saved; both original keys are unchanged.',
+          );
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Unknown migration error.';
+          const stalePreview = /source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+          if (stalePreview) {
+            migrationImportButton.disabled = true;
+            migrationFreshButton.disabled = false;
+            setState('The original notebook or new profile changed after review. Reload to review current data, or start fresh; nothing was overwritten.', 'bad');
+          } else {
+            migrationImportButton.disabled = false;
+            migrationFreshButton.disabled = false;
+            setState('Import did not complete. Both original notebooks were left untouched. You can retry or start fresh. ' + message, 'bad');
+          }
+          console.error('[CURIOID] Dream Index migration:', error);
+        }
+      };
+
+      const startFreshNotebook = async (): Promise<void> => {
+        if (disposed || !migrationPending) return;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        try {
+          const freshPayload: DreamStoredPayload = {
+            notebook: emptyDreamNotebook(),
+            source: 'native-2.1-fresh',
+          };
+          const created = await storage.compareAndPut(
+            RECORD_ID,
+            null,
+            JSON.parse(JSON.stringify(freshPayload)) as JsonValue,
+          );
+          if (created) {
+            finishNotebookSelection(created, 'A fresh Dream Index notebook is ready. Both original notebooks remain untouched.');
+            return;
+          }
+          const existing = await storage.getRecord(RECORD_ID);
+          if (existing) {
+            const payload = existing.payload as unknown as { notebook?: unknown; source?: unknown };
+            if (payload && typeof payload === 'object' && 'notebook' in payload) {
+              finishNotebookSelection(existing, 'A notebook created in another tab was preserved and loaded.');
+            } else {
+              canWrite = false;
+              migrationPending = false;
+              layout.inert = false;
+              migrationPanel.hidden = true;
+              setState('A notebook created in another tab is invalid. Its contents were preserved and no replacement was attempted.', 'bad');
+            }
+          } else {
+            migrationImportButton.disabled = false;
+            migrationFreshButton.disabled = false;
+            setState('A fresh notebook could not be created. Both original notebooks remain untouched.', 'bad');
+          }
+        } catch (error) {
+          migrationImportButton.disabled = false;
+          migrationFreshButton.disabled = false;
+          setState('A fresh notebook could not be created. The original notebooks remain untouched. ' + (error instanceof Error ? error.message : 'Unknown storage error.'), 'bad');
+        }
+      };
+
+      migrationImportButton.addEventListener('click', () => { void importLegacyNotebook(); }, { signal: context.signal });
+      migrationFreshButton.addEventListener('click', () => { void startFreshNotebook(); }, { signal: context.signal });
+
       const restore = async () => {
         let storageUnavailable = '';
         try {
@@ -175,20 +390,19 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
         } catch (error) {
           canWrite = false;
           storageUnavailable = String(error instanceof Error ? error.message : error);
-          console.warn('[CURIOID] Dream Index 2.0 storage is unavailable:', error);
+          console.warn('[CURIOID] Dream Index 2.1 storage is unavailable:', error);
         }
 
-        let values: readonly { key: string; value: string | null }[];
+        let values: { readonly currentRaw: string | null; readonly previousRaw: string | null };
         try {
-          values = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_CURRENT_KEY, LEGACY_PREVIOUS_KEY]);
+          values = readDreamLegacySnapshot();
         } catch (error) {
           canWrite = false;
           setState('Legacy notebook access is unavailable. The atlas is open in read-only mode.', 'bad');
           console.warn('[CURIOID] Dream Index legacy read was unavailable:', error);
           return;
         }
-        const currentRaw = values.find(item => item.key === LEGACY_CURRENT_KEY)?.value ?? null;
-        const previousRaw = values.find(item => item.key === LEGACY_PREVIOUS_KEY)?.value ?? null;
+        const { currentRaw, previousRaw } = values;
         try {
           if (currentRaw !== null) {
             const currentNotebook = parseLegacyDreamNotebook(currentRaw, DREAM_LOCATIONS.length);
@@ -207,7 +421,7 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
             }
           } else {
             notebook = parseLegacyDreamNotebook(previousRaw, DREAM_LOCATIONS.length);
-            migrationSource = previousRaw === null ? 'native-2.0' : 'legacy-read-only-migration-v2';
+            migrationSource = previousRaw === null ? 'native-2.1' : 'legacy-read-only-migration-v2';
           }
           currentIndex = notebook.lastIndex;
         } catch (error) {
@@ -223,14 +437,41 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
 
         if (storageUnavailable) {
           canWrite = false;
-          setState('Your original notebook is readable, but CURIOID 2.0 storage is unavailable. Export notes before leaving. ' + storageUnavailable, 'bad');
+          setState('Your original notebook is readable, but CURIOID 2.1 storage is unavailable. Export notes before leaving. ' + storageUnavailable, 'bad');
           return;
         }
+        if (!canWrite) return;
         const hasLegacy = currentRaw !== null || previousRaw !== null;
         if (hasLegacy) {
-          const migrated = await persist();
-          if (migrated) {
-            setState('Your original notebook was copied into Dream Index 2.0. The v3 and v2 localStorage records were left untouched.', 'good');
+          try {
+            migrationPlan = createDreamIndexMigrationPlan(storage);
+            const sourceSnapshot = dreamLegacySnapshot(currentRaw, previousRaw);
+            migrationPreview = await previewOwnerMigration(migrationPlan, sourceSnapshot);
+            if (migrationPreview.destinationSnapshot) {
+              if (await loadAppRecord()) return;
+              migrationPreview = await previewOwnerMigration(migrationPlan, sourceSnapshot);
+              if (migrationPreview.destinationSnapshot) {
+                canWrite = false;
+                setState('The Dream Index destination changed while opening. Reload to review the saved notebook; no data was written.', 'bad');
+                return;
+              }
+            }
+            const previewPayload = migrationPreview.destinationPayload as unknown as DreamStoredPayload;
+            notebook = normalizeDreamNotebook(previewPayload.notebook, DREAM_LOCATIONS.length);
+            currentIndex = notebook.lastIndex;
+            migrationSource = previewPayload.source;
+            canWrite = false;
+            migrationPending = true;
+            layout.inert = true;
+            migrationMessage.textContent = `A previous notebook with ${notebook.kept.length} saved fragment${notebook.kept.length === 1 ? '' : 's'} and ${notebook.visited.length} visited place${notebook.visited.length === 1 ? '' : 's'} was found. Choose whether to import it into CURIOID 2.1 or start fresh. Both original keys will remain unchanged, and an owner-scoped rollback copy will be saved before import.`;
+            migrationPanel.hidden = false;
+            setState('Previous notebook found. Review the import choice before continuing.', 'normal');
+          } catch (error) {
+            canWrite = false;
+            recoveryRaw = currentRaw ?? previousRaw;
+            recoveryKey = currentRaw !== null ? LEGACY_CURRENT_KEY : LEGACY_PREVIOUS_KEY;
+            setState('The original notebook could not be prepared safely for migration. Its contents remain unchanged. Export the raw record before editing. ' + (error instanceof Error ? error.message : 'Unknown migration error.'), 'bad');
+            console.warn('[CURIOID] Dream Index migration preview failed:', error);
           }
         } else {
           setState('28 places are ready. Fragments are saved only in your browser.', 'normal');
