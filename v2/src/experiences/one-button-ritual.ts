@@ -1,6 +1,6 @@
 import type { ExperienceContext, ExperienceModule, ExperienceManifest } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
-import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
+import type { JsonValue } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
 import {
   executeOwnerMigration,
@@ -24,7 +24,7 @@ export const ONE_BUTTON_RITUAL_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'one-button-ritual',
   title: 'One-Button Ritual',
   summary: 'A moving mark, one precise press, and a machine that gets less forgiving every round.',
-  version: '2.0.0',
+  version: '2.1.0',
   coreApiVersion: '2.0',
   category: 'games',
   entry: 'one-button-ritual',
@@ -295,7 +295,8 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
           const stalePreview = /source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
           if (stalePreview) {
             migrationImportButton.disabled = true;
-            setStatus('The old score or new profile changed after review. Reload this page to review the current data; nothing was overwritten.', 'bad');
+            migrationFreshButton.disabled = false;
+            setStatus('The old score or new profile changed after review. Reload to review the current data, or start fresh; nothing was overwritten.', 'bad');
           } else {
             migrationImportButton.disabled = false;
             migrationFreshButton.disabled = false;
