@@ -55,12 +55,31 @@ try{
     'curioid-echonoise-lexicon-studies-v1':legacyStudies,
     'curioid-echonoise-arcade-stats-v1':legacyStats,
     'curioid-echonoise-theme-v1':'violet',
+    'curioid-echonoise-imported-sound-palettes-v1':JSON.stringify([{name:'Recovered palette',voices:[{wave:'triangle'}]}]),
+    'curioid-echo-cabinet-pattern-v1':JSON.stringify([[1,0,1,0]]),
+    'curioid-noise-choir-voices-v2':JSON.stringify([true,false,true,false,true]),
     'curioid-echonoise-audio-preference-set-v1':'on',
     'curioid-echonoise-master-muted-v1':'0',
     'curioid-echonoise-master-volume-v1':'64'
   });
   const page=await context.newPage();
   page.setDefaultTimeout(20000);
+  const legacySourceKeys=[
+    'curioid-echonoise-state-v1','curioid-echonoise-songbook-v1','curioid-echonoise-lexicon-studies-v1',
+    'curioid-echonoise-arcade-stats-v1','curioid-echonoise-imported-sound-palettes-v1',
+    'curioid-echonoise-theme-v1','curioid-echonoise-master-muted-v1','curioid-echonoise-master-volume-v1',
+    'curioid-echonoise-audio-preference-set-v1','curioid-echo-cabinet-pattern-v1','curioid-noise-choir-voices-v2'
+  ];
+  const readLegacySourceValues=async(target=page)=>target.evaluate(keys=>
+    Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),legacySourceKeys);
+
+  const allRecords=async(target=page)=>target.evaluate(async()=>{
+    const request=indexedDB.open('curioid-v2-storage-v1');
+    const db=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+    const tx=db.transaction('records','readonly');
+    const rows=await new Promise((resolve,reject)=>{const get=tx.objectStore('records').getAll();get.onsuccess=()=>resolve(get.result||[]);get.onerror=()=>reject(get.error);});
+    db.close();return rows.filter(row=>row.ownerAppId==='echonoise-os'&&row.namespace==='echonoise-os/workspace');
+  });
   const pageErrors=[];
   const responses=[];
   page.on('pageerror',error=>pageErrors.push(error.message));
@@ -68,7 +87,43 @@ try{
   const response=await page.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'});
   assert.equal(response?.status(),200,'The Echonoise 2.0 route did not return HTTP 200.');
   await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
-  await page.waitForFunction(()=>document.querySelector('[data-echo-status]')?.textContent?.includes('RECOVERED'));
+  await page.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
+  assert.equal(await page.locator('.echo-workspace').evaluate(node=>node.inert),true,
+    'The workstation must stay inert until the owner approves the full eleven-key bundle.');
+  assert.equal((await allRecords()).length,0,
+    'Echonoise must not write any of its five slots before the owner confirms the bundle.');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-songbook-v1')),legacySongs);
+  const legacySourceBefore=await readLegacySourceValues();
+  await page.locator('[data-echo-migration-import]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===true
+    && document.querySelector('[data-echo-status]')?.textContent?.includes('RECOVERED'),null,{timeout:20000});
+  const importedRows=await allRecords();
+  const importedBundle=importedRows.find(row=>row.id==='legacy-migration-bundle');
+  const importedSafety=importedRows.find(row=>row.id.startsWith('migration-safety-'));
+  assert.ok(importedBundle,'A single eleven-key migration bundle must be stored.');
+  assert.ok(importedSafety,'The migration must save a same-owner rollback snapshot.');
+  assert.equal(importedBundle.payload.format,'curioid-echonoise-legacy-bundle');
+  assert.equal(importedBundle.payload.keys.length,11);
+  assert.equal(importedBundle.payload.values['curioid-echonoise-state-v1'],legacySession);
+  assert.equal(importedBundle.payload.values['curioid-echonoise-songbook-v1'],legacySongs);
+  assert.equal(importedBundle.payload.values['curioid-echonoise-lexicon-studies-v1'],legacyStudies);
+  assert.equal(importedBundle.payload.values['curioid-echonoise-arcade-stats-v1'],legacyStats);
+  assert.equal(importedBundle.payload.values['curioid-echonoise-theme-v1'],'violet');
+  assert.equal(importedBundle.payload.values['curioid-echonoise-master-muted-v1'],'0');
+  assert.equal(importedBundle.payload.values['curioid-echonoise-master-volume-v1'],'64');
+  assert.equal(importedBundle.payload.values['curioid-echonoise-audio-preference-set-v1'],'on');
+  assert.equal(importedBundle.payload.values['curioid-echonoise-imported-sound-palettes-v1'],JSON.stringify([{name:'Recovered palette',voices:[{wave:'triangle'}]}]));
+  assert.equal(importedBundle.payload.values['curioid-echo-cabinet-pattern-v1'],JSON.stringify([[1,0,1,0]]));
+  assert.equal(importedBundle.payload.values['curioid-noise-choir-voices-v2'],JSON.stringify([true,false,true,false,true]));
+  assert.equal(importedSafety.payload.format,'curioid-owner-migration-safety');
+  assert.equal(importedSafety.payload.ownerAppId,'echonoise-os');
+  assert.equal(importedSafety.payload.destinationRecordId,'legacy-migration-bundle');
+  assert.deepEqual(importedSafety.payload.sourceSnapshot?.values,legacySourceBefore,
+    'The rollback snapshot must contain every exact original legacy key/value pair.');
+  assert.deepEqual(await readLegacySourceValues(),legacySourceBefore,
+    'All eleven original localStorage values must remain byte-identical after import.');
+
   assert.equal(await page.locator('[data-echo-bpm]').inputValue(),'123');
   assert.equal(await page.locator('[data-echo-scale]').inputValue(),'dorian');
   assert.equal(await page.locator('[data-echo-bank="B"]').getAttribute('aria-pressed'),'true');
@@ -89,6 +144,8 @@ try{
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession);
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-songbook-v1')),legacySongs);
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-lexicon-studies-v1')),legacyStudies);
+  assert.deepEqual(await readLegacySourceValues(),legacySourceBefore,
+    'Opening the imported workspace must not modify any of the eleven original source keys.');
   const records=async()=>page.evaluate(async()=>{
     const request=indexedDB.open('curioid-v2-storage-v1');
     const db=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
@@ -233,6 +290,8 @@ try{
   assert.ok(stored.arcade?.payload?.stats?.interval?.sessions>=1,'Interval Ear result was not saved.');
   assert.ok(stored.arcade?.payload?.stats?.chord?.sessions>=1,'Chord Ear result was not saved.');
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-arcade-stats-v1')),legacyStats,'Music Arcade must preserve its original localStorage records as read-only source data.');
+  assert.deepEqual(await readLegacySourceValues(),legacySourceBefore,
+    'Saving all five new owner stores must leave all eleven original legacy keys byte-identical.');
   const downloadWait=page.waitForEvent('download');
   await page.locator('[data-echo-export]').click();
   const download=await downloadWait;
@@ -241,6 +300,8 @@ try{
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
   await page.waitForFunction(()=>document.querySelector('[data-echo-status]')?.textContent?.includes('RECOVERED'));
+  assert.deepEqual(await readLegacySourceValues(),legacySourceBefore,
+    'Reload recovery must not alter any of the eleven original keys.');
   assert.equal(await page.locator('[data-echo-arrangement="1"]').inputValue(),'C','Saved arrangement was not restored after browser reload.');
   assert.equal(await page.locator('[data-echo-piano-step="5"][data-echo-piano-midi="76"]').getAttribute('aria-pressed'),'true','Saved piano note was not restored after browser reload.');
   assert.equal(await page.locator('[data-echo-voice="1"]').isChecked(),true,'Choir Matrix voice enable was not restored after reload.');
@@ -265,7 +326,131 @@ try{
 
   await page.reload({waitUntil:'domcontentloaded'}).catch(()=>{});
   assert.deepEqual(pageErrors,[],'Echonoise / THROAT raised uncaught browser errors.');
-  console.log('Echonoise/THROAT Chromium acceptance passed: bounded local UTAU/OpenUtau voicebank parsing, lazy WAV decode, recorded sample playback, custom alias save/reload and re-import boundary;  2.0 route, read-only legacy migration, five-voice sequencer, ordered multi-bank arrangement playback, editable/persisted piano roll, Songbook arrangement/note round-trip, reload recovery, shared dictionary, custom override ownership and standalone THROAT 2.1 handoff.');
+  // Fresh path: select a new workspace without importing any of the eleven original keys.
+  const freshContext=await browserInstance.newContext({viewport:{width:1280,height:850},serviceWorkers:'block'});
+  await freshContext.addInitScript(raw=>localStorage.setItem('curioid-echonoise-state-v1',raw),legacySession);
+  const freshPage=await freshContext.newPage();
+  const freshResponse=await freshPage.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'});
+  assert.equal(freshResponse?.status(),200);
+  await freshPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+  await freshPage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
+  const freshOriginal=await freshPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1'));
+  await freshPage.locator('[data-echo-migration-fresh]').click();
+  await freshPage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===true);
+  const freshRows=await allRecords(freshPage);
+  assert.equal(freshRows.length,1,'Fresh start should create only the durable migration-choice marker.');
+  assert.equal(freshRows[0].id,'migration-choice');
+  assert.equal(freshRows[0].payload.format,'curioid-echonoise-migration-choice');
+  assert.equal(freshRows[0].payload.choice,'fresh');
+  assert.equal(freshRows.some(row=>row.id==='legacy-migration-bundle'),false);
+  assert.equal(freshRows.some(row=>row.id.startsWith('migration-safety-')),false);
+  assert.equal(await freshPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),freshOriginal);
+  await freshPage.reload({waitUntil:'domcontentloaded'});
+  await freshPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true'
+    &&document.querySelector('[data-echo-migration]')?.hidden===true);
+  assert.equal((await allRecords(freshPage)).some(row=>row.id==='legacy-migration-bundle'),false);
+  assert.equal(await freshPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),freshOriginal);
+  await freshContext.close();
+
+  // Stale path: changing any source key after the preview blocks the whole bundle before writes.
+  const staleContext=await browserInstance.newContext({viewport:{width:1280,height:850},serviceWorkers:'block'});
+  await staleContext.addInitScript(raw=>localStorage.setItem('curioid-echonoise-state-v1',raw),legacySession);
+  const stalePage=await staleContext.newPage();
+  await stalePage.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'});
+  await stalePage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
+  const changedSession=JSON.stringify({...JSON.parse(legacySession),bpm:131});
+  await stalePage.evaluate(value=>localStorage.setItem('curioid-echonoise-state-v1',value),changedSession);
+  await stalePage.locator('[data-echo-migration-import]').click();
+  await stalePage.waitForFunction(()=>document.querySelector('[data-echo-migration-message]')?.textContent?.includes('changed after review'));
+  assert.equal((await allRecords(stalePage)).length,0,'A stale source must be rejected before bundle or safety writes.');
+  assert.equal(await stalePage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),changedSession);
+  assert.equal(await stalePage.locator('[data-echo-migration-import]').isDisabled(),true);
+  await stalePage.locator('[data-echo-migration-fresh]').click();
+  await stalePage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===true);
+  assert.equal((await allRecords(stalePage)).filter(row=>row.id==='migration-choice').length,1);
+  assert.equal((await allRecords(stalePage)).some(row=>row.id==='legacy-migration-bundle'),false);
+  assert.equal(await stalePage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),changedSession);
+  await staleContext.close();
+
+  // Malformed path: unparseable legacy JSON remains byte-identical and can only be bypassed via fresh start.
+  const malformedContext=await browserInstance.newContext({viewport:{width:900,height:800},serviceWorkers:'block'});
+  await malformedContext.addInitScript(()=>localStorage.setItem('curioid-echonoise-state-v1','{malformed'));
+  const malformedPage=await malformedContext.newPage();
+  await malformedPage.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'});
+  await malformedPage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
+  await malformedPage.waitForFunction(()=>document.querySelector('[data-echo-migration-import]')?.disabled===true);
+  assert.equal((await allRecords(malformedPage)).length,0,'Malformed source data must not create a destination bundle or rollback record.');
+  assert.match(await malformedPage.locator('[data-echo-migration-message]').textContent(),/JSON record is malformed/);
+  assert.equal(await malformedPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),'{malformed');
+  await malformedPage.locator('[data-echo-migration-fresh]').click();
+  await malformedPage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===true);
+  assert.equal((await allRecords(malformedPage)).some(row=>row.id==='legacy-migration-bundle'),false);
+  assert.equal((await allRecords(malformedPage)).some(row=>row.id.startsWith('migration-safety-')),false);
+  assert.equal(await malformedPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),'{malformed');
+  await malformedContext.close();
+
+  // Invalid pre-existing bundle: keep it for recovery but still allow an explicit fresh-workspace choice.
+  const invalidContext=await browserInstance.newContext({viewport:{width:900,height:800},serviceWorkers:'block'});
+  const invalidSeedPage=await invalidContext.newPage();
+  assert.equal((await invalidSeedPage.goto(baseUrl,{waitUntil:'domcontentloaded'}))?.status(),200);
+  await invalidSeedPage.evaluate(async()=>{
+    const request=indexedDB.open('curioid-v2-storage-v1',1);
+    const db=await new Promise((resolve,reject)=>{
+      request.onupgradeneeded=()=>{
+        const database=request.result;
+        if(!database.objectStoreNames.contains('records')){
+          const store=database.createObjectStore('records',{keyPath:'storageKey'});
+          store.createIndex('byOwnerNamespace',['ownerAppId','namespace'],{unique:false});
+          store.createIndex('byOwner','ownerAppId',{unique:false});
+          store.createIndex('byUpdatedAt','updatedAt',{unique:false});
+        }
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    const now=new Date().toISOString();
+    const tx=db.transaction('records','readwrite');
+    tx.objectStore('records').put({
+      storageKey:JSON.stringify(['echonoise-os','echonoise-os/workspace','legacy-migration-bundle']),
+      ownerAppId:'echonoise-os',
+      namespace:'echonoise-os/workspace',
+      id:'legacy-migration-bundle',
+      schemaVersion:1,
+      createdAt:now,
+      updatedAt:now,
+      payload:{format:'broken-echonoise-bundle',version:99}
+    });
+    await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+    db.close();
+  });
+  const invalidPage=await invalidContext.newPage();
+  assert.equal((await invalidPage.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'}))?.status(),200);
+  await invalidPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+  await invalidPage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
+  assert.equal(await invalidPage.locator('[data-echo-migration-import]').isDisabled(),true,
+    'An invalid recovery bundle must never be treated as importable.');
+  assert.equal(await invalidPage.locator('[data-echo-migration-fresh]').isEnabled(),true,
+    'A fresh workspace must remain available when an invalid bundle is preserved.');
+  await invalidPage.locator('[data-echo-migration-fresh]').click();
+  await invalidPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true'
+    &&document.querySelector('[data-echo-migration]')?.hidden===true);
+  const invalidRows=await allRecords(invalidPage);
+  const preservedInvalid=invalidRows.find(row=>row.id==='legacy-migration-bundle');
+  const freshChoice=invalidRows.find(row=>row.id==='migration-choice');
+  assert.equal(preservedInvalid?.payload?.format,'broken-echonoise-bundle',
+    'The invalid source bundle must remain preserved for manual recovery.');
+  assert.equal(freshChoice?.payload?.choice,'fresh',
+    'The fresh choice must explicitly bypass the invalid recovery bundle.');
+  assert.equal(await invalidPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),null);
+  await invalidPage.reload({waitUntil:'domcontentloaded'});
+  await invalidPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true'
+    &&document.querySelector('[data-echo-migration]')?.hidden===true);
+  const afterInvalidReload=await allRecords(invalidPage);
+  assert.equal(afterInvalidReload.find(row=>row.id==='legacy-migration-bundle')?.payload?.format,'broken-echonoise-bundle');
+  assert.equal(afterInvalidReload.find(row=>row.id==='migration-choice')?.payload?.choice,'fresh');
+  await invalidContext.close();
+
+  console.log('Echonoise/THROAT Chromium acceptance passed: explicit eleven-key import bundle, same-owner rollback, fresh start, stale-source rejection, malformed-source preservation, five slot stores, five-voice sequencer, arrangement playback, piano roll, Songbook, reload recovery, voicebank lifecycle and standalone THROAT handoff.');
 }catch(error){
   console.error('Echonoise/THROAT browser verification failed.\n'+serverOutput);
   throw error;
