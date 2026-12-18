@@ -58,6 +58,10 @@ try{
  assert.equal(initial.mode,'subtle');assert.equal(initial.notes[0].eventId,'registry:unclaimed-receipt:001');
  assert.equal(await page.locator('[data-field-notes-count]').textContent(),'READ ONLY',
   'The old notebook must not become active before the owner confirms the migration.');
+ assert.equal(await page.evaluate(()=>window.CurioidAnomalies?.snapshot().notes.length),0,
+  'Unapproved legacy notes must not be exposed through the shared Field Notes API.');
+ assert.equal(await page.evaluate(()=>window.CurioidAnomalies?.snapshot().mode),'off',
+  'The shared discovery mode must remain inactive until the owner selects an import option.');
  assert.equal((await stored(page)).filter(record=>record.ownerAppId==='field-notes').length,0,
   'Opening the migration choice must not create a profile or rollback record.');
  assert.equal(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),initialRaw);
@@ -208,7 +212,7 @@ try{
  assert.equal(await malformedPage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),malformedValue);
  await malformed.close();
 
- console.log('Field Notes browser checks passed: strict read-only migration, owner-scoped saves, mode/prerequisite-gated Room 00-59, export/read/archive/reload, no-prerequisite protection and malformed-source preservation.');
+ console.log('Field Notes browser checks passed: explicit import/start-fresh, hidden unapproved notes, owner rollback/source preservation, stale-source rejection, Room 00-59 prerequisites, export/read/archive/reload and malformed-source read-only recovery.');
 }catch(error){console.error(error);process.exitCode=1;}
 finally{
  if(browser)await browser.close();
