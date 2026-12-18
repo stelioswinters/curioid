@@ -448,6 +448,184 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       const $=<T extends HTMLElement=HTMLElement>(selector:string)=>root.querySelector<T>(selector);
       const $$=(selector:string)=>Array.from(root.querySelectorAll<HTMLElement>(selector));
       const status=$('[data-echo-status]')!;
+      const migrationPanel=$('[data-echo-migration]')!;
+      const migrationMessage=$('[data-echo-migration-message]')!;
+      const migrationImportButton=$('[data-echo-migration-import]') as HTMLButtonElement;
+      const migrationFreshButton=$('[data-echo-migration-fresh]') as HTMLButtonElement;
+      const setEarlyStatus=(message:string,tone='normal')=>{
+        status.textContent=message;
+        status.dataset.tone=tone;
+      };
+      let legacyValues:EchonoiseLegacyValues=emptyEchonoiseLegacyValues();
+      let migrationDisposed=false;
+      const migrationCleanup=()=>{migrationDisposed=true;};
+      const appContent=()=>Array.from(root.querySelectorAll<HTMLElement>('.echo-intro,.echo-workspace'));
+      const hideWorkspace=()=>{
+        for(const element of appContent()){element.hidden=true;element.inert=true;}
+        migrationPanel.hidden=false;
+      };
+      const persistMigrationSafetySnapshot=async(snapshot:OwnerMigrationSafetySnapshot):Promise<void>=>{
+        const id=`migration-safety-${snapshot.sourceSnapshotSha256.slice(0,12)}-${snapshot.destinationPayloadSha256.slice(0,12)}`;
+        const json=JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+        const matches=(value:JsonValue):boolean=>{
+          if(!value||typeof value!=='object'||Array.isArray(value))return false;
+          const saved=value as {[key:string]:JsonValue};
+          return saved.format===snapshot.format&&saved.formatVersion===snapshot.formatVersion&&
+            saved.ownerAppId===snapshot.ownerAppId&&saved.destinationNamespace===snapshot.destinationNamespace&&
+            saved.destinationRecordId===snapshot.destinationRecordId&&
+            saved.sourceSnapshotSha256===snapshot.sourceSnapshotSha256&&
+            saved.destinationPayloadSha256===snapshot.destinationPayloadSha256&&
+            JSON.stringify(saved.sourceSnapshot)===JSON.stringify(snapshot.sourceSnapshot)&&
+            JSON.stringify(saved.previousDestinationRecord)===JSON.stringify(snapshot.previousDestinationRecord);
+        };
+        const inserted=await storage.compareAndPut(id,null,json);
+        if(!inserted){
+          const existing=await storage.getRecord(id);
+          if(!existing||!matches(existing.payload))throw new Error('The Echonoise recovery snapshot already exists with different source or destination content.');
+        }
+        const readBack=await storage.getRecord(id);
+        if(!readBack||readBack.ownerAppId!==OWNER||readBack.namespace!==NAMESPACE||readBack.schemaVersion!==1||!matches(readBack.payload)){
+          throw new Error('The Echonoise recovery snapshot failed owner/schema/payload read-back.');
+        }
+      };
+      const finishMigrationReload=(message:string)=>{
+        setEarlyStatus(message,'good');
+        migrationImportButton.disabled=true;
+        migrationFreshButton.disabled=true;
+        window.location.reload();
+      };
+      const startFreshMigration=async()=>{
+        if(migrationDisposed)return;
+        migrationImportButton.disabled=true;
+        migrationFreshButton.disabled=true;
+        setEarlyStatus('Creating a fresh Echonoise workspace. The eleven original records will remain untouched.');
+        try{
+          const bundle=await storage.getRecord('legacy-migration-bundle');
+          if(bundle&&parseEchonoiseMigrationBundle(bundle.payload)){
+            finishMigrationReload('A previous import was completed in another tab. Reloading that workspace.');
+            return;
+          }
+          const created=await storage.compareAndPut('migration-choice',null,{
+            format:'curioid-echonoise-migration-choice',
+            version:1,
+            choice:'fresh',
+          });
+          if(!created){
+            const latestBundle=await storage.getRecord('legacy-migration-bundle');
+            const latestChoice=await storage.getRecord('migration-choice');
+            if(latestBundle&&parseEchonoiseMigrationBundle(latestBundle.payload)){
+              finishMigrationReload('A previous import was completed in another tab. Reloading that workspace.');
+              return;
+            }
+            if(!latestChoice||!isRecord(latestChoice.payload)||latestChoice.payload.format!=='curioid-echonoise-migration-choice'||
+              latestChoice.payload.version!==1||latestChoice.payload.choice!=='fresh'){
+              throw new Error('A concurrent migration choice could not be verified.');
+            }
+          }
+          const readBack=await storage.getRecord('migration-choice');
+          if(!readBack||readBack.ownerAppId!==OWNER||readBack.namespace!==NAMESPACE||readBack.schemaVersion!==1||
+            !isRecord(readBack.payload)||readBack.payload.format!=='curioid-echonoise-migration-choice'||
+            readBack.payload.version!==1||readBack.payload.choice!=='fresh'){
+            throw new Error('The fresh-workspace choice failed owner/schema/payload read-back.');
+          }
+          finishMigrationReload('Fresh workspace selected. The previous eleven source records are unchanged.');
+        }catch(error){
+          migrationImportButton.disabled=false;
+          migrationFreshButton.disabled=false;
+          setEarlyStatus('A fresh workspace could not be created. Your previous records remain untouched. '+String((error as Error)?.message||error).slice(0,140),'bad');
+        }
+      };
+      const bundleRecord=await storage.getRecord('legacy-migration-bundle');
+      const choiceRecord=await storage.getRecord('migration-choice');
+      const storedBundle=bundleRecord?parseEchonoiseMigrationBundle(bundleRecord.payload):null;
+      const validFreshChoice=Boolean(choiceRecord&&isRecord(choiceRecord.payload)&&
+        choiceRecord.payload.format==='curioid-echonoise-migration-choice'&&choiceRecord.payload.version===1&&choiceRecord.payload.choice==='fresh');
+      if(bundleRecord){
+        if(!storedBundle){
+          migrationPanel.hidden=true;
+          hideWorkspace();
+          setEarlyStatus('The Echonoise migration bundle is invalid. Existing app-owned slots were preserved; export or restore the original source bundle before continuing.','bad');
+          migrationImportButton.disabled=true;
+          migrationFreshButton.disabled=true;
+          return{pause:()=>{},resume:()=>{},save:async()=>{},dispose:migrationCleanup};
+        }
+        legacyValues=storedBundle;
+      }else if(validFreshChoice){
+        legacyValues=emptyEchonoiseLegacyValues();
+      }else{
+        try{
+          const snapshot=readEchonoiseLegacyValues();
+          if(LEGACY_KEYS.some(key=>snapshot[key]!==null)){
+            migrationPanel.hidden=false;
+            migrationMessage.textContent='Eleven original save keys were found across your session, songbook, lexicon studies, sound palettes, arcade records and preferences. Import all five owner stores together, or start fresh. The original keys will remain unchanged.';
+            hideWorkspace();
+            setEarlyStatus('Previous Echonoise records found. Review the import choice before opening the workstation.');
+            let plan:OwnerMigrationPlan|null=null;
+            let preview:OwnerMigrationPreview|null=null;
+            try{
+              plan=createEchonoiseMigrationPlan(storage);
+              preview=await previewOwnerMigration(plan,echonoiseLegacySnapshot(snapshot));
+              if(preview.destinationSnapshot){
+                const concurrentBundle=parseEchonoiseMigrationBundle(preview.destinationSnapshot.payload);
+                if(!concurrentBundle)throw new Error('A concurrent Echonoise bundle is invalid and has been preserved.');
+                legacyValues=concurrentBundle;
+                for(const element of appContent()){element.hidden=false;element.inert=false;}
+                migrationPanel.hidden=true;
+                setEarlyStatus('A complete Echonoise migration bundle was created in another tab. The saved workspace is being recovered.','good');
+              }
+            }catch(error){
+              plan=null;preview=null;
+              migrationImportButton.disabled=true;
+              migrationMessage.textContent='The original bundle could not be prepared safely: '+String((error as Error)?.message||error)+'. The original data remains untouched. You can start a fresh workspace without importing it.';
+              setEarlyStatus('Legacy Echonoise data needs recovery before import. The source keys were not changed.','bad');
+            }
+            if(migrationPanel.hidden===false){
+              migrationImportButton.disabled=!plan||!preview;
+              migrationFreshButton.disabled=false;
+              const doImport=async()=>{
+                if(migrationDisposed||!plan||!preview)return;
+                migrationImportButton.disabled=true;
+                migrationFreshButton.disabled=true;
+                setEarlyStatus('Checking all eleven original keys and saving the recovery snapshot...');
+                try{
+                  const result=await executeOwnerMigration(plan,preview,{
+                    approved:true,
+                    readSourceSnapshot:async()=>echonoiseLegacySnapshot(readEchonoiseLegacyValues()),
+                    persistSafetySnapshot:persistMigrationSafetySnapshot,
+                  });
+                  const verified=await storage.getRecord('legacy-migration-bundle');
+                  const parsed=verified?parseEchonoiseMigrationBundle(verified.payload):null;
+                  if(!verified||verified.ownerAppId!==OWNER||verified.namespace!==NAMESPACE||verified.schemaVersion!==1||
+                    verified.updatedAt!==result.record.updatedAt||!parsed){
+                    throw new Error('The complete Echonoise bundle failed owner/schema/revision read-back.');
+                  }
+                  finishMigrationReload('All five Echonoise stores were imported and verified. A same-owner rollback copy was saved; every original key is unchanged.');
+                }catch(error){
+                  const message=error instanceof Error?error.message:'Unknown migration error.';
+                  const stale=/source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+                  migrationImportButton.disabled=stale;
+                  migrationFreshButton.disabled=false;
+                  migrationMessage.textContent=stale
+                    ?'One or more original records changed after review. Reload to review the latest values, or start fresh; nothing was overwritten.'
+                    :'The import did not complete. All original records remain unchanged. You can retry or start fresh. '+message;
+                  setEarlyStatus(stale?'Original Echonoise data changed after review.':'Echonoise import was not completed.', 'bad');
+                }
+              };
+              migrationImportButton.addEventListener('click',()=>{void doImport();},{signal:context.signal});
+              migrationFreshButton.addEventListener('click',()=>{void startFreshMigration();},{signal:context.signal});
+              return{pause:()=>{},resume:()=>{},save:async()=>{},dispose:migrationCleanup};
+            }
+          }else{
+            legacyValues=snapshot;
+          }
+        }catch(error){
+          migrationPanel.hidden=true;
+          hideWorkspace();
+          setEarlyStatus('Legacy Echonoise storage cannot be read safely. The original records are preserved; export them before restoring this workspace. '+String((error as Error)?.message||error).slice(0,120),'bad');
+          return{pause:()=>{},resume:()=>{},save:async()=>{},dispose:migrationCleanup};
+        }
+      }
+      const getLegacyValue=(key:string):string|null=>legacyValues[key]??null;
       const analysis=$('[data-echo-analysis]')!;
       let state=defaultState();
       let legacyArchive:unknown=null;
