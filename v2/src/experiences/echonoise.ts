@@ -2,6 +2,13 @@ import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '..
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { StoredRecord, JsonValue } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
+import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
 
 const OWNER='echonoise-os';
 const NAMESPACE='echonoise-os/workspace';
@@ -306,7 +313,7 @@ function markup():string{
 
 export const ECHONoise_MANIFEST:ExperienceManifest=Object.freeze({
   id:OWNER,title:'Echonoise Studio',summary:'A five-voice music workstation with multi-pattern arrangement, editable piano roll, voice mixer, EchoWeave effects and a shared pronunciation lab.',
-  version:'2.0.0',coreApiVersion:'2.0',category:'listen',entry:'echonoise-studio',
+  version:'2.1.0',coreApiVersion:'2.0',category:'listen',entry:'echonoise-studio',
   routeAliases:['echonoise-os','original.html#curioid=echonoise-os'],
   capabilities:['storage','audio','files'] as const,presentations:['standalone'] as const,
   storage:{
@@ -328,6 +335,59 @@ export const ECHONoise_MANIFEST:ExperienceManifest=Object.freeze({
   },
   nestedModeIds:[],
 });
+
+const LEGACY_KEYS=Object.values(LEGACY) as string[];
+type EchonoiseLegacyValues={readonly [key:string]:string|null};
+function readEchonoiseLegacyValues():EchonoiseLegacyValues{
+  const values=readLegacyLocalStorageKeys(window.localStorage,LEGACY_KEYS);
+  return Object.freeze(Object.fromEntries(LEGACY_KEYS.map(key=>[key,values.find(item=>item.key===key)?.value??null])));
+}
+function echonoiseLegacySnapshot(values:EchonoiseLegacyValues):JsonValue{
+  return{keys:[...LEGACY_KEYS],values:{...values}};
+}
+function isValidJsonLegacyValue(value:string|null):boolean{
+  if(value===null)return true;
+  if(value.length>2*1024*1024)return false;
+  try{JSON.parse(value);return true;}catch{return false;}
+}
+function createEchonoiseMigrationPlan(storage:AppStorage):OwnerMigrationPlan{
+  return{
+    ownerAppId:OWNER,
+    sourceId:'localStorage:'+LEGACY_KEYS.join('|'),
+    sourceSchemaVersion:1,
+    destination:storage,
+    destinationRecordId:'legacy-migration-bundle',
+    transformId:'echonoise-eleven-key.v1-to-bundle.v1',
+    transform(sourceSnapshot:JsonValue):JsonValue{
+      if(!sourceSnapshot||typeof sourceSnapshot!=='object'||Array.isArray(sourceSnapshot))throw new TypeError('Echonoise legacy migration snapshot must be an object.');
+      const source=sourceSnapshot as {[key:string]:JsonValue};
+      if(!Array.isArray(source.keys)||source.keys.length!==LEGACY_KEYS.length||
+        source.keys.some((key,index)=>key!==LEGACY_KEYS[index])||
+        !source.values||typeof source.values!=='object'||Array.isArray(source.values)){
+        throw new Error('Echonoise legacy snapshot does not match the eleven declared source keys.');
+      }
+      const raw=source.values as {[key:string]:JsonValue};
+      for(const key of LEGACY_KEYS){
+        if(!Object.hasOwn(raw,key)||(raw[key]!==null&&typeof raw[key]!=='string'))throw new Error('Echonoise legacy source is missing or malformed: '+key);
+      }
+      const jsonKeys=[LEGACY.session,LEGACY.songs,LEGACY.studies,LEGACY.arcade,LEGACY.palettes,LEGACY.oldEcho,LEGACY.oldChoir];
+      for(const key of jsonKeys){
+        if(!isValidJsonLegacyValue(raw[key] as string|null))throw new Error('Echonoise legacy JSON record is malformed: '+key);
+      }
+      return{format:'curioid-echonoise-legacy-bundle',version:1,keys:[...LEGACY_KEYS],values:{...raw}};
+    },
+    validate(destinationPayload:JsonValue):void{
+      if(!destinationPayload||typeof destinationPayload!=='object'||Array.isArray(destinationPayload))throw new TypeError('Echonoise migration bundle must be an object.');
+      const bundle=destinationPayload as {[key:string]:JsonValue};
+      if(bundle.format!=='curioid-echonoise-legacy-bundle'||bundle.version!==1||
+        !Array.isArray(bundle.keys)||bundle.keys.length!==LEGACY_KEYS.length||
+        bundle.keys.some((key,index)=>key!==LEGACY_KEYS[index])||
+        !bundle.values||typeof bundle.values!=='object'||Array.isArray(bundle.values)){
+        throw new Error('Echonoise migration bundle failed its owner-specific validation.');
+      }
+    },
+  };
+}
 
 type WordIntelligence={analyzeText:(text:string)=>{tokenCount:number;knownCount:number;syllableCount:number;unknownWords:string[];lineProfiles:{syllables:number;stress:string}[];endRhymes:{words:string[]}[]};lookup:(word:string)=>{word:string;phones:string[];syllables:number;stress:string;onset:string;rhymeKey:string;ipa:string;ipaDialect:string}|null};
 declare global {
