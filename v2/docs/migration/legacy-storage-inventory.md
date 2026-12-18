@@ -5,7 +5,7 @@
 **Purpose:** migration planning only. This file does not authorise a live profile scan or migration.
 
 
-**Live status - 18 December 2026:** This remains an inventory/preflight document, not blanket migration authorization. The current code candidate is `cbbdd514e4f725ad25ed30d6df3f5f045728374a`. Exact-head PR workflow [50310201980](https://github.com/stelioswinters/curioid/actions/runs/50310201980) passed 76/76 steps. The matching push workflow [50310192358](https://github.com/stelioswinters/curioid/actions/runs/50310192358) is still running its final app checks; at the last update, 68 steps had succeeded with no failed steps. Completed source-owner work includes bounded localStorage key families, legacy IndexedDB preflight, binary/Blob/File inspection, non-portable handle classification, storage backup/restore primitives and explicit owner-specific migration pilots for Borrowed Gravity, Room Remembers and One-Button Ritual. Remaining work includes the exhaustive per-app localStorage/dynamic-IndexedDB/OPFS inventory and supported per-owner versioned transforms with synthetic read-back, source preservation, interruption and rollback tests. Dream Index, Museum of Almost Real Things, Strange Archives and UMBRA still contain first-use legacy copy paths that need explicit owner-consent/recovery review. No real visitor data has been scanned or migrated. See [completion status](../COMPLETION-STATUS.md).
+**Live status - 18 December 2026:** This is still an inventory/preflight document, not blanket migration authorization. The last fully verified code baseline `df3688db1f63cf1507163a6cc631a1535d28c1dc` passed push workflow [50319027999](https://github.com/stelioswinters/curioid/actions/runs/50319027999) 76/76 and PR workflow [50319036451](https://github.com/stelioswinters/curioid/actions/runs/50319036451) 75/75. The current code candidate is `b819e5bed39ab254d2f4ded1e90433a813d517d5`; it adds explicit owner-approved imports for Dream Index, Museum of Almost Real Things and the three Strange Archives save owners. Exact-head CI for this newer candidate is pending, so do not carry the baseline workflow result forward. Earlier owner-specific pilots for Borrowed Gravity, Room Remembers and One-Button Ritual remain complete. The storage inventory is not exhaustive: Field Notes, Echonoise and UMBRA still contain automatic first-use migration paths that require owner-specific review. Moth Census currently reads its old best score as a read-only fallback and does not copy it into its owner store. Remaining work includes the exhaustive per-app localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory, plus bounded owner transforms with synthetic read-back, source preservation, interruption and rollback tests. No real visitor data has been scanned or migrated. See [completion status](../COMPLETION-STATUS.md).
 
 ## Rules
 
@@ -453,7 +453,7 @@ The exact-key source `curioid-borrowed-gravity-best` now has an app-specific, ex
 
 Exact-head push #49474396600 and PR #49474402481 both passed all 76 workflow steps on `477d32887d1409cba42a21942c92cad0d6115ee6`. This is a one-app migration pilot, not blanket migration authorization.
 
-The Room Remembers pilot is complete. Its exact source key `curioid-room-remembers-best` now has an explicit import-or-start-fresh path, same-owner rollback evidence, stale-source rejection, source preservation and live best-score read-back. The next code review should close or explicitly justify the first-use legacy copy paths in Dream Index (`curioid-dream-index-fragments-v3` and `curioid-dream-index-fragments-v2`), Museum of Almost Real Things (`curioid-museum-favorites-v2`), the owner-specific Strange Archives keys, and UMBRA's legacy appearance/arcade preference keys. These are bounded owners, not blanket migration permission. Automatic visitor migration remains disabled.
+The Room Remembers pilot is complete. Its exact source key `curioid-room-remembers-best` now has an explicit import-or-start-fresh path, same-owner rollback evidence, stale-source rejection, source preservation and live best-score read-back. Dream Index, Museum of Almost Real Things and all three Strange Archives owners now have explicit import-or-start-fresh flows in the current candidate. Exact-head CI is pending for this batch. The next code review should address Field Notes (`curioid-anomaly-state-v1`), Echonoise's eleven declared localStorage keys and UMBRA's legacy IndexedDB project plus appearance/arcade preference keys. These are bounded owners, not blanket migration permission. Moth Census was reviewed and remains read-only fallback only. Automatic visitor migration remains disabled.
 
 ## Verified owner-specific migration pilot - Room Remembers (17 December 2026)
 
@@ -475,3 +475,26 @@ The following modules still copy some read-only legacy state into their new owne
 - UMBRA: appearance and arcade preferences.
 
 Continue with exact source-owner boundaries and small app-specific batches. Keep every legacy source read-only and preserve malformed or unknown records. No global migration sweep is authorized.
+
+## Implemented owner-specific migration batch - Dream Index, Museum and Strange Archives (18 December 2026)
+
+The current candidate replaces automatic first-use copies with explicit owner choices for:
+
+- Dream Index: exact v3 current notebook and v2 fallback keys, preserving the original v3/v2 merge and raw-record recovery behavior.
+- Museum of Almost Real Things: exact favorites key, stable artifact IDs and durable same-owner rollback evidence.
+- Atlas of Unclaimed Names: `curioid-atlas-claims-v1`, owner `atlas-unclaimed`.
+- The Office of Missing Minutes: `curioid-missing-minutes`, owner `missing-minutes`.
+- The Registry of Unreturned Doors: `curioid-unreturned-doors`, owner `unreturned-doors`.
+
+Each Strange Archives owner keeps its own storage namespace and versioned transform. Import re-reads the exact source, writes and verifies a same-owner safety record before the destination profile, leaves the original source unchanged and rejects stale previews. Start fresh does not import the source or create an import rollback record. The expanded Chromium tests cover import, start-fresh, stale-source rejection, malformed-source read-only behavior, reload and original-key preservation for each owner.
+
+Candidate head: `b819e5bed39ab254d2f4ded1e90433a813d517d5`. Exact-head workflows are pending; the prior code baseline `df3688db1f63cf1507163a6cc631a1535d28c1dc` passed push 76/76 and PR 75/75. Do not mark this newer batch verified until its own exact-head workflows pass.
+
+## Remaining first-use migration owners
+
+- Field Notes: `curioid-anomaly-state-v1` is read and copied during Field Notes service initialization; review the service lifecycle and cross-app event merge before adding consent.
+- Echonoise: eleven exact localStorage keys are imported across session, songs, lexicon, arcade and preferences records; this needs a multi-record owner migration plan.
+- UMBRA: an active IndexedDB document and appearance/arcade localStorage preferences are copied into new app-owned records; treat the document and preferences as separate source families.
+
+Moth Census only reads the legacy best score as a fallback and leaves the legacy key unchanged; it is not currently an automatic copy path. Continue the full owner inventory because other source types and dynamic stores still need reconciliation.
+
