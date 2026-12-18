@@ -5,7 +5,7 @@
 **Purpose:** migration planning only. This file does not authorise a live profile scan or migration.
 
 
-**Live status — 17 December 2026:** This remains an inventory/preflight document, not blanket migration authorization. Current full workflows passed 76/76 on code head `4e84abb4`; the 2.1 candidate still has app-owned storage gaps listed below. Confirmed work includes source-owner reconciliation batches, bounded localStorage key families, legacy IndexedDB preflight, binary/Blob/File inspection, non-portable handle classification, storage backup/restore primitives and selected owner-specific pilots. The remaining work is an exhaustive per-app localStorage/dynamic-IndexedDB/OPFS inventory and supported per-owner versioned transforms with synthetic read-back, source preservation, interruption and rollback tests. No real visitor data has been scanned or migrated. See [completion status](../COMPLETION-STATUS.md).
+**Live status - 18 December 2026:** This remains an inventory/preflight document, not blanket migration authorization. The current code candidate is `cbbdd514e4f725ad25ed30d6df3f5f045728374a`. Exact-head PR workflow [50310201980](https://github.com/stelioswinters/curioid/actions/runs/50310201980) passed 76/76 steps. The matching push workflow [50310192358](https://github.com/stelioswinters/curioid/actions/runs/50310192358) is still running its final app checks; at the last update, 68 steps had succeeded with no failed steps. Completed source-owner work includes bounded localStorage key families, legacy IndexedDB preflight, binary/Blob/File inspection, non-portable handle classification, storage backup/restore primitives and explicit owner-specific migration pilots for Borrowed Gravity, Room Remembers and One-Button Ritual. Remaining work includes the exhaustive per-app localStorage/dynamic-IndexedDB/OPFS inventory and supported per-owner versioned transforms with synthetic read-back, source preservation, interruption and rollback tests. Dream Index, Museum of Almost Real Things, Strange Archives and UMBRA still contain first-use legacy copy paths that need explicit owner-consent/recovery review. No real visitor data has been scanned or migrated. See [completion status](../COMPLETION-STATUS.md).
 
 ## Rules
 
@@ -453,4 +453,25 @@ The exact-key source `curioid-borrowed-gravity-best` now has an app-specific, ex
 
 Exact-head push #49474396600 and PR #49474402481 both passed all 76 workflow steps on `477d32887d1409cba42a21942c92cad0d6115ee6`. This is a one-app migration pilot, not blanket migration authorization.
 
-The next exact source owner to address is The Room Remembers' `curioid-room-remembers-best`. Its import must also update the game module's live in-memory best score. Automatic visitor migration remains disabled.
+The Room Remembers pilot is complete. Its exact source key `curioid-room-remembers-best` now has an explicit import-or-start-fresh path, same-owner rollback evidence, stale-source rejection, source preservation and live best-score read-back. The next code review should close or explicitly justify the first-use legacy copy paths in Dream Index (`curioid-dream-index-fragments-v3` and `curioid-dream-index-fragments-v2`), Museum of Almost Real Things (`curioid-museum-favorites-v2`), the owner-specific Strange Archives keys, and UMBRA's legacy appearance/arcade preference keys. These are bounded owners, not blanket migration permission. Automatic visitor migration remains disabled.
+
+## Verified owner-specific migration pilot - Room Remembers (17 December 2026)
+
+The exact source key `curioid-room-remembers-best` uses the explicit import-or-start-fresh flow. Import re-reads the exact source, writes and verifies a same-owner recovery record before the destination profile, rejects stale source/destination changes, preserves the original key, and updates the game's live in-memory best score with read-back. The route and migration browser journey passed in the full 76-step application workflow on code head `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`; it also passed the One-Button/Doors98/Room Remembers browser checks in PR workflow [50310201980](https://github.com/stelioswinters/curioid/actions/runs/50310201980) on current candidate `cbbdd514e4f725ad25ed30d6df3f5f045728374a`.
+
+## Verified owner-specific migration pilot - One-Button Ritual (18 December 2026)
+
+The exact source key `curioid-ritual-best-chain-v4` now requires an explicit import-or-start-fresh choice. Import uses the owner migration preview/commit transaction, saves and reads back a durable same-owner rollback snapshot before writing the 2.1 best-chain record, verifies the live best-chain value, rejects source/destination changes after preview, and leaves the original source key byte-identical. Starting fresh creates a zero baseline without importing or altering the legacy key. Malformed or concurrently-created destination records are preserved read-only rather than overwritten.
+
+The One-Button Ritual source contract and Chromium journey passed in the exact-head PR workflow [50310201980](https://github.com/stelioswinters/curioid/actions/runs/50310201980), 76/76 steps, on code head `cbbdd514e4f725ad25ed30d6df3f5f045728374a`. The matching push workflow [50310192358](https://github.com/stelioswinters/curioid/actions/runs/50310192358) is finishing its full rerun; its One-Button Ritual browser step passed and 68 steps had succeeded with no failures at the last update. This is an app-specific pilot, not blanket migration authorization.
+
+## Remaining owner-specific migration review
+
+The following modules still copy some read-only legacy state into their new owner store automatically on first use and need a deliberate review before the inventory can be marked complete:
+
+- Dream Index: v3 current notebook and v2 fallback notebook.
+- Museum of Almost Real Things: saved favorite indices.
+- Strange Archives: owner-specific saved-record index keys.
+- UMBRA: appearance and arcade preferences.
+
+Continue with exact source-owner boundaries and small app-specific batches. Keep every legacy source read-only and preserve malformed or unknown records. No global migration sweep is authorized.
