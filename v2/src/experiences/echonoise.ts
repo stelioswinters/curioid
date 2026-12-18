@@ -383,6 +383,16 @@ function createEchonoiseMigrationPlan(storage:AppStorage):OwnerMigrationPlan{
         !bundle.values||typeof bundle.values!=='object'||Array.isArray(bundle.values)){
         throw new Error('Echonoise migration bundle failed its owner-specific validation.');
       }
+      const values=bundle.values as {[key:string]:JsonValue};
+      for(const key of LEGACY_KEYS){
+        if(!Object.hasOwn(values,key)||(values[key]!==null&&typeof values[key]!=='string')){
+          throw new Error('Echonoise migration bundle is missing or corrupt: '+key);
+        }
+      }
+      const jsonKeys=[LEGACY.session,LEGACY.songs,LEGACY.studies,LEGACY.arcade,LEGACY.palettes,LEGACY.oldEcho,LEGACY.oldChoir];
+      for(const key of jsonKeys){
+        if(!isValidJsonLegacyValue(values[key] as string|null))throw new Error('Echonoise migration bundle contains malformed JSON: '+key);
+      }
     },
   };
 }
@@ -399,6 +409,10 @@ function parseEchonoiseMigrationBundle(payload:JsonValue|null):EchonoiseLegacyVa
   for(const key of LEGACY_KEYS){
     if(!Object.hasOwn(raw,key)||(raw[key]!==null&&typeof raw[key]!=='string'))return null;
     values[key]=raw[key] as string|null;
+  }
+  const jsonKeys=[LEGACY.session,LEGACY.songs,LEGACY.studies,LEGACY.arcade,LEGACY.palettes,LEGACY.oldEcho,LEGACY.oldChoir];
+  for(const key of jsonKeys){
+    if(!isValidJsonLegacyValue(values[key] as string|null))return null;
   }
   return Object.freeze(values);
 }
