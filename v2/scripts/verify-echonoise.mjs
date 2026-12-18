@@ -18,6 +18,7 @@ assert.equal(ECHONoise_MANIFEST.id,'echonoise-os');
 assert.equal(ECHONoise_MANIFEST.category,'listen');
 assert.equal(ECHONoise_MANIFEST.storage.owner,'echonoise-os');
 assert.equal(ECHONoise_MANIFEST.storage.namespace,'echonoise-os/workspace');
+assert.equal(ECHONoise_MANIFEST.version,'2.1.0');
 assert.deepEqual(ECHONoise_MANIFEST.presentations,['standalone']);
 assert.ok(ECHONoise_MANIFEST.capabilities.includes('audio'));
 assert.ok(ECHONoise_MANIFEST.storage.legacySources?.every(source=>source.access==='read-only'));
@@ -123,4 +124,17 @@ assert.match(worker,/generated\/echonoise-page\.js/);
 
 const bundle=await stat(path.resolve('public/generated/echonoise-page.js')).catch(()=>null);
 assert.ok(bundle?.isFile()&&bundle.size>20000,'Echonoise 2.0 entry bundle is missing or unexpectedly small.');
+const source=await readFile(new URL('../src/experiences/echonoise.ts',import.meta.url),'utf8');
+assert.ok(source.includes('createEchonoiseMigrationPlan')&&source.includes('executeOwnerMigration')&&source.includes('previewOwnerMigration'),
+  'Echonoise must use a single owner-approved migration transaction for its eleven legacy keys.');
+assert.ok(source.includes('legacy-migration-bundle')&&source.includes('curioid-echonoise-legacy-bundle'),
+  'The approved import must preserve the complete eleven-key source bundle.');
+assert.ok(source.includes('persistMigrationSafetySnapshot'),
+  'Echonoise import must persist and read back a same-owner rollback snapshot before writing the bundle.');
+assert.ok(source.includes('migration-choice')&&source.includes('2.1-fresh')===false,
+  'Echonoise fresh choice must be a durable owner-scoped decision record, not a partial slot import.');
+assert.ok(!source.includes('function readLegacy(key:string)'),
+  'Echonoise must not read legacy localStorage opportunistically from individual slot migrations.');
+assert.ok(source.includes('data-echo-migration-import')&&source.includes('data-echo-migration-fresh'),
+  'Echonoise must present explicit import and start-fresh choices.');
 console.log('Echonoise static contracts passed: read-only migration allowlist, owner isolation, 2.1 route, five-track audio UI, lazy shared lexicon, THROAT read-only reference, dataset SHA-256/SRI and worker shell.');
