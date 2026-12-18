@@ -79,7 +79,7 @@ try{
 
  await page.locator('[data-field-notes-mode]').selectOption('curious');
  await page.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('Discovery level saved'));
- assert.equal((await stored(page)).find(record=>record.ownerAppId==='field-notes').payload.mode,'curious');
+ assert.equal((await stored(page)).find(record=>record.ownerAppId==='field-notes'&&record.id==='state').payload.mode,'curious');
 
  assert.equal((await page.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'}))?.status(),200);
  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
