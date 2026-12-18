@@ -87,7 +87,8 @@ try{
 
  await page.locator('[data-field-notes-mode]').selectOption('curious');
  await page.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('Discovery level saved'));
- assert.equal((await stored(page)).find(record=>record.ownerAppId==='field-notes').payload.mode,'curious');
+ assert.equal((await stored(page)).find(record=>record.ownerAppId==='field-notes'&&record.id==='state').payload.mode,'curious');
+ assert.equal((await stored(page)).find(record=>record.ownerAppId==='field-notes'&&record.id==='state').payload.source,'legacy-read-only-migration-v1');
 
  assert.equal((await page.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'}))?.status(),200);
  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
@@ -98,8 +99,10 @@ try{
  await page.locator('[data-archive-field-note]').click();
  await page.waitForFunction(()=>document.querySelector('[data-archive-detail]')?.textContent?.includes('Room 00-59 was filed in Field Notes'));
  records=(await stored(page)).filter(record=>record.ownerAppId==='field-notes');
- assert.equal(records.length,1);
- assert.ok(records[0].payload.notes.some(note=>note.eventId==='registry:room-00-59:001'));
+ assert.equal(records.length,2,'The original migration recovery record must remain after subsequent saves.');
+ const activeProfile=records.find(record=>record.id==='state');
+ assert.ok(activeProfile?.payload.notes.some(note=>note.eventId==='registry:room-00-59:001'));
+ assert.equal(activeProfile?.payload.source,'legacy-read-only-migration-v1');
  assert.deepEqual(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),JSON.stringify(initial));
  assert.equal((await stored(page)).filter(record=>record.ownerAppId==='missing-minutes').length,0,'The unlisted story clue is filed only in Field Notes, not the ordinary Missing Minutes claims store.');
 
