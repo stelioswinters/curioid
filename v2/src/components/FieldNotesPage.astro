@@ -1,0 +1,22 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+---
+<SiteLayout title="Field Notes | CURIOID" description="Field Notes is an optional personal archive module inside Sandbox in Doors98.">
+  <main class="field-notes-compatibility">
+    <p class="eyebrow">PERSONAL ARCHIVE / SANDBOX MODULE</p>
+    <h1>Field Notes</h1>
+    <p>Field Notes now opens inside Sandbox, hosted by Doors98. Your notebook keeps its own storage owner and export format.</p>
+    <a href="/curioid/apps/doors98/?module=field-notes">Open Field Notes in Sandbox ↗</a>
+  </main>
+  <script is:inline>
+    window.location.replace('/curioid/apps/doors98/?module=field-notes');
+  </script>
+  <style>
+    :global(body){margin:0;background:#101014;color:#e9e9df;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+    .field-notes-compatibility{min-height:100vh;display:grid;align-content:center;justify-items:start;gap:14px;max-width:680px;margin:auto;padding:28px}
+    .field-notes-compatibility .eyebrow{margin:0;color:#c7e77a;font:800 10px ui-monospace,monospace;letter-spacing:.15em}
+    .field-notes-compatibility h1{margin:0;font-size:clamp(34px,6vw,58px);letter-spacing:-.05em}
+    .field-notes-compatibility p:not(.eyebrow){margin:0;color:#a6a99a;line-height:1.7}
+    .field-notes-compatibility a{color:#c7e77a;font-weight:750}
+  </style>
+</SiteLayout>

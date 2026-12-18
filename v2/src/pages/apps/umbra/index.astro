@@ -1,0 +1,53 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+
+<SiteLayout
+  title="UMBRA Studio | CURIOID"
+  description="A focused local image studio for layers, painting, masks, transformations, color and editable project export."
+>
+  <main class="umbra-page">
+    <header class="umbra-page-topbar">
+      <a class="umbra-page-brand" href="/curioid/" aria-label="Return to CURIOID home">CURIOID<span>.</span></a>
+      <div class="umbra-page-title">
+        <b>UMBRA STUDIO</b>
+        <span>2.0 LOCAL IMAGE WORKSPACE / LAYERS · COLOR · COMPOSITION</span>
+      </div>
+      <a class="umbra-page-home" href="/curioid/">← BACK TO CURIOID</a>
+    </header>
+    <section class="umbra-page-mount" data-experience-root data-state="loading" aria-label="UMBRA image editing workspace">
+      <p class="umbra-host-status" data-umbra-host-status role="status" aria-live="polite">Starting your local image workspace…</p>
+    </section>
+    <footer class="umbra-page-footer">
+      <span>LOCAL EDITING / NO IMAGE UPLOAD REQUIRED</span>
+      <span>PROJECT DATA IS STORED UNDER THE UMBRA OWNER IN THIS BROWSER</span>
+    </footer>
+  </main>
+  <style>
+    :global(html),:global(body){margin:0;min-height:100%;background:#0b0e13;color:#e8edf2}
+    .umbra-page{width:min(1600px,100%);min-height:100vh;min-height:100svh;margin:0 auto;padding:12px 18px 10px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+    .umbra-page-topbar,.umbra-page-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0}
+    .umbra-page-brand{font-size:18px;font-weight:950;letter-spacing:-.08em;color:#f5f5ee;text-decoration:none}
+    .umbra-page-brand span{color:#d8ff4f}
+    .umbra-page-title{display:grid;gap:3px;text-align:center}
+    .umbra-page-title b{font-size:11px;letter-spacing:.17em}
+    .umbra-page-title span,.umbra-page-footer{font-size:8px;letter-spacing:.11em;color:#8f9aa8}
+    .umbra-page-home{font-size:9px;letter-spacing:.08em;font-weight:800;color:#d0d8dd;text-decoration:none}
+    .umbra-page-mount{flex:1;min-height:760px;display:flex;flex-direction:column}
+    .umbra-host-status{margin:auto;padding:16px;color:#95a0ad;font:11px/1.6 ui-monospace,monospace;text-align:center}
+    .umbra-host-status[hidden]{display:none}
+    .umbra-host-status[data-tone="bad"]{color:#ffb5a9}
+    .umbra-page-footer{padding:2px 1px}
+    @media(max-width:680px){
+      .umbra-page{padding:8px;gap:7px}
+      .umbra-page-title span{display:none}
+      .umbra-page-title b{font-size:9px}
+      .umbra-page-brand{font-size:16px}
+      .umbra-page-home{font-size:8px}
+      .umbra-page-mount{min-height:760px}
+      .umbra-page-footer{flex-wrap:wrap;font-size:7px;line-height:1.5}
+    }
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+  </style>
+  <script is:inline type="module" src="/curioid/generated/umbra-page.js"></script>
+</SiteLayout>

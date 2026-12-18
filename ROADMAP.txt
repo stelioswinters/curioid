@@ -1,0 +1,267 @@
+CURIOID 2.1 — FINISH PLAN
+========================
+
+Updated: 18 December 2026
+Repository: https://github.com/stelioswinters/curioid
+Working branch: `rebuild/curioid-2.0-foundation`
+Active pull request: https://github.com/stelioswinters/curioid/pull/56
+
+CURRENT IMPLEMENTATION CANDIDATE
+--------------------------------
+Verified code head: `cb7808162a60efe76532b62bda9d69eb3f05a8b9` (`cb78081`), 18 December 2026. Exact-head push workflow [50350818250](https://github.com/stelioswinters/curioid/actions/runs/50350818250) and PR workflow [50350827495](https://github.com/stelioswinters/curioid/actions/runs/50350827495) both passed 76/76 with zero failed steps. This head includes the explicit owner-approved migration flows for Dream Index, Museum of Almost Real Things, the three Strange Archives owners, Field Notes, Echonoise and UMBRA. It also includes the Side Room keyboard-accessible consent test correction and the UMBRA supported-theme fixture correction. PR #56 remains open and unmerged.
+
+Canonical counts: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries; Doors98 has 186/186 native launch paths, 0 pending, across 14 groups. The full 76-step application/browser workflow passed on the verified SHA in both push and PR triggers. The push run uploaded the combined static release artifact (8,200,455 bytes) and four-viewport comparison (4,642,273 bytes). Virtual PC still needs a real v86 engine/firmware/guest-media boot and physical-device acceptance. DUO's full 78-game saved-match eligible reload/resume matrix passes; physical two-device network acceptance remains open. Automated CI does not close human, full historical data inventory, security, rollback or release-authorization gates.
+
+The single current completion matrix is [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md). Detailed older implementation records remain in `.github/DEVELOPMENT-HANDOVER.md` and are historical unless reconfirmed there.
+PURPOSE
+-------
+This is the one working checklist for finishing CURIOID 2.1. It replaces
+session-by-session history. Git commits preserve the historical record.
+
+Work only on the 2.1 branch and its GitHub files. Do not use visitor counts,
+analytics or traffic estimates: this is a new site and no visitor dataset is
+available or needed for completion.
+
+REPOSITORY AND SAFETY BASELINE
+------------------------------
+- Working branch: `rebuild/curioid-2.0-foundation`; review PR #56 against `main`.
+- The current `main` ref is an empty-tree checkpoint. Reconcile it with the protected recovery source before any merge; never merge this PR blindly.
+- Production, hosting, DNS, Cloudflare configuration, caches and visitor data remain untouched.
+- No blanket legacy migration is enabled. Every migration remains app-owned, explicit, read-back verified and source-preserving.
+- The root legacy website and v2 static rebuild are different source tracks. See the completion status document for their current release boundary.
+REMAINING WORK — DO THESE IN ORDER
+----------------------------------
+
+1. APP FEATURE PARITY (code-first)
+   [x] Espen Pro screen-capture/export duration repair is implemented:
+       screen recordings use measured capture time; exports use timeline
+       duration. The bounded EBML patch updates/adds Info/Duration and tests
+       finite Segment plus 8-byte unknown-size Segment layouts.
+   [ ] Finish remaining Espen Pro editor/media/export feature parity against
+       the protected original source.
+       [x] Third-party WebM files whose duration metadata is unavailable
+           require an explicit 0.25-3600 second timeline value. Cancel or invalid
+           input skips the file; the source Blob is never rewritten.
+       [x] Restore the Chromium media-duration probe after page reload so the
+           manual-duration and cancel-dialog journeys actually exercise the
+           importer rather than waiting on a missing test hook.
+       [x] Espen Pro top-level editor and local-project persistence passed in
+           both exact-head workflows after the media probe reload fix.
+       Keep the 2.1 route `apps/espen-pro/` and legacy `espen-pro.html`.
+   [x] Doors98/Sandbox native catalogue and program parity: all 186 entries
+       now have native 2.1 launch paths; the hosted Sandbox remains inside
+       Doors98. The 17-program SYSTEM group and the final Work Tools, Image
+       Room and Creative Tools batch passed the complete browser journey and
+       both exact-head 76-step workflows on `9fe8a84`.
+   [ ] Virtual PC: complete real-engine, real guest-media and supported-device
+       boot acceptance. Automated synthetic-engine coverage for boot lifecycle,
+       pause/resume, reset, keyboard command, screenshot, SHA-256 snapshots,
+       Key Ring save/restore and sandbox cleanup passes; real guest boot remains
+       dependent on user-supplied licensed v86 engine, firmware and OS media.
+       [x] Inventory all 186 original program entries, their 15 launcher
+           groups and 10 room assignments in a versioned 2.1 catalogue.
+           The Start menu now supports name, group and room filtering.
+           Entries without a native 2.1 implementation remain explicitly
+           marked as migration-pending; this is catalogue parity, not
+           completed program-function parity.
+       [x] Implement native host tools for Calculator, Notes, Clock, World Clock, Calendar, Timer Desk, Unit Converter,
+           Text Toolkit, JSON Workbench and Paint. Paint stores bounded vector strokes with optimistic revision checks, undo/redo, clear and explicit PNG export. Notes persist under the Doors98 owner;
+           calculator arithmetic
+           uses explicit operations rather than code evaluation; clock and
+           countdown intervals follow pause/resume/dispose lifecycle. The
+           Start directory exposes real launch controls for each implemented
+           native tool. Session Monitor is also native: it reports session
+           uptime, viewport, browser online/offline hint, optional JavaScript
+           heap, and display scale. It does not claim access to CPU, physical
+           RAM or OS processes.
+           Downloads Room remains a native entry. The existing Key Ring is
+           also exposed as the native file-manager catalogue entry and launch
+           path. KEY RETURN opens the Returned folder; C: SYSTEM MEMORY,
+           BACKUP CENTRE and DISK MANAGER focus the existing storage, backup
+            and cleanup controls. The completed native catalogue now contains all 186 of 186 entries; no catalogue program remains migration-pending.
+       [x] Add a native local-only Address Book launch: validated contact
+           records, bounded 500-contact capacity, search across contact fields,
+           create/edit/delete controls and optimistic compare-and-put saves
+           within the existing Doors98 owner namespace. No contact permission,
+           account sync, upload or external service is used.
+       [x] Address Book Chromium create/search/edit/reopen/delete journey and
+           explicit delete confirmation passed in both exact-head workflows.
+       [x] Paint native drawing, bounded local vector persistence, undo/redo,
+           confirmed clear, explicit PNG export and close/reopen recovery.
+           Its Chromium journey and both exact-head workflows passed all 76
+           steps on candidate head af76326.
+       [x] Bind each legacy C: import to its read-only preview using bounded
+           source fingerprints; reject same-size content or metadata changes
+           before the Key Ring commit. The same-size mutation regression passed
+           all 76 steps in both exact-head push and PR workflows on 9db1c8a.
+       [x] Add Sticky Notes, Image Viewer, Media Player, Text Workshop and
+           the offline Inbox as native 2.1 launch paths. Sticky Notes uses
+           bounded, validated, revision-checked local saves. Image Viewer and
+           Media Player filter active Key Ring media and reuse verified
+           read-only previews; audio never autoplays. Text Workshop opens
+           SHA-256 verified text Keys, limits editing to 1 MiB and saves as a
+           new collision-safe Key; Chromium proves original source preservation.
+           Inbox reproduces all six original legacy messages in a read-only
+           text-rendered archive and explicitly has no external mail account.
+           Push and PR workflows passed 76/76 on `9611620`.
+       [x] Add native Lights Out and Tic-Tac-Toe, including the 5×5
+           cross-toggle puzzle, solvable scramble generation, eight win lines,
+           computer immediate win/block choices and timer-safe cleanup.
+       [x] Add an eight-program native arcade batch: Room Code, Simon Sequence,
+           Reaction Test, Whack-a-Mole, Connect Four, Word Guess, Math Rush and
+           Window Pairs. Window Pairs reuses the tested Memory Match engine.
+           Room Code and Word Guess use safe text-only feedback; timed games
+           pause and dispose their timers with the desktop lifecycle. Simon
+           and Reaction best records use revision-checked Doors98 profile storage.
+           Unit tests cover code scoring, duplicate-letter feedback, gravity,
+           Connect Four win/block strategy and unique math options. One
+           consolidated Chromium journey covers all eight program launches,
+           inputs, game state and resets on the hosted desktop.
+       [x] Add the seven native games Room Sweep, Twin Paddle (Pong), Wall
+           Sweep (Breakout), Minefield, Sliding Puzzle, Maze Runner and Pyramid
+           Solitaire. Their rules and browser journeys passed. Together with
+           the later Work Tools, Media Desk, Oddities and SYSTEM tranches, the
+           catalogue is now 186/186 native with 0 pending.
+       [x] Add the ten built-in Room doors and atomic, owner-scoped Personal
+           Rooms (up to 40); malformed or conflicting room records stay
+           preserved and read-only.
+       [x] Add a native owner-scoped Key Ring foundation inside Doors98:
+           batch import (50 files), 250 MB per file, 32 MB text-key cap,
+           2,000 active/returned keys, 512 MB total quota, SHA-256 verified
+           OPFS asset bytes, atomic directory commits, reversible Key Return,
+           and explicit browser Downloads export with connected-bridge fallback.
+       [x] Implement the native in-site Downloads Room and connect it to the
+           owner-scoped Key Ring: permission-limited Downloads folder handle,
+           explicit connect/reconnect/disconnect, bounded folder browsing,
+           text/media/PDF preview, separate edited-copy writes, user-selected
+           file-picker/drag/drop/paste imports, and two-way Key Ring file copies.
+           Cross-tab writes are serialized; filenames avoid overwrite by default;
+           destructive PC-file deletion checks size/modified time before and
+           after confirmation. No background folder scan or absolute host path.
+           Browser acceptance coverage exercises browse/subfolder, preview,
+           edited-copy export, import to C:, and export back to Downloads.
+       [x] Exact-head build/type/Chromium Actions checks passed for Downloads
+           Room, Key Ring copy/export and storage journeys.
+       [x] Complete legacy C: selective migration as an explicit,
+           source-preserving and reversible import. The complete Doors98
+           Chromium journey passed read-only preview, bounded source
+           fingerprinting, same-size source-mutation rejection, verified
+           destination backup, typed-key identity preservation, returned-key
+           handling, duplicate-safe re-import and source preservation. Legacy
+           source keys remain unchanged; imports require explicit user action.
+       [x] Add browser acceptance for portable backup/restore of every active
+           and returned Key plus its SHA-256 verified binary attachment. The
+           suite checks fresh-profile restore, restored-byte download,
+           duplicate-safe reimport, corrupted-binary rejection before writes,
+           and stale-revision/competing-tab commit rejection without replacing
+           the newer Key Ring record. Exact-head CI is required for acceptance.
+       [x] Reference-safe OPFS orphan cleanup checks active/returned Keys and
+           recovery-record references; malformed/corrupt records are preserved.
+       [ ] Complete real-engine v86 Virtual PC boot and device checks using
+           user-supplied licensed engine, BIOS/VGA BIOS and guest media. Keep
+           the current synthetic browser acceptance as automated evidence,
+           not proof of a real operating-system boot.
+   [ ] DUO: cover remaining historical/non-eligible game snapshot and
+       action-log formats where the source contract supports them. Keep
+       physical two-device/adverse-network testing as a separate human gate.
+   [ ] Aether and other migrated apps: close only demonstrated source,
+       attachment, export/import or recovery parity gaps. Do not duplicate
+       already accepted migrations.
+   [ ] Review remaining experiences against their original controls, saves,
+       exports, keyboard/touch behavior and fallback routes.
+   [ ] Human balance/playtesting remains required for Food Foundry and
+       Spark Palace; do not substitute synthetic tests for subjective review.
+
+2. STORAGE AND RECOVERY
+   [ ] Finish the app-owned localStorage, dynamic IndexedDB, OPFS, Blob/File
+       and filesystem-handle inventory.
+   [ ] For each supported migration, add one bounded versioned transform,
+       synthetic fixtures, destination read-back and source-preservation test.
+   [ ] Test malformed data, concurrent edits, interrupted writes, rollback
+       and browser restart. Browser permission/file handles must be
+       reconnected by the user, never copied as transferable permissions.
+
+3. HUMAN AND REAL-DEVICE ACCEPTANCE
+   [ ] Test DUO invitation, gameplay and reconnect on two physical devices,
+       including an adverse network.
+   [ ] Review desktop, tablet and real phones: touch, orientation, safe areas,
+       viewport changes and low-resource behavior.
+   [ ] Check keyboard/focus, screen readers, zoom, contrast and reduced motion.
+   [ ] Test Espen Pro screen/camera permissions, capture, codecs and export on
+       real supported browsers/devices.
+   [ ] Human-review Food Foundry progression and Spark Palace reward balance.
+   [ ] Record any unsupported browser/device limitations explicitly.
+
+3. STORAGE OWNER MIGRATION - CODE-FIRST
+   [x] Borrowed Gravity: explicit import/start-fresh, same-owner rollback,
+       original-source preservation and stale-source rejection.
+   [x] Room Remembers: explicit import/start-fresh, same-owner rollback,
+       original-source preservation and live best-score read-back.
+   [x] One-Button Ritual: explicit import/start-fresh, same-owner rollback,
+       stale-source rejection, original-key preservation and gameplay save.
+   [x] Dream Index v3/v2 notebooks, Museum favorites and all three Strange
+       Archives save owners have explicit import/start-fresh choices, bounded
+       owner transforms, same-owner rollback evidence and source-preservation
+       checks. Field Notes, Echonoise and UMBRA also now use explicit owner
+       approval instead of automatic first-use migration. Their browser journeys
+       include import/fresh-start, source preservation and failure/stale cases.
+       Both exact-head workflows passed 76/76 on `cb78081`.
+   [ ] Add an explicit import/start-fresh migration for Moth Census's legacy
+       best-score key, with bounded validation, same-owner rollback, stale-source
+       rejection, destination read-back and original-key preservation.
+   [ ] Complete the full localStorage, dynamic IndexedDB, OPFS, Blob/File
+       and browser-handle inventory. Keep blanket visitor migration disabled.
+
+4. RELEASE ENGINEERING
+   [ ] Run populated synthetic backup/restore, malformed archive, interrupted
+       restore and rollback checks.
+   [ ] Verify offline/update behavior, CSP, SRI, asset paths, cache headers
+       and static hosting configuration.
+   [ ] Complete independent/manual code and security review.
+   [ ] Build the final static release from the exact accepted commit; export
+       the complete source/release ZIP and matching SHA-256.
+   [ ] Verify the rollback source and procedure.
+
+5. CUTOVER — OWNER AUTHORIZATION REQUIRED
+   [ ] Reconcile the current main tree, deployment source and protected
+       recovery baseline before merging. The handover warns that main may be
+       an empty-tree checkpoint; never merge this PR blindly.
+   [ ] Confirm PR #56 contains the final accepted files and tests.
+   [ ] Obtain explicit production authorization.
+   [ ] Merge/deploy only the exact accepted artifact through the verified
+       release procedure.
+   [ ] Verify the live domain, routes, assets, worker/cache behavior, headers,
+       offline behavior and critical app journeys.
+   [ ] Record release commit, artifact checksum, test evidence and date.
+
+DEFINITION OF 100%
+------------------
+Declare 2.1 complete only when:
+1. Every active experience has accepted functionality and compatibility;
+2. every supported data owner has safe migration/recovery evidence;
+3. both required GitHub workflows pass on the exact final commit;
+4. responsive, accessibility, device and app-specific human checks pass;
+5. security, backup/restore, offline, rollback and release artifact checks
+   pass; and
+6. the production baseline is reconciled, release is authorized, and the
+   deployed site is verified.
+
+WORKING RULES
+-------------
+- Start each session by checking the live PR head and the two exact-head runs.
+- Pick the highest remaining item above; implement it instead of writing
+  another audit of already accepted work.
+- Make one coherent code/test batch per commit. Reuse existing app modules
+  and verifiers; do not create parallel implementations.
+- Run the focused verifier, then rely on both full GitHub workflows for the
+  exact new head. Never carry CI status forward from an earlier SHA.
+- Update this checklist only when an item or its evidence actually changes.
+  Do not append long session logs or invent completion percentages.
+- Keep production, main, hosting, DNS, caches and real visitor data untouched
+  unless explicitly authorized.
+
+NEXT ACTION
+-----------
+Next code-first storage item: replace Moth Census's read-only legacy best-score fallback with an explicit, owner-approved import-or-start-fresh flow and full rollback/source-preservation tests. Continue the exhaustive owner-by-owner storage inventory without blanket migration. In parallel, close the non-CI gates: obtain legally usable v86 engine/firmware/guest media for a real boot; test DUO relay/reconnect on two physical devices; complete human game-balance, accessibility and device reviews; and finish independent security, backup/restore/rollback and release verification. For Espen Pro, change code only when a specific original-feature parity defect is reproduced. Reconcile the empty-tree production baseline with the protected recovery source and obtain explicit owner authorization before cutover.
+
+The ordered checklist and evidence are maintained in [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md) and [/.github/docs/RELEASE-ACCEPTANCE-MATRIX.md](.github/docs/RELEASE-ACCEPTANCE-MATRIX.md).

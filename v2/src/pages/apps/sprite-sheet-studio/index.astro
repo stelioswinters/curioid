@@ -1,0 +1,128 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+<SiteLayout title="Sprite Sheet Studio | CURIOID" description="Design a tiny character, preview its movement and export a transparent PNG sprite sheet with a ready-to-use CSS loop.">
+  <main class="sprite-page" data-experience-root aria-label="Sprite Sheet Studio">
+    <header class="sprite-topbar">
+      <a class="sprite-brand" href="/curioid/" aria-label="Return to CURIOID">CURIOID<span>.</span></a>
+      <a class="sprite-original" href="/curioid/original.html#curioid=sprite-sheet-studio">Original edition ↗</a>
+    </header>
+    <section class="sprite-intro">
+      <p class="sprite-eyebrow">CREATIVE WORKSPACE / PIXEL CHARACTER LAB</p>
+      <h1>Sprite Sheet Studio</h1>
+      <p>Make a tiny character, give it a movement style, and build a loop you can use in a game or prototype. Every frame is drawn locally, with no image upload or external service.</p>
+    </section>
+    <p class="sprite-status" data-sprite-status role="status" aria-live="polite">Your local character studio is ready.</p>
+    <section class="sprite-layout">
+      <div class="sprite-main-panel">
+        <div class="sprite-stage">
+          <div class="sprite-stage-meta"><span>LIVE PREVIEW</span><strong data-sprite-frame>FRAME 01 / 08</strong></div>
+          <canvas data-sprite-preview width="720" height="460" role="img" aria-label="Animated character preview. Use the frame buttons to inspect individual frames."></canvas>
+        </div>
+        <div class="sprite-actions" aria-label="Character actions">
+          <button type="button" data-sprite-previous disabled>Previous frame</button>
+          <button type="button" class="sprite-primary" data-sprite-play aria-pressed="true" aria-label="Pause animation">Ⅱ Pause</button>
+          <button type="button" data-sprite-next>Next frame</button>
+          <button type="button" data-sprite-random>Remix character</button>
+          <button type="button" data-sprite-export>Export PNG sheet</button>
+        </div>
+        <section class="sprite-code-panel" aria-labelledby="sprite-code-title">
+          <div><p class="sprite-eyebrow">DROP-IN ANIMATION</p><h2 id="sprite-code-title">CSS loop</h2></div>
+          <textarea data-sprite-css rows="7" readonly spellcheck="false" aria-label="CSS background animation snippet"></textarea>
+          <button type="button" data-sprite-copy>Copy CSS snippet</button>
+        </section>
+        <p class="sprite-help">The PNG contains a horizontal row of transparent frames. Place it beside your project file and use the CSS loop to animate it with background-position.</p>
+      </div>
+      <aside class="sprite-settings" aria-label="Character design settings">
+        <div class="sprite-settings-heading"><p class="sprite-eyebrow">CHARACTER DESIGN</p><span>01 / 06</span></div>
+        <label for="sprite-body">Character shape</label>
+        <select id="sprite-body" data-sprite-body>
+          <option value="orb" selected>Orbit head</option><option value="bot">Service bot</option><option value="moth">Night moth</option><option value="blob">Soft shape</option><option value="mask">Paper mask</option><option value="bird">Small bird</option>
+        </select>
+        <label for="sprite-motion">Movement</label>
+        <select id="sprite-motion" data-sprite-motion>
+          <option value="walk" selected>Walk cycle</option><option value="hover">Hover</option><option value="bounce">Bounce</option><option value="glitch">Misstep</option><option value="blink">Look around</option>
+        </select>
+        <label for="sprite-palette">Palette</label>
+        <select id="sprite-palette" data-sprite-palette>
+          <option value="mineral" selected>Mineral</option><option value="signal">Signal</option><option value="bruise">Bruise</option><option value="dusk">Dusk</option><option value="ultraviolet">Ultraviolet</option><option value="toxic">Toxic</option><option value="infrared">Infrared</option><option value="archive">Archive</option><option value="abyss">Abyss</option><option value="candy">Candy glass</option><option value="oxidized">Oxidized</option><option value="lunar">Lunar</option><option value="fever">Fever</option><option value="sediment">Sediment</option>
+        </select>
+        <div class="sprite-range-heading"><label for="sprite-frames">Frame count</label><output data-sprite-frames-value>8</output></div>
+        <input id="sprite-frames" data-sprite-frames type="range" min="4" max="12" step="1" value="8" />
+        <div class="sprite-range-heading"><label for="sprite-speed">Animation speed</label><output data-sprite-speed-value>8 FPS</output></div>
+        <input id="sprite-speed" data-sprite-speed type="range" min="2" max="18" step="1" value="8" />
+        <div class="sprite-range-heading"><label for="sprite-detail">Shape detail</label><output data-sprite-detail-value>65%</output></div>
+        <input id="sprite-detail" data-sprite-detail type="range" min="0" max="100" step="1" value="65" />
+        <p class="sprite-note">Six character shapes, five motion styles and fourteen palettes. All drawing and PNG export happen on this device.</p>
+      </aside>
+    </section>
+    <footer class="sprite-footer"><span>CURIOID 2.1 / LOCAL CREATIVE TOOL</span><a href="/curioid/">Back to discovery ↗</a></footer>
+  </main>
+  <script>
+    import { ExperienceHost } from '../../../lib/app-host';
+    import { createSpriteSheetStudioModule, SPRITE_SHEET_STUDIO_MANIFEST } from '../../../experiences/sprite-sheet-studio';
+
+    const root = document.querySelector<HTMLElement>('[data-experience-root]');
+    if (root) {
+      const host = new ExperienceHost();
+      void host.mount(
+        SPRITE_SHEET_STUDIO_MANIFEST,
+        root,
+        createSpriteSheetStudioModule(),
+        'standalone',
+        (href) => { window.location.assign(href); },
+      ).then((session) => {
+        window.addEventListener('pagehide', () => { void session.dispose(); }, { once: true });
+      }).catch((error: unknown) => {
+        const status = root.querySelector<HTMLElement>('[data-sprite-status]');
+        if (status) {
+          status.dataset.tone = 'bad';
+          status.textContent = 'Sprite Sheet Studio could not start. No user files or saved data were changed.';
+        }
+        console.error('[CURIOID] Sprite Sheet Studio could not mount:', error);
+      });
+    }
+  </script>
+  <style>
+    :global(html),:global(body){margin:0;min-height:100%;background:#0b0d12}
+    :global(body){color:#e0e1dc;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+    .sprite-page{width:min(1220px,calc(100% - 32px));min-height:100vh;margin:0 auto;padding:18px 0 24px;display:flex;flex-direction:column;gap:14px;box-sizing:border-box}
+    .sprite-topbar,.sprite-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .sprite-brand{color:#f0f3e7;text-decoration:none;font-size:15px;font-weight:950;letter-spacing:.11em}
+    .sprite-brand span{color:#d6ff69}.sprite-original,.sprite-footer a{color:#8f988f;text-decoration:none;font:11px ui-monospace,monospace}
+    .sprite-intro{max-width:780px;padding:12px 0 0}.sprite-eyebrow{margin:0;color:#a6b887;font:800 10px ui-monospace,monospace;letter-spacing:.16em}
+    .sprite-intro h1{margin:8px 0 6px;color:#eef0e8;font-size:clamp(34px,6vw,48px);line-height:1;letter-spacing:-.055em}
+    .sprite-intro>p:last-child{max-width:730px;margin:10px 0 2px;color:#a8aea5;font-size:13px;line-height:1.55}
+    .sprite-status{min-height:18px;margin:0;color:#9da697;font:11px/1.5 ui-monospace,monospace}
+    .sprite-status[data-tone="good"]{color:#d6ff69}.sprite-status[data-tone="bad"]{color:#ff9d90}
+    .sprite-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;align-items:start;gap:14px}
+    .sprite-main-panel,.sprite-settings{min-width:0;border:1px solid #29302d;border-radius:12px;background:#111713;box-shadow:0 12px 42px #0003}
+    .sprite-main-panel{padding:14px}.sprite-stage{overflow:hidden;border:1px solid #29302d;border-radius:9px;background:#10141b}
+    .sprite-stage-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border-bottom:1px solid #29302d;color:#899487;font:9px ui-monospace,monospace;letter-spacing:.12em}
+    .sprite-stage-meta strong{color:#d6ff69;font-weight:700}
+    .sprite-stage canvas{display:block;width:100%;height:auto;max-width:100%;aspect-ratio:720/460;background:#10141b}
+    .sprite-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .sprite-actions button,.sprite-code-panel button{min-height:42px;padding:0 13px;border:1px solid #475242;border-radius:7px;background:#172018;color:#d9e0d1;font:700 10px ui-monospace,monospace;cursor:pointer}
+    .sprite-actions button:hover:not(:disabled),.sprite-code-panel button:hover{border-color:#d6ff69}
+    .sprite-actions button:focus-visible,.sprite-code-panel button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    .sprite-actions .sprite-primary{background:#d6ff69;border-color:#d6ff69;color:#11170c}
+    .sprite-actions button:disabled{opacity:.42;cursor:not-allowed}
+    .sprite-code-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid #29302d}
+    .sprite-code-panel>div{grid-column:1/-1}.sprite-code-panel h2{margin:5px 0 0;color:#e6eadf;font-size:16px}
+    .sprite-code-panel textarea{width:100%;min-width:0;box-sizing:border-box;resize:vertical;padding:10px;border:1px solid #344035;border-radius:7px;background:#0d120f;color:#cbd9bd;font:10px/1.55 ui-monospace,monospace}
+    .sprite-help,.sprite-note{color:#899487;font-size:10px;line-height:1.6}
+    .sprite-settings{display:flex;flex-direction:column;gap:10px;padding:16px}
+    .sprite-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid #29302d}
+    .sprite-settings-heading>span{color:#d6ff69;font:10px ui-monospace,monospace}
+    .sprite-settings>label{margin-top:5px;color:#c7cfc0;font:11px ui-monospace,monospace}
+    .sprite-settings select{min-height:38px;max-width:100%;padding:0 9px;border:1px solid #394437;border-radius:6px;background:#182019;color:#e1e9d8}
+    .sprite-settings input[type="range"]{width:100%;accent-color:#d6ff69}
+    .sprite-range-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;color:#c7cfc0;font:11px ui-monospace,monospace}
+    .sprite-range-heading output{color:#d6ff69;font-variant-numeric:tabular-nums}
+    .sprite-note{margin-top:4px;padding-top:12px;border-top:1px solid #29302d}
+    .sprite-footer{margin-top:auto;padding-top:12px;color:#68746a;font:9px ui-monospace,monospace}
+    @media(max-width:780px){.sprite-page{width:calc(100% - 16px);padding-top:12px}.sprite-layout{grid-template-columns:1fr}.sprite-settings{display:grid;grid-template-columns:1fr 1fr}.sprite-settings-heading,.sprite-note{grid-column:1/-1}.sprite-settings>label{margin:0}.sprite-settings select,.sprite-settings input{min-width:0}.sprite-actions button{flex:1 1 auto}}
+    @media(max-width:420px){.sprite-actions button{flex:1 1 calc(50% - 8px);padding:0 8px;font-size:9px}.sprite-code-panel{grid-template-columns:1fr}.sprite-code-panel button{width:100%}}
+    @media(prefers-reduced-motion:reduce){.sprite-actions button,.sprite-code-panel button{transition:none}}
+  </style>
+</SiteLayout>

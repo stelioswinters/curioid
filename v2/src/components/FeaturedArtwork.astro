@@ -1,0 +1,146 @@
+---
+interface Props { id: string; }
+const { id } = Astro.props;
+const boardCells = Array.from({ length: 16 }, (_, index) => index);
+const loomTiles = Array.from({ length: 24 }, (_, index) => index);
+const icons = ["FILES", "GAMES", "PAINT", "ROOMS", "SOUND", "TOOLS", "KEYS", "HELP"];
+const cabinetNames = ["DEAL", "ROLL", "SPIN"];
+const ingredients = ["🍅", "🥕", "🌿", "🍋", "🧄"];
+const artifactNames = ["ODDITY 01", "ODDITY 02", "ODDITY 03"];
+---
+<div class={`featured-illustration featured-illustration-${id}`} aria-hidden="true">
+  {id === "duo" && <div class="duo-scene">
+    <div class="duo-tabletop">
+      {boardCells.map((cell) => <span class={`duo-cell ${[1, 5, 10, 14].includes(cell) ? "is-piece" : ""} ${[3, 12].includes(cell) ? "is-highlight" : ""}`}></span>)}
+    </div>
+    <span class="duo-score">01 <i></i> 02</span>
+    <span class="duo-player duo-player-left">PLAYER ONE</span>
+    <span class="duo-player duo-player-right">PLAYER TWO</span>
+  </div>}
+  {id === "chroma-loom" && <div class="loom-scene">
+    <div class="loom-frame">
+      <div class="loom-weave">{loomTiles.map((tile) => <span class={`loom-tile loom-tile-${tile % 8}`}></span>)}</div>
+      <span class="loom-thread loom-thread-one"></span><span class="loom-thread loom-thread-two"></span>
+    </div>
+    <span class="loom-caption">CHROMA / WOVEN STUDY 08</span>
+  </div>}
+  {id === "dead-interface" && <div class="doors-scene">
+    <div class="doors-desktop-icons">
+      {icons.map((icon, index) => <span><b>{["▤", "▣", "✧", "◈", "♫", "⚙", "⌕", "▥"][index]}</b><small>{icon}</small></span>)}
+    </div>
+    <div class="doors-window">
+      <div class="doors-window-title"><span>Welcome to Doors98!</span><b>×</b></div>
+      <div class="doors-window-body"><span class="doors-computer-mark">▣</span><span><b>Doors98</b><small>Your computer from another timeline.</small></span></div>
+      <div class="doors-window-actions"><span>Explore rooms</span><span>OK</span></div>
+    </div>
+    <div class="doors-taskbar"><b>Start</b><span>CURIOID · Doors98</span><small>12:98 PM</small></div>
+  </div>}
+  {id === "spark-palace" && <div class="arcade-scene">
+    <div class="arcade-hall">
+      {cabinetNames.map((name, index) => <div class={`arcade-cabinet arcade-cabinet-${index + 1}`}>
+        <span class="arcade-screen"><b>{["♠", "✦", "◉"][index]}</b></span><strong>{name}</strong><small>PLAY</small>
+      </div>)}
+      <span class="arcade-chips">HOUSE CHIPS <b>✦ ✦ ✦</b></span>
+    </div>
+  </div>}
+  {id === "kineta-hyperion" && <div class="kineta-scene">
+    <div class="kineta-orbit kineta-orbit-one"><i></i></div><div class="kineta-orbit kineta-orbit-two"><i></i></div><div class="kineta-orbit kineta-orbit-three"><i></i></div>
+    <span class="kineta-core">K</span><span class="kineta-readout">HYPERION / LIVE MODEL</span>
+    <span class="kineta-data kineta-data-one">MASS 1.04</span><span class="kineta-data kineta-data-two">ORBIT 03</span>
+  </div>}
+  {id === "food-alchemy" && <div class="food-scene">
+    <span class="food-kitchen-label">DISCOVERY LAB / 03</span><div class="food-pot"><span>🥘</span><i></i></div>
+    {ingredients.map((ingredient, index) => <span class={`food-ingredient food-ingredient-${index + 1}`}>{ingredient}</span>)}
+    <span class="food-recipe">2 ITEMS + 1 IDEA</span>
+  </div>}
+  {id === "museum-almost" && <div class="museum-scene">
+    <div class="museum-halo"></div><div class="museum-floor"></div>
+    {artifactNames.map((name, index) => <div class={`museum-artifact museum-artifact-${index + 1}`}>
+      <span class="museum-object"></span><span class="museum-plinth"></span><small>{name}</small>
+    </div>)}
+    <span class="museum-caption">COLLECTION / 008</span>
+  </div>}
+  {id === "throat-lab" && <div class="throat-scene">
+    <div class="throat-panel">
+      <span class="throat-kicker">ARTICULATORY SYNTHESIS</span>
+      <svg viewBox="0 0 640 300" role="presentation" focusable="false">
+        <defs><linearGradient id="throat-fill" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#f2a6ca" stop-opacity=".85" /><stop offset="1" stop-color="#8e7ed2" stop-opacity=".5" /></linearGradient></defs>
+        <path d="M72 92 C142 28 270 35 342 83 C389 114 410 143 465 143 C505 143 535 128 568 136 C591 142 590 161 567 170 C532 183 490 177 451 195 C407 215 389 253 337 258 C259 266 164 226 112 183 C85 161 64 122 72 92Z" fill="url(#throat-fill)" fill-opacity=".26" stroke="#efb2d8" stroke-opacity=".84" stroke-width="4" />
+        <path d="M110 100 C174 70 265 78 327 111 C369 133 392 155 450 156 C489 156 527 147 559 153" fill="none" stroke="#f4c4e3" stroke-width="13" stroke-linecap="round" />
+        <path d="M109 173 C176 202 250 224 323 218 C369 214 394 184 446 177 C488 171 524 179 560 164" fill="none" stroke="#9fe7e0" stroke-width="8" stroke-linecap="round" />
+        <path d="M321 111 C333 143 333 186 323 218" fill="none" stroke="#e9b4e2" stroke-width="5" stroke-dasharray="7 7" />
+        <circle cx="451" cy="156" r="13" fill="#fff0bd" stroke="#f4b9d7" stroke-width="5" />
+      </svg>
+      <div class="throat-wave">{Array.from({ length: 25 }, (_, index) => <i style={`--wave:${18 + ((index * 17) % 70)}%`}></i>)}</div>
+      <div class="throat-phones"><b>AH</b><b>SH</b><b>OO</b><span>WORD → PHONE → GESTURE</span></div>
+    </div>
+  </div>}
+</div>
+<style>
+  .featured-illustration { position: absolute; inset: 0; overflow: hidden; isolation: isolate; pointer-events: none; }
+  .featured-illustration::before { position: absolute; inset: 0; content: ""; opacity: .4; background: radial-gradient(circle at 50% 45%,rgba(255,255,255,.1),transparent 58%); }
+  .duo-scene,.loom-scene,.doors-scene,.arcade-scene,.kineta-scene,.food-scene,.museum-scene,.throat-scene { position: absolute; inset: 0; overflow: hidden; }
+  .duo-scene { background: radial-gradient(ellipse at 50% 55%,#6b4c39 0,#30252a 54%,#171923 100%); }
+  .duo-tabletop { position: absolute; top: 13%; left: 23%; display: grid; width: 54%; height: 66%; grid-template-columns: repeat(4,1fr); grid-template-rows: repeat(4,1fr); gap: 5px; padding: 10px; border: 2px solid #d5bd8d; border-radius: 9px; background: linear-gradient(145deg,#4c382d,#241f25); box-shadow: 0 10px 24px #0009,inset 0 0 0 3px #f4e3bd18; transform: perspective(520px) rotateX(7deg); }
+  .duo-cell { border: 1px solid #e3cda833; border-radius: 4px; background: #d7ba8520; }
+  .duo-cell.is-piece { background: radial-gradient(circle at 35% 27%,#fff0c9 0 12%,#e0c18c 14% 34%,#976843 38% 51%,#3e2b2c 54%); box-shadow: inset 0 0 0 1px #fff3,0 2px 3px #0006; }
+  .duo-cell.is-highlight { background: radial-gradient(circle,#b8f0d7 0 17%,#4d9d89 20% 44%,#214b4c 48% 58%,#d1c09122 60%); }
+  .duo-score { position: absolute; top: 13%; right: 12%; padding: 4px 7px; border: 1px solid #e4d1aa55; border-radius: 5px; background: #1a1b22c9; color: #f1dfb8; font: 800 10px ui-monospace,monospace; }
+  .duo-score i { display: inline-block; width: 13px; height: 1px; margin: 0 4px 3px; background: #c8b38b; }
+  .duo-player { position: absolute; bottom: 8%; color: #e7d8b8aa; font: 800 8px ui-monospace,monospace; letter-spacing: .14em; }
+  .duo-player-left { left: 9%; }.duo-player-right { right: 9%; }
+  .loom-scene { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 45%,#463455,#1e202d 70%,#151720); }
+  .loom-frame { position: relative; width: 67%; height: 70%; padding: 10px; border: 1px solid #e3c0e0a6; border-radius: 7px; background: linear-gradient(145deg,#33283e,#171923); box-shadow: 0 10px 28px #0008,inset 0 0 0 4px #fff1; transform: rotate(-4deg); }
+  .loom-weave { display: grid; width: 100%; height: 100%; grid-template-columns: repeat(6,1fr); grid-template-rows: repeat(4,1fr); gap: 3px; overflow: hidden; }
+  .loom-tile { border: 1px solid #ffffff24; background: linear-gradient(135deg,#efb16e,#a95d76); box-shadow: inset 2px 0 3px #fff3; }
+  .loom-tile-1,.loom-tile-5 { background: linear-gradient(135deg,#6ac9bc,#306d75); }.loom-tile-2,.loom-tile-6 { background: linear-gradient(135deg,#e1ca82,#a46b55); }.loom-tile-3,.loom-tile-7 { background: linear-gradient(135deg,#b99be7,#65568e); }.loom-tile-4 { background: linear-gradient(135deg,#ec9cb6,#975574); }
+  .loom-tile:nth-child(3n) { border-radius: 45% 8% 45% 8%; }
+  .loom-thread { position: absolute; top: -15%; bottom: -15%; left: 33%; width: 2px; background: #fff7; box-shadow: 0 0 7px #fff8; }.loom-thread-two { left: 66%; background: #c6f5e1; }
+  .loom-caption { position: absolute; right: 7%; bottom: 6%; color: #e8cfea; font: 800 8px ui-monospace,monospace; letter-spacing: .14em; }
+  .doors-scene { background: linear-gradient(#79a6c8 0 45%,#5b9549 45% 100%); }
+  .doors-desktop-icons { position: absolute; top: 7%; left: 5%; display: grid; grid-template-columns: repeat(4,35px); gap: 10px 8px; }
+  .doors-desktop-icons span { display: grid; justify-items: center; gap: 2px; color: #fff; text-shadow: 0 1px 3px #17314b; }.doors-desktop-icons b { display: grid; place-items: center; width: 24px; height: 23px; border: 1px solid #ffffff88; border-radius: 3px; background: linear-gradient(145deg,#e1e9ed,#869eaf); color: #244b74; font-size: 15px; }.doors-desktop-icons small { font: 700 6px ui-monospace,monospace; letter-spacing: .04em; }
+  .doors-window { position: absolute; top: 24%; right: 11%; display: grid; width: 61%; min-height: 53%; grid-template-rows: 18px 1fr 22px; padding: 4px; border: 2px solid #f5f5f5; background: #c4c6cc; box-shadow: 3px 4px 0 #26354e88; color: #17213a; font: 700 8px system-ui,sans-serif; }
+  .doors-window-title { display: flex; justify-content: space-between; padding: 2px 5px; background: #1d4594; color: white; }.doors-window-title b { font-size: 11px; line-height: 9px; }
+  .doors-window-body { display: flex; align-items: center; gap: 9px; padding: 9px 5px; }.doors-computer-mark { color: #285d97; font-size: 27px; }.doors-window-body>span:last-child { display: grid; gap: 5px; }.doors-window-body small { max-width: 115px; color: #333d50; font-size: 7px; font-weight: 500; }
+  .doors-window-actions { display: flex; justify-content: space-between; align-items: center; padding: 2px 6px; border-top: 1px solid #8a8b92; }.doors-window-actions span:last-child { padding: 2px 11px; border: 1px solid #47516a; background: #dadbe0; }
+  .doors-taskbar { position: absolute; right: 0; bottom: 0; left: 0; display: flex; height: 21px; align-items: center; gap: 10px; padding: 0 7px; border-top: 2px solid #fff; background: linear-gradient(#eee,#b9bbc2); color: #273148; font: 700 7px system-ui,sans-serif; }.doors-taskbar>b { padding: 3px 8px; border: 1px solid #80838a; background: linear-gradient(#fff,#d5d5d5); }.doors-taskbar>span { flex: 1; }.doors-taskbar small { font-weight: 600; }
+  .arcade-scene { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 92%,#e6a35444,transparent 58%),linear-gradient(145deg,#2c1d30,#151723 70%,#33212f); }
+  .arcade-hall { position: relative; display: flex; width: 77%; height: 70%; align-items: end; justify-content: center; gap: 7%; padding: 4% 5% 7%; border: 1px solid #e5ba8266; border-radius: 11px; background: linear-gradient(145deg,#39283d,#171823); box-shadow: inset 0 0 24px #0008,0 7px 22px #0007; }
+  .arcade-cabinet { display: grid; width: 25%; height: 84%; align-content: start; justify-items: center; padding: 4% 3%; border: 1px solid #f2c88d99; border-radius: 8px 8px 3px 3px; background: linear-gradient(145deg,#6a4b57,#282333 62%,#11121c); box-shadow: 0 6px 12px #0008,inset 0 0 0 2px #fff1; }.arcade-cabinet-2 { height: 96%; }.arcade-cabinet-3 { height: 88%; }
+  .arcade-screen { display: grid; width: 100%; height: 54%; place-items: center; border: 2px solid #f4d49c; border-radius: 4px; background: radial-gradient(circle at 50% 35%,#f7d58b,#d17655 27%,#503253 65%,#13121a); box-shadow: 0 0 15px #e6a66866; color: #ffe4ab; font-size: 24px; }.arcade-cabinet strong { margin-top: 6px; color: #ffe1ad; font: 900 8px ui-monospace,monospace; letter-spacing: .1em; }.arcade-cabinet small { margin-top: 4px; color: #d7b8a5; font: 700 6px ui-monospace,monospace; letter-spacing: .1em; }
+  .arcade-chips { position: absolute; top: 8%; right: 5%; color: #ffd27c; font: 800 7px ui-monospace,monospace; text-shadow: 0 0 9px #f4ba65; }.arcade-chips b { display: block; margin-top: 3px; text-align: right; letter-spacing: .4em; }
+  .kineta-scene { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 50%,#26395c,#151a2b 68%,#11131e); color: #c6d9ff; }
+  .kineta-orbit { position: absolute; left: 28%; top: 16%; width: 44%; height: 66%; border: 1px solid #9dbfff80; border-radius: 50%; transform: rotate(28deg); }.kineta-orbit i { position: absolute; top: -4px; left: 50%; width: 8px; height: 8px; border-radius: 50%; background: #d1f6ff; box-shadow: 0 0 12px #a9d8ff; }
+  .kineta-orbit-two { transform: rotate(-61deg) scaleX(.8); }.kineta-orbit-three { transform: rotate(87deg) scaleX(1.05); }.kineta-orbit-two i { top: auto; right: -4px; bottom: 25%; left: auto; background: #ffceb4; }.kineta-orbit-three i { top: 68%; left: 6%; background: #c4b8ff; }
+  .kineta-core { position: relative; display: grid; width: 52px; height: 52px; place-items: center; border: 1px solid #c8e8ff; border-radius: 50%; background: radial-gradient(circle at 35% 30%,#fff,#a5baff 35%,#5266b4 80%); box-shadow: 0 0 28px #8eafff99; color: #26395c; font: 900 25px system-ui,sans-serif; }
+  .kineta-readout { position: absolute; bottom: 8%; color: #c3d4ff; font: 800 7px ui-monospace,monospace; letter-spacing: .15em; }.kineta-data { position: absolute; padding: 3px 5px; border: 1px solid #8fb5e94c; border-radius: 3px; background: #101a2d99; font: 700 6px ui-monospace,monospace; }.kineta-data-one { top: 16%; left: 7%; }.kineta-data-two { right: 7%; bottom: 25%; }
+  .food-scene { background: radial-gradient(ellipse at 50% 75%,#c18a5140,transparent 55%),linear-gradient(155deg,#35231b,#1a1718 70%); }
+  .food-kitchen-label { position: absolute; left: 8%; top: 8%; color: #e8c18d; font: 800 7px ui-monospace,monospace; letter-spacing: .13em; }
+  .food-pot { position: absolute; left: 33%; top: 29%; display: grid; width: 34%; height: 52%; place-items: center; border: 3px solid #c79a65; border-radius: 12px 12px 32px 32px; background: linear-gradient(145deg,#57443d,#221f20); color: #eac18b; box-shadow: 0 7px 14px #0009; }.food-pot::before,.food-pot::after { position: absolute; top: 22%; width: 17%; height: 38%; border: 3px solid #c79a65; border-radius: 8px; content: ""; }.food-pot::before { left: -21%; }.food-pot::after { right: -21%; }
+  .food-pot span { font-size: 31px; filter: drop-shadow(0 3px 4px #0008); }.food-pot i { position: absolute; top: -12px; left: 20%; width: 60%; height: 7px; border-radius: 6px; background: #d8b17f; box-shadow: 0 0 8px #e6c28a66; }
+  .food-ingredient { position: absolute; display: grid; width: 37px; height: 37px; place-items: center; border: 1px solid #f7ce8c88; border-radius: 50%; background: radial-gradient(circle at 34% 28%,#f4d28e,#ba7548 65%,#54342c); color: #fff1c9; font-size: 17px; box-shadow: 0 3px 7px #0008; }
+  .food-ingredient-1 { left: 9%; top: 27%; }.food-ingredient-2 { right: 10%; top: 22%; }.food-ingredient-3 { left: 14%; bottom: 16%; }.food-ingredient-4 { right: 12%; bottom: 16%; }.food-ingredient-5 { left: 46%; top: 14%; }
+  .food-recipe { position: absolute; right: 6%; bottom: 8%; padding: 4px 6px; border: 1px solid #f1c48b66; border-radius: 4px; background: #2c2524; color: #f6d2a3; font: 800 6px ui-monospace,monospace; letter-spacing: .1em; }
+  .museum-scene { background: radial-gradient(ellipse at 50% 65%,#79644966,transparent 56%),linear-gradient(#292638,#181922); }.museum-halo { position: absolute; top: 13%; left: 27%; width: 46%; height: 42%; border-radius: 50%; background: radial-gradient(ellipse,#f0d4a533,transparent 70%); }.museum-floor { position: absolute; right: 8%; bottom: 16%; left: 8%; height: 2px; background: #dbc8a488; box-shadow: 0 5px 15px #edcd8c33; }
+  .museum-artifact { position: absolute; bottom: 17%; display: grid; width: 23%; justify-items: center; }.museum-artifact-1 { left: 8%; }.museum-artifact-2 { left: 38%; transform: translateY(-9px); }.museum-artifact-3 { right: 8%; }
+  .museum-object { position: relative; z-index: 1; width: 62%; height: 43px; border: 1px solid #f5d6a588; border-radius: 48% 48% 35% 35%; background: radial-gradient(circle at 35% 25%,#fff0d3 0 10%,transparent 11%),linear-gradient(145deg,#d0b384,#6e7184); box-shadow: 0 0 17px #f3d9a377; }.museum-artifact-2 .museum-object { width: 51%; height: 51px; border-radius: 15% 15% 50% 50%; background: linear-gradient(135deg,#8fd0c1,#456b74 60%,#273947); }.museum-artifact-3 .museum-object { width: 69%; height: 36px; border-radius: 50% 20% 50% 20%; background: linear-gradient(135deg,#d9a2c2,#765b90); }
+  .museum-plinth { width: 100%; height: 21px; border: 1px solid #cdbb9366; background: linear-gradient(145deg,#85745b,#413b3a); box-shadow: 0 5px 10px #0008; }.museum-artifact small { margin-top: 5px; color: #ead9b5; font: 700 5px ui-monospace,monospace; letter-spacing: .1em; }.museum-caption { position: absolute; top: 8%; right: 8%; color: #dfc79f; font: 700 7px ui-monospace,monospace; letter-spacing: .12em; }
+  .throat-scene { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 55%,#49304b,#201b31 68%,#141722); }.throat-panel { position: relative; width: 89%; height: 79%; padding: 6% 6% 4%; border: 1px solid #e2a8d366; border-radius: 9px; background: linear-gradient(145deg,#2b223b,#171824); box-shadow: inset 0 0 22px #0008,0 9px 20px #0006; }
+  .throat-kicker { color: #efb8dd; font: 800 7px ui-monospace,monospace; letter-spacing: .12em; }.throat-panel svg { display: block; width: 100%; height: 67%; margin-top: 3%; overflow: visible; }.throat-wave { display: flex; height: 13%; align-items: center; gap: 3px; margin-top: 1%; }.throat-wave i { flex: 1; height: var(--wave); border-radius: 4px; background: linear-gradient(#f5b5df,#8f8de0); box-shadow: 0 0 7px #dca4d755; }
+  .throat-phones { display: flex; align-items: center; gap: 6px; margin-top: 2%; }.throat-phones b { padding: 3px 7px; border: 1px solid #e7b5d877; border-radius: 4px; background: #392b49; color: #ffe3f4; font: 800 7px ui-monospace,monospace; }.throat-phones span { margin-left: auto; color: #d9bce2a8; font: 600 6px ui-monospace,monospace; letter-spacing: .06em; }
+  @media (max-width: 560px) {
+    .duo-tabletop { gap: 3px; padding: 7px; }
+    .duo-score { font-size: 8px; }
+    .doors-desktop-icons { grid-template-columns: repeat(4,28px); gap: 6px 4px; }
+    .doors-desktop-icons b { width: 20px; height: 19px; font-size: 12px; }
+    .doors-window { right: 6%; width: 64%; }
+    .arcade-hall { width: 84%; }
+    .arcade-cabinet strong { font-size: 7px; }
+    .food-ingredient { width: 29px; height: 29px; font-size: 14px; }
+    .museum-object { height: 34px; }
+    .museum-artifact-2 .museum-object { height: 42px; }
+    .throat-panel { height: 82%; }
+    .throat-phones span { font-size: 5px; }
+  }
+</style>
