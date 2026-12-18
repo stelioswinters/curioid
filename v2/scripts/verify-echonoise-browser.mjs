@@ -306,7 +306,70 @@ try{
 
   await page.reload({waitUntil:'domcontentloaded'}).catch(()=>{});
   assert.deepEqual(pageErrors,[],'Echonoise / THROAT raised uncaught browser errors.');
-  console.log('Echonoise/THROAT Chromium acceptance passed: bounded local UTAU/OpenUtau voicebank parsing, lazy WAV decode, recorded sample playback, custom alias save/reload and re-import boundary;  2.0 route, read-only legacy migration, five-voice sequencer, ordered multi-bank arrangement playback, editable/persisted piano roll, Songbook arrangement/note round-trip, reload recovery, shared dictionary, custom override ownership and standalone THROAT 2.1 handoff.');
+  // Fresh path: select a new workspace without importing any of the eleven original keys.
+  const freshContext=await browserInstance.newContext({viewport:{width:1280,height:850},serviceWorkers:'block'});
+  await freshContext.addInitScript(raw=>localStorage.setItem('curioid-echonoise-state-v1',raw),legacySession);
+  const freshPage=await freshContext.newPage();
+  const freshResponse=await freshPage.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'});
+  assert.equal(freshResponse?.status(),200);
+  await freshPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+  await freshPage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
+  const freshOriginal=await freshPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1'));
+  await freshPage.locator('[data-echo-migration-fresh]').click();
+  await freshPage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===true);
+  const freshRows=await allRecords(freshPage);
+  assert.equal(freshRows.length,1,'Fresh start should create only the durable migration-choice marker.');
+  assert.equal(freshRows[0].id,'migration-choice');
+  assert.equal(freshRows[0].payload.format,'curioid-echonoise-migration-choice');
+  assert.equal(freshRows[0].payload.choice,'fresh');
+  assert.equal(freshRows.some(row=>row.id==='legacy-migration-bundle'),false);
+  assert.equal(freshRows.some(row=>row.id.startsWith('migration-safety-')),false);
+  assert.equal(await freshPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),freshOriginal);
+  await freshPage.reload({waitUntil:'domcontentloaded'});
+  await freshPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true'
+    &&document.querySelector('[data-echo-migration]')?.hidden===true);
+  assert.equal((await allRecords(freshPage)).some(row=>row.id==='legacy-migration-bundle'),false);
+  assert.equal(await freshPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),freshOriginal);
+  await freshContext.close();
+
+  // Stale path: changing any source key after the preview blocks the whole bundle before writes.
+  const staleContext=await browserInstance.newContext({viewport:{width:1280,height:850},serviceWorkers:'block'});
+  await staleContext.addInitScript(raw=>localStorage.setItem('curioid-echonoise-state-v1',raw),legacySession);
+  const stalePage=await staleContext.newPage();
+  await stalePage.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'});
+  await stalePage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
+  const changedSession=JSON.stringify({...JSON.parse(legacySession),bpm:131});
+  await stalePage.evaluate(value=>localStorage.setItem('curioid-echonoise-state-v1',value),changedSession);
+  await stalePage.locator('[data-echo-migration-import]').click();
+  await stalePage.waitForFunction(()=>document.querySelector('[data-echo-migration-message]')?.textContent?.includes('changed after review'));
+  assert.equal((await allRecords(stalePage)).length,0,'A stale source must be rejected before bundle or safety writes.');
+  assert.equal(await stalePage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),changedSession);
+  assert.equal(await stalePage.locator('[data-echo-migration-import]').isDisabled(),true);
+  await stalePage.locator('[data-echo-migration-fresh]').click();
+  await stalePage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===true);
+  assert.equal((await allRecords(stalePage)).filter(row=>row.id==='migration-choice').length,1);
+  assert.equal((await allRecords(stalePage)).some(row=>row.id==='legacy-migration-bundle'),false);
+  assert.equal(await stalePage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),changedSession);
+  await staleContext.close();
+
+  // Malformed path: unparseable legacy JSON remains byte-identical and can only be bypassed via fresh start.
+  const malformedContext=await browserInstance.newContext({viewport:{width:900,height:800},serviceWorkers:'block'});
+  await malformedContext.addInitScript(()=>localStorage.setItem('curioid-echonoise-state-v1','{malformed'));
+  const malformedPage=await malformedContext.newPage();
+  await malformedPage.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'});
+  await malformedPage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
+  await malformedPage.waitForFunction(()=>document.querySelector('[data-echo-migration-import]')?.disabled===true);
+  assert.equal((await allRecords(malformedPage)).length,0,'Malformed source data must not create a destination bundle or rollback record.');
+  assert.match(await malformedPage.locator('[data-echo-migration-message]').textContent(),/JSON record is malformed/);
+  assert.equal(await malformedPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),'{malformed');
+  await malformedPage.locator('[data-echo-migration-fresh]').click();
+  await malformedPage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===true);
+  assert.equal((await allRecords(malformedPage)).some(row=>row.id==='legacy-migration-bundle'),false);
+  assert.equal((await allRecords(malformedPage)).some(row=>row.id.startsWith('migration-safety-')),false);
+  assert.equal(await malformedPage.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),'{malformed');
+  await malformedContext.close();
+
+  console.log('Echonoise/THROAT Chromium acceptance passed: explicit eleven-key import bundle, same-owner rollback, fresh start, stale-source rejection, malformed-source preservation, five slot stores, five-voice sequencer, arrangement playback, piano roll, Songbook, reload recovery, voicebank lifecycle and standalone THROAT handoff.');
 }catch(error){
   console.error('Echonoise/THROAT browser verification failed.\n'+serverOutput);
   throw error;
