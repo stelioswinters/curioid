@@ -4,10 +4,9 @@
 
 - Working branch: `rebuild/curioid-2.0-foundation`.
 - PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged against `main`.
-- Last fully verified baseline: `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`; push [50091362863](https://github.com/stelioswinters/curioid/actions/runs/50091362863) and PR [50091380831](https://github.com/stelioswinters/curioid/actions/runs/50091380831) both passed 76/76.
-- Current migration batch code head: `cbbdd514e4f725ad25ed30d6df3f5f045728374a`.
-- Exact-head PR workflow [50310201980](https://github.com/stelioswinters/curioid/actions/runs/50310201980) passed 76/76, including the new One-Button Ritual opt-in migration browser journey.
-- Matching push workflow [50310192358](https://github.com/stelioswinters/curioid/actions/runs/50310192358) is still finishing its full rerun; at the last update 68 steps had succeeded with no failed steps.
+- Last fully verified baseline: `df3688db1f63cf1507163a6cc631a1535d28c1dc`; push [50319027999](https://github.com/stelioswinters/curioid/actions/runs/50319027999) passed 76/76 and PR [50319036451](https://github.com/stelioswinters/curioid/actions/runs/50319036451) passed 75/75, with no failed steps.
+- Current migration candidate: `b819e5bed39ab254d2f4ded1e90433a813d517d5`.
+- This candidate adds explicit owner-approved import-or-start-fresh flows for Dream Index, Museum of Almost Real Things and the three Strange Archives save owners. Its exact-head push and PR workflows are pending; baseline results above do not verify this newer commit.
 - Catalogue: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Doors98 is 186/186 native with 0 pending across 14 groups.
 - Full application/browser matrix passed, including Doors98/Sandbox, Field Notes, UMBRA, all 78 DUO games, imported games, Espen Pro, creative studios, Digital Art and GLITCHYARD.
 - V86 policy checks cover CD-ROM/floppy/hard-disk boot types, optional extra media and secondary disk, invalid device combinations and limits. Browser checks cover a mapped CD-ROM + HDD + floppy setup, network disabled, opaque-origin sandbox, pause/resume, synthetic snapshots, screenshot, keyboard and reset. Real guest OS boot remains a separate owner-supplied-media/physical-device gate.
@@ -15,15 +14,16 @@
 - Doors98 legacy C: selective import is complete and source-preserving. Sandbox placement loading, Field Notes wait behavior and Espen Pro linked-asset integrity are covered by the current full browser suite.
 - No main merge, production deployment, DNS/Cloudflare change or visitor-data operation has occurred.
 
-- One-Button Ritual's legacy best-chain import now requires explicit owner approval, preserves the original key, saves and verifies a same-owner rollback record, rejects stale previews and persists the imported value through gameplay/reload. The import, start-fresh and stale-source browser paths passed in the current PR workflow.
-- Three explicit owner-specific migration pilots are now recorded: Borrowed Gravity, Room Remembers and One-Button Ritual. Dream Index, Museum of Almost Real Things, Strange Archives and UMBRA still need first-use legacy-copy review.
+- One-Button Ritual's legacy best-chain import requires explicit owner approval, preserves the original key, saves and verifies a same-owner rollback record, rejects stale previews and persists the imported value through gameplay/reload. This was covered by the earlier exact-head workflow.
+- The current candidate adds the same explicit owner-approved flow to Dream Index (v3/v2 notebook pair), Museum of Almost Real Things (favorites) and Strange Archives (Atlas claims, Missing Minutes claims and Unreturned Doors visits). Browser coverage includes import, fresh start, source preservation, stale-source rejection and malformed data. Exact-head CI for candidate `b819e5bed39ab254d2f4ded1e90433a813d517d5` is pending.
+- The next first-use migration reviews are Field Notes (`curioid-anomaly-state-v1`), Echonoise's multi-key store and UMBRA's legacy IndexedDB document/preferences. Moth Census remains a read-only legacy score fallback.
 - No main merge, production deployment, DNS/Cloudflare change or visitor-data operation has occurred.
 
 ## Current unfinished work — use the canonical matrix
 
 1. Obtain licensed/compatible v86 engine, firmware and guest media; perform real boot, storage-device and physical-browser acceptance.
 2. Complete DUO two-device invitation, gameplay, relay, adverse-network reconnect and packet recovery tests.
-3. Finish the app-owned localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory; add per-owner versioned transforms and read-back only where supported.
+3. Convert the remaining automatic first-use owners (Field Notes, Echonoise and UMBRA) with bounded transforms, consent, same-owner rollback, source preservation and read-back; finish the localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory.
 4. Complete cross-app accessibility, physical-device and human product/playtesting, including Food Foundry and Spark Palace balance.
 5. Close any demonstrated Espen Pro parity gaps; finish independent security, backup/restore/rollback, offline/update, final artifact/checksum and production-baseline verification.
 6. Obtain explicit owner authorization before merging or deploying.
