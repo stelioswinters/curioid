@@ -12,4 +12,19 @@ const stories=JSON.parse(await readFile(new URL('../src/data/experiences/stories
 for(const [id,path] of [['atlas-unclaimed','apps/atlas-unclaimed/'],['missing-minutes','apps/missing-minutes/'],['unreturned-doors','apps/unreturned-doors/'],['unbuilt-tomorrow','apps/unbuilt-tomorrow/']])assert.equal(stories.find(x=>x.id===id)?.v2Path,path);
 const readers=await readFile(new URL('../src/lib/storage/legacy-readers.ts',import.meta.url),'utf8');
 for(const key of ['curioid-atlas-claims-v1','curioid-missing-minutes','curioid-unreturned-doors'])assert.ok(readers.includes(key));
+const moduleSource=await readFile(new URL('../src/experiences/strange-archives.ts',import.meta.url),'utf8');
+const pageSource=await readFile(new URL('../src/components/StrangeArchivePage.astro',import.meta.url),'utf8');
+assert.ok(Object.values(STRANGE_ARCHIVE_MANIFESTS).filter(m=>m.storage.legacySources?.length).every(m=>m.version==='2.1.0'),
+  'Every owner-backed Strange Archive must advertise the 2.1 migration version.');
+assert.ok(moduleSource.includes('previewOwnerMigration')&&moduleSource.includes('executeOwnerMigration'),
+  'Each saved archive must use an explicit owner-approved migration transaction.');
+assert.ok(moduleSource.includes('saveMigrationSafetySnapshot'),
+  'Strange Archive imports must write and verify a same-owner rollback snapshot.');
+assert.ok(moduleSource.includes('createArchiveMigrationPlan')&&moduleSource.includes('saved-records.v1-to-v1'),
+  'The three exact legacy owners must use versioned owner-specific transforms.');
+assert.ok(!moduleSource.includes('copied into CURIOID 2.0'),
+  'Strange Archive saves must not be copied silently on first use.');
+assert.ok(pageSource.includes('archive-migration') || moduleSource.includes('data-archive-migration-import'),
+  'The shared archive UI must present explicit import and start-fresh choices.');
+
 console.log('Story archive contracts passed: 128 original records, four separate routes and owners, validated read-only legacy migration.');
