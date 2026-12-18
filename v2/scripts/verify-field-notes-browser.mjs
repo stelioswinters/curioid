@@ -52,12 +52,30 @@ try{
  await seed(context,{mode:'subtle',receipt:true});
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
  await openFieldNotes(page);
- await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'));
- const initial=JSON.parse(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]));
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===false);
+ assert.equal(await page.locator('[data-field-notes-count]').textContent(),'IMPORT PENDING');
+ const initialRaw=await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]);
+ const initial=JSON.parse(initialRaw);
  assert.equal(initial.mode,'subtle');assert.equal(initial.notes[0].eventId,'registry:unclaimed-receipt:001');
+ assert.equal((await stored(page)).filter(record=>record.ownerAppId==='field-notes').length,0,
+  'Opening Field Notes must not copy the legacy notebook before owner approval.');
+ await page.locator('[data-field-notes-import]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true
+  &&document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'),null,{timeout:15000});
  let records=(await stored(page)).filter(record=>record.ownerAppId==='field-notes');
- assert.equal(records.length,1);assert.equal(records[0].namespace,'field-notes/notes');
- assert.equal(records[0].id,'state');assert.equal(records[0].payload.notes[0].eventId,'registry:unclaimed-receipt:001');
+ assert.equal(records.length,2,'Import must create one Field Notes profile and one same-owner rollback record.');
+ const profile=records.find(record=>record.id==='state');
+ const safety=records.find(record=>record.id.startsWith('migration-safety-'));
+ assert.equal(profile?.namespace,'field-notes/notes');
+ assert.equal(profile?.payload.notes[0].eventId,'registry:unclaimed-receipt:001');
+ assert.ok(safety,'A durable Field Notes rollback record must be saved before accepting the import.');
+ assert.equal(safety.payload.format,'curioid-owner-migration-safety');
+ assert.equal(safety.payload.ownerAppId,'field-notes');
+ assert.equal(safety.payload.destinationRecordId,'state');
+ assert.equal(safety.payload.sourceSnapshot?.key,'curioid-anomaly-state-v1');
+ assert.equal(safety.payload.sourceSnapshot?.rawValue,initialRaw);
+ assert.equal(safety.payload.previousDestinationRecord,null);
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),initialRaw);
 
  await page.locator('[data-field-notes-mode]').selectOption('curious');
  await page.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('Discovery level saved'));
@@ -72,9 +90,9 @@ try{
  await page.locator('[data-archive-field-note]').click();
  await page.waitForFunction(()=>document.querySelector('[data-archive-detail]')?.textContent?.includes('Room 00-59 was filed in Field Notes'));
  records=(await stored(page)).filter(record=>record.ownerAppId==='field-notes');
- assert.equal(records.length,1);
- assert.ok(records[0].payload.notes.some(note=>note.eventId==='registry:room-00-59:001'));
- assert.deepEqual(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),JSON.stringify(initial));
+ assert.equal(records.length,2,'The profile and original rollback record must remain owner-scoped.');
+ assert.ok(records.find(record=>record.id==='state').payload.notes.some(note=>note.eventId==='registry:room-00-59:001'));
+ assert.deepEqual(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),initialRaw);
  assert.equal((await stored(page)).filter(record=>record.ownerAppId==='missing-minutes').length,0,'The unlisted story clue is filed only in Field Notes, not the ordinary Missing Minutes claims store.');
 
  await openFieldNotes(page);
@@ -97,7 +115,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'));
  assert.equal(await page.locator('[data-field-note-id="registry:room-00-59:001"]').count(),0);
- assert.deepEqual(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),JSON.stringify(initial));
+ assert.deepEqual(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),initialRaw);
  assert.deepEqual(errors,[]);
  await context.close();
 
@@ -106,6 +124,8 @@ try{
  await seed(noReceipt,{mode:'deep-explorer',receipt:false});
  const noReceiptPage=await noReceipt.newPage();
  await openFieldNotes(noReceiptPage);
+ await noReceiptPage.locator('[data-field-notes-import]').click();
+ await noReceiptPage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true);
  await noReceiptPage.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'});
  await noReceiptPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  assert.equal(await noReceiptPage.locator('[data-archive-index="24"]').count(),0);
@@ -117,6 +137,8 @@ try{
  await seed(subtle,{mode:'subtle',receipt:true});
  const subtlePage=await subtle.newPage();
  await openFieldNotes(subtlePage);
+ await subtlePage.locator('[data-field-notes-import]').click();
+ await subtlePage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true);
  await subtlePage.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'});
  await subtlePage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  assert.equal(await subtlePage.locator('[data-archive-index="24"]').count(),0);
@@ -127,6 +149,41 @@ try{
  await subtlePage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  assert.equal(await subtlePage.locator('[data-archive-index="24"]').count(),1);
  await subtle.close();
+
+ // Fresh start: the old notebook is not imported and no import rollback record is created.
+ const freshContext=await browser.newContext({viewport:{width:900,height:800},serviceWorkers:'block'});
+ await seed(freshContext,{mode:'curious',receipt:true});
+ const freshPage=await freshContext.newPage();
+ await openFieldNotes(freshPage);
+ const freshLegacy=await freshPage.evaluate(key=>localStorage.getItem(key),oldKeys[0]);
+ await freshPage.locator('[data-field-notes-fresh]').click();
+ await freshPage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true);
+ const freshRecords=(await stored(freshPage)).filter(record=>record.ownerAppId==='field-notes');
+ assert.equal(freshRecords.length,1);
+ assert.equal(freshRecords[0].id,'state');
+ assert.equal(freshRecords[0].payload.notes.length,0);
+ assert.equal(freshRecords[0].payload.mode,'subtle');
+ assert.equal(await freshPage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),freshLegacy);
+ await freshContext.close();
+
+ // Stale source: edits after preview are refused before any destination or safety write.
+ const staleContext=await browser.newContext({viewport:{width:900,height:800},serviceWorkers:'block'});
+ await seed(staleContext,{mode:'curious',receipt:true});
+ const stalePage=await staleContext.newPage();
+ await openFieldNotes(stalePage);
+ await stalePage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===false);
+ const staleLegacy=JSON.stringify({version:1,mode:'deep-explorer',notes:[],updatedAt:Date.now()});
+ await stalePage.evaluate(({key,value})=>localStorage.setItem(key,value),{key:oldKeys[0],value:staleLegacy});
+ await stalePage.locator('[data-field-notes-import]').click();
+ await stalePage.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('changed after review'));
+ assert.equal((await stored(stalePage)).filter(record=>record.ownerAppId==='field-notes').length,0);
+ assert.equal(await stalePage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),staleLegacy);
+ assert.equal(await stalePage.locator('[data-field-notes-import]').isDisabled(),true);
+ await stalePage.locator('[data-field-notes-fresh]').click();
+ await stalePage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true);
+ assert.equal((await stored(stalePage)).filter(record=>record.ownerAppId==='field-notes').length,1);
+ assert.equal(await stalePage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),staleLegacy);
+ await staleContext.close();
 
  // Malformed legacy data remains byte-for-byte unchanged and is not migrated as an empty notebook.
  const malformed=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
