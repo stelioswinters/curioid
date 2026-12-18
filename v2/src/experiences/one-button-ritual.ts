@@ -1,6 +1,14 @@
 import type { ExperienceContext, ExperienceModule, ExperienceManifest } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
+import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
+import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
 import {
   evaluateRitualHit,
   normalizeRitualAngle,
@@ -28,6 +36,12 @@ export const ONE_BUTTON_RITUAL_MANIFEST: ExperienceManifest = Object.freeze({
     namespace: 'one-button-ritual/records',
     schemaVersion: 1,
     migrationIds: ['legacy-best-chain-v4'],
+    legacySources: [{
+      kind: 'local-storage',
+      name: LEGACY_BEST_KEY,
+      access: 'read-only',
+      notes: 'Legacy best chain. Read only; never overwritten or deleted.',
+    }] as const,
   },
   nestedModeIds: [] as const,
 });
@@ -38,15 +52,63 @@ function readBestChain(value: unknown): number {
   return Number.isSafeInteger(candidate) && Number(candidate) >= 0 ? Number(candidate) : 0;
 }
 
-function readLegacyBestChain(): number | null {
+interface LegacyBestChainRead {
+  readonly rawValue: string | null;
+  readonly best: number;
+  readonly invalid: boolean;
+}
+
+function readLegacyBestChain(): LegacyBestChainRead {
   try {
-    const legacy = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_BEST_KEY])[0]?.value;
-    if (legacy === null || legacy === undefined || legacy.trim() === '') return null;
-    const value = Number(legacy);
-    return Number.isSafeInteger(value) && value >= 0 ? value : null;
+    const rawValue = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_BEST_KEY])[0]?.value ?? null;
+    if (rawValue === null) return { rawValue: null, best: 0, invalid: false };
+    if (rawValue.trim() === '') return { rawValue, best: 0, invalid: true };
+    const value = Number(rawValue);
+    const valid = Number.isSafeInteger(value) && value >= 0;
+    return { rawValue, best: valid ? value : 0, invalid: !valid };
   } catch {
-    return null;
+    return { rawValue: null, best: 0, invalid: true };
   }
+}
+
+function legacyBestSnapshot(rawValue: string | null): JsonValue {
+  return { key: LEGACY_BEST_KEY, rawValue };
+}
+
+function createOneButtonRitualMigrationPlan(storage: AppStorage): OwnerMigrationPlan {
+  return {
+    ownerAppId: ONE_BUTTON_RITUAL_MANIFEST.storage.owner,
+    sourceId: `localStorage:${LEGACY_BEST_KEY}`,
+    sourceSchemaVersion: 1,
+    destination: storage,
+    destinationRecordId: 'best-chain',
+    transformId: 'one-button-ritual-best-chain.v4-to-v1',
+    transform(sourceSnapshot: JsonValue): JsonValue {
+      if (!sourceSnapshot || typeof sourceSnapshot !== 'object' || Array.isArray(sourceSnapshot)) {
+        throw new TypeError('The One-Button Ritual legacy snapshot must be an exact key/value object.');
+      }
+      const source = sourceSnapshot as { [key: string]: JsonValue };
+      if (source.key !== LEGACY_BEST_KEY || (source.rawValue !== null && typeof source.rawValue !== 'string')) {
+        throw new Error('The One-Button Ritual legacy snapshot does not match the declared source key.');
+      }
+      const rawValue = source.rawValue as string | null;
+      const best = rawValue === null || rawValue.trim() === '' ? null : Number(rawValue);
+      if (!Number.isSafeInteger(best) || Number(best) < 1) {
+        throw new Error('The One-Button Ritual legacy score is invalid or does not contain a best chain to import.');
+      }
+      return { bestChain: Number(best), source: 'legacy-read-only-migration' };
+    },
+    validate(destinationPayload: JsonValue): void {
+      if (!destinationPayload || typeof destinationPayload !== 'object' || Array.isArray(destinationPayload)) {
+        throw new TypeError('The imported One-Button Ritual profile must be an object.');
+      }
+      const value = destinationPayload as { [key: string]: JsonValue };
+      if (!Number.isSafeInteger(value.bestChain) || Number(value.bestChain) < 1 ||
+          value.source !== 'legacy-read-only-migration') {
+        throw new Error('The One-Button Ritual migration did not produce a valid v1 best-chain record.');
+      }
+    },
+  };
 }
 
 export function createOneButtonRitualModule(storage: AppStorage): ExperienceModule {
@@ -70,7 +132,11 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       const progress = root.querySelector<HTMLElement>('[data-ritual-progress]');
       const startButton = root.querySelector<HTMLButtonElement>('[data-ritual-start]');
       const hitButton = root.querySelector<HTMLButtonElement>('[data-ritual-hit]');
-      if (!game || !ring || !pointer || !target || !oppositeTarget || !status || !roundLabel || !roundReadout || !missesLabel || !precisionLabel || !finalLabel || !scoreLabel || !chainLabel || !bestLabel || !progress || !startButton || !hitButton) {
+      const migrationPanel = root.querySelector<HTMLElement>('[data-ritual-migration]');
+      const migrationMessage = root.querySelector<HTMLElement>('[data-ritual-migration-message]');
+      const migrationImportButton = root.querySelector<HTMLButtonElement>('[data-ritual-migration-import]');
+      const migrationFreshButton = root.querySelector<HTMLButtonElement>('[data-ritual-migration-fresh]');
+      if (!game || !ring || !pointer || !target || !oppositeTarget || !status || !roundLabel || !roundReadout || !missesLabel || !precisionLabel || !finalLabel || !scoreLabel || !chainLabel || !bestLabel || !progress || !startButton || !hitButton || !migrationPanel || !migrationMessage || !migrationImportButton || !migrationFreshButton) {
         throw new Error('One-Button Ritual is missing a required interface element.');
       }
 
@@ -94,6 +160,9 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       let targetAngle = Math.random() * Math.PI * 2;
       let targetOrigin = targetAngle;
       let pendingSave = Promise.resolve();
+      let migrationPending = false;
+      let migrationPlan: OwnerMigrationPlan | null = null;
+      let migrationPreview: OwnerMigrationPreview | null = null;
 
       const setStatus = (message: string, tone: 'normal' | 'good' | 'bad' = 'normal') => {
         status.textContent = message;
@@ -130,7 +199,7 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       };
 
       const saveBestChain = (candidate: number): Promise<void> => {
-        if (candidate <= best) return Promise.resolve();
+        if (candidate <= best || migrationPending) return Promise.resolve();
         const locks = window.navigator.locks;
         if (!locks?.request) {
           setStatus('Your run is safe, but this browser cannot confirm a cross-tab best-score save.', 'bad');
@@ -157,26 +226,158 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         return pendingSave;
       };
 
-      const loadAndMigrateBest = async (): Promise<void> => {
-        const saved = await storage.get('best-chain');
-        if (saved !== null) {
-          best = readBestChain(saved);
-          bestLabel.textContent = String(best);
-          setStatus('Your 2.0 best-chain record is ready.');
-          return;
+      const saveMigrationSafetySnapshot = async (snapshot: OwnerMigrationSafetySnapshot): Promise<void> => {
+        const id = `migration-safety-${snapshot.sourceSnapshotSha256.slice(0, 12)}-${snapshot.destinationPayloadSha256.slice(0, 12)}`;
+        const json = JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+        const matches = (value: JsonValue): boolean => {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+          const saved = value as { [key: string]: JsonValue };
+          return saved.format === snapshot.format &&
+            saved.formatVersion === snapshot.formatVersion &&
+            saved.ownerAppId === snapshot.ownerAppId &&
+            saved.destinationNamespace === snapshot.destinationNamespace &&
+            saved.destinationRecordId === snapshot.destinationRecordId &&
+            saved.sourceSnapshotSha256 === snapshot.sourceSnapshotSha256 &&
+            saved.destinationPayloadSha256 === snapshot.destinationPayloadSha256 &&
+            JSON.stringify(saved.sourceSnapshot) === JSON.stringify(snapshot.sourceSnapshot) &&
+            JSON.stringify(saved.previousDestinationRecord) === JSON.stringify(snapshot.previousDestinationRecord);
+        };
+        const inserted = await storage.compareAndPut(id, null, json);
+        if (!inserted) {
+          const existing = await storage.getRecord(id);
+          if (!existing || !matches(existing.payload)) {
+            throw new Error('The One-Button Ritual safety snapshot already exists with different source or destination content.');
+          }
         }
-        const legacyBest = readLegacyBestChain();
-        best = legacyBest ?? 0;
+        const readBack = await storage.getRecord(id);
+        if (!readBack ||
+            readBack.ownerAppId !== ONE_BUTTON_RITUAL_MANIFEST.storage.owner ||
+            readBack.namespace !== ONE_BUTTON_RITUAL_MANIFEST.storage.namespace ||
+            readBack.schemaVersion !== ONE_BUTTON_RITUAL_MANIFEST.storage.schemaVersion ||
+            !matches(readBack.payload)) {
+          throw new Error('The One-Button Ritual safety snapshot failed owner/schema/payload read-back.');
+        }
+      };
+
+      const finishProfileSelection = (nextBest: number, message: string, tone: 'normal' | 'good' | 'bad' = 'good'): void => {
+        best = nextBest;
         bestLabel.textContent = String(best);
-        if (legacyBest !== null) {
-          await storage.put('best-chain', {
-            bestChain: legacyBest,
-            source: 'legacy-read-only-migration',
-            updatedAt: new Date().toISOString(),
+        migrationPending = false;
+        migrationPanel.hidden = true;
+        startButton.disabled = false;
+        migrationImportButton.disabled = false;
+        migrationFreshButton.disabled = false;
+        setStatus(message, tone);
+      };
+
+      const importLegacyBest = async (): Promise<void> => {
+        if (disposed || !migrationPending || !migrationPlan || !migrationPreview) return;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        setStatus('Checking the original score and saving a recovery snapshot...', 'normal');
+        try {
+          const result = await executeOwnerMigration(migrationPlan, migrationPreview, {
+            approved: true,
+            readSourceSnapshot: async () => {
+              const values = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_BEST_KEY]);
+              return legacyBestSnapshot(values[0]?.value ?? null);
+            },
+            persistSafetySnapshot: saveMigrationSafetySnapshot,
           });
-          setStatus('Your original best chain was copied into 2.0. The original record was left untouched.', 'good');
-        } else {
-          setStatus('Ready. Your original edition and its saved data remain available.');
+          const imported = readBestChain(result.record.payload);
+          if (imported < 1) throw new Error('The imported One-Button Ritual best chain failed its app-specific validator.');
+          finishProfileSelection(
+            imported,
+            'Previous best chain imported and verified. A same-owner rollback copy was saved; the original legacy key is unchanged.',
+          );
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Unknown migration error.';
+          const stalePreview = /source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+          if (stalePreview) {
+            migrationImportButton.disabled = true;
+            setStatus('The old score or new profile changed after review. Reload this page to review the current data; nothing was overwritten.', 'bad');
+          } else {
+            migrationImportButton.disabled = false;
+            migrationFreshButton.disabled = false;
+            setStatus('Import did not complete. The original score was left untouched. You can retry or start a fresh profile. ' + message, 'bad');
+          }
+          console.error('[CURIOID] One-Button Ritual migration:', error);
+        }
+      };
+
+      const startFreshProfile = async (): Promise<void> => {
+        if (disposed || !migrationPending) return;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        try {
+          const fresh = { bestChain: 0, source: '2.1-fresh' };
+          const created = await storage.compareAndPut('best-chain', null, fresh);
+          if (created) {
+            finishProfileSelection(0, 'A fresh One-Button Ritual profile is ready. The original legacy score remains untouched.');
+            return;
+          }
+          const existing = await storage.getRecord('best-chain');
+          if (existing) {
+            finishProfileSelection(readBestChain(existing.payload), 'A profile created in another tab was preserved and loaded.');
+          } else {
+            setStatus('A fresh profile could not be created. The original score remains untouched.', 'bad');
+            migrationImportButton.disabled = false;
+            migrationFreshButton.disabled = false;
+          }
+        } catch (error) {
+          migrationImportButton.disabled = false;
+          migrationFreshButton.disabled = false;
+          setStatus('A fresh profile could not be created. Your previous score remains untouched. ' + (error instanceof Error ? error.message : 'Unknown storage error.'), 'bad');
+        }
+      };
+
+      const loadAndMigrateBest = async (): Promise<void> => {
+        startButton.disabled = true;
+        try {
+          const saved = await storage.getRecord('best-chain');
+          if (saved) {
+            finishProfileSelection(readBestChain(saved.payload), 'Your 2.1 best-chain record is ready on this device.');
+            return;
+          }
+          const legacy = readLegacyBestChain();
+          if (!legacy.invalid && legacy.best > 0) {
+            migrationPlan = createOneButtonRitualMigrationPlan(storage);
+            migrationPreview = await previewOwnerMigration(migrationPlan, legacyBestSnapshot(legacy.rawValue));
+            if (migrationPreview.destinationSnapshot) {
+              finishProfileSelection(
+                readBestChain(migrationPreview.destinationSnapshot.payload),
+                'A best-chain record created in another tab was preserved and loaded.',
+              );
+              migrationPlan = null;
+              migrationPreview = null;
+              return;
+            }
+            migrationPending = true;
+            migrationMessage.textContent = `A previous best chain of ${legacy.best} was found. Choose whether to import it into this workspace or start fresh. The original score will not be changed, and an owner-scoped rollback copy will be saved before import.`;
+            migrationPanel.hidden = false;
+            migrationImportButton.disabled = false;
+            migrationFreshButton.disabled = false;
+            setStatus('Previous best found. Review the import choice before starting a new run.');
+            return;
+          }
+          const fresh = { bestChain: 0, source: '2.1-fresh' };
+          const created = await storage.compareAndPut('best-chain', null, fresh);
+          if (created) {
+            finishProfileSelection(0, legacy.invalid
+              ? 'A new local record is ready. The invalid legacy score was left untouched.'
+              : 'Ready. Your original edition and its saved data remain available.');
+            return;
+          }
+          const concurrent = await storage.getRecord('best-chain');
+          if (concurrent) {
+            finishProfileSelection(readBestChain(concurrent.payload), 'A record created in another tab was preserved and loaded.');
+          } else {
+            setStatus('One-Button Ritual could not safely initialise its local record. No existing data was changed.', 'bad');
+          }
+        } catch (error) {
+          startButton.disabled = true;
+          setStatus('Local best-score storage could not be prepared. Existing data was not changed. ' + (error instanceof Error ? error.message : 'Unknown storage error.'), 'bad');
+          console.error('[CURIOID] One-Button Ritual storage:', error);
         }
       };
 
@@ -214,6 +415,7 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       };
 
       const begin = (nextRitual = false) => {
+        if (migrationPending || startButton.disabled || disposed) return;
         stopFrame();
         if (nextRitual) totalRounds = Math.min(MAX_ROUNDS, totalRounds + 10);
         round = 1;
@@ -275,9 +477,13 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         event.preventDefault();
         hit();
       };
+      const migrationImportClick = (): void => { void importLegacyBest(); };
+      const migrationFreshClick = (): void => { void startFreshProfile(); };
       startButton.addEventListener('click', onStart);
       hitButton.addEventListener('click', onHit);
       game.addEventListener('keydown', onKeyDown);
+      migrationImportButton.addEventListener('click', migrationImportClick);
+      migrationFreshButton.addEventListener('click', migrationFreshClick);
 
       context.registerCleanup(() => {
         disposed = true;
@@ -286,6 +492,8 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         startButton.removeEventListener('click', onStart);
         hitButton.removeEventListener('click', onHit);
         game.removeEventListener('keydown', onKeyDown);
+        migrationImportButton.removeEventListener('click', migrationImportClick);
+        migrationFreshButton.removeEventListener('click', migrationFreshClick);
       }, 'One-Button Ritual controls and animation');
 
       await loadAndMigrateBest();
