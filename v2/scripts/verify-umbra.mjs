@@ -29,6 +29,21 @@ assert.equal(UMBRA_MANIFEST.storage.owner, 'umbra-os');
 assert.equal(UMBRA_MANIFEST.storage.namespace, 'umbra-os/workspace');
 assert.equal(UMBRA_MANIFEST.storage.schemaVersion, 1);
 assert.deepEqual(UMBRA_MANIFEST.presentations, ['standalone']);
+assert.equal(UMBRA_MANIFEST.version, '2.1.0');
+assert.ok(UMBRA_MANIFEST.storage.legacySources?.some(source => source.name === 'curioid-umbra-studio-v1' && source.access === 'read-only'));
+assert.ok(UMBRA_MANIFEST.storage.legacySources?.some(source => source.name === 'curioid-umbra-appearance-v1' && source.access === 'read-only'));
+assert.ok(UMBRA_MANIFEST.storage.legacySources?.some(source => source.name === 'curioid-umbra-arcade-scores-v1' && source.access === 'read-only'));
+
+
+const umbraSource = await readFile(new URL('../src/experiences/umbra.ts', import.meta.url), 'utf8');
+assert.ok(umbraSource.includes('previewOwnerMigration') && umbraSource.includes('executeOwnerMigration'),
+  'UMBRA project and preference imports must require explicit owner approval.');
+assert.ok(umbraSource.includes('persistUmbraMigrationSafetySnapshot'),
+  'UMBRA import must persist and read back a same-owner rollback snapshot before each destination write.');
+assert.ok(umbraSource.includes('showUmbraMigrationChoice'),
+  'UMBRA must offer an explicit import-or-start-fresh choice before enabling the editor.');
+assert.ok(!umbraSource.includes('async function migrateLegacyDocument') && !umbraSource.includes('async function loadAndMigratePreferences'),
+  'UMBRA must not retain automatic first-use migration helpers.');
 
 const legacyDatabase = CURIOID_LEGACY_DATABASES.find(item => item.databaseName === 'curioid-umbra-studio-v1');
 assert.ok(legacyDatabase, 'The previous UMBRA project database must remain an explicit legacy source.');
