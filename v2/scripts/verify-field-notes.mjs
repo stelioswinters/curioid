@@ -47,9 +47,23 @@ for(const value of corruptFixtures)assert.equal(parseLegacyFieldNotes(JSON.strin
 
 const manifest=FIELD_NOTES_MANIFEST;
 assert.equal(manifest.id,'field-notes');
+assert.equal(manifest.version,'2.1.0');
 assert.equal(manifest.storage.owner,'field-notes');
 assert.equal(manifest.storage.namespace,'field-notes/notes');
 assert.ok(manifest.storage.legacySources.some(source=>source.name===FIELD_NOTES_LEGACY_KEY&&source.access==='read-only'));
+assert.match(manifest.storage.legacySources.find(source=>source.name===FIELD_NOTES_LEGACY_KEY).notes,/explicit owner approval/);
+const serviceSource=await readFile(new URL('../src/lib/field-notes-service.ts',import.meta.url),'utf8');
+assert.ok(serviceSource.includes('previewOwnerMigration')&&serviceSource.includes('executeOwnerMigration'),
+ 'Field Notes must use an explicit owner-approved import transaction.');
+assert.ok(serviceSource.includes('persistMigrationSafetySnapshot'),
+ 'Field Notes import must persist and read back a same-owner rollback snapshot.');
+assert.ok(serviceSource.includes('migrationPending')&&serviceSource.includes('startFresh'),
+ 'A fresh notebook must remain an explicit owner choice.');
+assert.ok(!serviceSource.includes('mergeLegacyAdditions')&&!serviceSource.includes("addEventListener('storage',this.handleStorage)"),
+ 'Field Notes must not automatically merge or copy changes from the legacy source.');
+assert.ok(!serviceSource.includes('compareAndPut(\'state\',null,payloadFor(this.state)'),
+ 'Field Notes must not write a legacy notebook during first-use initialization.');
+
 assert.equal(manifest.presentationRole,'sandbox-module');
 assert.equal(manifest.parentId,'sandbox-os');
 assert.deepEqual(manifest.presentations,['doors98-hosted']);
@@ -66,6 +80,7 @@ assert.ok(compatibilityPage.includes('/curioid/apps/doors98/?module=field-notes'
 assert.ok(compatibilityPage.includes('window.location.replace'));
 const modulePanel=await readFile(new URL('../src/components/SandboxFieldNotes.astro',import.meta.url),'utf8');
 for(const selector of ['data-field-notes-list','data-field-notes-mode','data-field-notes-status','data-field-notes-count','data-field-notes-export','data-field-notes-clear']) assert.ok(modulePanel.includes(selector));
+for(const selector of ['data-field-notes-migration','data-field-notes-migration-message','data-field-notes-migration-import','data-field-notes-migration-fresh']) assert.ok(modulePanel.includes(selector));
 const home=await readFile(new URL('../src/pages/index.astro',import.meta.url),'utf8');
 assert.ok(home.includes('/curioid/apps/field-notes/'),'Field Notes must be reachable from the homepage personal tools.');
 console.log('Field Notes contracts passed: five reviewed clues, Room 00-59 prerequisite/mode, strict legacy schema validation, owner namespace and read-only migration allowlist.');
