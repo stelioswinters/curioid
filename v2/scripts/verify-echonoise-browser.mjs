@@ -55,12 +55,22 @@ try{
     'curioid-echonoise-lexicon-studies-v1':legacyStudies,
     'curioid-echonoise-arcade-stats-v1':legacyStats,
     'curioid-echonoise-theme-v1':'violet',
+    'curioid-echonoise-imported-sound-palettes-v1':JSON.stringify([{name:'Recovered palette',voices:[{wave:'triangle'}]}]),
+    'curioid-echo-cabinet-pattern-v1':JSON.stringify([[1,0,1,0]]),
+    'curioid-noise-choir-voices-v2':JSON.stringify([true,false,true,false,true]),
     'curioid-echonoise-audio-preference-set-v1':'on',
     'curioid-echonoise-master-muted-v1':'0',
     'curioid-echonoise-master-volume-v1':'64'
   });
   const page=await context.newPage();
   page.setDefaultTimeout(20000);
+  const allRecords=async(target=page)=>target.evaluate(async()=>{
+    const request=indexedDB.open('curioid-v2-storage-v1');
+    const db=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+    const tx=db.transaction('records','readonly');
+    const rows=await new Promise((resolve,reject)=>{const get=tx.objectStore('records').getAll();get.onsuccess=()=>resolve(get.result||[]);get.onerror=()=>reject(get.error);});
+    db.close();return rows.filter(row=>row.ownerAppId==='echonoise-os'&&row.namespace==='echonoise-os/workspace');
+  });
   const pageErrors=[];
   const responses=[];
   page.on('pageerror',error=>pageErrors.push(error.message));
@@ -68,7 +78,38 @@ try{
   const response=await page.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'});
   assert.equal(response?.status(),200,'The Echonoise 2.0 route did not return HTTP 200.');
   await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
-  await page.waitForFunction(()=>document.querySelector('[data-echo-status]')?.textContent?.includes('RECOVERED'));
+  await page.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
+  assert.equal(await page.locator('.echo-workspace').evaluate(node=>node.inert),true,
+    'The workstation must stay inert until the owner approves the full eleven-key bundle.');
+  assert.equal((await allRecords()).length,0,
+    'Echonoise must not write any of its five slots before the owner confirms the bundle.');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-songbook-v1')),legacySongs);
+  await page.locator('[data-echo-migration-import]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===true
+    && document.querySelector('[data-echo-status]')?.textContent?.includes('RECOVERED'),null,{timeout:20000});
+  const importedRows=await allRecords();
+  const importedBundle=importedRows.find(row=>row.id==='legacy-migration-bundle');
+  const importedSafety=importedRows.find(row=>row.id.startsWith('migration-safety-'));
+  assert.ok(importedBundle,'A single eleven-key migration bundle must be stored.');
+  assert.ok(importedSafety,'The migration must save a same-owner rollback snapshot.');
+  assert.equal(importedBundle.payload.format,'curioid-echonoise-legacy-bundle');
+  assert.equal(importedBundle.payload.keys.length,11);
+  assert.equal(importedBundle.payload.values['curioid-echonoise-state-v1'],legacySession);
+  assert.equal(importedBundle.payload.values['curioid-echonoise-songbook-v1'],legacySongs);
+  assert.equal(importedBundle.payload.values['curioid-echonoise-lexicon-studies-v1'],legacyStudies);
+  assert.equal(importedBundle.payload.values['curioid-echonoise-arcade-stats-v1'],legacyStats);
+  assert.equal(importedBundle.payload.values['curioid-echonoise-theme-v1'],'violet');
+  assert.equal(importedBundle.payload.values['curioid-echonoise-master-muted-v1'],'0');
+  assert.equal(importedBundle.payload.values['curioid-echonoise-master-volume-v1'],'64');
+  assert.equal(importedBundle.payload.values['curioid-echonoise-audio-preference-set-v1'],'on');
+  assert.equal(importedBundle.payload.values['curioid-echonoise-imported-sound-palettes-v1'],JSON.stringify([{name:'Recovered palette',voices:[{wave:'triangle'}]}]));
+  assert.equal(importedBundle.payload.values['curioid-echo-cabinet-pattern-v1'],JSON.stringify([[1,0,1,0]]));
+  assert.equal(importedBundle.payload.values['curioid-noise-choir-voices-v2'],JSON.stringify([true,false,true,false,true]));
+  assert.equal(importedSafety.payload.format,'curioid-owner-migration-safety');
+  assert.equal(importedSafety.payload.ownerAppId,'echonoise-os');
+  assert.equal(importedSafety.payload.destinationRecordId,'legacy-migration-bundle');
+
   assert.equal(await page.locator('[data-echo-bpm]').inputValue(),'123');
   assert.equal(await page.locator('[data-echo-scale]').inputValue(),'dorian');
   assert.equal(await page.locator('[data-echo-bank="B"]').getAttribute('aria-pressed'),'true');
