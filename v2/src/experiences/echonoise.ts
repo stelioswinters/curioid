@@ -2,6 +2,13 @@ import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '..
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { StoredRecord, JsonValue } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
+import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
 
 const OWNER='echonoise-os';
 const NAMESPACE='echonoise-os/workspace';
@@ -196,9 +203,6 @@ function parseLegacy(raw:string|null):unknown{
   if(!raw||raw.length>2*1024*1024)return null;
   try{return JSON.parse(raw);}catch{return null;}
 }
-function readLegacy(key:string):string|null{
-  try{return readLegacyLocalStorageKeys(window.localStorage,[key])[0]?.value??null;}catch{return null;}
-}
 function sanitizeSongs(value:unknown):Record<string,unknown>[] {
   if(!Array.isArray(value))return [];
   return value.slice(0,80).filter(isRecord).map((song,index)=>({
@@ -233,7 +237,8 @@ function markup():string{
     return '<div class="echo-track" data-echo-track-row="'+index+'"><div class="echo-track-name"><i style="--voice:'+track.color+'"></i><span><b>'+track.name+'</b><small>'+track.role+'</small></span></div><div class="echo-steps">'+buttons+'</div></div>';
   }).join('');
   return '<div class="echo-app" data-echonoise-app>'+
-    '<header class="echo-topbar"><a href="/curioid/" class="echo-wordmark">CURIOID<span>.</span></a><div class="echo-heading"><b>ECHONOISE STUDIO</b><small>LOCAL MUSIC WORKSTATION / BUILD 2.0</small></div><div class="echo-head-actions"><span class="echo-save-state" data-echo-status role="status" aria-live="polite">RECOVERING SESSION</span><button type="button" data-echo-export>EXPORT</button></div></header>'+
+    '<header class="echo-topbar"><a href="/curioid/" class="echo-wordmark">CURIOID<span>.</span></a><div class="echo-heading"><b>ECHONOISE STUDIO</b><small>LOCAL MUSIC WORKSTATION / BUILD 2.1</small></div><div class="echo-head-actions"><span class="echo-save-state" data-echo-status role="status" aria-live="polite">RECOVERING SESSION</span><button type="button" data-echo-export>EXPORT</button></div></header>'+
+    '<section class="echo-migration" data-echo-migration hidden aria-labelledby="echo-migration-title"><p class="echo-migration-kicker" id="echo-migration-title">PREVIOUS WORKSPACE FOUND</p><p class="echo-migration-message" data-echo-migration-message aria-live="polite">Your previous session, songbook, lexicon, arcade and preferences can be imported together. All eleven original keys will remain unchanged.</p><div class="echo-migration-actions"><button type="button" class="echo-migration-import" data-echo-migration-import>Import previous workspace</button><button type="button" data-echo-migration-fresh>Start fresh</button></div></section>'+
     '<div class="echo-intro"><div><span class="echo-kicker">SOUND & MOTION / 01</span><h1>Make noise. Find a shape.</h1><p>Five synthetic voices, a multi-pattern arrangement, editable piano roll and a lyric lab. Your projects stay in this browser.</p></div><div class="echo-live-indicator"><i></i><span>LOCAL AUDIO ENGINE</span></div></div>'+
     '<div class="echo-workspace">'+
       '<section class="echo-panel echo-sequencer"><div class="echo-panel-head"><div><small>01 / RHYTHM ENGINE</small><h2>Sixteen-step sequencer</h2></div><div class="echo-bank-select" role="group" aria-label="Pattern banks">'+['A','B','C','D'].map(id=>'<button type="button" data-echo-bank="'+id+'" aria-pressed="'+String(id==='A')+'" class="'+(id==='A'?'is-active':'')+'">'+id+'</button>').join('')+'</div></div>'+
@@ -306,7 +311,7 @@ function markup():string{
 
 export const ECHONoise_MANIFEST:ExperienceManifest=Object.freeze({
   id:OWNER,title:'Echonoise Studio',summary:'A five-voice music workstation with multi-pattern arrangement, editable piano roll, voice mixer, EchoWeave effects and a shared pronunciation lab.',
-  version:'2.0.0',coreApiVersion:'2.0',category:'listen',entry:'echonoise-studio',
+  version:'2.1.0',coreApiVersion:'2.0',category:'listen',entry:'echonoise-studio',
   routeAliases:['echonoise-os','original.html#curioid=echonoise-os'],
   capabilities:['storage','audio','files'] as const,presentations:['standalone'] as const,
   storage:{
@@ -328,6 +333,92 @@ export const ECHONoise_MANIFEST:ExperienceManifest=Object.freeze({
   },
   nestedModeIds:[],
 });
+
+const LEGACY_KEYS=Object.values(LEGACY) as string[];
+type EchonoiseLegacyValues={readonly [key:string]:string|null};
+function readEchonoiseLegacyValues():EchonoiseLegacyValues{
+  const values=readLegacyLocalStorageKeys(window.localStorage,LEGACY_KEYS);
+  return Object.freeze(Object.fromEntries(LEGACY_KEYS.map(key=>[key,values.find(item=>item.key===key)?.value??null])));
+}
+function echonoiseLegacySnapshot(values:EchonoiseLegacyValues):JsonValue{
+  return{keys:[...LEGACY_KEYS],values:{...values}};
+}
+function isValidJsonLegacyValue(value:string|null):boolean{
+  if(value===null)return true;
+  if(value.length>2*1024*1024)return false;
+  try{JSON.parse(value);return true;}catch{return false;}
+}
+function createEchonoiseMigrationPlan(storage:AppStorage):OwnerMigrationPlan{
+  return{
+    ownerAppId:OWNER,
+    sourceId:'localStorage:'+LEGACY_KEYS.join('|'),
+    sourceSchemaVersion:1,
+    destination:storage,
+    destinationRecordId:'legacy-migration-bundle',
+    transformId:'echonoise-eleven-key.v1-to-bundle.v1',
+    transform(sourceSnapshot:JsonValue):JsonValue{
+      if(!sourceSnapshot||typeof sourceSnapshot!=='object'||Array.isArray(sourceSnapshot))throw new TypeError('Echonoise legacy migration snapshot must be an object.');
+      const source=sourceSnapshot as {[key:string]:JsonValue};
+      if(!Array.isArray(source.keys)||source.keys.length!==LEGACY_KEYS.length||
+        source.keys.some((key,index)=>key!==LEGACY_KEYS[index])||
+        !source.values||typeof source.values!=='object'||Array.isArray(source.values)){
+        throw new Error('Echonoise legacy snapshot does not match the eleven declared source keys.');
+      }
+      const raw=source.values as {[key:string]:JsonValue};
+      for(const key of LEGACY_KEYS){
+        if(!Object.hasOwn(raw,key)||(raw[key]!==null&&typeof raw[key]!=='string'))throw new Error('Echonoise legacy source is missing or malformed: '+key);
+      }
+      const jsonKeys=[LEGACY.session,LEGACY.songs,LEGACY.studies,LEGACY.arcade,LEGACY.palettes,LEGACY.oldEcho,LEGACY.oldChoir];
+      for(const key of jsonKeys){
+        if(!isValidJsonLegacyValue(raw[key] as string|null))throw new Error('Echonoise legacy JSON record is malformed: '+key);
+      }
+      return{format:'curioid-echonoise-legacy-bundle',version:1,keys:[...LEGACY_KEYS],values:{...raw}};
+    },
+    validate(destinationPayload:JsonValue):void{
+      if(!destinationPayload||typeof destinationPayload!=='object'||Array.isArray(destinationPayload))throw new TypeError('Echonoise migration bundle must be an object.');
+      const bundle=destinationPayload as {[key:string]:JsonValue};
+      if(bundle.format!=='curioid-echonoise-legacy-bundle'||bundle.version!==1||
+        !Array.isArray(bundle.keys)||bundle.keys.length!==LEGACY_KEYS.length||
+        bundle.keys.some((key,index)=>key!==LEGACY_KEYS[index])||
+        !bundle.values||typeof bundle.values!=='object'||Array.isArray(bundle.values)){
+        throw new Error('Echonoise migration bundle failed its owner-specific validation.');
+      }
+      const values=bundle.values as {[key:string]:JsonValue};
+      for(const key of LEGACY_KEYS){
+        if(!Object.hasOwn(values,key)||(values[key]!==null&&typeof values[key]!=='string')){
+          throw new Error('Echonoise migration bundle is missing or corrupt: '+key);
+        }
+      }
+      const jsonKeys=[LEGACY.session,LEGACY.songs,LEGACY.studies,LEGACY.arcade,LEGACY.palettes,LEGACY.oldEcho,LEGACY.oldChoir];
+      for(const key of jsonKeys){
+        if(!isValidJsonLegacyValue(values[key] as string|null))throw new Error('Echonoise migration bundle contains malformed JSON: '+key);
+      }
+    },
+  };
+}
+
+function parseEchonoiseMigrationBundle(payload:JsonValue|null):EchonoiseLegacyValues|null{
+  if(!payload||typeof payload!=='object'||Array.isArray(payload))return null;
+  const bundle=payload as {[key:string]:JsonValue};
+  if(bundle.format!=='curioid-echonoise-legacy-bundle'||bundle.version!==1||
+    !Array.isArray(bundle.keys)||bundle.keys.length!==LEGACY_KEYS.length||
+    bundle.keys.some((key,index)=>key!==LEGACY_KEYS[index])||
+    !bundle.values||typeof bundle.values!=='object'||Array.isArray(bundle.values))return null;
+  const raw=bundle.values as {[key:string]:JsonValue};
+  const values:Record<string,string|null>={};
+  for(const key of LEGACY_KEYS){
+    if(!Object.hasOwn(raw,key)||(raw[key]!==null&&typeof raw[key]!=='string'))return null;
+    values[key]=raw[key] as string|null;
+  }
+  const jsonKeys=[LEGACY.session,LEGACY.songs,LEGACY.studies,LEGACY.arcade,LEGACY.palettes,LEGACY.oldEcho,LEGACY.oldChoir];
+  for(const key of jsonKeys){
+    if(!isValidJsonLegacyValue(values[key] as string|null))return null;
+  }
+  return Object.freeze(values);
+}
+function emptyEchonoiseLegacyValues():EchonoiseLegacyValues{
+  return Object.freeze(Object.fromEntries(LEGACY_KEYS.map(key=>[key,null])));
+}
 
 type WordIntelligence={analyzeText:(text:string)=>{tokenCount:number;knownCount:number;syllableCount:number;unknownWords:string[];lineProfiles:{syllables:number;stress:string}[];endRhymes:{words:string[]}[]};lookup:(word:string)=>{word:string;phones:string[];syllables:number;stress:string;onset:string;rhymeKey:string;ipa:string;ipaDialect:string}|null};
 declare global {
@@ -368,6 +459,189 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
       const $=<T extends HTMLElement=HTMLElement>(selector:string)=>root.querySelector<T>(selector);
       const $$=(selector:string)=>Array.from(root.querySelectorAll<HTMLElement>(selector));
       const status=$('[data-echo-status]')!;
+      const migrationPanel=$('[data-echo-migration]')!;
+      const migrationMessage=$('[data-echo-migration-message]')!;
+      const migrationImportButton=$('[data-echo-migration-import]') as HTMLButtonElement;
+      const migrationFreshButton=$('[data-echo-migration-fresh]') as HTMLButtonElement;
+      const setEarlyStatus=(message:string,tone='normal')=>{
+        status.textContent=message;
+        status.dataset.tone=tone;
+      };
+      let legacyValues:EchonoiseLegacyValues=emptyEchonoiseLegacyValues();
+      let migrationDisposed=false;
+      const migrationCleanup=()=>{migrationDisposed=true;};
+      const appContent=()=>Array.from(root.querySelectorAll<HTMLElement>('.echo-intro,.echo-workspace'));
+      const hideWorkspace=()=>{
+        for(const element of appContent()){element.hidden=true;element.inert=true;}
+        migrationPanel.hidden=false;
+      };
+      const persistMigrationSafetySnapshot=async(snapshot:OwnerMigrationSafetySnapshot):Promise<void>=>{
+        const id=`migration-safety-${snapshot.sourceSnapshotSha256.slice(0,12)}-${snapshot.destinationPayloadSha256.slice(0,12)}`;
+        const json=JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+        const matches=(value:JsonValue):boolean=>{
+          if(!value||typeof value!=='object'||Array.isArray(value))return false;
+          const saved=value as {[key:string]:JsonValue};
+          return saved.format===snapshot.format&&saved.formatVersion===snapshot.formatVersion&&
+            saved.ownerAppId===snapshot.ownerAppId&&saved.destinationNamespace===snapshot.destinationNamespace&&
+            saved.destinationRecordId===snapshot.destinationRecordId&&
+            saved.sourceSnapshotSha256===snapshot.sourceSnapshotSha256&&
+            saved.destinationPayloadSha256===snapshot.destinationPayloadSha256&&
+            JSON.stringify(saved.sourceSnapshot)===JSON.stringify(snapshot.sourceSnapshot)&&
+            JSON.stringify(saved.previousDestinationRecord)===JSON.stringify(snapshot.previousDestinationRecord);
+        };
+        const inserted=await storage.compareAndPut(id,null,json);
+        if(!inserted){
+          const existing=await storage.getRecord(id);
+          if(!existing||!matches(existing.payload))throw new Error('The Echonoise recovery snapshot already exists with different source or destination content.');
+        }
+        const readBack=await storage.getRecord(id);
+        if(!readBack||readBack.ownerAppId!==OWNER||readBack.namespace!==NAMESPACE||readBack.schemaVersion!==1||!matches(readBack.payload)){
+          throw new Error('The Echonoise recovery snapshot failed owner/schema/payload read-back.');
+        }
+      };
+      const finishMigrationReload=(message:string)=>{
+        setEarlyStatus(message,'good');
+        migrationImportButton.disabled=true;
+        migrationFreshButton.disabled=true;
+        window.location.reload();
+      };
+      const startFreshMigration=async()=>{
+        if(migrationDisposed)return;
+        migrationImportButton.disabled=true;
+        migrationFreshButton.disabled=true;
+        setEarlyStatus('Creating a fresh Echonoise workspace. The eleven original records will remain untouched.');
+        try{
+          const bundle=await storage.getRecord('legacy-migration-bundle');
+          if(bundle&&parseEchonoiseMigrationBundle(bundle.payload)){
+            finishMigrationReload('A previous import was completed in another tab. Reloading that workspace.');
+            return;
+          }
+          const created=await storage.compareAndPut('migration-choice',null,{
+            format:'curioid-echonoise-migration-choice',
+            version:1,
+            choice:'fresh',
+          });
+          if(!created){
+            const latestBundle=await storage.getRecord('legacy-migration-bundle');
+            const latestChoice=await storage.getRecord('migration-choice');
+            if(latestBundle&&parseEchonoiseMigrationBundle(latestBundle.payload)){
+              finishMigrationReload('A previous import was completed in another tab. Reloading that workspace.');
+              return;
+            }
+            if(!latestChoice||!isRecord(latestChoice.payload)||latestChoice.payload.format!=='curioid-echonoise-migration-choice'||
+              latestChoice.payload.version!==1||latestChoice.payload.choice!=='fresh'){
+              throw new Error('A concurrent migration choice could not be verified.');
+            }
+          }
+          const readBack=await storage.getRecord('migration-choice');
+          if(!readBack||readBack.ownerAppId!==OWNER||readBack.namespace!==NAMESPACE||readBack.schemaVersion!==1||
+            !isRecord(readBack.payload)||readBack.payload.format!=='curioid-echonoise-migration-choice'||
+            readBack.payload.version!==1||readBack.payload.choice!=='fresh'){
+            throw new Error('The fresh-workspace choice failed owner/schema/payload read-back.');
+          }
+          finishMigrationReload('Fresh workspace selected. The previous eleven source records are unchanged.');
+        }catch(error){
+          migrationImportButton.disabled=false;
+          migrationFreshButton.disabled=false;
+          setEarlyStatus('A fresh workspace could not be created. Your previous records remain untouched. '+String((error as Error)?.message||error).slice(0,140),'bad');
+        }
+      };
+      const bundleRecord=await storage.getRecord('legacy-migration-bundle');
+      const choiceRecord=await storage.getRecord('migration-choice');
+      const storedBundle=bundleRecord?parseEchonoiseMigrationBundle(bundleRecord.payload):null;
+      const validFreshChoice=Boolean(choiceRecord&&isRecord(choiceRecord.payload)&&
+        choiceRecord.payload.format==='curioid-echonoise-migration-choice'&&choiceRecord.payload.version===1&&choiceRecord.payload.choice==='fresh');
+      if(storedBundle){
+        legacyValues=storedBundle;
+      }else if(validFreshChoice){
+        // An explicit fresh choice safely bypasses any stale or malformed recovery bundle.
+        // The bundle remains intact for manual recovery and is never overwritten.
+        legacyValues=emptyEchonoiseLegacyValues();
+      }else if(bundleRecord){
+        migrationMessage.textContent='An existing Echonoise recovery bundle is invalid and has been preserved. You can start a fresh workspace without importing it; the invalid bundle and all eleven original keys will remain untouched.';
+        hideWorkspace();
+        setEarlyStatus('The Echonoise recovery bundle is invalid. Import is disabled; a fresh workspace is still available.','bad');
+        migrationImportButton.disabled=true;
+        migrationFreshButton.disabled=false;
+        migrationFreshButton.addEventListener('click',()=>{void startFreshMigration();},{signal:context.signal});
+        return{pause:()=>{},resume:()=>{},save:async()=>{},dispose:migrationCleanup};
+      }else{
+        try{
+          const snapshot=readEchonoiseLegacyValues();
+          if(LEGACY_KEYS.some(key=>snapshot[key]!==null)){
+            migrationPanel.hidden=false;
+            migrationMessage.textContent='Eleven original save keys were found across your session, songbook, lexicon studies, sound palettes, arcade records and preferences. Import all five owner stores together, or start fresh. The original keys will remain unchanged.';
+            hideWorkspace();
+            setEarlyStatus('Previous Echonoise records found. Review the import choice before opening the workstation.');
+            let plan:OwnerMigrationPlan|null=null;
+            let preview:OwnerMigrationPreview|null=null;
+            try{
+              plan=createEchonoiseMigrationPlan(storage);
+              preview=await previewOwnerMigration(plan,echonoiseLegacySnapshot(snapshot));
+              if(preview.destinationSnapshot){
+                const concurrentBundle=parseEchonoiseMigrationBundle(preview.destinationSnapshot.payload);
+                if(!concurrentBundle)throw new Error('A concurrent Echonoise bundle is invalid and has been preserved.');
+                legacyValues=concurrentBundle;
+                for(const element of appContent()){element.hidden=false;element.inert=false;}
+                migrationPanel.hidden=true;
+                setEarlyStatus('A complete Echonoise migration bundle was created in another tab. The saved workspace is being recovered.','good');
+              }
+            }catch(error){
+              plan=null;preview=null;
+              migrationImportButton.disabled=true;
+              migrationMessage.textContent='The original bundle could not be prepared safely: '+String((error as Error)?.message||error)+'. The original data remains untouched. You can start a fresh workspace without importing it.';
+              setEarlyStatus('Legacy Echonoise data needs recovery before import. The source keys were not changed.','bad');
+            }
+            if(migrationPanel.hidden===false){
+              migrationImportButton.disabled=!plan||!preview;
+              migrationFreshButton.disabled=false;
+              const doImport=async()=>{
+                if(migrationDisposed||!plan||!preview)return;
+                migrationImportButton.disabled=true;
+                migrationFreshButton.disabled=true;
+                setEarlyStatus('Checking all eleven original keys and saving the recovery snapshot...');
+                try{
+                  const result=await executeOwnerMigration(plan,preview,{
+                    approved:true,
+                    readSourceSnapshot:async()=>echonoiseLegacySnapshot(readEchonoiseLegacyValues()),
+                    persistSafetySnapshot:persistMigrationSafetySnapshot,
+                  });
+                  const verified=await storage.getRecord('legacy-migration-bundle');
+                  const parsed=verified?parseEchonoiseMigrationBundle(verified.payload):null;
+                  if(!verified||verified.ownerAppId!==OWNER||verified.namespace!==NAMESPACE||verified.schemaVersion!==1||
+                    verified.updatedAt!==result.record.updatedAt||!parsed){
+                    throw new Error('The complete Echonoise bundle failed owner/schema/revision read-back.');
+                  }
+                  finishMigrationReload('All five Echonoise stores were imported and verified. A same-owner rollback copy was saved; every original key is unchanged.');
+                }catch(error){
+                  const message=error instanceof Error?error.message:'Unknown migration error.';
+                  const stale=/source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+                  migrationImportButton.disabled=stale;
+                  migrationFreshButton.disabled=false;
+                  migrationMessage.textContent=stale
+                    ?'One or more original records changed after review. Reload to review the latest values, or start fresh; nothing was overwritten.'
+                    :'The import did not complete. All original records remain unchanged. You can retry or start fresh. '+message;
+                  setEarlyStatus(stale?'Original Echonoise data changed after review.':'Echonoise import was not completed.', 'bad');
+                }
+              };
+              migrationImportButton.addEventListener('click',()=>{void doImport();},{signal:context.signal});
+              migrationFreshButton.addEventListener('click',()=>{void startFreshMigration();},{signal:context.signal});
+              return{pause:()=>{},resume:()=>{},save:async()=>{},dispose:migrationCleanup};
+            }
+          }else{
+            legacyValues=snapshot;
+          }
+        }catch(error){
+          migrationMessage.textContent='Legacy Echonoise storage could not be read safely. You can start a fresh workspace; the original records will remain untouched. '+String((error as Error)?.message||error).slice(0,120);
+          hideWorkspace();
+          migrationImportButton.disabled=true;
+          migrationFreshButton.disabled=false;
+          setEarlyStatus('Legacy records could not be read. Import is disabled; a fresh workspace is available.','bad');
+          migrationFreshButton.addEventListener('click',()=>{void startFreshMigration();},{signal:context.signal});
+          return{pause:()=>{},resume:()=>{},save:async()=>{},dispose:migrationCleanup};
+        }
+      }
+      const getLegacyValue=(key:string):string|null=>legacyValues[key]??null;
       const analysis=$('[data-echo-analysis]')!;
       let state=defaultState();
       let legacyArchive:unknown=null;
@@ -686,7 +960,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         return queue.length>0;
       };
       const readPayload=(raw:string|null)=>parseLegacy(raw);
-      const legacyState=readPayload(readLegacy(LEGACY.session));
+      const legacyState=readPayload(getLegacyValue(LEGACY.session));
       const migrateSlot=async(id:string,payload:JsonValue|null):Promise<StoredRecord|null>=>{
         const current=await storage.getRecord(id);
         if(current)return current;
@@ -695,16 +969,16 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         return created??storage.getRecord(id);
       };
       const oldState=legacyState;
-      const oldEcho=readPayload(readLegacy(LEGACY.oldEcho));
-      const oldChoir=readPayload(readLegacy(LEGACY.oldChoir));
-      const oldSongbook=readPayload(readLegacy(LEGACY.songs));
-      const oldStudies=readPayload(readLegacy(LEGACY.studies));
-      const oldArcade=readPayload(readLegacy(LEGACY.arcade));
-      const oldPalettes=readPayload(readLegacy(LEGACY.palettes));
-      const oldTheme=readLegacy(LEGACY.theme);
-      const oldMuted=readLegacy(LEGACY.muted);
-      const oldVolume=readLegacy(LEGACY.volume);
-      const oldAudioSet=readLegacy(LEGACY.audioSet);
+      const oldEcho=readPayload(getLegacyValue(LEGACY.oldEcho));
+      const oldChoir=readPayload(getLegacyValue(LEGACY.oldChoir));
+      const oldSongbook=readPayload(getLegacyValue(LEGACY.songs));
+      const oldStudies=readPayload(getLegacyValue(LEGACY.studies));
+      const oldArcade=readPayload(getLegacyValue(LEGACY.arcade));
+      const oldPalettes=readPayload(getLegacyValue(LEGACY.palettes));
+      const oldTheme=getLegacyValue(LEGACY.theme);
+      const oldMuted=getLegacyValue(LEGACY.muted);
+      const oldVolume=getLegacyValue(LEGACY.volume);
+      const oldAudioSet=getLegacyValue(LEGACY.audioSet);
       try{
         const hasLegacySession=oldState!==null||oldEcho!==null||oldChoir!==null;
         const fallbackState=oldState!==null?oldState:(Array.isArray(oldEcho)?{pattern:oldEcho,patternBanks:{A:oldEcho},selectedPattern:'A'}:{});
