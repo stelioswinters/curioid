@@ -4,25 +4,24 @@
 
 - Working branch: `rebuild/curioid-2.0-foundation`.
 - PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged against `main`.
-- **Current fully verified code head:** `cb7808162a60efe76532b62bda9d69eb3f05a8b9` (`cb78081`).
-- Exact-head push workflow [50350818250](https://github.com/stelioswinters/curioid/actions/runs/50350818250) and PR workflow [50350827495](https://github.com/stelioswinters/curioid/actions/runs/50350827495) both passed **76/76 steps**, with zero failed steps, on that identical SHA.
-- The full pipeline passed registry/storage contracts, type-check/build, static release assembly, responsive capture, the app/browser matrix, IndexedDB/OPFS restore and restart, all 78 DUO game-profile checks, the accessibility/keyboard audit and the standalone app acceptance journeys.
-- The push run uploaded the combined static release artifact [17251313605](https://github.com/stelioswinters/curioid/actions/runs/50350818250/artifacts/17251313605), 8,200,455 bytes, SHA-256 `f706208c538c32dc5954b03145a7c1b7400846157a790f1ff3d1079ce2b9eba6`, and the four-viewport comparison [17251393444](https://github.com/stelioswinters/curioid/actions/runs/50350818250/artifacts/17251393444), 4,642,273 bytes, SHA-256 `56aaa9c076411c0bb832eb9af44b750dfe4b1f9cbbed39d31e36679e619f8dea`. These are CI artifacts, not a deployment; visual human review remains open.
-- The latest test-only corrections make the DUO Side Room accessibility journey explicitly approve the Field Notes import by keyboard, and use a supported UMBRA theme in its malformed-preference fixture. Production validators and migration consent gates were not weakened.
+- **Current fully verified code head:** `d004c5a2419cc9246d2b7b1c2a2d94c6dc12fec7` (`d004c5a`).
+- Exact-head push workflow [50397349033](https://github.com/stelioswinters/curioid/actions/runs/50397349033) and PR workflow [50397340317](https://github.com/stelioswinters/curioid/actions/runs/50397340317) both passed **76/76 steps**, with zero failed steps, on that identical SHA.
+- The full pipeline passed registry/storage contracts, type-check/build, static release assembly, four-viewport responsive capture, the app/browser matrix, IndexedDB/OPFS restore and restart, all 78 DUO game-profile checks, the accessibility/keyboard audit and the standalone app acceptance journeys.
+- The current push run uploaded the combined static release artifact and responsive screenshot comparison. These are CI artifacts, not a production deployment; human visual review remains open.
+- Moth Census now has an explicit owner-approved import/start-fresh flow for its legacy best-score key. The transform is deterministic, same-owner rollback evidence is saved and read-back verified, the destination is checked, and the original key remains unchanged. Its dedicated Chromium migration/play journey passed in both exact-head workflows.
+- Owner-approved import/start-fresh flows are implemented and covered for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives save owners, Field Notes, Echonoise, UMBRA and Moth Census. Legacy sources remain preserved; blanket visitor migration is disabled.
 - Catalogue: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Doors98 is 186/186 native with 0 pending across 14 groups.
 - Virtual PC automated synthetic-engine and multi-device input-policy checks pass. Real guest OS boot still requires owner-supplied legally usable compatible engine, firmware and guest media plus physical-device acceptance.
-- DUO's complete 78-game eligible save/reload/resume matrix passes. Physical two-device relay/reconnect acceptance remains open.
-- Owner-approved import/start-fresh migration paths are implemented and covered for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives save owners, Field Notes, Echonoise and UMBRA. Legacy sources remain preserved; blanket visitor migration is disabled.
-- Moth Census still reads its legacy best-score key as a read-only fallback. Its explicit import/start-fresh flow is the next code-first storage task.
-- The exhaustive storage inventory remains open for all localStorage owners, dynamic IndexedDB stores, OPFS, Blob/File payloads and browser-bound handles/permissions.
+- DUO's complete 78-game eligible save/reload/resume matrix passes. Physical two-device invitation, gameplay, relay and adverse-network reconnect acceptance remains open.
+- The exhaustive storage inventory remains open for all localStorage owners, dynamic IndexedDB stores, OPFS, Blob/File payloads and browser-bound handles/permissions. No real visitor dataset exists or is required.
 - The full automated matrix does not prove complete human parity, subjective game balance, physical-device behavior, independent security review, production recovery or live deployment readiness.
 - The current `main` ref is an empty-tree checkpoint. Reconcile it with the protected recovery source before any integration; do not merge PR #56 blindly.
 - No main merge, production deployment, DNS/Cloudflare change or visitor-data operation has occurred.
 
 ## Current unfinished work — use the canonical matrix
 
-1. Implement and verify the Moth Census explicit owner-approved legacy score import/start-fresh path, then complete the exhaustive storage inventory and supported owner transforms.
-2. Obtain licensed/compatible v86 engine, firmware and guest media; perform real guest boot, storage-device and physical-browser acceptance.
+1. Complete the exhaustive storage-owner inventory and add only proven, owner-specific bounded migrations with synthetic recovery and rollback evidence.
+2. Obtain legally usable v86 engine, firmware and guest media; perform real guest boot, storage-device and physical-browser acceptance.
 3. Complete DUO two-device invitation, gameplay, relay, adverse-network reconnect and packet recovery tests.
 4. Complete cross-app accessibility, physical-device and human product/playtesting, including Food Foundry and Spark Palace balance.
 5. Close any demonstrated Espen Pro parity gaps; finish independent security, backup/restore/rollback, offline/update, final artifact/checksum and production-baseline verification.
@@ -30,7 +29,6 @@
 
 The detailed checklist and exact evidence are maintained in [`v2/docs/COMPLETION-STATUS.md`](../v2/docs/COMPLETION-STATUS.md) and [`/.github/docs/RELEASE-ACCEPTANCE-MATRIX.md`](../.github/docs/RELEASE-ACCEPTANCE-MATRIX.md). Do not use any older progress count below as current.
 
-## Historical implementation log — provenance only
 ## Historical implementation log — provenance only
 
 All entries below predate the current 18 December 2026 checkpoint. Their counts, branch heads and “next action” notes are archived history, not live instructions.

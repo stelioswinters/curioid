@@ -1,11 +1,11 @@
-# Legacy storage inventory for CURIOID 2.0
+# Legacy storage inventory for CURIOID 2.1
 
 **Source:** verified `CURIOID-v0.1.628-FINAL-GITHUB-SOURCE.zip`  
 **SHA-256:** `1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3`  
 **Purpose:** migration planning only. This file does not authorise a live profile scan or migration.
 
 
-**Live status - 18 December 2026:** This remains an inventory/preflight document, not blanket migration authorization. The current verified code head is `cb7808162a60efe76532b62bda9d69eb3f05a8b9` (`cb78081`). Exact-head push workflow [50350818250](https://github.com/stelioswinters/curioid/actions/runs/50350818250) and PR workflow [50350827495](https://github.com/stelioswinters/curioid/actions/runs/50350827495) both passed 76/76 steps with zero failures on the same SHA. Owner-approved import/start-fresh flows are implemented and tested for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives owners, Field Notes, Echonoise and UMBRA. Their legacy sources remain preserved; blanket visitor migration remains disabled. Moth Census still uses a read-only legacy best-score fallback and is the next code-first migration item. The storage inventory is not exhaustive: reconcile all app-owned localStorage keys, dynamic IndexedDB databases/stores, OPFS paths, Blob/File content and browser handles/permissions, then add only bounded owner transforms with synthetic read-back, interruption, source-preservation and rollback tests. No real visitor data has been scanned or migrated. See [completion status](../COMPLETION-STATUS.md).
+**Live status - 18 December 2026:** This remains an inventory/preflight document, not blanket migration authorization. The current verified code head is `d004c5a2419cc9246d2b7b1c2a2d94c6dc12fec7` (`d004c5a`). Exact-head push workflow [50397349033](https://github.com/stelioswinters/curioid/actions/runs/50397349033) and PR workflow [50397340317](https://github.com/stelioswinters/curioid/actions/runs/50397340317) both passed 76/76 steps with zero failures on the same SHA. Owner-approved import/start-fresh flows are implemented and covered for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives owners, Field Notes, Echonoise, UMBRA and Moth Census. The Moth Census transform is deterministic; its same-owner rollback snapshot and destination read-back are checked; original legacy keys remain unchanged. The inventory is not exhaustive: reconcile all app-owned localStorage keys, dynamic IndexedDB databases/stores, OPFS paths, Blob/File content and browser handles/permissions, then add only bounded owner transforms with synthetic read-back, interruption, source-preservation and rollback tests. No real visitor data has been scanned or migrated. See [completion status](../COMPLETION-STATUS.md).
 
 ## Rules
 
@@ -488,13 +488,20 @@ The current candidate replaces automatic first-use copies with explicit owner ch
 
 Each Strange Archives owner keeps its own storage namespace and versioned transform. Import re-reads the exact source, writes and verifies a same-owner safety record before the destination profile, leaves the original source unchanged and rejects stale previews. Start fresh does not import the source or create an import rollback record. The expanded Chromium tests cover import, start-fresh, stale-source rejection, malformed-source read-only behavior, reload and original-key preservation for each owner.
 
-Candidate head: `b819e5bed39ab254d2f4ded1e90433a813d517d5`. Exact-head workflows are pending; the prior code baseline `df3688db1f63cf1507163a6cc631a1535d28c1dc` passed push 76/76 and PR 75/75. Do not mark this newer batch verified until its own exact-head workflows pass.
+Historical candidate head `b819e5bed39ab254d2f4ded1e90433a813d517d5` is superseded by the verified combined migration checkpoint `d004c5a` recorded in the live status above.
 
-## Remaining first-use migration owners
+## Owner-specific first-use migrations implemented
 
-- Field Notes: `curioid-anomaly-state-v1` is read and copied during Field Notes service initialization; review the service lifecycle and cross-app event merge before adding consent.
-- Echonoise: eleven exact localStorage keys are imported across session, songs, lexicon, arcade and preferences records; this needs a multi-record owner migration plan.
-- UMBRA: an active IndexedDB document and appearance/arcade localStorage preferences are copied into new app-owned records; treat the document and preferences as separate source families.
+- Field Notes: explicit import/start-fresh for `curioid-anomaly-state-v1`, with owner-specific transform, rollback evidence, source re-read and source preservation.
+- Echonoise: explicit import/start-fresh for its eleven exact legacy keys, grouped into app-owned session, songbook, lexicon, arcade and preference records with rollback and source-preservation checks.
+- UMBRA: explicit import/start-fresh for its legacy IndexedDB project and appearance/arcade preference keys, using separate owner plans and rollback evidence.
+- Moth Census: explicit import/start-fresh for its legacy best-score key, using a deterministic transform, same-owner rollback snapshot, destination read-back and source preservation.
 
-Moth Census only reads the legacy best score as a fallback and leaves the legacy key unchanged; it is not currently an automatic copy path. Continue the full owner inventory because other source types and dynamic stores still need reconciliation.
+## Remaining inventory and recovery work
 
+- Reconcile all app-owned localStorage keys, including computed/template-string arguments and owner namespaces.
+- Inventory dynamic IndexedDB database and store creation, schema versions, object-store indexes, binary Blob/File references and ownership boundaries.
+- Complete OPFS path and key mapping, including references from app records to binary payloads.
+- Classify browser-bound file/directory handles, permissions, active sessions, trust tokens and invite secrets as reconnect/re-authorize capabilities rather than portable records.
+- Add bounded, owner-specific transforms only where the source owner and schema are proven. Test synthetic fixtures, destination read-back, idempotent restart, interrupted writes, source preservation and rollback.
+- Keep blanket visitor migration disabled. No real visitor dataset exists or is needed for this new site.

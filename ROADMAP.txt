@@ -8,9 +8,9 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Verified code head: `cb7808162a60efe76532b62bda9d69eb3f05a8b9` (`cb78081`), 18 December 2026. Exact-head push workflow [50350818250](https://github.com/stelioswinters/curioid/actions/runs/50350818250) and PR workflow [50350827495](https://github.com/stelioswinters/curioid/actions/runs/50350827495) both passed 76/76 with zero failed steps. This head includes the explicit owner-approved migration flows for Dream Index, Museum of Almost Real Things, the three Strange Archives owners, Field Notes, Echonoise and UMBRA. It also includes the Side Room keyboard-accessible consent test correction and the UMBRA supported-theme fixture correction. PR #56 remains open and unmerged.
+Verified code head: `d004c5a2419cc9246d2b7b1c2a2d94c6dc12fec7` (`d004c5a`), 18 December 2026. Exact-head push workflow [50397349033](https://github.com/stelioswinters/curioid/actions/runs/50397349033) and PR workflow [50397340317](https://github.com/stelioswinters/curioid/actions/runs/50397340317) both passed **76/76 steps**, with zero failures, on the same SHA. This includes the deterministic Moth Census legacy-score import/start-fresh fix and its Chromium migration journey. PR #56 remains open and unmerged.
 
-Canonical counts: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries; Doors98 has 186/186 native launch paths, 0 pending, across 14 groups. The full 76-step application/browser workflow passed on the verified SHA in both push and PR triggers. The push run uploaded the combined static release artifact (8,200,455 bytes) and four-viewport comparison (4,642,273 bytes). Virtual PC still needs a real v86 engine/firmware/guest-media boot and physical-device acceptance. DUO's full 78-game saved-match eligible reload/resume matrix passes; physical two-device network acceptance remains open. Automated CI does not close human, full historical data inventory, security, rollback or release-authorization gates.
+Canonical counts: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries; Doors98 has 186/186 native launch paths, 0 pending, across 14 groups. Both exact-head workflows passed 76/76 on `d004c5a`; they exercised the complete app/browser matrix, migration journeys, 78 DUO game-profile checks, storage recovery, responsive capture and combined static release assembly. The push run uploaded the combined static release artifact and four-viewport comparison. Virtual PC still needs a real v86 engine/firmware/guest-media boot and physical-device acceptance. DUO physical two-device invitation/relay/reconnect acceptance remains open. Human review, exhaustive storage inventory, independent security, rollback and release authorization are separate gates.
 
 The single current completion matrix is [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md). Detailed older implementation records remain in `.github/DEVELOPMENT-HANDOVER.md` and are historical unless reconfirmed there.
 PURPOSE
@@ -206,9 +206,10 @@ REMAINING WORK — DO THESE IN ORDER
        approval instead of automatic first-use migration. Their browser journeys
        include import/fresh-start, source preservation and failure/stale cases.
        Both exact-head workflows passed 76/76 on `cb78081`.
-   [ ] Add an explicit import/start-fresh migration for Moth Census's legacy
-       best-score key, with bounded validation, same-owner rollback, stale-source
-       rejection, destination read-back and original-key preservation.
+   [x] Moth Census legacy best-score migration: explicit owner-approved
+       import/start-fresh, deterministic transform, same-owner rollback,
+       destination read-back and original-key preservation. Both exact-head
+       workflows passed 76/76 on `d004c5a`.
    [ ] Complete the full localStorage, dynamic IndexedDB, OPFS, Blob/File
        and browser-handle inventory. Keep blanket visitor migration disabled.
 
@@ -262,6 +263,8 @@ WORKING RULES
 
 NEXT ACTION
 -----------
-Next code-first storage item: replace Moth Census's read-only legacy best-score fallback with an explicit, owner-approved import-or-start-fresh flow and full rollback/source-preservation tests. Continue the exhaustive owner-by-owner storage inventory without blanket migration. In parallel, close the non-CI gates: obtain legally usable v86 engine/firmware/guest media for a real boot; test DUO relay/reconnect on two physical devices; complete human game-balance, accessibility and device reviews; and finish independent security, backup/restore/rollback and release verification. For Espen Pro, change code only when a specific original-feature parity defect is reproduced. Reconcile the empty-tree production baseline with the protected recovery source and obtain explicit owner authorization before cutover.
+Next code-first storage item: finish the exhaustive owner-by-owner inventory across current and legacy localStorage owners, dynamic IndexedDB databases/stores, OPFS paths, Blob/File payloads and browser-bound handles. Add a migration only when its source owner and schema are demonstrated, using explicit owner consent, bounded/versioned transforms, source re-read, same-owner rollback evidence, destination read-back and interrupted-write recovery. Do not enable blanket visitor migration; no real visitor dataset exists or is needed for this new site.
+
+In parallel, complete the non-CI acceptance gates: obtain legally usable v86 engine/firmware/guest media for a real Virtual PC boot; test DUO invitation, relay and reconnect on two physical devices; perform human game-balance, accessibility and device reviews; finish independent security and backup/restore/rollback checks; and reconcile the empty-tree production baseline with the protected recovery source. For Espen Pro, change code only when a specific original-feature parity defect is reproduced. Obtain explicit owner authorization before any merge or cutover.
 
 The ordered checklist and evidence are maintained in [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md) and [/.github/docs/RELEASE-ACCEPTANCE-MATRIX.md](.github/docs/RELEASE-ACCEPTANCE-MATRIX.md).
