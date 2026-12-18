@@ -203,9 +203,6 @@ function parseLegacy(raw:string|null):unknown{
   if(!raw||raw.length>2*1024*1024)return null;
   try{return JSON.parse(raw);}catch{return null;}
 }
-function readLegacy(key:string):string|null{
-  try{return readLegacyLocalStorageKeys(window.localStorage,[key])[0]?.value??null;}catch{return null;}
-}
 function sanitizeSongs(value:unknown):Record<string,unknown>[] {
   if(!Array.isArray(value))return [];
   return value.slice(0,80).filter(isRecord).map((song,index)=>({
@@ -944,7 +941,7 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         return queue.length>0;
       };
       const readPayload=(raw:string|null)=>parseLegacy(raw);
-      const legacyState=readPayload(readLegacy(LEGACY.session));
+      const legacyState=readPayload(getLegacyValue(LEGACY.session));
       const migrateSlot=async(id:string,payload:JsonValue|null):Promise<StoredRecord|null>=>{
         const current=await storage.getRecord(id);
         if(current)return current;
@@ -953,16 +950,16 @@ export function createEchonoiseModule(storage:AppStorage):ExperienceModule{
         return created??storage.getRecord(id);
       };
       const oldState=legacyState;
-      const oldEcho=readPayload(readLegacy(LEGACY.oldEcho));
-      const oldChoir=readPayload(readLegacy(LEGACY.oldChoir));
-      const oldSongbook=readPayload(readLegacy(LEGACY.songs));
-      const oldStudies=readPayload(readLegacy(LEGACY.studies));
-      const oldArcade=readPayload(readLegacy(LEGACY.arcade));
-      const oldPalettes=readPayload(readLegacy(LEGACY.palettes));
-      const oldTheme=readLegacy(LEGACY.theme);
-      const oldMuted=readLegacy(LEGACY.muted);
-      const oldVolume=readLegacy(LEGACY.volume);
-      const oldAudioSet=readLegacy(LEGACY.audioSet);
+      const oldEcho=readPayload(getLegacyValue(LEGACY.oldEcho));
+      const oldChoir=readPayload(getLegacyValue(LEGACY.oldChoir));
+      const oldSongbook=readPayload(getLegacyValue(LEGACY.songs));
+      const oldStudies=readPayload(getLegacyValue(LEGACY.studies));
+      const oldArcade=readPayload(getLegacyValue(LEGACY.arcade));
+      const oldPalettes=readPayload(getLegacyValue(LEGACY.palettes));
+      const oldTheme=getLegacyValue(LEGACY.theme);
+      const oldMuted=getLegacyValue(LEGACY.muted);
+      const oldVolume=getLegacyValue(LEGACY.volume);
+      const oldAudioSet=getLegacyValue(LEGACY.audioSet);
       try{
         const hasLegacySession=oldState!==null||oldEcho!==null||oldChoir!==null;
         const fallbackState=oldState!==null?oldState:(Array.isArray(oldEcho)?{pattern:oldEcho,patternBanks:{A:oldEcho},selectedPattern:'A'}:{});
