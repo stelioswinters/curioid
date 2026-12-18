@@ -9,7 +9,6 @@ import {
   type OwnerMigrationSafetySnapshot,
 } from '../lib/storage/migration-preflight.ts';
 import {
-  CURIOID_LEGACY_DATABASES,
   readLegacyDatabaseRecords,
   readLegacyLocalStorageKeys,
 } from '../lib/storage/legacy-readers.ts';
@@ -51,7 +50,7 @@ export const UMBRA_MANIFEST: ExperienceManifest = Object.freeze({
       { kind: 'indexed-db', name: LEGACY_DATABASE, store: 'documents', access: 'read-only', notes: 'Import the previous active project only after explicit owner approval.' },
       { kind: 'local-storage', name: LEGACY_APPEARANCE_KEY, access: 'read-only', notes: 'Import the previous appearance only after explicit owner approval.' },
       { kind: 'local-storage', name: LEGACY_ARCADE_KEY, access: 'read-only', notes: 'Import the previous arcade scores only after explicit owner approval.' },
-    ],
+    ] as const,
   },
   nestedModeIds: [],
 });
