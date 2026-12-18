@@ -356,11 +356,15 @@ async function inspectUmbraMigration(storage: AppStorage): Promise<UmbraMigratio
     if (isPlainRecord(source) && source.found === true) {
       if (validateLegacyUmbraDocument(source.value)) {
         const plan = createUmbraDocumentMigrationPlan(storage);
-        tasks.push({
-          plan,
-          preview: await previewOwnerMigration(plan, source),
-          readSourceSnapshot: readLegacyUmbraDocumentSnapshot,
-        });
+        try {
+          tasks.push({
+            plan,
+            preview: await previewOwnerMigration(plan, source),
+            readSourceSnapshot: readLegacyUmbraDocumentSnapshot,
+          });
+        } catch (error) {
+          warnings.push('The previous UMBRA project exceeded the safe owner-migration preview limit or could not be inspected safely. It remains unchanged; export it from the original edition before using a fresh workspace. ' + (error instanceof Error ? error.message : 'Unknown project inspection error.'));
+        }
       } else {
         warnings.push('The previous UMBRA project exists but failed the safe import checks. Its original database record was left untouched.');
       }
@@ -689,6 +693,7 @@ function showUmbraMigrationChoice(
   panel.append(eyebrow, title, message, actions, status);
   overlay.append(panel);
   root.append(overlay);
+  importButton.focus({ preventScroll: true });
 
   const restore = (): void => {
     overlay.remove();
