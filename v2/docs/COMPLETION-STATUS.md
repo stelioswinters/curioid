@@ -9,12 +9,12 @@ This is the single current source of truth for what is complete and what remains
 
 ## Verified implementation and CI
 
-- **Last fully verified code baseline:** `df3688db1f63cf1507163a6cc631a1535d28c1dc`; push [50319027999](https://github.com/stelioswinters/curioid/actions/runs/50319027999) passed **76/76** and PR [50319036451](https://github.com/stelioswinters/curioid/actions/runs/50319036451) passed **75/75**, with no failed steps.
-- **Current migration candidate:** `b819e5bed39ab254d2f4ded1e90433a813d517d5`. It includes opt-in import-or-start-fresh flows for Dream Index, Museum of Almost Real Things and the three Strange Archives save owners.
-- **Exact-head CI for the current candidate:** pending. The 76/76 and 75/75 results above apply to the prior code baseline only; do not carry them forward.
-- The new batch adds owner-specific versioned transforms, same-owner rollback snapshots, original-source preservation, stale-source rejection and expanded browser journeys for import, fresh start and malformed data. It does not enable blanket visitor migration.
-- The full pipeline includes registry and storage contracts, Astro type-check/build, combined legacy-route assembly, responsive homepage capture, Doors98/Sandbox, UMBRA, Field Notes, DUO, Espen Pro, all imported games, creative studios, Digital Art, GLITCHYARD and the other app-specific browser journeys.
-- The run uploaded the combined static release candidate (`curioid-2.0-combined-release-34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`, 8,148,711 bytes) and responsive comparison (`curioid-2.0-visual-comparison-34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`, 4,642,178 bytes). These are GitHub Actions artifacts, not a production deployment.
+- **Last fully verified code head:** `cb7808162a60efe76532b62bda9d69eb3f05a8b9` (`cb78081`).
+- Exact-head push workflow [50350818250](https://github.com/stelioswinters/curioid/actions/runs/50350818250) and PR workflow [50350827495](https://github.com/stelioswinters/curioid/actions/runs/50350827495) both passed **76/76** steps with zero failures on the same SHA.
+- The verified head includes owner-approved import/start-fresh migrations for Dream Index, Museum of Almost Real Things, all three Strange Archives save owners, Field Notes, Echonoise and UMBRA, plus the previously verified Borrowed Gravity, Room Remembers and One-Button Ritual pilots. Legacy sources remain unchanged; blanket visitor migration is disabled.
+- The full pipeline passed registry/storage contracts, Astro type-check/build, combined legacy-route assembly, responsive capture, Doors98/Sandbox, UMBRA, Field Notes, DUO, Espen Pro, all imported games, creative studios, Digital Art, GLITCHYARD and the full app/browser matrix. It also passed real-browser IndexedDB/OPFS restore/restart paths, the Field Notes/Strange Archives axe and keyboard audit, and the 78-game DUO profile-continuity suite.
+- The push run uploaded the combined static release artifact [17251313605](https://github.com/stelioswinters/curioid/actions/runs/50350818250/artifacts/17251313605), 8,200,455 bytes (SHA-256 `f706208c538c32dc5954b03145a7c1b7400846157a790f1ff3d1079ce2b9eba6`), and the four-viewport comparison [17251393444](https://github.com/stelioswinters/curioid/actions/runs/50350818250/artifacts/17251393444), 4,642,273 bytes (SHA-256 `56aaa9c076411c0bb832eb9af44b750dfe4b1f9cbbed39d31e36679e619f8dea`). These are GitHub Actions artifacts, not a production deployment; visual human review remains open.
+- The Side Room test now makes the required Field Notes import choice using the keyboard. The UMBRA malformed-arcade fixture uses a valid supported appearance theme. These were test corrections; the migration validators and user consent requirements remain intact.
 - A documentation-only commit creates a new branch head and must pass both exact-head workflows again before the documentation revision is considered fully verified.
 
 ## Owner-specific migration implementation
@@ -24,12 +24,15 @@ This is the single current source of truth for what is complete and what remains
 - Room Remembers: owner-approved import/start-fresh for `curioid-room-remembers-best`, same-owner rollback snapshot, stale-source rejection, original-key preservation and live best-score read-back.
 - One-Button Ritual: owner-approved import/start-fresh for `curioid-ritual-best-chain-v4`, same-owner rollback snapshot, stale-source rejection, original-key preservation, malformed/concurrent destination protection and live best-chain persistence.
 
-**Implemented in the current candidate, exact-head CI pending**
+**Implemented and exact-head CI verified on `cb78081`**
 - Dream Index: explicit import/start-fresh for v3 current and v2 fallback notebooks, preserving merge rules and raw recovery.
 - Museum of Almost Real Things: explicit import/start-fresh for saved artifact favorites, deterministic owner transform, rollback snapshot and stale/malformed-source protection.
 - Strange Archives: three independent owner transforms for Atlas of Unclaimed Names, The Office of Missing Minutes and The Registry of Unreturned Doors. Each uses its own key, namespace, explicit choice and rollback snapshot.
+- Field Notes: explicit owner-approved import/start-fresh for `curioid-anomaly-state-v1`, with owner-specific transform, rollback evidence, source re-read and source preservation.
+- Echonoise: explicit owner-approved import/start-fresh for its eleven exact legacy keys, grouped into app-owned session, songbook, lexicon, arcade and preference records with rollback and source-preservation checks.
+- UMBRA: explicit owner-approved import/start-fresh for its legacy IndexedDB project and appearance/arcade preference keys, with separate owner plans, rollback evidence and malformed/stale-source handling.
 
-The storage inventory is not complete. Field Notes, Echonoise and UMBRA still need owner-specific review of automatic first-use migration paths. Moth Census currently uses a read-only legacy best-score fallback and does not copy that value into its new store. Blanket visitor migration remains disabled.
+The storage inventory is still incomplete. Moth Census currently uses a read-only legacy best-score fallback and does not copy that value into its new store; this is the next code-first migration item. The exhaustive localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory also remains open. Blanket visitor migration remains disabled.
 
 ## Canonical inventory
 
@@ -56,7 +59,7 @@ A native launch-path/catalogue status does not by itself prove every capability 
 - Virtual PC browser acceptance also checks a multi-device CD-ROM boot mapping (installer CD, secondary HDD and extra floppy), disabled network devices, the opaque-origin guest frame, pause/resume, synthetic snapshot save/restore, screenshot, keyboard command and reset. The engine is deliberately synthetic in CI; this is not a real guest-OS boot.
 - Espen Pro project/media persistence and top-level editor browser journeys. The current project validator rejects linked clips with missing OPFS references, incompatible MIME types, unsafe filenames and zero-byte assets.
 - Sandbox placement loading is explicit: install/open/remove controls stay unavailable until the persisted placement record resolves; failed or invalid reads preserve the stored record and leave module controls read-only. The Field Notes browser helper waits for the placement read and final view instead of clicking a hidden/transitional control.
-- The full 76-step workflow covers the broad application matrix. The exact-head result above supersedes older per-app notes that say a route's CI is pending where the corresponding check is present in the current workflow.
+- Both exact-head workflows passed all 76 steps on `cb78081`. The full suite includes the responsive four-viewport comparison and artifact upload. Automated visual capture is not human aesthetic approval, and CI does not replace physical-device, real-engine, security, human-playtesting or owner-side release checks.
 
 ## Remaining work to reach 100%
 

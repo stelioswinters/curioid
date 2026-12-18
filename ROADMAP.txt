@@ -8,9 +8,9 @@ Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Current migration code candidate `b819e5bed39ab254d2f4ded1e90433a813d517d5` (18 December 2026). It adds explicit owner-approved import-or-start-fresh flows for Dream Index, Museum of Almost Real Things and the three Strange Archives save owners. Exact-head workflows for this newer candidate are pending. The prior candidate `df3688db1f63cf1507163a6cc631a1535d28c1dc` passed push workflow [50319027999](https://github.com/stelioswinters/curioid/actions/runs/50319027999) 76/76 and PR workflow [50319036451](https://github.com/stelioswinters/curioid/actions/runs/50319036451) 75/75. The earlier baseline `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e` also passed 76/76 in both trigger workflows. PR #56 remains open and unmerged.
+Verified code head: `cb7808162a60efe76532b62bda9d69eb3f05a8b9` (`cb78081`), 18 December 2026. Exact-head push workflow [50350818250](https://github.com/stelioswinters/curioid/actions/runs/50350818250) and PR workflow [50350827495](https://github.com/stelioswinters/curioid/actions/runs/50350827495) both passed 76/76 with zero failed steps. This head includes the explicit owner-approved migration flows for Dream Index, Museum of Almost Real Things, the three Strange Archives owners, Field Notes, Echonoise and UMBRA. It also includes the Side Room keyboard-accessible consent test correction and the UMBRA supported-theme fixture correction. PR #56 remains open and unmerged.
 
-Canonical counts: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries; Doors98 has 186/186 native launch paths, 0 pending, across 14 groups. The full application/browser matrix is green on the verified SHA. Virtual PC now has synthetic multi-device input-policy and guest-device mapping coverage; real-engine/physical-device acceptance remains open. DUO's full 78-game saved-match eligible reload/resume matrix passes; physical two-device network acceptance remains open. These automated results do not close human, full historical data migration, security, rollback or release authorization gates.
+Canonical counts: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries; Doors98 has 186/186 native launch paths, 0 pending, across 14 groups. The full 76-step application/browser workflow passed on the verified SHA in both push and PR triggers. The push run uploaded the combined static release artifact (8,200,455 bytes) and four-viewport comparison (4,642,273 bytes). Virtual PC still needs a real v86 engine/firmware/guest-media boot and physical-device acceptance. DUO's full 78-game saved-match eligible reload/resume matrix passes; physical two-device network acceptance remains open. Automated CI does not close human, full historical data inventory, security, rollback or release-authorization gates.
 
 The single current completion matrix is [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md). Detailed older implementation records remain in `.github/DEVELOPMENT-HANDOVER.md` and are historical unless reconfirmed there.
 PURPOSE
@@ -199,14 +199,18 @@ REMAINING WORK — DO THESE IN ORDER
        original-source preservation and live best-score read-back.
    [x] One-Button Ritual: explicit import/start-fresh, same-owner rollback,
        stale-source rejection, original-key preservation and gameplay save.
-   [ ] Verify current candidate batch: Dream Index v3/v2 notebook import,
-       Museum favorites and three Strange Archives owner migrations. Code and
-       browser tests are committed; exact-head push/PR workflows are pending.
-   [ ] Review Field Notes automatic legacy merge, Echonoise multi-key import
-       and UMBRA's legacy IndexedDB document plus preferences. Moth Census
-       currently uses a read-only score fallback and does not copy the source.
+   [x] Dream Index v3/v2 notebooks, Museum favorites and all three Strange
+       Archives save owners have explicit import/start-fresh choices, bounded
+       owner transforms, same-owner rollback evidence and source-preservation
+       checks. Field Notes, Echonoise and UMBRA also now use explicit owner
+       approval instead of automatic first-use migration. Their browser journeys
+       include import/fresh-start, source preservation and failure/stale cases.
+       Both exact-head workflows passed 76/76 on `cb78081`.
+   [ ] Add an explicit import/start-fresh migration for Moth Census's legacy
+       best-score key, with bounded validation, same-owner rollback, stale-source
+       rejection, destination read-back and original-key preservation.
    [ ] Complete the full localStorage, dynamic IndexedDB, OPFS, Blob/File
-       and browser-handle inventory. Do not enable blanket visitor migration.
+       and browser-handle inventory. Keep blanket visitor migration disabled.
 
 4. RELEASE ENGINEERING
    [ ] Run populated synthetic backup/restore, malformed archive, interrupted
@@ -258,6 +262,6 @@ WORKING RULES
 
 NEXT ACTION
 -----------
-Complete the non-CI acceptance work that cannot be performed from repository-only tests: secure owner-supplied v86 engine/firmware/guest media for a real boot; physical DUO two-device relay/reconnect testing; human game balance and cross-app accessibility/device review. In parallel, continue the exhaustive owner-by-owner storage inventory and implement only clearly supported bounded migrations. For Espen Pro, change code only when a specific original-feature parity defect is reproduced. Finish independent security, backup/restore/rollback and release verification; reconcile the empty-tree production baseline with the protected recovery source and obtain explicit owner authorization before cutover.
+Next code-first storage item: replace Moth Census's read-only legacy best-score fallback with an explicit, owner-approved import-or-start-fresh flow and full rollback/source-preservation tests. Continue the exhaustive owner-by-owner storage inventory without blanket migration. In parallel, close the non-CI gates: obtain legally usable v86 engine/firmware/guest media for a real boot; test DUO relay/reconnect on two physical devices; complete human game-balance, accessibility and device reviews; and finish independent security, backup/restore/rollback and release verification. For Espen Pro, change code only when a specific original-feature parity defect is reproduced. Reconcile the empty-tree production baseline with the protected recovery source and obtain explicit owner authorization before cutover.
 
 The ordered checklist and evidence are maintained in [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md) and [/.github/docs/RELEASE-ACCEPTANCE-MATRIX.md](.github/docs/RELEASE-ACCEPTANCE-MATRIX.md).
