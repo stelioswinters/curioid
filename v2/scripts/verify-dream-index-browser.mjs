@@ -223,6 +223,57 @@ try {
   assert.equal(await v2Page.evaluate(() => localStorage.getItem('curioid-dream-index-fragments-v2')), v2Raw);
   await v2Context.close();
 
+  // Fresh path: preserve both source keys and do not create an import rollback snapshot.
+  const freshContext = await browser.newContext({ viewport:{ width:900, height:800 }, serviceWorkers:'block' });
+  const freshCurrent = JSON.stringify({ kept:[], visited:[2], lastIndex:2 });
+  const freshPrevious = JSON.stringify({ kept:[['Old fragment','Old context','Old note']], visited:[3], lastIndex:3 });
+  await freshContext.addInitScript(({current,previous}) => {
+    localStorage.setItem('curioid-dream-index-fragments-v3', current);
+    localStorage.setItem('curioid-dream-index-fragments-v2', previous);
+  }, {current:freshCurrent,previous:freshPrevious});
+  const freshPage = await startRoute(freshContext);
+  await freshPage.waitForFunction(() => document.querySelector('[data-dream-migration]')?.hidden === false);
+  await freshPage.locator('[data-dream-migration-fresh]').click();
+  await freshPage.waitForFunction(() => document.querySelector('[data-dream-migration]')?.hidden === true);
+  await freshPage.waitForFunction(async () => {
+    const request = indexedDB.open('curioid-v2-storage-v1');
+    const db = await new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction('records', 'readonly');
+    const row = await new Promise((resolve, reject) => {
+      const get = tx.objectStore('records').get(JSON.stringify(['dream-index','dream-index/notebook','notebook']));
+      get.onsuccess = () => resolve(get.result || null);
+      get.onerror = () => reject(get.error);
+    });
+    db.close();
+    return row?.payload?.source === 'native-2.1-fresh';
+  });
+  assert.equal((await getNotebook(freshPage)).payload.notebook.kept.length, 0);
+  assert.equal(await freshPage.evaluate(() => localStorage.getItem('curioid-dream-index-fragments-v3')), freshCurrent);
+  assert.equal(await freshPage.evaluate(() => localStorage.getItem('curioid-dream-index-fragments-v2')), freshPrevious);
+  assert.equal((await getOwnerRecords(freshPage)).some(row => row.id.startsWith('migration-safety-')), false,
+    'Starting fresh must not create an import rollback record.');
+  await freshContext.close();
+
+  // Stale source path: any change after preview must be refused before writes.
+  const staleContext = await browser.newContext({ viewport:{ width:900, height:800 }, serviceWorkers:'block' });
+  await staleContext.addInitScript(() => localStorage.setItem('curioid-dream-index-fragments-v3',
+    JSON.stringify({kept:[['Before','Before','Before']],visited:[0],lastIndex:0})));
+  const stalePage = await startRoute(staleContext);
+  await stalePage.waitForFunction(() => document.querySelector('[data-dream-migration]')?.hidden === false);
+  const staleChanged = JSON.stringify({kept:[['After','After','After']],visited:[1],lastIndex:1});
+  await stalePage.evaluate(value => localStorage.setItem('curioid-dream-index-fragments-v3', value), staleChanged);
+  await stalePage.locator('[data-dream-migration-import]').click();
+  await stalePage.waitForFunction(() =>
+    (document.querySelector('[data-dream-state]')?.textContent || '').includes('changed after review'),
+  null, {timeout:10000});
+  assert.equal(await stalePage.evaluate(() => localStorage.getItem('curioid-dream-index-fragments-v3')), staleChanged);
+  assert.equal((await getOwnerRecords(stalePage)).length, 0,
+    'A stale legacy source must be rejected before the notebook or safety record is written.');
+  await staleContext.close();
+
   const recoveryContext = await browser.newContext({ viewport: { width: 900, height: 800 }, serviceWorkers: 'block', acceptDownloads: true });
   const brokenRaw = '{"kept":';
   const fallbackRaw = JSON.stringify({ kept: [['Fallback', 'Context', 'Must not replace corrupt active data.']], visited: [3], lastIndex: 3 });
