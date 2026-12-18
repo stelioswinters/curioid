@@ -41,7 +41,7 @@ assert.ok(moduleSource.includes('previewOwnerMigration') && moduleSource.include
   'Museum favorites must use an owner-approved migration transaction.');
 assert.ok(moduleSource.includes('saveMigrationSafetySnapshot'),
   'Museum import must persist and read back a same-owner rollback snapshot before destination write.');
-assert.ok(moduleSource.includes('legacyFavoritesSnapshot') && moduleSource.includes(\"localStorage:${LEGACY_FAVORITES_KEY}\"),
+assert.ok(moduleSource.includes('legacyFavoritesSnapshot') && moduleSource.includes('localStorage:${LEGACY_FAVORITES_KEY}'),
   'Museum migration must snapshot the exact legacy favorites key.');
 assert.ok(!moduleSource.includes('copied into CURIOID 2.0'),
   'Museum legacy favorites must not be copied silently on first use.');
