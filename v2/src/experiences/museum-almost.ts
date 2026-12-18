@@ -1,7 +1,14 @@
 import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
-import type { JsonValue } from '../lib/storage/model.ts';
+import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
+import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
 
 const LEGACY_FAVORITES_KEY = 'curioid-museum-favorites-v2';
 const COLLECTION_RECORD_ID = 'favorites';
@@ -139,12 +146,48 @@ function parseStoredFavorites(payload: JsonValue): string[] | null {
   return [...new Set(ids as string[])];
 }
 
-function createFavoritesPayload(favoriteIds: readonly string[]): JsonValue {
+function createFavoritesPayload(favoriteIds: readonly string[], source = LEGACY_FAVORITES_KEY): JsonValue {
   return {
     version: COLLECTION_SCHEMA,
     favoriteIds: [...favoriteIds],
-    source: LEGACY_FAVORITES_KEY,
+    source,
     savedAt: new Date().toISOString(),
+  };
+}
+
+function legacyFavoritesSnapshot(rawValue: string | null): JsonValue {
+  return { key: LEGACY_FAVORITES_KEY, rawValue };
+}
+
+function createMuseumFavoritesMigrationPlan(storage: AppStorage): OwnerMigrationPlan {
+  return {
+    ownerAppId: MUSEUM_MANIFEST.storage.owner,
+    sourceId: `localStorage:${LEGACY_FAVORITES_KEY}`,
+    sourceSchemaVersion: 2,
+    destination: storage,
+    destinationRecordId: COLLECTION_RECORD_ID,
+    transformId: 'museum-favorites.v2-to-collection.v1',
+    transform(sourceSnapshot: JsonValue): JsonValue {
+      if (!sourceSnapshot || typeof sourceSnapshot !== 'object' || Array.isArray(sourceSnapshot)) {
+        throw new TypeError('The Museum legacy favorites snapshot must be an exact key/value object.');
+      }
+      const source = sourceSnapshot as { [key: string]: JsonValue };
+      if (source.key !== LEGACY_FAVORITES_KEY || (source.rawValue !== null && typeof source.rawValue !== 'string')) {
+        throw new Error('The Museum legacy favorites snapshot does not match the declared source key.');
+      }
+      const rawValue = source.rawValue as string | null;
+      if (rawValue === null) throw new Error('There is no Museum legacy favorites list to import.');
+      const parsed = parseMuseumLegacyFavorites(rawValue);
+      if (!parsed.valid) throw new Error(parsed.reason || 'The Museum legacy favorites list failed validation.');
+      return createFavoritesPayload(parsed.favoriteIds);
+    },
+    validate(destinationPayload: JsonValue): void {
+      const ids = parseStoredFavorites(destinationPayload);
+      if (!ids || !destinationPayload || typeof destinationPayload !== 'object' || Array.isArray(destinationPayload) ||
+          (destinationPayload as { [key: string]: JsonValue }).source !== LEGACY_FAVORITES_KEY) {
+        throw new Error('The Museum migration did not produce a valid v1 owner-scoped favorites record.');
+      }
+    },
   };
 }
 
@@ -211,8 +254,13 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
       const savedCount = root.querySelector<HTMLElement>('[data-museum-saved-count]');
       const status = root.querySelector<HTMLElement>('[data-museum-status]');
       const randomButton = root.querySelector<HTMLButtonElement>('[data-museum-random]');
+      const migrationPanel = root.querySelector<HTMLElement>('[data-museum-migration]');
+      const migrationMessage = root.querySelector<HTMLElement>('[data-museum-migration-message]');
+      const migrationImportButton = root.querySelector<HTMLButtonElement>('[data-museum-migration-import]');
+      const migrationFreshButton = root.querySelector<HTMLButtonElement>('[data-museum-migration-fresh]');
       if (!search || !collection || !grid || !count || !detailArt || !detailCode || !detailTitle ||
-          !detailDescription || !detailNote || !favoriteButton || !favoritesList || !savedCount || !status || !randomButton) {
+          !detailDescription || !detailNote || !favoriteButton || !favoritesList || !savedCount || !status || !randomButton ||
+          !migrationPanel || !migrationMessage || !migrationImportButton || !migrationFreshButton) {
         throw new Error('Museum of Almost Real Things is missing a required interface element.');
       }
 
@@ -222,6 +270,9 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
       let recordUpdatedAt: string | null = null;
       let favoritesReadOnly = false;
       let favoritesSaving = false;
+      let migrationPending = false;
+      let migrationPlan: OwnerMigrationPlan | null = null;
+      let migrationPreview: OwnerMigrationPreview | null = null;
       let disposed = false;
       let pendingSave: Promise<void> = Promise.resolve();
 
@@ -234,7 +285,7 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
         const saved = isFavorite(selectedIndex);
         favoriteButton.textContent = saved ? '★ Saved artifact' : '☆ Save artifact';
         favoriteButton.setAttribute('aria-pressed', String(saved));
-        favoriteButton.disabled = favoritesReadOnly || favoritesSaving;
+        favoriteButton.disabled = favoritesReadOnly || favoritesSaving || migrationPending;
       };
 
       const selectRecord = (index: number) => {
@@ -367,56 +418,182 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
         }
       };
 
+      const saveMigrationSafetySnapshot = async (snapshot: OwnerMigrationSafetySnapshot): Promise<void> => {
+        const id = `migration-safety-${snapshot.sourceSnapshotSha256.slice(0, 12)}-${snapshot.destinationPayloadSha256.slice(0, 12)}`;
+        const json = JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+        const matches = (value: JsonValue): boolean => {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+          const saved = value as { [key: string]: JsonValue };
+          return saved.format === snapshot.format &&
+            saved.formatVersion === snapshot.formatVersion &&
+            saved.ownerAppId === snapshot.ownerAppId &&
+            saved.destinationNamespace === snapshot.destinationNamespace &&
+            saved.destinationRecordId === snapshot.destinationRecordId &&
+            saved.sourceSnapshotSha256 === snapshot.sourceSnapshotSha256 &&
+            saved.destinationPayloadSha256 === snapshot.destinationPayloadSha256 &&
+            JSON.stringify(saved.sourceSnapshot) === JSON.stringify(snapshot.sourceSnapshot) &&
+            JSON.stringify(saved.previousDestinationRecord) === JSON.stringify(snapshot.previousDestinationRecord);
+        };
+        const inserted = await storage.compareAndPut(id, null, json);
+        if (!inserted) {
+          const existing = await storage.getRecord(id);
+          if (!existing || !matches(existing.payload)) {
+            throw new Error('The Museum safety snapshot already exists with different source or destination content.');
+          }
+        }
+        const readBack = await storage.getRecord(id);
+        if (!readBack || readBack.ownerAppId !== MUSEUM_MANIFEST.storage.owner ||
+            readBack.namespace !== MUSEUM_MANIFEST.storage.namespace ||
+            readBack.schemaVersion !== MUSEUM_MANIFEST.storage.schemaVersion || !matches(readBack.payload)) {
+          throw new Error('The Museum safety snapshot failed owner/schema/payload read-back.');
+        }
+      };
+
+      const finishFavoritesSelection = (record: StoredRecord, nextIds: string[], message: string): void => {
+        favoriteIds = nextIds;
+        recordUpdatedAt = record.updatedAt;
+        migrationPending = false;
+        migrationPanel.hidden = true;
+        migrationImportButton.disabled = false;
+        migrationFreshButton.disabled = false;
+        renderFavorites();
+        updateFavoriteControl();
+        setStatus(message, 'good');
+      };
+
+      const setFavoritesReadOnly = (message: string): void => {
+        favoritesReadOnly = true;
+        migrationPending = false;
+        migrationPanel.hidden = true;
+        favoriteButton.disabled = true;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        setStatus(message, 'warning');
+      };
+
+      const importLegacyFavorites = async (): Promise<void> => {
+        if (disposed || !migrationPending || !migrationPlan || !migrationPreview) return;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        setStatus('Checking the original favorites and saving a recovery snapshot...', 'normal');
+        try {
+          const result = await executeOwnerMigration(migrationPlan, migrationPreview, {
+            approved: true,
+            readSourceSnapshot: async () => {
+              const values = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_FAVORITES_KEY]);
+              return legacyFavoritesSnapshot(values[0]?.value ?? null);
+            },
+            persistSafetySnapshot: saveMigrationSafetySnapshot,
+          });
+          const imported = parseStoredFavorites(result.record.payload);
+          if (!imported) throw new Error('The imported Museum favorites failed their app-specific validator.');
+          finishFavoritesSelection(
+            result.record,
+            imported,
+            'Previous favorites imported and verified. A same-owner rollback copy was saved; the original key is unchanged.',
+          );
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Unknown migration error.';
+          const stalePreview = /source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+          if (stalePreview) {
+            migrationImportButton.disabled = true;
+            migrationFreshButton.disabled = false;
+            setStatus('The original favorites or new collection changed after review. Reload to review current data, or start fresh; nothing was overwritten.', 'warning');
+          } else {
+            migrationImportButton.disabled = false;
+            migrationFreshButton.disabled = false;
+            setStatus('Import did not complete. The original favorites were left untouched. You can retry or start fresh. ' + message, 'warning');
+          }
+          console.error('[CURIOID] Museum favorites migration:', error);
+        }
+      };
+
+      const startFreshFavorites = async (): Promise<void> => {
+        if (disposed || !migrationPending) return;
+        migrationImportButton.disabled = true;
+        migrationFreshButton.disabled = true;
+        try {
+          const created = await storage.compareAndPut(
+            COLLECTION_RECORD_ID,
+            null,
+            createFavoritesPayload([], '2.1-fresh'),
+          );
+          if (created) {
+            finishFavoritesSelection(created, [], 'A fresh Museum collection is ready. The original favorites remain untouched.');
+            return;
+          }
+          const concurrent = await storage.getRecord(COLLECTION_RECORD_ID);
+          const concurrentIds = concurrent ? parseStoredFavorites(concurrent.payload) : null;
+          if (concurrent && concurrentIds) {
+            finishFavoritesSelection(concurrent, concurrentIds, 'A collection created in another tab was preserved and loaded.');
+          } else if (concurrent) {
+            setFavoritesReadOnly('A collection created in another tab is invalid. Its contents were preserved and no replacement was attempted.');
+          } else {
+            migrationImportButton.disabled = false;
+            migrationFreshButton.disabled = false;
+            setStatus('A fresh collection could not be created. The original favorites remain untouched.', 'warning');
+          }
+        } catch (error) {
+          migrationImportButton.disabled = false;
+          migrationFreshButton.disabled = false;
+          setStatus('A fresh collection could not be created. Your original favorites remain untouched. ' + (error instanceof Error ? error.message : 'Unknown storage error.'), 'warning');
+        }
+      };
+
+      const migrationImportClick = (): void => { void importLegacyFavorites(); };
+      const migrationFreshClick = (): void => { void startFreshFavorites(); };
+      migrationImportButton.addEventListener('click', migrationImportClick, { signal: context.signal });
+      migrationFreshButton.addEventListener('click', migrationFreshClick, { signal: context.signal });
+
       const initializeFavorites = async () => {
         try {
           const current = await storage.getRecord(COLLECTION_RECORD_ID);
           if (current) {
             const parsed = parseStoredFavorites(current.payload);
             if (!parsed) {
-              favoritesReadOnly = true;
-              setStatus('The 2.0 favorites record has an unknown format. It was left untouched and this archive is read-only.', 'warning');
+              setFavoritesReadOnly('The saved Museum favorites have an unknown format. They were left untouched and this archive is read-only.');
               return;
             }
             favoriteIds = parsed;
             recordUpdatedAt = current.updatedAt;
-            setStatus('Your 2.0 favorites are ready. The original Museum record remains available.', 'good');
+            setStatus('Your saved Museum collection is ready.', 'good');
             return;
           }
           const legacyValue = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_FAVORITES_KEY])[0]?.value ?? null;
           const parsed = parseMuseumLegacyFavorites(legacyValue);
           if (!parsed.valid) {
-            favoritesReadOnly = true;
-            setStatus('The original favorites record is malformed and has been left untouched. This archive is read-only until it is recovered.', 'warning');
+            setFavoritesReadOnly('The original favorites record is malformed and has been left untouched. This archive is read-only until it is recovered.');
             return;
           }
-          favoriteIds = [...parsed.favoriteIds];
           if (legacyValue !== null) {
-            const saved = await storage.compareAndPut(
-              COLLECTION_RECORD_ID,
-              null,
-              createFavoritesPayload(favoriteIds),
-            );
-            if (saved) {
-              recordUpdatedAt = saved.updatedAt;
-              setStatus('Your saved artifacts were copied into CURIOID 2.0. The original favorites record was left unchanged.', 'good');
-            } else {
-              const concurrent = await storage.getRecord(COLLECTION_RECORD_ID);
-              const concurrentIds = concurrent ? parseStoredFavorites(concurrent.payload) : null;
-              if (concurrent && concurrentIds) {
-                favoriteIds = concurrentIds;
-                recordUpdatedAt = concurrent.updatedAt;
-                setStatus('Your 2.0 favorites are ready. The original Museum record remains available.', 'good');
+            migrationPlan = createMuseumFavoritesMigrationPlan(storage);
+            migrationPreview = await previewOwnerMigration(migrationPlan, legacyFavoritesSnapshot(legacyValue));
+            if (migrationPreview.destinationSnapshot) {
+              const concurrent = parseStoredFavorites(migrationPreview.destinationSnapshot.payload);
+              if (concurrent) {
+                finishFavoritesSelection(
+                  migrationPreview.destinationSnapshot,
+                  concurrent,
+                  'A collection created in another tab was preserved and loaded. The original favorites remain unchanged.',
+                );
               } else {
-                favoritesReadOnly = true;
-                setStatus('A concurrent archive update could not be verified. No legacy record was changed.', 'warning');
+                setFavoritesReadOnly('A collection created in another tab is invalid. Its contents were preserved and no replacement was attempted.');
               }
+              migrationPlan = null;
+              migrationPreview = null;
+              return;
             }
-          } else {
-            setStatus('Ready. Save an artifact to create your private Museum collection.', 'normal');
+            migrationPending = true;
+            migrationMessage.textContent = `A previous collection with ${parsed.favoriteIds.length} saved artifact${parsed.favoriteIds.length === 1 ? '' : 's'} was found. Choose whether to import it into CURIOID 2.1 or start fresh. The original favorites key will remain unchanged, and an owner-scoped rollback copy will be saved before import.`;
+            migrationPanel.hidden = false;
+            setStatus('Previous favorites found. Review the import choice before saving new artifacts.', 'normal');
+            updateFavoriteControl();
+            return;
           }
+          setStatus('Ready. Save an artifact to create your private Museum collection.', 'normal');
         } catch (error) {
-          favoritesReadOnly = true;
-          setStatus('The archive opened in read-only mode because its saved records could not be recovered. ' + String((error as Error)?.message || error).slice(0, 130), 'warning');
+          setFavoritesReadOnly('The archive opened in read-only mode because its saved records could not be recovered. ' + String((error as Error)?.message || error).slice(0, 130));
+          console.error('[CURIOID] Museum favorites initialization:', error);
         }
       };
 
