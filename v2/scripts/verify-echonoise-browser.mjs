@@ -64,6 +64,15 @@ try{
   });
   const page=await context.newPage();
   page.setDefaultTimeout(20000);
+  const legacySourceKeys=[
+    'curioid-echonoise-state-v1','curioid-echonoise-songbook-v1','curioid-echonoise-lexicon-studies-v1',
+    'curioid-echonoise-arcade-stats-v1','curioid-echonoise-imported-sound-palettes-v1',
+    'curioid-echonoise-theme-v1','curioid-echonoise-master-muted-v1','curioid-echonoise-master-volume-v1',
+    'curioid-echonoise-audio-preference-set-v1','curioid-echo-cabinet-pattern-v1','curioid-noise-choir-voices-v2'
+  ];
+  const readLegacySourceValues=async(target=page)=>target.evaluate(keys=>
+    Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),legacySourceKeys);
+
   const allRecords=async(target=page)=>target.evaluate(async()=>{
     const request=indexedDB.open('curioid-v2-storage-v1');
     const db=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
@@ -85,6 +94,7 @@ try{
     'Echonoise must not write any of its five slots before the owner confirms the bundle.');
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession);
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-songbook-v1')),legacySongs);
+  const legacySourceBefore=await readLegacySourceValues();
   await page.locator('[data-echo-migration-import]').click();
   await page.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===true
     && document.querySelector('[data-echo-status]')?.textContent?.includes('RECOVERED'),null,{timeout:20000});
@@ -109,6 +119,10 @@ try{
   assert.equal(importedSafety.payload.format,'curioid-owner-migration-safety');
   assert.equal(importedSafety.payload.ownerAppId,'echonoise-os');
   assert.equal(importedSafety.payload.destinationRecordId,'legacy-migration-bundle');
+  assert.deepEqual(importedSafety.payload.sourceSnapshot?.values,legacySourceBefore,
+    'The rollback snapshot must contain every exact original legacy key/value pair.');
+  assert.deepEqual(await readLegacySourceValues(),legacySourceBefore,
+    'All eleven original localStorage values must remain byte-identical after import.');
 
   assert.equal(await page.locator('[data-echo-bpm]').inputValue(),'123');
   assert.equal(await page.locator('[data-echo-scale]').inputValue(),'dorian');
@@ -130,6 +144,8 @@ try{
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-state-v1')),legacySession);
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-songbook-v1')),legacySongs);
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-lexicon-studies-v1')),legacyStudies);
+  assert.deepEqual(await readLegacySourceValues(),legacySourceBefore,
+    'Opening the imported workspace must not modify any of the eleven original source keys.');
   const records=async()=>page.evaluate(async()=>{
     const request=indexedDB.open('curioid-v2-storage-v1');
     const db=await new Promise((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
@@ -274,6 +290,8 @@ try{
   assert.ok(stored.arcade?.payload?.stats?.interval?.sessions>=1,'Interval Ear result was not saved.');
   assert.ok(stored.arcade?.payload?.stats?.chord?.sessions>=1,'Chord Ear result was not saved.');
   assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-echonoise-arcade-stats-v1')),legacyStats,'Music Arcade must preserve its original localStorage records as read-only source data.');
+  assert.deepEqual(await readLegacySourceValues(),legacySourceBefore,
+    'Saving all five new owner stores must leave all eleven original legacy keys byte-identical.');
   const downloadWait=page.waitForEvent('download');
   await page.locator('[data-echo-export]').click();
   const download=await downloadWait;
@@ -282,6 +300,8 @@ try{
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
   await page.waitForFunction(()=>document.querySelector('[data-echo-status]')?.textContent?.includes('RECOVERED'));
+  assert.deepEqual(await readLegacySourceValues(),legacySourceBefore,
+    'Reload recovery must not alter any of the eleven original keys.');
   assert.equal(await page.locator('[data-echo-arrangement="1"]').inputValue(),'C','Saved arrangement was not restored after browser reload.');
   assert.equal(await page.locator('[data-echo-piano-step="5"][data-echo-piano-midi="76"]').getAttribute('aria-pressed'),'true','Saved piano note was not restored after browser reload.');
   assert.equal(await page.locator('[data-echo-voice="1"]').isChecked(),true,'Choir Matrix voice enable was not restored after reload.');
