@@ -1,6 +1,13 @@
 import type { AppStorage } from './storage/app-storage.ts';
-import type { JsonValue } from './storage/model.ts';
+import type { JsonValue, StoredRecord } from './storage/model.ts';
 import { readLegacyLocalStorageKeys } from './storage/legacy-readers.ts';
+import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from './storage/migration-preflight.ts';
 
 declare global { interface Window { CurioidAnomalies?: FieldNotesApi } }
 
@@ -101,6 +108,9 @@ export interface FieldNotesNote extends FieldNoteRecord, FieldNotesEventDefiniti
 export interface FieldNotesSnapshot {
   readonly available: boolean;
   readonly reason?: string;
+  readonly migrationPending: boolean;
+  readonly migrationMessage?: string;
+  readonly migrationImportBlocked: boolean;
   readonly mode: FieldNotesMode;
   readonly notes: readonly FieldNotesNote[];
   readonly count: number;
@@ -129,6 +139,8 @@ export interface FieldNotesApi {
   hasNote(eventId:string):boolean;
   definition(eventId:string):FieldNotesEventDefinition|null;
   exportData():JsonValue;
+  importLegacy():Promise<FieldNotesMutationResult>;
+  startFresh():Promise<FieldNotesMutationResult>;
 }
 
 const MODES:readonly FieldNotesMode[]=['off','subtle','curious','deep-explorer'];
@@ -171,19 +183,50 @@ function payloadFor(state:FieldNotesState):JsonValue {
 function enrich(note:FieldNoteRecord):FieldNotesNote {
   return{...note,...FIELD_NOTES_EVENT_REGISTRY[note.eventId]};
 }
+function fieldNotesLegacySnapshot(rawValue:string|null):JsonValue {
+  return{key:FIELD_NOTES_LEGACY_KEY,rawValue};
+}
+function createFieldNotesMigrationPlan(storage:AppStorage):OwnerMigrationPlan {
+  return{
+    ownerAppId:'field-notes',
+    sourceId:'localStorage:'+FIELD_NOTES_LEGACY_KEY,
+    sourceSchemaVersion:1,
+    destination:storage,
+    destinationRecordId:'state',
+    transformId:'field-notes.v1-to-v1',
+    transform(sourceSnapshot:JsonValue):JsonValue {
+      if(!isPlain(sourceSnapshot)||sourceSnapshot.key!==FIELD_NOTES_LEGACY_KEY||
+         (sourceSnapshot.rawValue!==null&&typeof sourceSnapshot.rawValue!=='string')) {
+        throw new Error('The Field Notes snapshot does not match the exact legacy key.');
+      }
+      if(typeof sourceSnapshot.rawValue!=='string')throw new Error('There is no previous Field Notes notebook to import.');
+      const parsed=parseLegacyFieldNotes(sourceSnapshot.rawValue);
+      if(!parsed.valid||!parsed.found||!parsed.state)throw new Error(parsed.reason||'The original Field Notes notebook failed validation.');
+      return payloadFor(parsed.state);
+    },
+    validate(payload:JsonValue):void {
+      if(!parseStoredFieldNotes(payload))throw new Error('The imported Field Notes notebook failed its owner-specific validator.');
+    },
+  };
+}
 
 export class FieldNotesService {
   private state:FieldNotesState=emptyState();
   private revision:string|null=null;
   private readOnlyReason:string|null=null;
   private syncWarning:string|null=null;
+  private migrationPending=false;
+  private migrationMessage:string|null=null;
+  private migrationImportBlocked=false;
+  private migrationPlan:OwnerMigrationPlan|null=null;
+  private migrationPreview:OwnerMigrationPreview|null=null;
   private initialized=false;
   private disposed=false;
   private readonly listeners=new Set<(snapshot:FieldNotesSnapshot,change?:{type?:string;eventId?:string})=>void>();
   private channel:BroadcastChannel|null=null;
   private readonly api:FieldNotesApi;
   private globalInstalled=false;
-  private readonly handleStorage=(event:StorageEvent)=>{if(event.key===FIELD_NOTES_LEGACY_KEY||event.key===null)void this.mergeLegacyAdditions();};
+  private readonly handleStorage=(event:StorageEvent)=>{if(event.key===FIELD_NOTES_LEGACY_KEY||event.key===null){this.syncWarning='The original Field Notes save changed in another tab. It was not imported automatically; reload to review it.';this.notify('legacy-source-changed');}};
   private readonly handleBroadcast=(event:MessageEvent)=>{
     const value=event.data as {type?:unknown;source?:unknown}|null;
     if(!isPlain(value)||value.type!=='refresh'||typeof value.source!=='string'||value.source===this.instanceId)return;
@@ -205,6 +248,8 @@ export class FieldNotesService {
       hasNote:(eventId:string)=>this.snapshot().notes.some(note=>note.eventId===eventId),
       definition:(eventId:string)=>Object.hasOwn(FIELD_NOTES_EVENT_REGISTRY,eventId)?FIELD_NOTES_EVENT_REGISTRY[eventId as FieldNotesEventId]:null,
       exportData:()=>this.exportData(),
+      importLegacy:()=>this.importLegacy(),
+      startFresh:()=>this.startFresh(),
     };
     this.api=Object.freeze(api);
   }
@@ -217,39 +262,43 @@ export class FieldNotesService {
       const current=await this.storage.getRecord('state');
       if(current){
         const parsed=parseStoredFieldNotes(current.payload);
-        if(!parsed)this.readOnlyReason='The 2.0 Field Notes record has an unknown format. It was preserved and opened read-only.';
+        if(!parsed)this.readOnlyReason='The saved Field Notes record has an unknown format. It was preserved and opened read-only.';
         else{this.state=parsed;this.revision=current.updatedAt;}
       }else{
         const raw=readLegacyLocalStorageKeys(window.localStorage,[FIELD_NOTES_LEGACY_KEY])[0]?.value??null;
         const parsed=parseLegacyFieldNotes(raw);
         if(!parsed.valid)this.readOnlyReason=parsed.reason??'The original Field Notes record could not be recovered.';
-        else{
-          this.state=parsed.state!;
-          if(parsed.found){
-            const saved=await this.storage.compareAndPut('state',null,payloadFor(this.state));
-            if(saved)this.revision=saved.updatedAt;
-            else{
-              const concurrent=await this.storage.getRecord('state'),latest=concurrent?parseStoredFieldNotes(concurrent.payload):null;
-              if(concurrent&&latest){this.state=latest;this.revision=concurrent.updatedAt;}
-              else this.readOnlyReason='A concurrent Field Notes migration could not be verified. The original source was left unchanged.';
-            }
+        else if(parsed.found&&parsed.state){
+          this.state=emptyState();
+          this.migrationPlan=createFieldNotesMigrationPlan(this.storage);
+          const sourceSnapshot=fieldNotesLegacySnapshot(raw);
+          this.migrationPreview=await previewOwnerMigration(this.migrationPlan,sourceSnapshot);
+          if(this.migrationPreview.destinationSnapshot){
+            const concurrent=parseStoredFieldNotes(this.migrationPreview.destinationSnapshot.payload);
+            if(concurrent){
+              this.state=concurrent;this.revision=this.migrationPreview.destinationSnapshot.updatedAt;
+            }else this.readOnlyReason='A concurrent Field Notes record is invalid. Its contents were preserved and no replacement was attempted.';
+            this.migrationPlan=null;this.migrationPreview=null;
+          }else{
+            this.migrationPending=true;
+            this.migrationMessage=`A previous Field Notes notebook with ${parsed.state.notes.length} saved clue${parsed.state.notes.length===1?'':'s'} was found. Choose whether to import it into CURIOID 2.1 or start fresh. The original key will remain unchanged, and an owner-scoped rollback copy will be saved before import.`;
           }
-        }
+        }else this.state=emptyState();
       }
       this.initialized=true;
       try{if(typeof BroadcastChannel==='function'){this.channel=new BroadcastChannel('curioid-field-notes-v2');this.channel.addEventListener('message',this.handleBroadcast);}}catch{this.channel=null;}
       window.addEventListener('storage',this.handleStorage);
       return this.snapshot();
     }catch(error){
-      this.readOnlyReason='Field Notes could not be recovered. The original source was left unchanged. '+String((error as Error)?.message||error).slice(0,120);
+      this.readOnlyReason='Field Notes could not be recovered. The original source was left unchanged. '+String((error as Error)?.message||error).slice(0,160);
       this.initialized=true;
       return this.snapshot();
     }
   }
 
   snapshot():FieldNotesSnapshot {
-    const available=this.initialized&&this.readOnlyReason===null;
-    return Object.freeze({available,...(this.readOnlyReason?{reason:this.readOnlyReason}:this.syncWarning?{reason:this.syncWarning}:{}),mode:this.state.mode,notes:Object.freeze(this.state.notes.map(enrich)),count:this.state.notes.filter(note=>note.status!=='archived').length});
+    const available=this.initialized&&this.readOnlyReason===null&&!this.migrationPending;
+    return Object.freeze({available,...(this.readOnlyReason?{reason:this.readOnlyReason}:this.syncWarning?{reason:this.syncWarning}:{}),migrationPending:this.migrationPending,...(this.migrationMessage?{migrationMessage:this.migrationMessage}:{}),migrationImportBlocked:this.migrationImportBlocked,mode:this.state.mode,notes:Object.freeze(this.state.notes.map(enrich)),count:this.state.notes.filter(note=>note.status!=='archived').length});
   }
   subscribe(listener:(snapshot:FieldNotesSnapshot,change?:{type?:string;eventId?:string})=>void):()=>void {
     this.listeners.add(listener);return()=>this.listeners.delete(listener);
@@ -268,23 +317,11 @@ export class FieldNotesService {
       const current=await this.storage.getRecord('state');if(!current)return;
       const parsed=parseStoredFieldNotes(current.payload);
       if(!parsed){this.readOnlyReason='The shared Field Notes record became unreadable. It was preserved.';this.notify(type);return;}
-      this.state=parsed;this.revision=current.updatedAt;this.notify(type);
+      this.state=parsed;this.revision=current.updatedAt;this.migrationPending=false;this.migrationMessage=null;this.migrationPlan=null;this.migrationPreview=null;this.migrationImportBlocked=false;this.notify(type);
     }catch{this.syncWarning='Field Notes could not refresh from another tab. Your current notes remain visible.';this.notify(type);}
   }
-  private async mergeLegacyAdditions():Promise<void> {
-    if(!this.initialized||this.readOnlyReason||this.disposed)return;
-    try{
-      const raw=readLegacyLocalStorageKeys(window.localStorage,[FIELD_NOTES_LEGACY_KEY])[0]?.value??null;if(raw===null)return;
-      const parsed=parseLegacyFieldNotes(raw);
-      if(!parsed.valid){this.syncWarning=parsed.reason??'An additional legacy note could not be read.';this.notify('legacy-warning');return;}
-      const additions=parsed.state!.notes.filter(note=>!this.state.notes.some(existing=>existing.eventId===note.eventId));
-      if(!additions.length)return;
-      const notes=[...this.state.notes,...additions].slice(0,MAX_NOTES);
-      if(notes.length===this.state.notes.length)return;
-      await this.commit({...this.state,notes,updatedAt:Date.now()},'legacy-merge','');
-    }catch{this.syncWarning='The legacy Field Notes change could not be imported. The original source remains untouched.';this.notify('legacy-warning');}
-  }
   private async commit(next:FieldNotesState,type:string,eventId:string):Promise<FieldNotesMutationResult> {
+    if(this.migrationPending)return{ok:false,saved:false,reason:'Choose whether to import the previous notebook or start a fresh collection first.'};
     if(this.readOnlyReason||this.disposed)return{ok:false,saved:false,reason:this.readOnlyReason??'Field Notes is closed.'};
     try{
       const saved=await this.storage.compareAndPut('state',this.revision,payloadFor(next));
@@ -298,6 +335,98 @@ export class FieldNotesService {
       return{ok:true,saved:true,eventId:eventId as FieldNotesEventId|''};
     }catch(error){return{ok:false,saved:false,reason:'Field Notes could not safely save. The previous record was preserved. '+String((error as Error)?.message||error).slice(0,100)};}
   }
+  private async persistMigrationSafetySnapshot(snapshot:OwnerMigrationSafetySnapshot):Promise<void> {
+    const id=`migration-safety-${snapshot.sourceSnapshotSha256.slice(0,12)}-${snapshot.destinationPayloadSha256.slice(0,12)}`;
+    const payload=JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+    const matches=(value:JsonValue):boolean=>{
+      if(!isPlain(value))return false;
+      return value.format===snapshot.format&&value.formatVersion===snapshot.formatVersion&&
+        value.ownerAppId===snapshot.ownerAppId&&value.destinationNamespace===snapshot.destinationNamespace&&
+        value.destinationRecordId===snapshot.destinationRecordId&&
+        value.sourceSnapshotSha256===snapshot.sourceSnapshotSha256&&
+        value.destinationPayloadSha256===snapshot.destinationPayloadSha256&&
+        JSON.stringify(value.sourceSnapshot)===JSON.stringify(snapshot.sourceSnapshot)&&
+        JSON.stringify(value.previousDestinationRecord)===JSON.stringify(snapshot.previousDestinationRecord);
+    };
+    const inserted=await this.storage.compareAndPut(id,null,payload);
+    if(!inserted){
+      const existing=await this.storage.getRecord(id);
+      if(!existing||!matches(existing.payload))throw new Error('A Field Notes rollback record already exists with different source or destination content.');
+    }
+    const readBack=await this.storage.getRecord(id);
+    if(!readBack||readBack.ownerAppId!=='field-notes'||readBack.namespace!=='field-notes/notes'||
+       readBack.schemaVersion!==1||!matches(readBack.payload)){
+      throw new Error('The Field Notes rollback snapshot failed owner/schema/payload read-back.');
+    }
+  }
+
+  async importLegacy():Promise<FieldNotesMutationResult> {
+    if(!this.migrationPending||!this.migrationPlan||!this.migrationPreview||this.migrationImportBlocked||this.disposed){
+      return{ok:false,saved:false,reason:this.migrationMessage||'There is no pending Field Notes import.'};
+    }
+    try{
+      const result=await executeOwnerMigration(this.migrationPlan,this.migrationPreview,{
+        approved:true,
+        readSourceSnapshot:async()=>{
+          const raw=readLegacyLocalStorageKeys(window.localStorage,[FIELD_NOTES_LEGACY_KEY])[0]?.value??null;
+          return fieldNotesLegacySnapshot(raw);
+        },
+        persistSafetySnapshot:snapshot=>this.persistMigrationSafetySnapshot(snapshot),
+      });
+      const parsed=parseStoredFieldNotes(result.record.payload);
+      if(!parsed)throw new Error('The imported Field Notes notebook failed its owner-specific read-back validation.');
+      this.state=parsed;this.revision=result.record.updatedAt;
+      this.migrationPending=false;this.migrationMessage=null;this.migrationImportBlocked=false;
+      this.migrationPlan=null;this.migrationPreview=null;this.syncWarning=null;
+      this.notify('migration-imported');
+      return{ok:true,saved:true};
+    }catch(error){
+      const message=error instanceof Error?error.message:'Unknown migration error.';
+      const stale=/source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+      this.migrationImportBlocked=stale;
+      this.migrationMessage=stale
+        ?'The original notebook or new Field Notes record changed after review. Reload to review current data, or start fresh; nothing was overwritten.'
+        :'Import did not complete. The original notebook was left untouched. You can retry or start fresh. '+message;
+      this.notify('migration-warning');
+      return{ok:false,saved:false,reason:this.migrationMessage};
+    }
+  }
+
+  async startFresh():Promise<FieldNotesMutationResult> {
+    if(!this.migrationPending||this.disposed)return{ok:false,saved:false,reason:'There is no pending Field Notes choice.'};
+    try{
+      const fresh=emptyState();
+      const created=await this.storage.compareAndPut('state',null,payloadFor(fresh));
+      if(created){
+        const readBack=await this.storage.getRecord('state');
+        const parsed=readBack?parseStoredFieldNotes(readBack.payload):null;
+        if(!readBack||readBack.updatedAt!==created.updatedAt||readBack.ownerAppId!=='field-notes'||
+           readBack.namespace!=='field-notes/notes'||readBack.schemaVersion!==1||!parsed){
+          throw new Error('The fresh Field Notes notebook failed owner/schema/revision read-back.');
+        }
+        this.state=parsed;this.revision=readBack.updatedAt;
+      }else{
+        const concurrent=await this.storage.getRecord('state');
+        const parsed=concurrent?parseStoredFieldNotes(concurrent.payload):null;
+        if(concurrent&&parsed){this.state=parsed;this.revision=concurrent.updatedAt;}
+        else if(concurrent){
+          this.readOnlyReason='A concurrent Field Notes record is invalid. Its contents were preserved and no replacement was attempted.';
+          this.migrationPending=false;this.migrationMessage=null;this.migrationPlan=null;this.migrationPreview=null;
+          this.notify('migration-warning');
+          return{ok:false,saved:false,reason:this.readOnlyReason};
+        }else throw new Error('The new notebook could not be created.');
+      }
+      this.migrationPending=false;this.migrationMessage=null;this.migrationImportBlocked=false;
+      this.migrationPlan=null;this.migrationPreview=null;this.syncWarning=null;
+      this.notify('migration-fresh');
+      return{ok:true,saved:true};
+    }catch(error){
+      this.migrationMessage='A fresh notebook could not be created. The original Field Notes save remains untouched. '+(error instanceof Error?error.message:'Unknown storage error.');
+      this.notify('migration-warning');
+      return{ok:false,saved:false,reason:this.migrationMessage};
+    }
+  }
+
   async setMode(mode:FieldNotesMode):Promise<FieldNotesMutationResult> {
     if(!MODES.includes(mode))return{ok:false,saved:false,reason:'Unknown discovery mode.'};
     if(mode===this.state.mode)return{ok:true,saved:true};
