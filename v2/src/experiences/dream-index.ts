@@ -431,6 +431,7 @@ export function createDreamIndexModule(storage: AppStorage): ExperienceModule {
                 recoveryKey = LEGACY_PREVIOUS_KEY;
                 setState('The previous notebook needs recovery. Its original contents have not been changed. Export the raw record before editing.', 'bad');
                 console.warn('[CURIOID] Previous Dream Index notebook needs recovery:', error);
+                return;
               }
             }
           } else {
