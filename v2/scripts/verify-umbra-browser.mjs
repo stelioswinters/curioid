@@ -299,6 +299,34 @@ try{
   await stalePage.waitForFunction(()=>document.querySelector('[data-umbra-migration]')===null);
   assert.equal(await stalePage.evaluate(()=>localStorage.getItem('curioid-umbra-appearance-v1')),'signal');
   await staleContext.close();
+
+  // A malformed preference key is preserved and disclosed, while a separately valid
+  // preference can still be imported through its owner-approved transform.
+  const partialContext=await browser.newContext({viewport:{width:1100,height:800}});
+  const partialPage=await partialContext.newPage();
+  const malformedArcade='{"broken":';
+  await partialPage.addInitScript(raw=>{
+    localStorage.setItem('curioid-umbra-appearance-v1','amber');
+    localStorage.setItem('curioid-umbra-arcade-scores-v1',raw);
+  },malformedArcade);
+  const partialResponse=await partialPage.goto(baseUrl+'apps/umbra/',{waitUntil:'domcontentloaded'});
+  assert.equal(partialResponse?.status(),200);
+  await partialPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
+  await partialPage.waitForSelector('[data-umbra-migration]');
+  assert.match(await partialPage.locator('[data-umbra-migration]')?.textContent()||'',/arcade score record is malformed/i);
+  await partialPage.locator('[data-umbra-migration-import]').click();
+  await partialPage.waitForFunction(()=>document.querySelector('[data-umbra-migration]')===null,null,{timeout:20000});
+  const partialPreferences=await getRecord(partialPage,'umbra-os','umbra-os/workspace','preferences');
+  assert.equal(partialPreferences?.payload?.values?.['curioid-umbra-appearance-v1'],'amber');
+  assert.equal(partialPreferences?.payload?.values?.['curioid-umbra-arcade-scores-v1'],undefined,
+    'Malformed legacy arcade scores must not be copied into the new preference record.');
+  const partialSafety=(await getAllRecords(partialPage)).find(record=>
+    record.ownerAppId==='umbra-os'&&record.id.startsWith('migration-safety-'));
+  assert.equal(partialSafety?.payload?.sourceSnapshot?.arcade,malformedArcade,
+    'The exact malformed original bytes must be preserved in the same-owner rollback snapshot.');
+  assert.equal(await partialPage.evaluate(()=>localStorage.getItem('curioid-umbra-appearance-v1')),'amber');
+  assert.equal(await partialPage.evaluate(()=>localStorage.getItem('curioid-umbra-arcade-scores-v1')),malformedArcade);
+  await partialContext.close();
 }catch(error){
   console.error(`UMBRA 2.0 browser verification failed.\\n${serverOutput}`);
   throw error;
