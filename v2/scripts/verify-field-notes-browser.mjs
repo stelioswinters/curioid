@@ -75,7 +75,7 @@ try{
  assert.equal(importedSafety.payload.format,'curioid-owner-migration-safety');
  assert.equal(importedSafety.payload.ownerAppId,'field-notes');
  assert.equal(importedSafety.payload.destinationRecordId,'state');
- assert.equal(importedSafety.payload.sourceSnapshot?.key,FIELD_NOTES_LEGACY_KEY);
+ assert.equal(importedSafety.payload.sourceSnapshot?.key,'curioid-anomaly-state-v1');
  assert.equal(importedSafety.payload.sourceSnapshot?.rawValue,initialRaw);
  assert.equal(importedSafety.payload.previousDestinationRecord,null);
  assert.equal(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),initialRaw,
