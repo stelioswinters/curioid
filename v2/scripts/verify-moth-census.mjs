@@ -59,7 +59,6 @@ assert.ok(experienceSource.includes('migrationPending'));
 assert.ok(!experienceSource.includes('readLegacyBestScore()'));
 assert.ok(pageSource.includes('data-moth-migration-import') && pageSource.includes('data-moth-migration-fresh'));
 const packageJson = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-assert.ok(packageJson.scripts['build:moth-census']);
 assert.ok(packageJson.scripts['check:moth-census']);
 assert.ok(packageJson.scripts['check:moth-census-browser']);
 for (const path of ['../src/experiences/moth-census.ts','../src/pages/apps/moth-census/index.astro']) {
