@@ -343,7 +343,13 @@ try {
   assert.ok(placement?.payload?.installedModuleIds?.includes('field-notes'));
   await page.locator('[data-sandbox-module-open]').click();
   await page.waitForFunction(() => document.querySelector('[data-sandbox-module-mount]')?.dataset.curioidAppActive === 'true');
-  await page.waitForFunction(() => document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'));
+  await page.waitForFunction(() => document.querySelector('[data-field-notes-migration]')?.hidden === false);
+  assert.equal(await page.locator('[data-field-notes-count]').textContent(), 'IMPORT PENDING',
+    'Field Notes must wait for an explicit import decision when hosted in Doors98.');
+  await page.locator('[data-field-notes-import]').click();
+  await page.waitForFunction(() => document.querySelector('[data-field-notes-migration]')?.hidden === true
+    && document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'));
+
   const notesBeforeRemoval = await readRecord(page, 'field-notes', 'field-notes/notes', 'state');
   assert.equal(notesBeforeRemoval?.ownerAppId, 'field-notes');
   assert.equal(notesBeforeRemoval?.payload?.notes?.[0]?.eventId, 'registry:unclaimed-receipt:001');
