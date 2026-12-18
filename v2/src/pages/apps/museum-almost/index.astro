@@ -29,6 +29,14 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         <p class="museum-result-count" data-museum-count>54 / 54 OBJECTS</p>
         <button type="button" class="museum-random" data-museum-random>Select a random object</button>
       </section>
+      <section class="museum-migration" data-museum-migration hidden aria-labelledby="museum-migration-title">
+        <p class="museum-eyebrow" id="museum-migration-title">PREVIOUS COLLECTION FOUND</p>
+        <p class="museum-migration-message" data-museum-migration-message aria-live="polite">Choose whether to import your previous saved artifacts or start a fresh collection.</p>
+        <div class="museum-migration-actions">
+          <button type="button" class="museum-migration-import" data-museum-migration-import>Import previous favorites</button>
+          <button type="button" class="museum-migration-fresh" data-museum-migration-fresh>Start fresh</button>
+        </div>
+      </section>
       <section class="museum-layout" aria-label="Museum collection">
         <div class="museum-grid" data-museum-grid aria-label="Museum objects"></div>
         <aside class="museum-detail" aria-label="Selected object record">
@@ -82,6 +90,13 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
   .museum-random,.museum-favorite-toggle{min-height:42px;padding:0 15px;border:1px solid rgba(214,255,105,.34);border-radius:7px;background:rgba(214,255,105,.08);color:#e8f4c3;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
   .museum-random:hover,.museum-favorite-toggle:hover:not(:disabled){background:rgba(214,255,105,.16)}
   .museum-random{white-space:nowrap}
+  .museum-migration{margin-top:16px;padding:18px 20px;border:1px solid rgba(214,255,105,.28);border-radius:10px;background:#191d17}
+  .museum-migration-message{margin:0 0 14px;color:#c3c6b8;font-size:12px;line-height:1.7}
+  .museum-migration-actions{display:flex;flex-wrap:wrap;gap:9px}
+  .museum-migration-actions button{min-height:40px;padding:0 14px;border:1px solid rgba(214,255,105,.32);border-radius:7px;background:rgba(214,255,105,.08);color:#e8f4c3;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+  .museum-migration-actions button:hover:not(:disabled){background:rgba(214,255,105,.16)}
+  .museum-migration-actions button:disabled{opacity:.5;cursor:not-allowed}
+  .museum-migration-import{background:rgba(214,255,105,.15)!important}
   .museum-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,350px);gap:18px;align-items:start;margin-top:18px}
   .museum-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:0}
   .museum-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:188px;padding:12px;text-align:left;border:1px solid rgba(220,226,194,.11);border-radius:10px;background:#17191a;color:#ededdf;cursor:pointer;transition:border-color .16s ease,background .16s ease}
