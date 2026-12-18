@@ -354,7 +354,12 @@ try{
 
   // Stale path: changing any source key after the preview blocks the whole bundle before writes.
   const staleContext=await browserInstance.newContext({viewport:{width:1280,height:850},serviceWorkers:'block'});
-  await staleContext.addInitScript(raw=>localStorage.setItem('curioid-echonoise-state-v1',raw),legacySession);
+  await staleContext.addInitScript(raw=>{
+    if(sessionStorage.getItem('curioid-echonoise-stale-test-seeded')!=='1'){
+      localStorage.setItem('curioid-echonoise-state-v1',raw);
+      sessionStorage.setItem('curioid-echonoise-stale-test-seeded','1');
+    }
+  },legacySession);
   const stalePage=await staleContext.newPage();
   await stalePage.goto(baseUrl+'apps/echonoise/',{waitUntil:'domcontentloaded'});
   await stalePage.waitForFunction(()=>document.querySelector('[data-echo-migration]')?.hidden===false);
