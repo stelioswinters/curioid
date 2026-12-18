@@ -239,6 +239,30 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
   migrationActions.append(migrationImportButton,migrationFreshButton);
   migrationPanel.append(migrationTitle,migrationMessage,migrationActions);
   if(kind!=='tomorrow')status.before(migrationPanel);
+  const fieldNotesMigrationPanel=document.createElement('section');
+  fieldNotesMigrationPanel.className='archive-migration';
+  fieldNotesMigrationPanel.dataset.archiveFieldNotesMigration='';
+  fieldNotesMigrationPanel.hidden=true;
+  fieldNotesMigrationPanel.setAttribute('aria-labelledby','archive-field-notes-migration-title');
+  const fieldNotesMigrationTitle=node('p','archive-eyebrow','FIELD NOTES / PREVIOUS NOTEBOOK FOUND');
+  fieldNotesMigrationTitle.id='archive-field-notes-migration-title';
+  const fieldNotesMigrationMessage=node('p','archive-migration-message','Choose whether to import the previous Field Notes notebook or start a fresh register.');
+  fieldNotesMigrationMessage.setAttribute('aria-live','polite');
+  const fieldNotesMigrationActions=document.createElement('div');
+  fieldNotesMigrationActions.className='archive-migration-actions';
+  const fieldNotesImportButton=document.createElement('button');
+  fieldNotesImportButton.type='button';
+  fieldNotesImportButton.className='archive-action';
+  fieldNotesImportButton.dataset.archiveFieldNotesImport='';
+  fieldNotesImportButton.textContent='Import previous Field Notes';
+  const fieldNotesFreshButton=document.createElement('button');
+  fieldNotesFreshButton.type='button';
+  fieldNotesFreshButton.className='archive-action secondary';
+  fieldNotesFreshButton.dataset.archiveFieldNotesFresh='';
+  fieldNotesFreshButton.textContent='Start fresh';
+  fieldNotesMigrationActions.append(fieldNotesImportButton,fieldNotesFreshButton);
+  fieldNotesMigrationPanel.append(fieldNotesMigrationTitle,fieldNotesMigrationMessage,fieldNotesMigrationActions);
+  if(kind==='minutes'&&fieldNotes)status.before(fieldNotesMigrationPanel);
   let savedIds:string[]=[],revision:string|null=null,recordSource='native-2.1',readOnly=false,saving=false,disposed=false,selected=0;
   let migrationPending=false,migrationPlan:OwnerMigrationPlan|null=null,migrationPreview:OwnerMigrationPreview|null=null;
   let fieldNotesSnapshot=fieldNotes?.snapshot()??null,roomFeedback='';
@@ -397,6 +421,33 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
   };
   migrationImportButton.addEventListener('click',()=>{void importLegacyRecords();},{signal:context.signal});
   migrationFreshButton.addEventListener('click',()=>{void startFreshRecords();},{signal:context.signal});
+  const refreshFieldNotesMigrationPanel=():void=>{
+   if(kind!=='minutes'||!fieldNotes)return;
+   const pending=fieldNotesSnapshot?.migrationPending===true;
+   fieldNotesMigrationPanel.hidden=!pending;
+   fieldNotesMigrationMessage.textContent=fieldNotesSnapshot?.migrationMessage||
+    'A previous Field Notes notebook was found. Import it or start fresh to make the optional Room 00-59 file available.';
+   fieldNotesImportButton.disabled=!pending||fieldNotesSnapshot?.migrationImportBlocked===true;
+   fieldNotesFreshButton.disabled=!pending;
+  };
+  fieldNotesImportButton.addEventListener('click',()=>{
+   if(!fieldNotes||fieldNotesImportButton.disabled)return;
+   fieldNotesImportButton.disabled=true;fieldNotesFreshButton.disabled=true;
+   void fieldNotes.apiObject.importLegacy().then(result=>{
+    fieldNotesSnapshot=fieldNotes!.snapshot();
+    roomFeedback=result.ok?'Previous Field Notes imported and verified. The original source remains unchanged.':result.reason||'Field Notes could not be imported.';
+    refreshFieldNotesMigrationPanel();render();
+   });
+  },{signal:context.signal});
+  fieldNotesFreshButton.addEventListener('click',()=>{
+   if(!fieldNotes||fieldNotesFreshButton.disabled)return;
+   fieldNotesFreshButton.disabled=true;fieldNotesImportButton.disabled=true;
+   void fieldNotes.apiObject.startFresh().then(result=>{
+    fieldNotesSnapshot=fieldNotes!.snapshot();
+    roomFeedback=result.ok?'A fresh Field Notes register is ready. The original source remains unchanged.':result.reason||'A fresh register could not be created.';
+    refreshFieldNotesMigrationPanel();render();
+   });
+  },{signal:context.signal});
   const render=()=>{
    const active=document.activeElement instanceof HTMLElement?document.activeElement:null;
    const focusedRecord=active?.closest<HTMLElement>('[data-archive-index]');
@@ -410,6 +461,7 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
    else if(kind==='minutes')renderMinutes();
    else if(kind==='doors')renderDoors();
    else renderTomorrow();
+   refreshFieldNotesMigrationPanel();
    if(focusedIndex!==null){
     const target=list?.querySelector<HTMLElement>('[data-archive-index="'+focusedIndex+'"]');
     (target??detail??list)?.focus({preventScroll:true});
