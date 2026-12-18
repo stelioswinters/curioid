@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative, resolve } from 'node:path';
 import {
+  CURIOID_LEGACY_DATABASES,
   CURIOID_LEGACY_LOCAL_STORAGE_KEYS,
   CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS,
 } from '../src/lib/storage/legacy-readers.ts';
@@ -65,6 +66,10 @@ const excludedPatterns = [
 const observed = new Map();
 const unresolvedArguments = [];
 const uncovered = [];
+const legacyDatabaseNames = new Set(CURIOID_LEGACY_DATABASES.map(item => item.databaseName));
+const observedDatabaseOpens = new Map();
+const unresolvedDatabaseArguments = [];
+const unclassifiedDatabaseOpens = [];
 
 function normalizeTemplate(value) {
   return value.replace(/\$\{[^}]+\}/g, 'sampleid');
@@ -113,6 +118,20 @@ for (const file of [...files].sort()) {
   const declarationPattern = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(['"`])((?:\\.|[\s\S])*?)\2/g;
   for (const match of source.matchAll(declarationPattern)) constants.set(match[1], match[3]);
 
+  const databaseOpenPattern = /\b(?:(?:window|self|globalThis)\s*\.\s*)?indexedDB\s*\.\s*open\s*\(\s*([^,\r\n)]+)/g;
+  for (const match of source.matchAll(databaseOpenPattern)) {
+    const databaseName = resolveKeyArgument(match[1], constants);
+    if (databaseName === null || databaseName.includes('$' + '{dynamic}')) {
+      unresolvedDatabaseArguments.push({ file: label, line: sourceLine(source, match.index), argument: match[1].trim().slice(0, 100) });
+      continue;
+    }
+    const identity = label + ':' + databaseName;
+    observedDatabaseOpens.set(identity, { file: label, line: sourceLine(source, match.index), databaseName });
+    if (!legacyDatabaseNames.has(databaseName)) {
+      unclassifiedDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), databaseName });
+    }
+  }
+
   const callPattern = /\b(?:window\s*\.\s*)?localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(callPattern)) {
     const key = resolveKeyArgument(match[1], constants);
@@ -127,6 +146,7 @@ for (const file of [...files].sort()) {
 }
 
 assert.deepEqual(uncovered, [], 'Legacy source contains persistent localStorage keys that are not in the exact-key inventory, a reviewed owner pattern, or the explicit non-portable exclusion list.');
+assert.deepEqual(unclassifiedDatabaseOpens, [], 'Legacy source contains IndexedDB database names that are not classified in the legacy database descriptors. Add a source-backed descriptor or a clearly justified non-legacy exclusion.');
 console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
   sourceFiles: files.size,
   observedKeyUses: observed.size,
@@ -136,4 +156,12 @@ console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
   explicitNonPortableExclusions: [...excludedKeys.keys()],
   explicitNonPortablePatterns: excludedPatterns.map(item => item.reason),
   unresolvedComputedArguments: unresolvedArguments.length,
+  legacyDatabaseDescriptors: CURIOID_LEGACY_DATABASES.length,
+  observedIndexedDbOpenSites: observedDatabaseOpens.size,
+  distinctStaticIndexedDbNames: new Set([...observedDatabaseOpens.values()].map(item => item.databaseName)).size,
+  unresolvedIndexedDbOpenArguments: unresolvedDatabaseArguments.length,
+  unresolvedIndexedDbOpenExamples: unresolvedDatabaseArguments.slice(0, 12),
+  descriptorsWithoutStaticOpen: CURIOID_LEGACY_DATABASES
+    .filter(item => ![...observedDatabaseOpens.values()].some(entry => entry.databaseName === item.databaseName))
+    .map(item => item.databaseName),
 }));
