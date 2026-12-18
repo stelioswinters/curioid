@@ -86,15 +86,39 @@ try {
   const page = await startRoute(context);
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
-  await page.waitForFunction(() => (document.querySelector('[data-dream-state]')?.textContent || '').includes('copied into Dream Index 2.0'), null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('[data-dream-migration]')?.hidden === false);
 
   assert.equal(await page.title(), 'Dream Index | CURIOID');
   assert.equal(await page.locator('[data-dream-title]').textContent(), 'Station 0');
   assert.equal(await page.locator('[data-dream-map] [data-dream-go]').count(), 28);
-  assert.equal(await page.locator('[data-dream-kept]').textContent(), '1', 'The previous v2 fragment must be merged when v3 has no fragments.');
+  assert.equal(await page.locator('[data-dream-kept]').textContent(), '1', 'The preview must retain the v3/v2 fallback merge.');
   assert.equal(await page.locator('[data-dream-visited]').textContent(), '3 / 28');
+  assert.equal(await page.locator('[data-dream-layout]').evaluate(node => node.inert), true,
+    'The notebook must remain read-only until the owner makes an explicit choice.');
+  assert.equal(await getNotebook(page), null, 'Opening the migration choice must not write a notebook.');
+  assert.equal((await getOwnerRecords(page)).length, 0, 'Opening the migration choice must not create rollback or profile rows.');
   assert.equal(await page.evaluate(() => localStorage.getItem('curioid-dream-index-fragments-v3')), currentRaw);
   assert.equal(await page.evaluate(() => localStorage.getItem('curioid-dream-index-fragments-v2')), previousRaw);
+
+  await page.locator('[data-dream-migration-import]').click();
+  await page.waitForFunction(() => document.querySelector('[data-dream-migration]')?.hidden === true
+    && (document.querySelector('[data-dream-state]')?.textContent || '').includes('imported and verified'),
+  null, { timeout:15000 });
+  const importedRows = await getOwnerRecords(page);
+  assert.equal(importedRows.length, 2, 'Import should create exactly one notebook and one same-owner safety record.');
+  const importedProfile = importedRows.find(row => row.id === 'notebook');
+  const importedSafety = importedRows.find(row => row.id.startsWith('migration-safety-'));
+  assert.ok(importedSafety, 'A durable owner-scoped rollback snapshot must be stored before import.');
+  assert.equal(importedSafety.payload.format, 'curioid-owner-migration-safety');
+  assert.equal(importedSafety.payload.ownerAppId, 'dream-index');
+  assert.equal(importedSafety.payload.destinationRecordId, 'notebook');
+  assert.deepEqual(importedSafety.payload.sourceSnapshot?.keys,
+    ['curioid-dream-index-fragments-v3','curioid-dream-index-fragments-v2']);
+  assert.equal(importedSafety.payload.sourceSnapshot?.currentRaw, currentRaw);
+  assert.equal(importedSafety.payload.sourceSnapshot?.previousRaw, previousRaw);
+  assert.equal(importedSafety.payload.previousDestinationRecord, null);
+  assert.equal(importedProfile?.payload?.notebook?.kept?.length, 1);
+  assert.equal(importedProfile?.payload?.source, 'legacy-read-only-migration-v3');
 
   await page.locator('[data-hot="0"]').click();
   assert.match(await page.locator('[data-dream-fragment]').textContent(), /departure board lists one train/);
