@@ -325,16 +325,17 @@ export class FieldNotesService {
     const migrationReason=this.migrationPending
       ? this.migrationStale
         ? 'The original Field Notes record changed after review. Reload to review the latest source, or start a fresh notebook.'
-        : 'A previous Field Notes notebook was found. Choose whether to import it or start fresh.'
+        : `A previous Field Notes notebook with ${this.state.notes.length} saved note${this.state.notes.length===1?'':'s'} was found. Choose whether to import it or start fresh.`
       : null;
     const reason=this.readOnlyReason??migrationReason??this.syncWarning;
+    const visibleNotes=this.migrationPending?[]:this.state.notes;
     return Object.freeze({
       available,
       ...(reason?{reason}:{}),
       ...(this.migrationPending?{migrationPending:true,migrationCount:this.state.notes.length,migrationStale:this.migrationStale}:{}),
-      mode:this.state.mode,
-      notes:Object.freeze(this.state.notes.map(enrich)),
-      count:this.state.notes.filter(note=>note.status!=='archived').length,
+      mode:this.migrationPending?'off':this.state.mode,
+      notes:Object.freeze(visibleNotes.map(enrich)),
+      count:visibleNotes.filter(note=>note.status!=='archived').length,
     });
   }
   subscribe(listener:(snapshot:FieldNotesSnapshot,change?:{type?:string;eventId?:string})=>void):()=>void {
@@ -371,7 +372,7 @@ export class FieldNotesService {
         this.readOnlyReason='Field Notes changed in another tab. The newer record was preserved. Reload before editing again.';
         this.notify('conflict',eventId);return{ok:false,saved:false,reason:this.readOnlyReason};
       }
-      this.state=next;this.revision=saved.updatedAt;this.recordSource=(payloadFor(next,this.recordSource) as {[key:string]:JsonValue}).source as string;this.syncWarning=null;this.notify(type,eventId);
+      this.state=next;this.revision=saved.updatedAt;this.syncWarning=null;this.notify(type,eventId);
       return{ok:true,saved:true,eventId:eventId as FieldNotesEventId|''};
     }catch(error){return{ok:false,saved:false,reason:'Field Notes could not safely save. The previous record was preserved. '+String((error as Error)?.message||error).slice(0,100)};}
   }
