@@ -28,8 +28,16 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
           </div>
           <div class="ritual-progress"><span data-ritual-progress></span></div>
           <p class="ritual-status" data-ritual-status data-tone="normal" aria-live="polite">Preparing your local best-score record…</p>
+          <section class="ritual-migration" data-ritual-migration hidden aria-labelledby="ritual-migration-title">
+            <p class="ritual-eyebrow" id="ritual-migration-title">PREVIOUS RECORD FOUND</p>
+            <p class="ritual-migration-message" data-ritual-migration-message aria-live="polite">Choose whether to import your previous best chain or start with a clean record.</p>
+            <div class="ritual-migration-actions">
+              <button type="button" class="ritual-button" data-ritual-migration-import>Import previous best</button>
+              <button type="button" class="ritual-button ritual-hit" data-ritual-migration-fresh>Start fresh</button>
+            </div>
+          </section>
           <div class="ritual-actions">
-            <button type="button" class="ritual-button ritual-start" data-ritual-start>Begin ritual</button>
+            <button type="button" class="ritual-button ritual-start" data-ritual-start disabled>Begin ritual</button>
             <button type="button" class="ritual-button ritual-hit" data-ritual-hit disabled>Press / Space</button>
           </div>
           <p class="ritual-hint">One press per round. Keyboard Space works while the game is focused.</p>
@@ -44,11 +52,11 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
         <div class="ritual-stat"><span>Misses</span><strong data-ritual-misses>0</strong></div>
         <div class="ritual-stat"><span>Precision</span><strong data-ritual-precision>N/A</strong></div>
         <div class="ritual-stat"><span>Final instruction</span><strong data-ritual-final>SINGLE LOCK</strong></div>
-        <p class="ritual-record-note">Your original best-chain value is read once and copied into the 2.0 app-owned store. The original value is never changed or removed.</p>
+        <p class="ritual-record-note">Your previous best chain is imported only after you choose. The original save stays unchanged, and an owner-scoped recovery copy is saved before import.</p>
       </aside>
     </section>
     <footer class="ritual-footer">
-      <span>CURIOID 2.0 PILOT / LOCAL-FIRST SAVE</span>
+      <span>CURIOID 2.1 / LOCAL-FIRST SAVE</span>
       <a href="/curioid/">Back to discovery ↗</a>
     </footer>
   </main>
@@ -92,6 +100,10 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .ritual-button { min-width:150px; min-height:48px; border:1px solid #d5ff64; border-radius:9px; padding:0 22px; background:#d5ff64; color:#10120d; font:800 12px/1 ui-sans-serif,system-ui,sans-serif; cursor:pointer; }
     .ritual-button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
     .ritual-button:disabled { opacity:.4; cursor:not-allowed; }
+    .ritual-migration { width:min(100%,560px); margin:14px auto 6px; padding:18px; border:1px solid #555b48; border-radius:12px; background:#171b16; }
+    .ritual-migration-message { color:#c6c6bd; font-size:12px; line-height:1.65; margin:8px 0 14px; }
+    .ritual-migration-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; }
+    .ritual-migration-actions .ritual-button { min-width:0; flex:1 1 180px; }
     .ritual-hit { background:#171b16; color:#d5ff64; }
     .ritual-hint { color:#777b72; font-size:11px; text-align:center; }
     .ritual-record-panel { padding:26px 22px; }
