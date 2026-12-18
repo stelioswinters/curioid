@@ -46,10 +46,15 @@ export const ONE_BUTTON_RITUAL_MANIFEST: ExperienceManifest = Object.freeze({
   nestedModeIds: [] as const,
 });
 
-function readBestChain(value: unknown): number {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return 0;
+function isValidBestChainRecord(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const candidate = (value as { bestChain?: unknown }).bestChain;
-  return Number.isSafeInteger(candidate) && Number(candidate) >= 0 ? Number(candidate) : 0;
+  return Number.isSafeInteger(candidate) && Number(candidate) >= 0;
+}
+
+function readBestChain(value: unknown): number {
+  if (!isValidBestChainRecord(value)) return 0;
+  return Number((value as { bestChain: number }).bestChain);
 }
 
 interface LegacyBestChainRead {
@@ -156,6 +161,7 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       const precisionSamples: number[] = [];
       let pausedAt = 0;
       let best = 0;
+      let readOnly = false;
       let pointerAngle = Math.random() * Math.PI * 2;
       let targetAngle = Math.random() * Math.PI * 2;
       let targetOrigin = targetAngle;
@@ -199,7 +205,7 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
       };
 
       const saveBestChain = (candidate: number): Promise<void> => {
-        if (candidate <= best || migrationPending) return Promise.resolve();
+        if (candidate <= best || migrationPending || readOnly) return Promise.resolve();
         const locks = window.navigator.locks;
         if (!locks?.request) {
           setStatus('Your run is safe, but this browser cannot confirm a cross-tab best-score save.', 'bad');
@@ -318,8 +324,11 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
             return;
           }
           const existing = await storage.getRecord('best-chain');
-          if (existing) {
+          if (existing && isValidBestChainRecord(existing.payload)) {
             finishProfileSelection(readBestChain(existing.payload), 'A profile created in another tab was preserved and loaded.');
+          } else if (existing) {
+            readOnly = true;
+            finishProfileSelection(0, 'A profile created in another tab contains an invalid record. It was preserved and this session is read-only.', 'bad');
           } else {
             setStatus('A fresh profile could not be created. The original score remains untouched.', 'bad');
             migrationImportButton.disabled = false;
@@ -337,7 +346,12 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
         try {
           const saved = await storage.getRecord('best-chain');
           if (saved) {
-            finishProfileSelection(readBestChain(saved.payload), 'Your 2.1 best-chain record is ready on this device.');
+            if (!isValidBestChainRecord(saved.payload)) {
+              readOnly = true;
+              finishProfileSelection(0, 'The saved best-chain record is invalid. It was preserved and this session is read-only.', 'bad');
+            } else {
+              finishProfileSelection(readBestChain(saved.payload), 'Your 2.1 best-chain record is ready on this device.');
+            }
             return;
           }
           const legacy = readLegacyBestChain();
@@ -345,10 +359,15 @@ export function createOneButtonRitualModule(storage: AppStorage): ExperienceModu
             migrationPlan = createOneButtonRitualMigrationPlan(storage);
             migrationPreview = await previewOwnerMigration(migrationPlan, legacyBestSnapshot(legacy.rawValue));
             if (migrationPreview.destinationSnapshot) {
-              finishProfileSelection(
-                readBestChain(migrationPreview.destinationSnapshot.payload),
-                'A best-chain record created in another tab was preserved and loaded.',
-              );
+              if (isValidBestChainRecord(migrationPreview.destinationSnapshot.payload)) {
+                finishProfileSelection(
+                  readBestChain(migrationPreview.destinationSnapshot.payload),
+                  'A best-chain record created in another tab was preserved and loaded.',
+                );
+              } else {
+                readOnly = true;
+                finishProfileSelection(0, 'A best-chain record created in another tab is invalid. It was preserved and this session is read-only.', 'bad');
+              }
               migrationPlan = null;
               migrationPreview = null;
               return;
