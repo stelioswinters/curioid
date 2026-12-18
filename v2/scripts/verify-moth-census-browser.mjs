@@ -87,7 +87,21 @@ try {
   assert.equal(rows.some(row => row.id.startsWith('migration-safety-')), false, 'Preview must not write rollback data.');
 
   await importPage.locator('[data-moth-migration-import]').click();
-  await importPage.waitForFunction(() => document.querySelector('[data-moth-migration]')?.hidden === true);
+  await importPage.waitForFunction(() => {
+    const panel = document.querySelector('[data-moth-migration]');
+    const status = document.querySelector('[data-moth-status]')?.textContent || '';
+    return panel?.hidden === true || status.includes('Import did not complete')
+      || status.includes('changed after review');
+  }, { timeout: 10000 });
+  const importState = await importPage.evaluate(() => ({
+    panelHidden: document.querySelector('[data-moth-migration]')?.hidden,
+    status: document.querySelector('[data-moth-status]')?.textContent || '',
+    buttons: [...document.querySelectorAll('[data-moth-migration] button')].map(button => ({
+      text: button.textContent?.trim() || '', disabled: button.disabled,
+    })),
+  }));
+  assert.equal(importState.panelHidden, true,
+    'Owner-approved import did not finish: ' + JSON.stringify(importState) + '; browser errors: ' + allErrors.join(' | '));
   assert.equal(await importPage.locator('[data-moth-start]').isDisabled(), false);
   assert.equal(await importPage.locator('[data-moth-best]').textContent(), 'BEST / 3');
   assert.match(await importPage.locator('[data-moth-status]').textContent(), /imported and verified/i);
