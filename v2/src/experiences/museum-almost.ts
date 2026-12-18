@@ -185,7 +185,12 @@ function createMuseumFavoritesMigrationPlan(storage: AppStorage): OwnerMigration
       if (rawValue === null) throw new Error('There is no Museum legacy favorites list to import.');
       const parsed = parseMuseumLegacyFavorites(rawValue);
       if (!parsed.valid) throw new Error(parsed.reason || 'The Museum legacy favorites list failed validation.');
-      return createFavoritesPayload(parsed.favoriteIds, LEGACY_FAVORITES_KEY);
+      // Keep the preview transform deterministic; timestamps are added only by later live saves.
+      return {
+        version: COLLECTION_SCHEMA,
+        favoriteIds: [...parsed.favoriteIds],
+        source: LEGACY_FAVORITES_KEY,
+      };
     },
     validate(destinationPayload: JsonValue): void {
       const ids = parseStoredFavorites(destinationPayload);
