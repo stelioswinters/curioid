@@ -52,12 +52,34 @@ try{
  await seed(context,{mode:'subtle',receipt:true});
  const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
  await openFieldNotes(page);
- await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'));
- const initial=JSON.parse(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]));
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===false);
+ const initialRaw=await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]);
+ const initial=JSON.parse(initialRaw);
  assert.equal(initial.mode,'subtle');assert.equal(initial.notes[0].eventId,'registry:unclaimed-receipt:001');
+ assert.equal(await page.locator('[data-field-notes-count]').textContent(),'READ ONLY',
+  'The old notebook must not become active before the owner confirms the migration.');
+ assert.equal((await stored(page)).filter(record=>record.ownerAppId==='field-notes').length,0,
+  'Opening the migration choice must not create a profile or rollback record.');
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),initialRaw);
+ await page.locator('[data-field-notes-migration-import]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true
+  && document.querySelector('[data-field-notes-count]')?.textContent?.includes('1'));
  let records=(await stored(page)).filter(record=>record.ownerAppId==='field-notes');
- assert.equal(records.length,1);assert.equal(records[0].namespace,'field-notes/notes');
- assert.equal(records[0].id,'state');assert.equal(records[0].payload.notes[0].eventId,'registry:unclaimed-receipt:001');
+ assert.equal(records.length,2,'Import must create one notebook and one same-owner rollback record.');
+ const importedProfile=records.find(record=>record.id==='state');
+ const importedSafety=records.find(record=>record.id.startsWith('migration-safety-'));
+ assert.equal(importedProfile?.namespace,'field-notes/notes');
+ assert.equal(importedProfile?.payload.notes[0].eventId,'registry:unclaimed-receipt:001');
+ assert.equal(importedProfile?.payload.source,'legacy-read-only-migration-v1');
+ assert.ok(importedSafety,'Field Notes import must persist a durable rollback snapshot.');
+ assert.equal(importedSafety.payload.format,'curioid-owner-migration-safety');
+ assert.equal(importedSafety.payload.ownerAppId,'field-notes');
+ assert.equal(importedSafety.payload.destinationRecordId,'state');
+ assert.equal(importedSafety.payload.sourceSnapshot?.key,FIELD_NOTES_LEGACY_KEY);
+ assert.equal(importedSafety.payload.sourceSnapshot?.rawValue,initialRaw);
+ assert.equal(importedSafety.payload.previousDestinationRecord,null);
+ assert.equal(await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]),initialRaw,
+  'The exact legacy source bytes must remain unchanged after import.');
 
  await page.locator('[data-field-notes-mode]').selectOption('curious');
  await page.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('Discovery level saved'));
@@ -106,6 +128,9 @@ try{
  await seed(noReceipt,{mode:'deep-explorer',receipt:false});
  const noReceiptPage=await noReceipt.newPage();
  await openFieldNotes(noReceiptPage);
+ await noReceiptPage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===false);
+ await noReceiptPage.locator('[data-field-notes-migration-import]').click();
+ await noReceiptPage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true);
  await noReceiptPage.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'});
  await noReceiptPage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  assert.equal(await noReceiptPage.locator('[data-archive-index="24"]').count(),0);
@@ -117,6 +142,9 @@ try{
  await seed(subtle,{mode:'subtle',receipt:true});
  const subtlePage=await subtle.newPage();
  await openFieldNotes(subtlePage);
+ await subtlePage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===false);
+ await subtlePage.locator('[data-field-notes-migration-import]').click();
+ await subtlePage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true);
  await subtlePage.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'});
  await subtlePage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  assert.equal(await subtlePage.locator('[data-archive-index="24"]').count(),0);
@@ -127,6 +155,44 @@ try{
  await subtlePage.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
  assert.equal(await subtlePage.locator('[data-archive-index="24"]').count(),1);
  await subtle.close();
+
+ // Fresh start: the old notebook is left intact and no import rollback is created.
+ const freshContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ await seed(freshContext,{mode:'curious',receipt:true});
+ const freshPage=await freshContext.newPage();
+ await openFieldNotes(freshPage);
+ await freshPage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===false);
+ const freshLegacy=await freshPage.evaluate(key=>localStorage.getItem(key),oldKeys[0]);
+ await freshPage.locator('[data-field-notes-migration-fresh]').click();
+ await freshPage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true
+  && document.querySelector('[data-field-notes-count]')?.textContent==='0 FILED');
+ let freshRows=(await stored(freshPage)).filter(record=>record.ownerAppId==='field-notes');
+ assert.equal(freshRows.length,1);
+ assert.equal(freshRows[0].id,'state');
+ assert.equal(freshRows[0].payload.source,'2.1-fresh');
+ assert.equal(freshRows[0].payload.notes.length,0);
+ assert.equal((await stored(freshPage)).some(record=>record.ownerAppId==='field-notes'&&record.id.startsWith('migration-safety-')),false);
+ assert.equal(await freshPage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),freshLegacy);
+ await freshContext.close();
+
+ // Stale source: editing the old key after preview must be refused before writes.
+ const staleContext=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+ await seed(staleContext,{mode:'curious',receipt:true});
+ const stalePage=await staleContext.newPage();
+ await openFieldNotes(stalePage);
+ await stalePage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===false);
+ const changedLegacy=JSON.stringify({version:1,mode:'deep-explorer',notes:[],updatedAt:Date.now()});
+ await stalePage.evaluate(({key,value})=>localStorage.setItem(key,value),{key:oldKeys[0],value:changedLegacy});
+ await stalePage.locator('[data-field-notes-migration-import]').click();
+ await stalePage.waitForFunction(()=>document.querySelector('[data-field-notes-migration-message]')?.textContent?.includes('changed after review'));
+ assert.equal((await stored(stalePage)).filter(record=>record.ownerAppId==='field-notes').length,0,
+  'A changed source must be rejected before the profile or rollback record is written.');
+ assert.equal(await stalePage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),changedLegacy);
+ await stalePage.locator('[data-field-notes-migration-fresh]').click();
+ await stalePage.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true);
+ assert.equal((await stored(stalePage)).filter(record=>record.ownerAppId==='field-notes').length,1);
+ assert.equal(await stalePage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),changedLegacy);
+ await staleContext.close();
 
  // Malformed legacy data remains byte-for-byte unchanged and is not migrated as an empty notebook.
  const malformed=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
