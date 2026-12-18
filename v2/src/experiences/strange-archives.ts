@@ -215,32 +215,164 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
   const root=context.root;
   const need=(selector:string)=>{const el=root.querySelector<HTMLElement>(selector);if(!el)throw new Error(appTitle+' is missing '+selector);return el;};
   const status=need('[data-archive-status]');
-  let savedIds:string[]=[],revision:string|null=null,readOnly=false,saving=false,disposed=false,selected=0;
+  const migrationPanel=document.createElement('section');
+  migrationPanel.className='archive-migration';
+  migrationPanel.dataset.archiveMigration='';
+  migrationPanel.hidden=true;
+  migrationPanel.setAttribute('aria-labelledby','archive-migration-title');
+  const migrationTitle=node('p','archive-eyebrow','PREVIOUS RECORDS FOUND');
+  migrationTitle.id='archive-migration-title';
+  const migrationMessage=node('p','archive-migration-message','Choose whether to import your previous saved records or start a fresh collection.');
+  migrationMessage.setAttribute('aria-live','polite');
+  const migrationActions=document.createElement('div');
+  migrationActions.className='archive-migration-actions';
+  const migrationImportButton=document.createElement('button');
+  migrationImportButton.type='button';
+  migrationImportButton.className='archive-action';
+  migrationImportButton.dataset.archiveMigrationImport='';
+  migrationImportButton.textContent='Import previous records';
+  const migrationFreshButton=document.createElement('button');
+  migrationFreshButton.type='button';
+  migrationFreshButton.className='archive-action secondary';
+  migrationFreshButton.dataset.archiveMigrationFresh='';
+  migrationFreshButton.textContent='Start fresh';
+  migrationActions.append(migrationImportButton,migrationFreshButton);
+  migrationPanel.append(migrationTitle,migrationMessage,migrationActions);
+  status.before(migrationPanel);
+  let savedIds:string[]=[],revision:string|null=null,recordSource='native-2.1',readOnly=false,saving=false,disposed=false,selected=0;
+  let migrationPending=false,migrationPlan:OwnerMigrationPlan|null=null,migrationPreview:OwnerMigrationPreview|null=null;
   let fieldNotesSnapshot=fieldNotes?.snapshot()??null,roomFeedback='';
   const roomAvailable=()=>kind==='minutes'&&fieldNotesSnapshot?.available===true&&['curious','deep-explorer'].includes(fieldNotesSnapshot.mode)&&fieldNotesSnapshot.notes.some(note=>note.eventId==='registry:unclaimed-receipt:001');
   const minutesRows=():readonly MinuteRow[]=>roomAvailable()?[...missingMinuteRecords,room0059]:missingMinuteRecords;
   const setStatus=(message:string,tone:'normal'|'good'|'warning'='normal')=>{status.textContent=message;status.dataset.tone=tone;};
-  const lock=(message:string)=>{readOnly=true;setStatus(message,'warning');};
+  const lock=(message:string)=>{readOnly=true;migrationPending=false;migrationPanel.hidden=true;migrationImportButton.disabled=true;migrationFreshButton.disabled=true;setStatus(message,'warning');};
   const has=(index:number)=>savedIds.includes(idFor(kind,index));
+  const readLegacySource=():string|null=>{
+   const key=legacyKeys[kind as Exclude<StrangeArchiveKind,'tomorrow'>];
+   if(!key)throw new Error('This archive has no legacy save source.');
+   return readLegacyLocalStorageKeys(window.localStorage,[key])[0]?.value??null;
+  };
+  const saveMigrationSafetySnapshot=async(snapshot:OwnerMigrationSafetySnapshot):Promise<void>=>{
+   const id=`migration-safety-${snapshot.sourceSnapshotSha256.slice(0,12)}-${snapshot.destinationPayloadSha256.slice(0,12)}`;
+   const json=JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+   const matches=(value:JsonValue):boolean=>{
+    if(!value||typeof value!=='object'||Array.isArray(value))return false;
+    const saved=value as {[key:string]:JsonValue};
+    return saved.format===snapshot.format&&saved.formatVersion===snapshot.formatVersion&&
+     saved.ownerAppId===snapshot.ownerAppId&&saved.destinationNamespace===snapshot.destinationNamespace&&
+     saved.destinationRecordId===snapshot.destinationRecordId&&
+     saved.sourceSnapshotSha256===snapshot.sourceSnapshotSha256&&
+     saved.destinationPayloadSha256===snapshot.destinationPayloadSha256&&
+     JSON.stringify(saved.sourceSnapshot)===JSON.stringify(snapshot.sourceSnapshot)&&
+     JSON.stringify(saved.previousDestinationRecord)===JSON.stringify(snapshot.previousDestinationRecord);
+   };
+   const inserted=await storage.compareAndPut(id,null,json);
+   if(!inserted){const existing=await storage.getRecord(id);if(!existing||!matches(existing.payload))throw new Error('The '+appTitle+' safety snapshot already exists with different source or destination content.');}
+   const readBack=await storage.getRecord(id);
+   if(!readBack||readBack.ownerAppId!==appIds[kind]||readBack.namespace!==namespaces[kind]||readBack.schemaVersion!==1||!matches(readBack.payload)){
+    throw new Error('The '+appTitle+' safety snapshot failed owner/schema/payload read-back.');
+   }
+  };
+  const finishProfileSelection=(record:StoredRecord,ids:string[],source:string,message:string):void=>{
+   savedIds=ids;revision=record.updatedAt;recordSource=source;readOnly=false;migrationPending=false;
+   migrationPanel.hidden=true;migrationImportButton.disabled=false;migrationFreshButton.disabled=false;
+   setStatus(message,'good');render();
+  };
+  const setMigrationFailure=(message:string,stale=false):void=>{
+   readOnly=true;migrationPending=true;migrationImportButton.disabled=stale;
+   migrationFreshButton.disabled=false;migrationPanel.hidden=false;
+   setStatus(message,'warning');render();
+  };
+  const importLegacyRecords=async():Promise<void>=>{
+   if(disposed||!migrationPending||!migrationPlan||!migrationPreview)return;
+   migrationImportButton.disabled=true;migrationFreshButton.disabled=true;
+   setStatus('Checking the original saved list and writing a recovery snapshot...','normal');
+   try{
+    const key=legacyKeys[kind as Exclude<StrangeArchiveKind,'tomorrow'>]!;
+    const result=await executeOwnerMigration(migrationPlan,migrationPreview,{
+     approved:true,
+     readSourceSnapshot:async()=>legacySnapshot(kind as Exclude<StrangeArchiveKind,'tomorrow'>,readLegacySource()),
+     persistSafetySnapshot:saveMigrationSafetySnapshot,
+    });
+    const ids=parseStored(kind,result.record.payload);
+    if(!ids||(result.record.payload as {[key:string]:JsonValue}).source!==key){
+     throw new Error('The imported '+appTitle+' records failed their owner-specific validator.');
+    }
+    finishProfileSelection(result.record,ids,key,'Previous records imported and verified. A same-owner rollback copy was saved; the original key is unchanged.');
+   }catch(error){
+    const message=error instanceof Error?error.message:'Unknown migration error.';
+    const stale=/source changed after preview|source changed during migration verification|destination changed after preview/i.test(message);
+    setMigrationFailure(stale
+     ?'The original records or new profile changed after review. Reload to review current data, or start fresh; nothing was overwritten.'
+     :'Import did not complete. The original saved list was left untouched. You can retry or start fresh. '+message,stale);
+    console.error('[CURIOID] '+appTitle+' migration:',error);
+   }
+  };
+  const startFreshRecords=async():Promise<void>=>{
+   if(disposed||!migrationPending)return;
+   migrationImportButton.disabled=true;migrationFreshButton.disabled=true;
+   try{
+    const created=await storage.compareAndPut('records',null,payload([],'2.1-fresh'));
+    if(created){
+     const readBack=await storage.getRecord('records');
+     const ids=readBack?parseStored(kind,readBack.payload):null;
+     if(!readBack||readBack.updatedAt!==created.updatedAt||readBack.ownerAppId!==appIds[kind]||
+        readBack.namespace!==namespaces[kind]||readBack.schemaVersion!==1||!ids||
+        (readBack.payload as {[key:string]:JsonValue}).source!=='2.1-fresh'){
+      throw new Error('The fresh '+appTitle+' profile failed owner/schema/payload read-back.');
+     }
+     finishProfileSelection(readBack,ids,'2.1-fresh','A fresh collection is ready. The original saved list remains untouched.');
+     return;
+    }
+    const concurrent=await storage.getRecord('records');
+    const ids=concurrent?parseStored(kind,concurrent.payload):null;
+    if(concurrent&&ids){
+     const source=(concurrent.payload as {[key:string]:JsonValue}).source;
+     finishProfileSelection(concurrent,ids,typeof source==='string'?source:'2.0-existing','A collection created in another tab was preserved and loaded.');
+    }else if(concurrent)lock('A collection created in another tab is invalid. Its contents were preserved and no replacement was attempted.');
+    else{migrationImportButton.disabled=false;migrationFreshButton.disabled=false;setStatus('A fresh collection could not be created. The original list remains untouched.','warning');}
+   }catch(error){
+    migrationImportButton.disabled=false;migrationFreshButton.disabled=false;
+    setStatus('A fresh collection could not be created. The original saved list remains untouched. '+(error instanceof Error?error.message:'Unknown storage error.'),'warning');
+   }
+  };
   const init=async()=>{
    if(kind==='tomorrow')return;
    try{
     const current=await storage.getRecord('records');
-    if(current){const parsed=parseStored(kind,current.payload);if(!parsed){lock('The 2.0 record has an unknown format. It was left untouched and this archive is read-only.');return;}
-     savedIds=parsed;revision=current.updatedAt;setStatus('Your saved records are ready in this browser.','good');return;}
-    const source=readLegacyLocalStorageKeys(window.localStorage,[legacyKeys[kind]!])[0]?.value??null;
+    if(current){
+     const ids=parseStored(kind,current.payload);
+     if(!ids){lock('The saved '+appTitle+' record has an unknown format. It was left untouched and this archive is read-only.');return;}
+     savedIds=ids;revision=current.updatedAt;
+     const source=(current.payload as {[key:string]:JsonValue}).source;
+     recordSource=typeof source==='string'?source:'2.0-existing';
+     setStatus('Your saved records are ready in this browser.','good');return;
+    }
+    const source=readLegacySource();
     const parsed=parseArchiveLegacyState(kind,source);
     if(!parsed.valid){lock('The original saved list is malformed and has been left untouched. This archive is read-only until it is recovered.');return;}
-    savedIds=[...parsed.recordIds];
+    savedIds=[];
     if(source!==null){
-     const result=await storage.compareAndPut('records',null,payload(savedIds));
-     if(result){revision=result.updatedAt;setStatus('Your original saved records were copied into CURIOID 2.0. The source remains unchanged.','good');}
-     else{const latest=await storage.getRecord('records'),ids=latest?parseStored(kind,latest.payload):null;
-      if(latest&&ids){savedIds=ids;revision=latest.updatedAt;setStatus('Your 2.0 archive is ready. The original source remains unchanged.','good');}
-      else lock('A concurrent archive update could not be verified. No legacy record was changed.');
+     migrationPlan=createArchiveMigrationPlan(kind,storage);
+     migrationPreview=await previewOwnerMigration(migrationPlan,legacySnapshot(kind,source));
+     if(migrationPreview.destinationSnapshot){
+      const ids=parseStored(kind,migrationPreview.destinationSnapshot.payload);
+      if(ids){
+       const marker=(migrationPreview.destinationSnapshot.payload as {[key:string]:JsonValue}).source;
+       finishProfileSelection(migrationPreview.destinationSnapshot,ids,typeof marker==='string'?marker:'2.0-existing',
+        'A collection created in another tab was preserved and loaded. The original saved list remains unchanged.');
+      }else lock('A collection created in another tab is invalid. Its contents were preserved and no replacement was attempted.');
+      migrationPlan=null;migrationPreview=null;return;
      }
+     migrationPending=true;readOnly=true;
+     migrationMessage.textContent=`A previous collection with ${parsed.recordIds.length} saved record${parsed.recordIds.length===1?'':'s'} was found. Choose whether to import it into CURIOID 2.1 or start fresh. The original key remains unchanged, and an owner-scoped rollback copy will be saved before import.`;
+     migrationPanel.hidden=false;
+     setStatus('Previous saved records found. Review the import choice before making changes.','normal');
     }else setStatus('Ready. Claims and visits stay on this device.','normal');
-   }catch(error){lock('The archive opened in read-only mode because saved records could not be recovered. '+String((error as Error)?.message||error).slice(0,100));}
+   }catch(error){
+    lock('The archive opened in read-only mode because saved records could not be recovered. '+String((error as Error)?.message||error).slice(0,100));
+    console.error('[CURIOID] '+appTitle+' storage:',error);
+   }
   };
   const search=root.querySelector<HTMLInputElement>('[data-archive-search]');
   const filter=root.querySelector<HTMLSelectElement>('[data-archive-filter]');
