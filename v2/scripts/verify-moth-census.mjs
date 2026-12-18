@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   advanceMothPopulation, createMothPopulation, inspectMothsAt, mothAccuracyPercent,
   MOTH_CENSUS_MANIFEST, parseMothLegacyBest,
@@ -63,6 +64,6 @@ assert.ok(packageJson.scripts['check:moth-census']);
 assert.ok(packageJson.scripts['check:moth-census-browser']);
 for (const path of ['../src/experiences/moth-census.ts','../src/pages/apps/moth-census/index.astro']) {
   const source = await readFile(new URL(path, import.meta.url), 'utf8');
-  assert.ok(!source.includes('\\u2014'), path + ' must not contain em dashes.');
+  assert.ok(!source.includes('\u2014'), path + ' must not contain em dashes.');
 }
 console.log('Moth Census core rules passed: game rules, strict legacy score parsing, explicit import/fresh choice and owner-scoped migration safeguards.');
