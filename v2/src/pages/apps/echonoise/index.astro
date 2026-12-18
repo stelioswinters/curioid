@@ -22,6 +22,15 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
     .echo-app[data-theme="amber"]{--echo-accent:#ffc77a;--echo-glow:rgba(255,172,80,.15)}
     .echo-app *{box-sizing:border-box}
     .echo-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:2px 2px 16px;border-bottom:1px solid var(--echo-line)}
+    .echo-migration{margin:18px 0;padding:18px 20px;border:1px solid rgba(145,240,226,.32);border-radius:11px;background:linear-gradient(135deg,rgba(42,91,99,.25),rgba(17,26,39,.92))}
+    .echo-migration-kicker{margin:0 0 8px;color:var(--echo-accent);font:800 9px ui-monospace,monospace;letter-spacing:.16em}
+    .echo-migration-message{max-width:780px;margin:0 0 14px;color:var(--echo-muted);font-size:12px;line-height:1.7}
+    .echo-migration-actions{display:flex;flex-wrap:wrap;gap:9px}
+    .echo-migration-actions button{min-height:40px;padding:0 15px;border:1px solid var(--echo-line);border-radius:7px;background:var(--echo-raised);color:var(--echo-copy);font:700 11px ui-monospace,monospace;cursor:pointer}
+    .echo-migration-actions .echo-migration-import{border-color:rgba(145,240,226,.5);background:rgba(72,156,155,.2)}
+    .echo-migration-actions button:disabled{opacity:.5;cursor:not-allowed}
+    .echo-intro[hidden],.echo-workspace[hidden]{display:none!important}
+
     .echo-wordmark{color:#f5f7f4;text-decoration:none;font-size:19px;font-weight:950;letter-spacing:-.08em}
     .echo-wordmark span{color:var(--echo-accent)}
     .echo-heading{display:grid;gap:3px;text-align:center}.echo-heading b{font-size:11px;letter-spacing:.18em}.echo-heading small{font-size:8px;letter-spacing:.12em;color:var(--echo-muted)}
