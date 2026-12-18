@@ -131,7 +131,7 @@ assert.ok(source.includes('legacy-migration-bundle')&&source.includes('curioid-e
   'The approved import must preserve the complete eleven-key source bundle.');
 assert.ok(source.includes('persistMigrationSafetySnapshot'),
   'Echonoise import must persist and read back a same-owner rollback snapshot before writing the bundle.');
-assert.ok(source.includes('migration-choice')&&source.includes('2.1-fresh')===false,
+assert.ok(source.includes('migration-choice')&&source.includes("choice:'fresh'"),
   'Echonoise fresh choice must be a durable owner-scoped decision record, not a partial slot import.');
 assert.ok(!source.includes('function readLegacy(key:string)'),
   'Echonoise must not read legacy localStorage opportunistically from individual slot migrations.');
