@@ -175,7 +175,7 @@ try{
  const staleLegacy=JSON.stringify({version:1,mode:'deep-explorer',notes:[],updatedAt:Date.now()});
  await stalePage.evaluate(({key,value})=>localStorage.setItem(key,value),{key:oldKeys[0],value:staleLegacy});
  await stalePage.locator('[data-field-notes-import]').click();
- await stalePage.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('changed after review'));
+ await stalePage.waitForFunction(()=>document.querySelector('[data-field-notes-migration-message]')?.textContent?.includes('changed after review'));
  assert.equal((await stored(stalePage)).filter(record=>record.ownerAppId==='field-notes').length,0);
  assert.equal(await stalePage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),staleLegacy);
  assert.equal(await stalePage.locator('[data-field-notes-import]').isDisabled(),true);
