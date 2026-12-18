@@ -4,6 +4,14 @@
     <h2 id="field-notes-title" tabindex="-1">Field Notes</h2>
     <span>A notebook for discoveries you choose to keep. Nothing is filed automatically.</span>
   </header>
+  <section class="field-notes-migration" data-field-notes-migration hidden aria-labelledby="field-notes-migration-title">
+    <p class="field-notes-migration-eyebrow" id="field-notes-migration-title">PREVIOUS NOTEBOOK FOUND</p>
+    <p class="field-notes-migration-message" data-field-notes-migration-message aria-live="polite">Choose whether to import the previous notebook or start a fresh collection.</p>
+    <div class="field-notes-migration-actions">
+      <button type="button" class="field-notes-button" data-field-notes-import>Import previous notebook</button>
+      <button type="button" class="field-notes-button secondary" data-field-notes-fresh>Start fresh</button>
+    </div>
+  </section>
   <section class="field-notes-controls" aria-label="Discovery settings">
     <label><span>Discovery level</span><select data-field-notes-mode><option value="off">Off</option><option value="subtle">Subtle</option><option value="curious">Curious</option><option value="deep-explorer">Deep Explorer</option></select></label>
     <span class="field-notes-count" data-field-notes-count aria-live="polite" aria-atomic="true">0 FILED</span>
@@ -20,6 +28,12 @@
 .sandbox-field-notes-heading{padding:5px 0 16px}.sandbox-field-notes-heading>p{margin:0 0 7px;color:#c7e77a;font:800 9px ui-monospace,monospace;letter-spacing:.15em}
 .sandbox-field-notes-heading h2{margin:0;color:#f0f1e7;font-size:clamp(23px,3vw,34px);line-height:1.05;letter-spacing:-.04em}
 .sandbox-field-notes-heading>span{display:block;margin-top:8px;color:#a6a99a;font-size:11px;line-height:1.55}
+.sandbox-field-notes .field-notes-migration{margin:0 0 12px;padding:14px;border:1px solid rgba(214,255,105,.28);border-radius:8px;background:#171b17}
+.sandbox-field-notes .field-notes-migration-eyebrow{margin:0 0 8px;color:#c7e77a;font:800 9px ui-monospace,monospace;letter-spacing:.13em}
+.sandbox-field-notes .field-notes-migration-message{margin:0 0 12px;color:#c3c6b8;font-size:11px;line-height:1.65}
+.sandbox-field-notes .field-notes-migration-actions{display:flex;flex-wrap:wrap;gap:7px}
+.sandbox-field-notes .field-notes-migration-actions button{min-width:145px}
+.sandbox-field-notes .field-notes-migration-actions button:disabled{opacity:.5;cursor:not-allowed}
 .sandbox-field-notes .field-notes-controls{display:flex;align-items:end;flex-wrap:wrap;gap:8px;padding:10px;margin-bottom:12px;border:1px solid rgba(220,226,194,.13);border-radius:8px;background:#151717}
 .sandbox-field-notes .field-notes-controls label{display:grid;gap:5px;min-width:180px;flex:1}
 .sandbox-field-notes .field-notes-controls label span{color:#9ba38d;font-size:9px;letter-spacing:.1em;text-transform:uppercase}
