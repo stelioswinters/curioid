@@ -35,6 +35,7 @@ assert.equal(ritualRoundDynamics(70, 70).tolerance, 0.07,
 
 const experienceSource = await readFile(new URL('../src/experiences/one-button-ritual.ts', import.meta.url), 'utf8');
 const pageSource = await readFile(new URL('../src/pages/apps/one-button-ritual/index.astro', import.meta.url), 'utf8');
+const pageEntrySource = await readFile(new URL('../src/scripts/one-button-ritual-page.ts', import.meta.url), 'utf8');
 assert.ok(experienceSource.includes('previewOwnerMigration') && experienceSource.includes('executeOwnerMigration'),
   'One-Button Ritual must use the owner-authorized migration transaction.');
 assert.ok(experienceSource.includes('saveMigrationSafetySnapshot'),
@@ -45,6 +46,8 @@ assert.ok(!experienceSource.includes('copied into 2.0'),
   'Legacy score data must not be silently copied on first launch.');
 assert.ok(pageSource.includes('data-ritual-migration-import') && pageSource.includes('data-ritual-migration-fresh'),
   'One-Button Ritual must present explicit import and start-fresh choices.');
+assert.ok(pageEntrySource.includes('legacySources:') && pageEntrySource.includes('ONE_BUTTON_RITUAL_MANIFEST.storage.legacySources'),
+  'The page entry must bind the exact legacy source to the same app owner.');
 assert.throws(() => evaluateRitualHit(0, 0, 0), /greater than zero/);
 
 console.log('One-Button Ritual rules passed: angle wrap, source-derived difficulty curve, dual-lock rounds and timing accuracy.');
