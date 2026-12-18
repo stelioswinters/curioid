@@ -146,7 +146,13 @@ function parseStoredFavorites(payload: JsonValue): string[] | null {
   return [...new Set(ids as string[])];
 }
 
-function createFavoritesPayload(favoriteIds: readonly string[], source = LEGACY_FAVORITES_KEY): JsonValue {
+function favoritesPayloadSource(payload: JsonValue): string {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return '2.1-native';
+  const source = (payload as { [key: string]: JsonValue }).source;
+  return typeof source === 'string' ? source : '2.1-native';
+}
+
+function createFavoritesPayload(favoriteIds: readonly string[], source = '2.1-native'): JsonValue {
   return {
     version: COLLECTION_SCHEMA,
     favoriteIds: [...favoriteIds],
@@ -179,7 +185,7 @@ function createMuseumFavoritesMigrationPlan(storage: AppStorage): OwnerMigration
       if (rawValue === null) throw new Error('There is no Museum legacy favorites list to import.');
       const parsed = parseMuseumLegacyFavorites(rawValue);
       if (!parsed.valid) throw new Error(parsed.reason || 'The Museum legacy favorites list failed validation.');
-      return createFavoritesPayload(parsed.favoriteIds);
+      return createFavoritesPayload(parsed.favoriteIds, LEGACY_FAVORITES_KEY);
     },
     validate(destinationPayload: JsonValue): void {
       const ids = parseStoredFavorites(destinationPayload);
@@ -265,6 +271,7 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
       }
 
       let favoriteIds: string[] = [];
+      let favoritesSource = '2.1-native';
       let selectedIndex = 0;
       let visibleIndices = MUSEUM_ARTIFACTS.map((_, index) => index);
       let recordUpdatedAt: string | null = null;
@@ -375,13 +382,14 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
       };
 
       const persistFavorites = async (nextIds: string[]) => {
-        const payload = createFavoritesPayload(nextIds);
+        const payload = createFavoritesPayload(nextIds, favoritesSource);
         const saved = await storage.compareAndPut(COLLECTION_RECORD_ID, recordUpdatedAt, payload);
         if (!saved) {
           const current = await storage.getRecord(COLLECTION_RECORD_ID);
           const currentIds = current ? parseStoredFavorites(current.payload) : null;
           if (current && currentIds) {
             favoriteIds = currentIds;
+            favoritesSource = favoritesPayloadSource(current.payload);
             recordUpdatedAt = current.updatedAt;
             renderFavorites();
             updateFavoriteControl();
@@ -451,6 +459,7 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
 
       const finishFavoritesSelection = (record: StoredRecord, nextIds: string[], message: string): void => {
         favoriteIds = nextIds;
+        favoritesSource = favoritesPayloadSource(record.payload);
         recordUpdatedAt = record.updatedAt;
         migrationPending = false;
         migrationPanel.hidden = true;
@@ -555,6 +564,7 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
               return;
             }
             favoriteIds = parsed;
+            favoritesSource = favoritesPayloadSource(current.payload);
             recordUpdatedAt = current.updatedAt;
             setStatus('Your saved Museum collection is ready.', 'good');
             return;
