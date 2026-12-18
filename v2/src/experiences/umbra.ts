@@ -455,7 +455,7 @@ function createPreferenceFacade(storage: AppStorage, initial: Map<string, string
     api: {
       getItem(key: string): string | null { return values.get(key) ?? null; },
       setItem(key: string, value: string): void {
-        if (readOnly) throw new Error('The previous UMBRA preferences are read-only until their saved format is recovered.');
+        if (readOnly) { reportFailure(new Error('The previous UMBRA preferences are read-only until their saved format is recovered.')); return; }
         if (!PREFERENCE_KEYS.has(key) || typeof value !== 'string' || value.length > 8192) throw new TypeError('Unsupported or oversized UMBRA preference.');
         if (key === LEGACY_APPEARANCE_KEY && !APPEARANCE_THEMES.has(value)) throw new TypeError('Unsupported UMBRA appearance theme.');
         if (key === LEGACY_ARCADE_KEY && !validArcadeScores(value)) throw new TypeError('Invalid UMBRA arcade scorebook.');
