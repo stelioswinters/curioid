@@ -50,6 +50,13 @@ async function mountFieldNotes(page){
  await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]'));
  await page.addScriptTag({path:axePath});
 }
+async function approveFieldNotesImport(page,label){
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===false);
+ await axe(page,label+' migration choice');
+ await page.locator('[data-field-notes-import]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===true
+  &&document.querySelector('[data-field-notes-count]')?.textContent?.includes('2'),null,{timeout:15000});
+}
 async function axe(page,label){
  const result=await page.evaluate(async()=>{
   const report=await window.axe.run(document,{
@@ -130,7 +137,8 @@ try{
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await mountFieldNotes(page);
-  await page.waitForFunction(()=>document.querySelector('[data-field-notes-count]')?.textContent?.includes('2'));
+  await approveFieldNotesImport(page,'Field Notes '+viewport.name);
+
   await keyboardSkip(page,'.field-notes-skip','field-notes-title','Field Notes '+viewport.name);
   await axe(page,'Field Notes '+viewport.name);
 
