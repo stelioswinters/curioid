@@ -1,7 +1,14 @@
 import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '../lib/app-contract.ts';
 import type { AppStorage } from '../lib/storage/app-storage.ts';
-import type { JsonValue } from '../lib/storage/model.ts';
+import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 import { readLegacyLocalStorageKeys } from '../lib/storage/legacy-readers.ts';
+import {
+ executeOwnerMigration,
+ previewOwnerMigration,
+ type OwnerMigrationPlan,
+ type OwnerMigrationPreview,
+ type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
 import type { FieldNotesService } from '../lib/field-notes-service.ts';
 
 export type StrangeArchiveKind='atlas'|'minutes'|'doors'|'tomorrow';
@@ -129,11 +136,11 @@ function manifest(kind:StrangeArchiveKind):ExperienceManifest{
  const capabilities:ExperienceManifest['capabilities']=key?['storage']:[];
  const presentations:ExperienceManifest['presentations']=['standalone'];
  return Object.freeze({
-  id:appIds[kind],title:titles[kind],summary:summaries[kind],version:'2.0.0',coreApiVersion:'2.0',category:'stories',
+  id:appIds[kind],title:titles[kind],summary:summaries[kind],version:'2.1.0',coreApiVersion:'2.0',category:'stories',
   entry:appIds[kind],routeAliases:[appIds[kind],'original.html#curioid='+appIds[kind]],
   capabilities,presentations,
   storage:{owner:appIds[kind],namespace:namespaces[kind],schemaVersion:1,migrationIds:key?[key+'-migration']:[],
-   ...(key?{legacySources:[{kind:'local-storage' as const,name:key,access:'read-only' as const,notes:'Validated numeric indices are copied into stable app-owned IDs. The source key is never changed.'}]}:{})},
+   ...(key?{legacySources:[{kind:'local-storage' as const,name:key,access:'read-only' as const,notes:'Validated numeric indices are imported only after explicit owner approval. The source key is never changed or deleted.'}]}:{})},
   nestedModeIds:[],
  });
 }
@@ -155,7 +162,43 @@ function parseStored(kind:StrangeArchiveKind,payload:JsonValue):string[]|null{
  if(data.version!==1||!Array.isArray(values)||values.length>allowed.size||values.some(v=>typeof v!=='string'||!allowed.has(v)))return null;
  return[...new Set(values as string[])];
 }
-function payload(recordIds:readonly string[]):JsonValue{return{version:1,recordIds:[...recordIds],savedAt:new Date().toISOString()};}
+function payload(recordIds:readonly string[],source='native-2.1'):JsonValue{return{version:1,recordIds:[...recordIds],source,savedAt:new Date().toISOString()};}
+function migrationPayload(recordIds:readonly string[],sourceKey:string):JsonValue{return{version:1,recordIds:[...recordIds],source:sourceKey};}
+
+function legacySnapshot(kind:Exclude<StrangeArchiveKind,'tomorrow'>,rawValue:string|null):JsonValue{
+ const key=legacyKeys[kind];
+ if(!key)throw new Error('This archive has no legacy save owner.');
+ return{key,rawValue};
+}
+function createArchiveMigrationPlan(kind:Exclude<StrangeArchiveKind,'tomorrow'>,storage:AppStorage):OwnerMigrationPlan{
+ const key=legacyKeys[kind];
+ if(!key)throw new Error('This archive has no declared legacy source.');
+ return{
+  ownerAppId:STRANGE_ARCHIVE_MANIFESTS[kind].storage.owner,
+  sourceId:`localStorage:${key}`,
+  sourceSchemaVersion:1,
+  destination:storage,
+  destinationRecordId:'records',
+  transformId:`${appIds[kind]}-saved-records.v1-to-v1`,
+  transform(sourceSnapshot:JsonValue):JsonValue{
+   if(!sourceSnapshot||typeof sourceSnapshot!=='object'||Array.isArray(sourceSnapshot))throw new TypeError(appTitleFor(kind)+' legacy snapshot must be an exact key/value object.');
+   const source=sourceSnapshot as {[key:string]:JsonValue};
+   if(source.key!==key||(source.rawValue!==null&&typeof source.rawValue!=='string'))throw new Error(appTitleFor(kind)+' legacy snapshot does not match the declared source key.');
+   if(source.rawValue===null)throw new Error('There is no '+appTitleFor(kind)+' legacy save to import.');
+   const parsed=parseArchiveLegacyState(kind,source.rawValue as string);
+   if(!parsed.valid)throw new Error(parsed.reason||'The original saved list failed validation.');
+   return migrationPayload(parsed.recordIds,key);
+  },
+  validate(destinationPayload:JsonValue):void{
+   const ids=parseStored(kind,destinationPayload);
+   if(!ids||!destinationPayload||typeof destinationPayload!=='object'||Array.isArray(destinationPayload)||
+      (destinationPayload as {[key:string]:JsonValue}).source!==key){
+    throw new Error(appTitleFor(kind)+' migration produced an invalid owner-scoped record.');
+   }
+  },
+ };
+}
+function appTitleFor(kind:StrangeArchiveKind):string{return titles[kind];}
 function node(tag:keyof HTMLElementTagNameMap,cls:string,value:string):HTMLElement{
  const result=document.createElement(tag);result.className=cls;result.textContent=value;return result;
 }
