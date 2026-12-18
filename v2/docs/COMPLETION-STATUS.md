@@ -9,12 +9,21 @@ This is the single current source of truth for what is complete and what remains
 
 ## Verified implementation and CI
 
-- **Code head:** `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`.
-- **Exact-head push:** [workflow 50091362863](https://github.com/stelioswinters/curioid/actions/runs/50091362863), **76/76 steps passed**.
-- **Exact-head pull request:** [workflow 50091380831](https://github.com/stelioswinters/curioid/actions/runs/50091380831), **76/76 steps passed**.
-- Both workflows tested the same code SHA. The full pipeline includes registry and storage contracts, Astro type-check/build, combined legacy-route assembly, responsive homepage capture, Doors98/Sandbox, UMBRA, Field Notes, DUO, Espen Pro, all imported games, creative studios, Digital Art, GLITCHYARD and the other app-specific browser journeys.
+- **Last fully verified baseline:** code head `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`; exact-head push [50091362863](https://github.com/stelioswinters/curioid/actions/runs/50091362863) and PR [50091380831](https://github.com/stelioswinters/curioid/actions/runs/50091380831) each passed **76/76 steps**.
+- **Current migration batch head:** `cbbdd514e4f725ad25ed30d6df3f5f045728374a`.
+- **Exact-head pull request:** [workflow 50310201980](https://github.com/stelioswinters/curioid/actions/runs/50310201980), **76/76 steps passed**. This includes the new One-Button Ritual import/start-fresh browser acceptance, owner-scoped rollback verification, source preservation, stale-source rejection and gameplay persistence.
+- **Matching push workflow:** [workflow 50310192358](https://github.com/stelioswinters/curioid/actions/runs/50310192358) is still running its full rerun; at the last update 68 steps had succeeded with no failed steps. Do not report the push workflow as green until its final conclusion is available.
+- The full pipeline includes registry and storage contracts, Astro type-check/build, combined legacy-route assembly, responsive homepage capture, Doors98/Sandbox, UMBRA, Field Notes, DUO, Espen Pro, all imported games, creative studios, Digital Art, GLITCHYARD and the other app-specific browser journeys.
 - The run uploaded the combined static release candidate (`curioid-2.0-combined-release-34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`, 8,148,711 bytes) and responsive comparison (`curioid-2.0-visual-comparison-34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`, 4,642,178 bytes). These are GitHub Actions artifacts, not a production deployment.
 - A documentation-only commit creates a new branch head and must pass both exact-head workflows again before the documentation revision is considered fully verified.
+
+## Verified owner-specific migration pilots
+
+- Borrowed Gravity: exact-key, owner-approved import/start-fresh, durable rollback snapshot, source re-read, destination verification and stale-source rejection.
+- Room Remembers: owner-approved import/start-fresh for `curioid-room-remembers-best`, same-owner rollback snapshot, stale-source rejection, original-key preservation and live best-score read-back.
+- One-Button Ritual: owner-approved import/start-fresh for `curioid-ritual-best-chain-v4`, same-owner rollback snapshot, stale-source rejection, original-key preservation, malformed/concurrent destination protection and live best-chain persistence. The browser acceptance passed in current PR workflow [50310201980](https://github.com/stelioswinters/curioid/actions/runs/50310201980).
+
+The storage inventory is not complete. Dream Index, Museum of Almost Real Things, Strange Archives and UMBRA still contain automatic first-use legacy copy paths that need explicit review. Blanket visitor migration remains disabled.
 
 ## Canonical inventory
 
