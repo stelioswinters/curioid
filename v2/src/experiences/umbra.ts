@@ -381,6 +381,14 @@ async function inspectUmbraMigration(storage: AppStorage): Promise<UmbraMigratio
     }
     try {
       const values = parseUmbraLegacyPreferences(source);
+      if (isPlainRecord(source)) {
+        if (typeof source.appearance === 'string' && !APPEARANCE_THEMES.has(source.appearance)) {
+          warnings.push('The previous UMBRA appearance is unsupported and remains unchanged in its original key.');
+        }
+        if (typeof source.arcade === 'string' && validArcadeScores(source.arcade) === null) {
+          warnings.push('The previous UMBRA arcade score record is malformed and remains unchanged in its original key.');
+        }
+      }
       if (Object.keys(values).length) {
         const plan = createUmbraPreferencesMigrationPlan(storage);
         tasks.push({
