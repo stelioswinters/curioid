@@ -306,7 +306,7 @@ try{
   const partialPage=await partialContext.newPage();
   const malformedArcade='{"broken":';
   await partialPage.addInitScript(raw=>{
-    localStorage.setItem('curioid-umbra-appearance-v1','amber');
+    localStorage.setItem('curioid-umbra-appearance-v1','ice');
     localStorage.setItem('curioid-umbra-arcade-scores-v1',raw);
   },malformedArcade);
   const partialResponse=await partialPage.goto(baseUrl+'apps/umbra/',{waitUntil:'domcontentloaded'});
@@ -317,14 +317,14 @@ try{
   await partialPage.locator('[data-umbra-migration-import]').click();
   await partialPage.waitForFunction(()=>document.querySelector('[data-umbra-migration]')===null,null,{timeout:20000});
   const partialPreferences=await getRecord(partialPage,'umbra-os','umbra-os/workspace','preferences');
-  assert.equal(partialPreferences?.payload?.values?.['curioid-umbra-appearance-v1'],'amber');
+  assert.equal(partialPreferences?.payload?.values?.['curioid-umbra-appearance-v1'],'ice');
   assert.equal(partialPreferences?.payload?.values?.['curioid-umbra-arcade-scores-v1'],undefined,
     'Malformed legacy arcade scores must not be copied into the new preference record.');
   const partialSafety=(await getAllRecords(partialPage)).find(record=>
     record.ownerAppId==='umbra-os'&&record.id.startsWith('migration-safety-'));
   assert.equal(partialSafety?.payload?.sourceSnapshot?.arcade,malformedArcade,
     'The exact malformed original bytes must be preserved in the same-owner rollback snapshot.');
-  assert.equal(await partialPage.evaluate(()=>localStorage.getItem('curioid-umbra-appearance-v1')),'amber');
+  assert.equal(await partialPage.evaluate(()=>localStorage.getItem('curioid-umbra-appearance-v1')),'ice');
   assert.equal(await partialPage.evaluate(()=>localStorage.getItem('curioid-umbra-arcade-scores-v1')),malformedArcade);
   await partialContext.close();
 }catch(error){
