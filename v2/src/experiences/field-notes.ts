@@ -5,10 +5,10 @@ import { FieldNotesService } from '../lib/field-notes-service.ts';
 
 export const FIELD_NOTES_MANIFEST:ExperienceManifest=Object.freeze({
  id:'field-notes',title:'Field Notes',summary:'A private notebook for the clues collected across CURIOID.',
- version:'2.0.0',coreApiVersion:'2.0',category:'creative-workspaces',entry:'field-notes',
+ version:'2.1.0',coreApiVersion:'2.0',category:'creative-workspaces',entry:'field-notes',
  routeAliases:['field-notes','original.html#curioid=field-notes'],
  capabilities:['storage'] as const,presentations:['doors98-hosted'] as const,presentationRole:'sandbox-module',parentId:'sandbox-os',
- storage:{owner:'field-notes',namespace:'field-notes/notes',schemaVersion:1,migrationIds:['field-notes-v1'],legacySources:[{kind:'local-storage' as const,name:'curioid-anomaly-state-v1',access:'read-only' as const,notes:'The original shared Field Notes state is validated and copied into the Field Notes owner record. The original key is never changed.'}] as const},
+ storage:{owner:'field-notes',namespace:'field-notes/notes',schemaVersion:1,migrationIds:['field-notes-v1'],legacySources:[{kind:'local-storage' as const,name:'curioid-anomaly-state-v1',access:'read-only' as const,notes:'The original shared Field Notes state is validated and imported only after explicit owner approval. The original key is read-only and never changed or deleted.'}] as const},
  nestedModeIds:[],
 });
 
@@ -34,6 +34,10 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
   const status=need('[data-field-notes-status]'),count=need('[data-field-notes-count]');
   const exportButton=need('[data-field-notes-export]') as HTMLButtonElement;
   const clearButton=need('[data-field-notes-clear]') as HTMLButtonElement;
+  const migrationPanel=need('[data-field-notes-migration]');
+  const migrationMessage=need('[data-field-notes-migration-message]');
+  const migrationImportButton=need('[data-field-notes-migration-import]') as HTMLButtonElement;
+  const migrationFreshButton=need('[data-field-notes-migration-fresh]') as HTMLButtonElement;
   const render=()=>{
    const active=document.activeElement instanceof HTMLElement?document.activeElement:null;
    const focusedArticle=active?.closest<HTMLElement>('[data-field-note-id]');
@@ -42,6 +46,10 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
    const focusedPosition=focusedArticle?[...list.querySelectorAll<HTMLElement>('[data-field-note-id]')].indexOf(focusedArticle):-1;
    const snapshot=service.snapshot();
    mode.value=snapshot.mode;
+   migrationPanel.hidden=!snapshot.migrationPending;
+   migrationMessage.textContent=snapshot.reason||'Choose whether to import the previous notebook or start fresh.';
+   migrationImportButton.disabled=!snapshot.migrationPending||snapshot.migrationStale===true;
+   migrationFreshButton.disabled=!snapshot.migrationPending;
    mode.disabled=!snapshot.available;
    exportButton.disabled=!snapshot.available;
    clearButton.disabled=!snapshot.available;
@@ -79,6 +87,22 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
    }
   };
   await service.initialize();service.installGlobal();render();
+  migrationImportButton.addEventListener('click',async()=>{
+   migrationImportButton.disabled=true;migrationFreshButton.disabled=true;
+   const result=await service.apiObject.importLegacy();
+   status.textContent=result.ok
+    ?'Previous notebook imported and verified. A same-owner rollback copy was saved; the original key is unchanged.'
+    :result.reason||'The Field Notes import did not complete.';
+   render();
+  },{signal:context.signal});
+  migrationFreshButton.addEventListener('click',async()=>{
+   migrationImportButton.disabled=true;migrationFreshButton.disabled=true;
+   const result=await service.apiObject.startFresh();
+   status.textContent=result.ok
+    ?'A fresh Field Notes notebook is ready. The original notebook remains untouched.'
+    :result.reason||'A fresh Field Notes notebook could not be created.';
+   render();
+  },{signal:context.signal});
   const unsubscribe=service.subscribe(snapshot=>{render();if(snapshot.reason)status.textContent=snapshot.reason;});
   context.registerCleanup(unsubscribe,'Field Notes update subscription');
   mode.addEventListener('change',async()=>{const result=await service.setMode(mode.value as FieldNotesMode);status.textContent=result.ok?'Discovery level saved. Existing notes were preserved.':result.reason||'The discovery level could not be saved.';render();},{signal:context.signal});
