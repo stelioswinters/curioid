@@ -130,8 +130,8 @@ function downloadRecovery(raw: string): void {
 }
 function bestScoreRecord(score: number, migrationSource?: string): JsonValue {
   return {
+    // Storage metadata owns the record timestamp. Keep migration payloads deterministic.
     bestScore: score,
-    updatedAt: new Date().toISOString(),
     source: 'moth-census-2.1',
     ...(migrationSource ? { migrationSource } : {}),
   };
