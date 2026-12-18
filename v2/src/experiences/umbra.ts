@@ -2,6 +2,13 @@ import type { ExperienceContext, ExperienceManifest, ExperienceModule } from '..
 import type { AppStorage } from '../lib/storage/app-storage.ts';
 import type { JsonValue, StoredRecord } from '../lib/storage/model.ts';
 import {
+  executeOwnerMigration,
+  previewOwnerMigration,
+  type OwnerMigrationPlan,
+  type OwnerMigrationPreview,
+  type OwnerMigrationSafetySnapshot,
+} from '../lib/storage/migration-preflight.ts';
+import {
   CURIOID_LEGACY_DATABASES,
   readLegacyDatabaseRecords,
   readLegacyLocalStorageKeys,
@@ -25,7 +32,7 @@ export const UMBRA_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'umbra-os',
   title: 'UMBRA Studio',
   summary: 'A focused, local image studio for layers, masks, painting, selections, transforms, filters and editable project export.',
-  version: '2.0.0',
+  version: '2.1.0',
   coreApiVersion: '2.0',
   category: 'digital-art',
   entry: 'umbra-studio',
@@ -37,9 +44,13 @@ export const UMBRA_MANIFEST: ExperienceManifest = Object.freeze({
     namespace: 'umbra-os/workspace',
     schemaVersion: 1,
     migrationIds: [
-      'curioid-umbra-studio-v1-read-only',
-      'curioid-umbra-appearance-v1-read-only',
-      'curioid-umbra-arcade-scores-v1-read-only',
+      'umbra-document.v1-to-v1',
+      'umbra-preferences.v1-to-v1',
+    ],
+    legacySources: [
+      { kind: 'indexed-db', name: LEGACY_DATABASE, store: 'documents', access: 'read-only', notes: 'Import the previous active project only after explicit owner approval.' },
+      { kind: 'local-storage', name: LEGACY_APPEARANCE_KEY, access: 'read-only', notes: 'Import the previous appearance only after explicit owner approval.' },
+      { kind: 'local-storage', name: LEGACY_ARCADE_KEY, access: 'read-only', notes: 'Import the previous arcade scores only after explicit owner approval.' },
     ],
   },
   nestedModeIds: [],
@@ -173,74 +184,242 @@ function validArcadeScores(raw: string | null): string | null {
   }
 }
 
-async function migrateLegacyDocument(storage: AppStorage): Promise<{ migrated: boolean; warning?: string }> {
-  const current = await storage.getRecord('active');
-  if (current) return { migrated: false };
+interface UmbraLegacyDocumentSnapshot extends Record<string, JsonValue> {
+  readonly database: string;
+  readonly storeName: 'documents';
+  readonly key: 'active';
+  readonly found: boolean;
+  readonly value: JsonValue | null;
+}
+interface UmbraLegacyPreferencesSnapshot extends Record<string, JsonValue> {
+  readonly keys: readonly [string, string];
+  readonly appearance: string | null;
+  readonly arcade: string | null;
+}
+interface UmbraMigrationTask {
+  readonly plan: OwnerMigrationPlan;
+  readonly preview: OwnerMigrationPreview;
+  readonly readSourceSnapshot: () => Promise<JsonValue>;
+}
+interface UmbraMigrationInspection {
+  readonly tasks: readonly UmbraMigrationTask[];
+  readonly message: string;
+  readonly warning?: string;
+}
+
+async function readLegacyUmbraDocumentSnapshot(): Promise<JsonValue> {
   try {
     const snapshot = await readLegacyDatabaseRecords(window.indexedDB, LEGACY_DATABASE, [
       { storeName: 'documents', keys: ['active'] },
     ]);
-    const active = snapshot.records.find(record => record.storeName === 'documents' && record.key === 'active' && record.found);
-    if (!active || !validateLegacyUmbraDocument(active.value)) {
-      return { migrated: false, ...(active ? { warning: 'The previous UMBRA project exists but failed the safe import checks. Its original record was left untouched.' } : {}) };
-    }
-    const legacy = active.value as unknown as JsonValue;
-    const migratedPayload = {
-      ...legacy as Record<string, JsonValue>,
-      storeRevision: Number.isSafeInteger(active.value.storeRevision) ? Number(active.value.storeRevision) : 0,
+    const active = snapshot.records.find(record =>
+      record.storeName === 'documents' && record.key === 'active' && record.found,
+    );
+    return {
+      database: LEGACY_DATABASE,
+      storeName: 'documents',
+      key: 'active',
+      found: Boolean(active),
+      value: active ? active.value as JsonValue : null,
     };
-    const saved = await storage.compareAndPut('active', null, migratedPayload);
-    if (saved) return { migrated: true };
-    return { migrated: false };
   } catch (error) {
     const message = String((error as Error)?.message || error);
-    if (/does not exist in this browser profile/i.test(message)) return { migrated: false };
-    return { migrated: false, warning: `The previous UMBRA project could not be inspected read-only (${message.slice(0, 180)}). The original database was not changed.` };
+    if (/does not exist in this browser profile/i.test(message)) {
+      return { database: LEGACY_DATABASE, storeName: 'documents', key: 'active', found: false, value: null };
+    }
+    throw new Error('The previous UMBRA project could not be inspected read-only. ' + message.slice(0, 180));
   }
 }
 
-async function loadAndMigratePreferences(storage: AppStorage): Promise<{
+async function readLegacyUmbraPreferencesSnapshot(): Promise<JsonValue> {
+  const values = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_APPEARANCE_KEY, LEGACY_ARCADE_KEY]);
+  return {
+    keys: [LEGACY_APPEARANCE_KEY, LEGACY_ARCADE_KEY],
+    appearance: values.find(item => item.key === LEGACY_APPEARANCE_KEY)?.value ?? null,
+    arcade: values.find(item => item.key === LEGACY_ARCADE_KEY)?.value ?? null,
+  };
+}
+
+function createUmbraDocumentMigrationPlan(storage: AppStorage): OwnerMigrationPlan {
+  return {
+    ownerAppId: UMBRA_MANIFEST.storage.owner,
+    sourceId: `indexed-db:${LEGACY_DATABASE}/documents/active`,
+    sourceSchemaVersion: 1,
+    destination: storage,
+    destinationRecordId: 'active',
+    transformId: 'umbra-document.v1-to-v1',
+    transform(sourceSnapshot: JsonValue): JsonValue {
+      if (!isPlainRecord(sourceSnapshot) || sourceSnapshot.database !== LEGACY_DATABASE ||
+          sourceSnapshot.storeName !== 'documents' || sourceSnapshot.key !== 'active' ||
+          sourceSnapshot.found !== true || !validateLegacyUmbraDocument(sourceSnapshot.value)) {
+        throw new Error('The previous UMBRA project does not match the reviewed document schema.');
+      }
+      const legacy = sourceSnapshot.value as unknown as LegacyUmbraDocument;
+      return {
+        ...legacy as unknown as Record<string, JsonValue>,
+        storeRevision: Number.isSafeInteger(legacy.storeRevision) ? Number(legacy.storeRevision) : 0,
+      };
+    },
+    validate(payload: JsonValue): void {
+      if (!validateLegacyUmbraDocument(payload)) {
+        throw new Error('The imported UMBRA project failed its owner-specific validator.');
+      }
+    },
+  };
+}
+
+function parseUmbraLegacyPreferences(snapshot: JsonValue): Record<string, string> {
+  if (!isPlainRecord(snapshot) || !Array.isArray(snapshot.keys) ||
+      snapshot.keys.length !== 2 || snapshot.keys[0] !== LEGACY_APPEARANCE_KEY ||
+      snapshot.keys[1] !== LEGACY_ARCADE_KEY ||
+      (snapshot.appearance !== null && typeof snapshot.appearance !== 'string') ||
+      (snapshot.arcade !== null && typeof snapshot.arcade !== 'string')) {
+    throw new Error('The UMBRA preferences snapshot does not match the exact legacy keys.');
+  }
+  const values: Record<string, string> = {};
+  if (typeof snapshot.appearance === 'string' && APPEARANCE_THEMES.has(snapshot.appearance)) {
+    values[LEGACY_APPEARANCE_KEY] = snapshot.appearance;
+  }
+  if (typeof snapshot.arcade === 'string') {
+    const scores = validArcadeScores(snapshot.arcade);
+    if (scores !== null) values[LEGACY_ARCADE_KEY] = scores;
+  }
+  return values;
+}
+
+function createUmbraPreferencesMigrationPlan(storage: AppStorage): OwnerMigrationPlan {
+  return {
+    ownerAppId: UMBRA_MANIFEST.storage.owner,
+    sourceId: `localStorage:${LEGACY_APPEARANCE_KEY}|${LEGACY_ARCADE_KEY}`,
+    sourceSchemaVersion: 1,
+    destination: storage,
+    destinationRecordId: 'preferences',
+    transformId: 'umbra-preferences.v1-to-v1',
+    transform(sourceSnapshot: JsonValue): JsonValue {
+      const values = parseUmbraLegacyPreferences(sourceSnapshot);
+      if (!Object.keys(values).length) throw new Error('No valid previous UMBRA preferences were found to import.');
+      return { values };
+    },
+    validate(payload: JsonValue): void {
+      if (!isPlainRecord(payload) || !isPlainRecord(payload.values)) {
+        throw new Error('The imported UMBRA preferences record is invalid.');
+      }
+      const values = payload.values;
+      for (const [key, value] of Object.entries(values)) {
+        if (!PREFERENCE_KEYS.has(key) || typeof value !== 'string') {
+          throw new Error('The imported UMBRA preferences contain an unsupported key or value.');
+        }
+        if (key === LEGACY_APPEARANCE_KEY && !APPEARANCE_THEMES.has(value)) {
+          throw new Error('The imported UMBRA appearance is unsupported.');
+        }
+        if (key === LEGACY_ARCADE_KEY && validArcadeScores(value) === null) {
+          throw new Error('The imported UMBRA arcade scores are invalid.');
+        }
+      }
+    },
+  };
+}
+
+async function persistUmbraMigrationSafetySnapshot(
+  storage: AppStorage,
+  snapshot: OwnerMigrationSafetySnapshot,
+): Promise<void> {
+  const id = `migration-safety-${snapshot.sourceSnapshotSha256.slice(0, 12)}-${snapshot.destinationPayloadSha256.slice(0, 12)}`;
+  const json = JSON.parse(JSON.stringify(snapshot)) as JsonValue;
+  const matches = (value: JsonValue): boolean => {
+    if (!isPlainRecord(value)) return false;
+    return value.format === snapshot.format &&
+      value.formatVersion === snapshot.formatVersion &&
+      value.ownerAppId === snapshot.ownerAppId &&
+      value.destinationNamespace === snapshot.destinationNamespace &&
+      value.destinationRecordId === snapshot.destinationRecordId &&
+      value.sourceSnapshotSha256 === snapshot.sourceSnapshotSha256 &&
+      value.destinationPayloadSha256 === snapshot.destinationPayloadSha256 &&
+      JSON.stringify(value.sourceSnapshot) === JSON.stringify(snapshot.sourceSnapshot) &&
+      JSON.stringify(value.previousDestinationRecord) === JSON.stringify(snapshot.previousDestinationRecord);
+  };
+  const inserted = await storage.compareAndPut(id, null, json);
+  if (!inserted) {
+    const existing = await storage.getRecord(id);
+    if (!existing || !matches(existing.payload)) {
+      throw new Error('An UMBRA rollback record already exists with different source or destination content.');
+    }
+  }
+  const readBack = await storage.getRecord(id);
+  if (!readBack || readBack.ownerAppId !== UMBRA_MANIFEST.storage.owner ||
+      readBack.namespace !== UMBRA_MANIFEST.storage.namespace ||
+      readBack.schemaVersion !== UMBRA_MANIFEST.storage.schemaVersion ||
+      !matches(readBack.payload)) {
+    throw new Error('The UMBRA rollback snapshot failed owner/schema/payload read-back.');
+  }
+}
+
+async function inspectUmbraMigration(storage: AppStorage): Promise<UmbraMigrationInspection | null> {
+  const tasks: UmbraMigrationTask[] = [];
+  const warnings: string[] = [];
+  const currentDocument = await storage.getRecord('active');
+  if (!currentDocument) {
+    const source = await readLegacyUmbraDocumentSnapshot();
+    if (isPlainRecord(source) && source.found === true) {
+      if (validateLegacyUmbraDocument(source.value)) {
+        const plan = createUmbraDocumentMigrationPlan(storage);
+        tasks.push({
+          plan,
+          preview: await previewOwnerMigration(plan, source),
+          readSourceSnapshot: readLegacyUmbraDocumentSnapshot,
+        });
+      } else {
+        warnings.push('The previous UMBRA project exists but failed the safe import checks. Its original database record was left untouched.');
+      }
+    }
+  }
+
+  const currentPreferences = await storage.getRecord('preferences');
+  if (!currentPreferences) {
+    const source = await readLegacyUmbraPreferencesSnapshot();
+    try {
+      const values = parseUmbraLegacyPreferences(source);
+      if (Object.keys(values).length) {
+        const plan = createUmbraPreferencesMigrationPlan(storage);
+        tasks.push({
+          plan,
+          preview: await previewOwnerMigration(plan, source),
+          readSourceSnapshot: readLegacyUmbraPreferencesSnapshot,
+        });
+      }
+      const hasRaw = isPlainRecord(source) && (source.appearance !== null || source.arcade !== null);
+      if (hasRaw && !Object.keys(values).length) {
+        warnings.push('The previous UMBRA preferences were not recognized and remain unchanged.');
+      }
+    } catch (error) {
+      warnings.push(error instanceof Error ? error.message : 'The previous UMBRA preferences could not be validated.');
+    }
+  }
+
+  if (!tasks.length) {
+    return warnings.length ? { tasks: [], message: '', warning: warnings.join(' ') } : null;
+  }
+  const parts = tasks.map(task => task.plan.destinationRecordId === 'active' ? 'project' : 'preferences');
+  return {
+    tasks,
+    message: `Previous UMBRA ${parts.join(' and ')} were found. Choose whether to import the valid items into CURIOID 2.1 or start fresh. The original IndexedDB and localStorage sources remain unchanged, and an owner-scoped rollback copy is saved before each import.`,
+    ...(warnings.length ? { warning: warnings.join(' ') } : {}),
+  };
+}
+
+async function loadStoredPreferences(storage: AppStorage): Promise<{
   values: Map<string, string>;
   updatedAt: string | null;
 }> {
   const existing = await storage.getRecord('preferences');
   const values = new Map<string, string>();
-  let updatedAt = existing?.updatedAt ?? null;
   if (existing && isPlainRecord(existing.payload) && isPlainRecord(existing.payload.values)) {
     for (const [key, value] of Object.entries(existing.payload.values)) {
       if (PREFERENCE_KEYS.has(key) && typeof value === 'string') values.set(key, value);
     }
-    return { values, updatedAt };
+    return { values, updatedAt: existing.updatedAt };
   }
-
-  let legacyValues: readonly { key: string; value: string | null }[] = [];
-  try {
-    legacyValues = readLegacyLocalStorageKeys(window.localStorage, [LEGACY_APPEARANCE_KEY, LEGACY_ARCADE_KEY]);
-  } catch {
-    // The editor can still run with default preferences when storage is disabled.
-  }
-  for (const item of legacyValues) {
-    if (item.key === LEGACY_APPEARANCE_KEY && item.value && APPEARANCE_THEMES.has(item.value)) {
-      values.set(item.key, item.value);
-    } else if (item.key === LEGACY_ARCADE_KEY) {
-      const valid = validArcadeScores(item.value);
-      if (valid) values.set(item.key, valid);
-    }
-  }
-  if (values.size) {
-    const saved = await storage.compareAndPut('preferences', null, { values: Object.fromEntries(values) });
-    updatedAt = saved?.updatedAt ?? (await storage.getRecord('preferences'))?.updatedAt ?? null;
-    if (!saved) {
-      const latest = await storage.getRecord('preferences');
-      if (latest && isPlainRecord(latest.payload) && isPlainRecord(latest.payload.values)) {
-        values.clear();
-        for (const [key, value] of Object.entries(latest.payload.values)) {
-          if (PREFERENCE_KEYS.has(key) && typeof value === 'string') values.set(key, value);
-        }
-      }
-    }
-  }
-  return { values, updatedAt };
+  return { values, updatedAt: existing?.updatedAt ?? null };
 }
 
 function createPreferenceFacade(storage: AppStorage, initial: Map<string, string>, initialUpdatedAt: string | null) {
@@ -415,8 +594,8 @@ export function createUmbraModule(storage: AppStorage): ExperienceModule {
   return {
     async mount(context: ExperienceContext) {
       const root = context.root;
-      const migration = await migrateLegacyDocument(storage);
-      const preferences = await loadAndMigratePreferences(storage);
+      const migration = await inspectUmbraMigration(storage);
+      const preferences = await loadStoredPreferences(storage);
       const preferenceFacade = createPreferenceFacade(storage, preferences.values, preferences.updatedAt);
       const bridge = createUmbraBridge(storage, preferenceFacade.api);
 
