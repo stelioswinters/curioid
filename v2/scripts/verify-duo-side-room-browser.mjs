@@ -74,6 +74,8 @@ try{
  lockedPage.on('pageerror',error=>lockedErrors.push(error.message));
  assert.equal((await lockedPage.goto(base+'apps/duo-side-room/',{waitUntil:'domcontentloaded'}))?.status(),200);
  await waitMounted(lockedPage,'Side Room missing-prerequisite state',lockedErrors);
+ await lockedPage.waitForSelector('[data-side-room-migration-import]');
+ await lockedPage.locator('[data-side-room-migration-import]').click();
  await lockedPage.waitForFunction(()=>document.querySelector('[data-side-room-status]')?.textContent?.includes('has not been filed'));
  assert.equal(await lockedPage.locator('[data-side-room-file]').count(),0);
  assert.equal(await lockedPage.locator('.duo-side-room-paper').count(),0);
@@ -87,6 +89,8 @@ try{
  subtlePage.on('pageerror',error=>subtleErrors.push(error.message));
  await subtlePage.goto(base+'apps/duo-side-room/',{waitUntil:'domcontentloaded'});
  await waitMounted(subtlePage,'Side Room subtle-mode state',subtleErrors);
+ await subtlePage.waitForSelector('[data-side-room-migration-import]');
+ await subtlePage.locator('[data-side-room-migration-import]').click();
  await subtlePage.waitForFunction(()=>document.querySelector('[data-side-room-status]')?.textContent?.includes('Curious'));
  assert.equal(await subtlePage.locator('[data-side-room-file]').count(),0);
  await subtle.close();
@@ -100,6 +104,8 @@ try{
  assert.equal((await page.goto(base+'apps/duo-side-room/',{waitUntil:'domcontentloaded'}))?.status(),200);
  await waitMounted(page,'Side Room Curious-mode state',errors);
  const originalLegacy=await page.evaluate(()=>localStorage.getItem('curioid-anomaly-state-v1'));
+ await page.waitForSelector('[data-side-room-migration-import]');
+ await page.locator('[data-side-room-migration-import]').click();
  await page.waitForSelector('[data-side-room-file]');
  assert.equal(await page.locator('.duo-side-room-paper-title').textContent(),'Room 00-59 · Please leave the light on.');
  assert.equal(await page.locator('[data-side-room-file]').count(),1);
@@ -111,7 +117,10 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-side-room-board]')?.dataset.sideRoomFiled==='true');
  await page.waitForFunction(()=>document.querySelector('[data-side-room-status]')?.textContent?.includes('filed in your notebook'));
  assert.equal(await page.locator('a[href="/curioid/duo.html"]').count(),2);
- assert.equal((await records(page,'field-notes')).length,1);
+ const fieldNotesRows=(await records(page,'field-notes'));
+ assert.equal(fieldNotesRows.length,2,'The Field Notes profile and same-owner rollback record must both remain in their single owner namespace.');
+ assert.ok(fieldNotesRows.some(record=>record.id==='state'));
+ assert.ok(fieldNotesRows.some(record=>record.id.startsWith('migration-safety-')));
  assert.equal((await records(page,'duo-side-room')).length,0,'The story clue must not create a second owner or duplicate notebook.');
  assert.equal((await records(page,'duo')).length,0,'The board story must not change DUO game or match storage.');
  assert.equal(await page.evaluate(()=>localStorage.getItem('curioid-anomaly-state-v1')),originalLegacy,'The original notebook migration source must remain unchanged.');
