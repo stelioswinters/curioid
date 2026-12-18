@@ -5,10 +5,10 @@ import { FieldNotesService } from '../lib/field-notes-service.ts';
 
 export const FIELD_NOTES_MANIFEST:ExperienceManifest=Object.freeze({
  id:'field-notes',title:'Field Notes',summary:'A private notebook for the clues collected across CURIOID.',
- version:'2.0.0',coreApiVersion:'2.0',category:'creative-workspaces',entry:'field-notes',
+ version:'2.1.0',coreApiVersion:'2.0',category:'creative-workspaces',entry:'field-notes',
  routeAliases:['field-notes','original.html#curioid=field-notes'],
  capabilities:['storage'] as const,presentations:['doors98-hosted'] as const,presentationRole:'sandbox-module',parentId:'sandbox-os',
- storage:{owner:'field-notes',namespace:'field-notes/notes',schemaVersion:1,migrationIds:['field-notes-v1'],legacySources:[{kind:'local-storage' as const,name:'curioid-anomaly-state-v1',access:'read-only' as const,notes:'The original shared Field Notes state is validated and copied into the Field Notes owner record. The original key is never changed.'}] as const},
+ storage:{owner:'field-notes',namespace:'field-notes/notes',schemaVersion:1,migrationIds:['field-notes-v1'],legacySources:[{kind:'local-storage' as const,name:'curioid-anomaly-state-v1',access:'read-only' as const,notes:'The original shared Field Notes state is validated and imported only after explicit owner approval. The original key is never changed or deleted.'}] as const},
  nestedModeIds:[],
 });
 
@@ -32,6 +32,10 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
   const need=(selector:string)=>{const node=root.querySelector<HTMLElement>(selector);if(!node)throw new Error('Field Notes is missing '+selector);return node;};
   const list=need('[data-field-notes-list]'),mode=need('[data-field-notes-mode]') as HTMLSelectElement;
   const status=need('[data-field-notes-status]'),count=need('[data-field-notes-count]');
+  const migrationPanel=need('[data-field-notes-migration]');
+  const migrationMessage=need('[data-field-notes-migration-message]');
+  const migrationImport=need('[data-field-notes-import]') as HTMLButtonElement;
+  const migrationFresh=need('[data-field-notes-fresh]') as HTMLButtonElement;
   const exportButton=need('[data-field-notes-export]') as HTMLButtonElement;
   const clearButton=need('[data-field-notes-clear]') as HTMLButtonElement;
   const render=()=>{
@@ -45,10 +49,14 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
    mode.disabled=!snapshot.available;
    exportButton.disabled=!snapshot.available;
    clearButton.disabled=!snapshot.available;
-   count.textContent=snapshot.available?String(snapshot.count)+' FILED':'READ ONLY';
+   migrationPanel.hidden=!snapshot.migrationPending;
+   migrationMessage.textContent=snapshot.migrationMessage||'Choose whether to import the previous notebook or start a fresh collection.';
+   migrationImport.disabled=snapshot.migrationImportBlocked;
+   migrationFresh.disabled=!snapshot.migrationPending;
+   count.textContent=snapshot.available?String(snapshot.count)+' FILED':snapshot.migrationPending?'IMPORT PENDING':'READ ONLY';
    list.replaceChildren();
    if(!snapshot.available){
-    const message=snapshot.reason||'Field Notes are read-only until their original data can be recovered.';
+    const message=snapshot.migrationPending?'Choose whether to import the previous notebook or start a fresh collection.':snapshot.reason||'Field Notes are read-only until their original data can be recovered.';
     list.appendChild(appendText('p','field-notes-empty',message));status.textContent=message;
    }else{
     const activeNotes=snapshot.notes.filter(note=>note.status!=='archived').slice().sort((a,b)=>b.discoveredAt-a.discoveredAt);
@@ -79,11 +87,21 @@ export function createFieldNotesModule(storage:AppStorage):ExperienceModule {
    }
   };
   await service.initialize();service.installGlobal();render();
-  const unsubscribe=service.subscribe(snapshot=>{render();if(snapshot.reason)status.textContent=snapshot.reason;});
+  const unsubscribe=service.subscribe(snapshot=>{render();if(snapshot.reason)status.textContent=snapshot.reason;else if(snapshot.migrationMessage)status.textContent=snapshot.migrationMessage;});
   context.registerCleanup(unsubscribe,'Field Notes update subscription');
   mode.addEventListener('change',async()=>{const result=await service.setMode(mode.value as FieldNotesMode);status.textContent=result.ok?'Discovery level saved. Existing notes were preserved.':result.reason||'The discovery level could not be saved.';render();},{signal:context.signal});
   root.addEventListener('click',event=>{
    const target=event.target;if(!(target instanceof Element))return;
+   const importChoice=target.closest<HTMLElement>('[data-field-notes-import]');
+   if(importChoice){migrationImport.disabled=true;void service.apiObject.importLegacy().then(result=>{
+    status.textContent=result.ok?'Previous notebook imported and verified. A same-owner rollback copy was saved; the original key is unchanged.':result.reason||'The notebook could not be imported.';
+    render();
+   });return;}
+   const freshChoice=target.closest<HTMLElement>('[data-field-notes-fresh]');
+   if(freshChoice){migrationFresh.disabled=true;void service.apiObject.startFresh().then(result=>{
+    status.textContent=result.ok?'A fresh Field Notes notebook is ready. The original save remains untouched.':result.reason||'A fresh notebook could not be created.';
+    render();
+   });return;}
    const read=target.closest<HTMLElement>('[data-note-read]');if(read){void service.apiObject.markRead(read.dataset.noteRead!).then(result=>{status.textContent=result.ok?'Note marked as read.':result.reason||'The note could not be updated.';render();});return;}
    const archive=target.closest<HTMLElement>('[data-note-archive]');if(archive){void service.apiObject.archive(archive.dataset.noteArchive!).then(result=>{status.textContent=result.ok?'Note archived.':result.reason||'The note could not be archived.';render();});return;}
    const open=target.closest<HTMLElement>('[data-note-open]');if(open){context.navigate(destinationHref(open.dataset.noteOpen!));}
