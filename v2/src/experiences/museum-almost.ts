@@ -84,7 +84,7 @@ export const MUSEUM_MANIFEST: ExperienceManifest = Object.freeze({
   id: 'museum-almost',
   title: 'Museum of Almost Real Things',
   summary: 'A growing catalogue of familiar objects with small, stubborn impossibilities.',
-  version: '2.0.0',
+  version: '2.1.0',
   coreApiVersion: '2.0',
   category: 'stories',
   entry: 'museum-almost',
@@ -399,7 +399,7 @@ export function createMuseumAlmostModule(storage: AppStorage): ExperienceModule 
       };
 
       const toggleFavorite = async () => {
-        if (favoritesReadOnly || favoritesSaving || disposed) return;
+        if (favoritesReadOnly || favoritesSaving || migrationPending || disposed) return;
         favoritesSaving = true;
         favoriteButton.disabled = true;
         const nextIds = favoriteIds.includes(museumRecordId(selectedIndex))
