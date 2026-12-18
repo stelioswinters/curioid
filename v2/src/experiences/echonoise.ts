@@ -390,6 +390,25 @@ function createEchonoiseMigrationPlan(storage:AppStorage):OwnerMigrationPlan{
   };
 }
 
+function parseEchonoiseMigrationBundle(payload:JsonValue|null):EchonoiseLegacyValues|null{
+  if(!payload||typeof payload!=='object'||Array.isArray(payload))return null;
+  const bundle=payload as {[key:string]:JsonValue};
+  if(bundle.format!=='curioid-echonoise-legacy-bundle'||bundle.version!==1||
+    !Array.isArray(bundle.keys)||bundle.keys.length!==LEGACY_KEYS.length||
+    bundle.keys.some((key,index)=>key!==LEGACY_KEYS[index])||
+    !bundle.values||typeof bundle.values!=='object'||Array.isArray(bundle.values))return null;
+  const raw=bundle.values as {[key:string]:JsonValue};
+  const values:Record<string,string|null>={};
+  for(const key of LEGACY_KEYS){
+    if(!Object.hasOwn(raw,key)||(raw[key]!==null&&typeof raw[key]!=='string'))return null;
+    values[key]=raw[key] as string|null;
+  }
+  return Object.freeze(values);
+}
+function emptyEchonoiseLegacyValues():EchonoiseLegacyValues{
+  return Object.freeze(Object.fromEntries(LEGACY_KEYS.map(key=>[key,null])));
+}
+
 type WordIntelligence={analyzeText:(text:string)=>{tokenCount:number;knownCount:number;syllableCount:number;unknownWords:string[];lineProfiles:{syllables:number;stress:string}[];endRhymes:{words:string[]}[]};lookup:(word:string)=>{word:string;phones:string[];syllables:number;stress:string;onset:string;rhymeKey:string;ipa:string;ipaDialect:string}|null};
 declare global {
   interface Window { CURIOID_PROJECT_ASSET_BASE_URL?:string; CURIOID_WORD_DATA_READY?:Promise<boolean>; CURIOID_WORD_INTELLIGENCE?:WordIntelligence; }
