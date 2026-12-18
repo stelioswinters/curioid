@@ -238,7 +238,7 @@ export function createStrangeArchiveModule(kind:StrangeArchiveKind,storage:AppSt
   migrationFreshButton.textContent='Start fresh';
   migrationActions.append(migrationImportButton,migrationFreshButton);
   migrationPanel.append(migrationTitle,migrationMessage,migrationActions);
-  status.before(migrationPanel);
+  if(kind!=='tomorrow')status.before(migrationPanel);
   let savedIds:string[]=[],revision:string|null=null,recordSource='native-2.1',readOnly=false,saving=false,disposed=false,selected=0;
   let migrationPending=false,migrationPlan:OwnerMigrationPlan|null=null,migrationPreview:OwnerMigrationPreview|null=null;
   let fieldNotesSnapshot=fieldNotes?.snapshot()??null,roomFeedback='';
