@@ -17,6 +17,9 @@ assert.equal(FIELD_NOTES_MANIFEST.storage.owner,'field-notes');
 
 const experience=await readFile(new URL('../src/experiences/duo-side-room.ts',import.meta.url),'utf8');
 assert.ok(experience.includes("fieldNotes.apiObject.file(SIDE_EVENT"));
+assert.ok(experience.includes('snapshot.migrationPending')&&experience.includes('data-side-room-migration-import')&&experience.includes('data-side-room-migration-fresh'),
+  'The Side Room must present Field Notes import/start-fresh choices when its dependent owner has a pending migration.');
+
 assert.ok(experience.includes("sourceProjectId:'duo',trigger:'inspect-duo-bulletin'"));
 assert.ok(experience.includes("registry:room-00-59:001"));
 assert.ok(experience.includes("if(!hasSign&&rank[snapshot.mode]<rank.curious)"),'An already-filed discovery remains visible if the visitor later lowers the discovery level.');
