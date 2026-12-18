@@ -61,7 +61,7 @@ assert.ok(serviceSource.includes('migrationPending')&&serviceSource.includes('st
  'A fresh notebook must remain an explicit owner choice.');
 assert.ok(!serviceSource.includes('mergeLegacyAdditions')&&!serviceSource.includes("addEventListener('storage',this.handleStorage)"),
  'Field Notes must not automatically merge or copy changes from the legacy source.');
-assert.ok(!serviceSource.includes('compareAndPut(\'state\',null,payloadFor(this.state)'),
+assert.ok(!serviceSource.includes("compareAndPut('state',null,payloadFor(this.state)"),
  'Field Notes must not write a legacy notebook during first-use initialization.');
 
 assert.equal(manifest.presentationRole,'sandbox-module');
@@ -83,4 +83,4 @@ for(const selector of ['data-field-notes-list','data-field-notes-mode','data-fie
 for(const selector of ['data-field-notes-migration','data-field-notes-migration-message','data-field-notes-migration-import','data-field-notes-migration-fresh']) assert.ok(modulePanel.includes(selector));
 const home=await readFile(new URL('../src/pages/index.astro',import.meta.url),'utf8');
 assert.ok(home.includes('/curioid/apps/field-notes/'),'Field Notes must be reachable from the homepage personal tools.');
-console.log('Field Notes contracts passed: five reviewed clues, Room 00-59 prerequisite/mode, strict legacy schema validation, owner namespace and read-only migration allowlist.');
+console.log('Field Notes contracts passed: five reviewed clues, Room 00-59 prerequisite/mode, explicit owner-approved legacy import, same-owner recovery, read-only source preservation and stable 2.1 ownership.');
