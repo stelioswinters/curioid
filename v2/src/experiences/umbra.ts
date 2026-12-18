@@ -184,18 +184,6 @@ function validArcadeScores(raw: string | null): string | null {
   }
 }
 
-interface UmbraLegacyDocumentSnapshot extends Record<string, JsonValue> {
-  readonly database: string;
-  readonly storeName: 'documents';
-  readonly key: 'active';
-  readonly found: boolean;
-  readonly value: JsonValue | null;
-}
-interface UmbraLegacyPreferencesSnapshot extends Record<string, JsonValue> {
-  readonly keys: readonly [string, string];
-  readonly appearance: string | null;
-  readonly arcade: string | null;
-}
 interface UmbraMigrationTask {
   readonly plan: OwnerMigrationPlan;
   readonly preview: OwnerMigrationPreview;
@@ -420,19 +408,37 @@ async function inspectUmbraMigration(storage: AppStorage): Promise<UmbraMigratio
 async function loadStoredPreferences(storage: AppStorage): Promise<{
   values: Map<string, string>;
   updatedAt: string | null;
+  readOnly: boolean;
+  warning?: string;
 }> {
   const existing = await storage.getRecord('preferences');
   const values = new Map<string, string>();
-  if (existing && isPlainRecord(existing.payload) && isPlainRecord(existing.payload.values)) {
-    for (const [key, value] of Object.entries(existing.payload.values)) {
-      if (PREFERENCE_KEYS.has(key) && typeof value === 'string') values.set(key, value);
-    }
-    return { values, updatedAt: existing.updatedAt };
+  if (!existing) return { values, updatedAt: null, readOnly: false };
+  if (!isPlainRecord(existing.payload) || !isPlainRecord(existing.payload.values)) {
+    return {
+      values,
+      updatedAt: existing.updatedAt,
+      readOnly: true,
+      warning: 'The saved UMBRA preferences have an unknown format. They were preserved and opened read-only.',
+    };
   }
-  return { values, updatedAt: existing?.updatedAt ?? null };
+  for (const [key, value] of Object.entries(existing.payload.values)) {
+    if (!PREFERENCE_KEYS.has(key) || typeof value !== 'string' ||
+        (key === LEGACY_APPEARANCE_KEY && !APPEARANCE_THEMES.has(value)) ||
+        (key === LEGACY_ARCADE_KEY && validArcadeScores(value) === null)) {
+      return {
+        values: new Map(),
+        updatedAt: existing.updatedAt,
+        readOnly: true,
+        warning: 'The saved UMBRA preferences contain an unsupported key or value. The record was preserved and opened read-only.',
+      };
+    }
+    values.set(key, value);
+  }
+  return { values, updatedAt: existing.updatedAt, readOnly: false };
 }
 
-function createPreferenceFacade(storage: AppStorage, initial: Map<string, string>, initialUpdatedAt: string | null) {
+function createPreferenceFacade(storage: AppStorage, initial: Map<string, string>, initialUpdatedAt: string | null, readOnly = false) {
   const values = new Map(initial);
   let updatedAt = initialUpdatedAt;
   let writeQueue = Promise.resolve();
@@ -445,6 +451,7 @@ function createPreferenceFacade(storage: AppStorage, initial: Map<string, string
     api: {
       getItem(key: string): string | null { return values.get(key) ?? null; },
       setItem(key: string, value: string): void {
+        if (readOnly) throw new Error('The previous UMBRA preferences are read-only until their saved format is recovered.');
         if (!PREFERENCE_KEYS.has(key) || typeof value !== 'string' || value.length > 8192) throw new TypeError('Unsupported or oversized UMBRA preference.');
         if (key === LEGACY_APPEARANCE_KEY && !APPEARANCE_THEMES.has(value)) throw new TypeError('Unsupported UMBRA appearance theme.');
         if (key === LEGACY_ARCADE_KEY && !validArcadeScores(value)) throw new TypeError('Invalid UMBRA arcade scorebook.');
@@ -729,7 +736,7 @@ export function createUmbraModule(storage: AppStorage): ExperienceModule {
       const root = context.root;
       const migration = await inspectUmbraMigration(storage);
       const preferences = await loadStoredPreferences(storage);
-      const preferenceFacade = createPreferenceFacade(storage, preferences.values, preferences.updatedAt);
+      const preferenceFacade = createPreferenceFacade(storage, preferences.values, preferences.updatedAt, preferences.readOnly);
       const bridge = createUmbraBridge(storage, preferenceFacade.api);
 
       if (!window.CurioidColor) {
@@ -766,11 +773,12 @@ export function createUmbraModule(storage: AppStorage): ExperienceModule {
       }
 
       if (migration?.tasks.length) showUmbraMigrationChoice(root, storage, migration, context.signal);
-      if (migration?.warning) {
-        root.dispatchEvent(new CustomEvent('curioid:umbra-migration-warning', { detail: { message: migration.warning } }));
+      const startupWarning = [migration?.warning, preferences.warning].filter(Boolean).join(' ');
+      if (startupWarning) {
+        root.dispatchEvent(new CustomEvent('curioid:umbra-migration-warning', { detail: { message: startupWarning } }));
         const status = root.querySelector<HTMLElement>('[data-u-status]');
-        if (status) status.textContent = migration.warning;
-        console.warn('[CURIOID] UMBRA migration:', migration.warning);
+        if (status) status.textContent = startupWarning;
+        console.warn('[CURIOID] UMBRA migration:', startupWarning);
       }
       if (migration?.tasks.length) console.info('[CURIOID] UMBRA is awaiting an explicit owner migration choice.');
       const lifecycle = () => bridge.getLifecycle();
