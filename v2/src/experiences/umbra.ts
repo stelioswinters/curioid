@@ -359,7 +359,12 @@ async function inspectUmbraMigration(storage: AppStorage): Promise<UmbraMigratio
   const warnings: string[] = [];
   const currentDocument = await storage.getRecord('active');
   if (!currentDocument) {
-    const source = await readLegacyUmbraDocumentSnapshot();
+    let source: JsonValue;
+    try { source = await readLegacyUmbraDocumentSnapshot(); }
+    catch (error) {
+      warnings.push('The previous UMBRA project could not be inspected read-only. ' + (error instanceof Error ? error.message : 'Storage access was unavailable.'));
+      source = { database: LEGACY_DATABASE, storeName: 'documents', key: 'active', found: false, value: null };
+    }
     if (isPlainRecord(source) && source.found === true) {
       if (validateLegacyUmbraDocument(source.value)) {
         const plan = createUmbraDocumentMigrationPlan(storage);
@@ -376,7 +381,12 @@ async function inspectUmbraMigration(storage: AppStorage): Promise<UmbraMigratio
 
   const currentPreferences = await storage.getRecord('preferences');
   if (!currentPreferences) {
-    const source = await readLegacyUmbraPreferencesSnapshot();
+    let source: JsonValue;
+    try { source = await readLegacyUmbraPreferencesSnapshot(); }
+    catch (error) {
+      warnings.push('The previous UMBRA preferences could not be inspected read-only. ' + (error instanceof Error ? error.message : 'Storage access was unavailable.'));
+      source = { keys: [LEGACY_APPEARANCE_KEY, LEGACY_ARCADE_KEY], appearance: null, arcade: null };
+    }
     try {
       const values = parseUmbraLegacyPreferences(source);
       if (Object.keys(values).length) {
