@@ -1,8 +1,8 @@
 # CURIOID 2.1 release acceptance matrix
 
-**Candidate:** `25a49e38ca2d482a7c7a584e41f10bf76bfded02` on `rebuild/curioid-2.0-foundation`
+**Candidate:** `72b191a05f9da193f2ffef217e30c390a5ac05ed` on `rebuild/curioid-2.0-foundation`
 **Review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56), still open/unmerged  
-**Automated acceptance:** [push 50522088177](https://github.com/stelioswinters/curioid/actions/runs/50522088177) and [PR 50522093550](https://github.com/stelioswinters/curioid/actions/runs/50522093550) both passed 76/76 steps with zero failures and zero skipped steps on this exact head.
+**Automated acceptance:** [push 50524030525](https://github.com/stelioswinters/curioid/actions/runs/50524030525) and [PR 50524034468](https://github.com/stelioswinters/curioid/actions/runs/50524034468) both passed 76/76 steps with zero failures and zero skipped steps on this exact head.
 
 This matrix separates automated repository acceptance from tests that require a human, owner-supplied media, physical devices or production access. CI success does not mark a manual gate complete.
 
@@ -10,14 +10,14 @@ This matrix separates automated repository acceptance from tests that require a 
 
 | Area | Exact automated coverage | Result |
 |---|---|---|
-| Foundation | Source-derived catalogue, central storage/backup contracts, legacy localStorage/IndexedDB audit (90 source files; 131 distinct keys; 141 uses; 183 exact allowlisted keys; 117 unresolved localStorage arguments in 87 groups), 172-file v2 storage-owner audit, type-check, static Astro build and route assembly | Passed in both exact-head workflows |
+| Foundation | Source-derived catalogue, central storage/backup contracts, legacy localStorage/IndexedDB audit (90 source files; 131 distinct keys; 141 uses; 183 exact allowlisted keys; 115 unresolved localStorage arguments in 85 groups), 172-file v2 storage-owner audit, type-check, static Astro build and route assembly | Passed in both exact-head workflows |
 | v2 storage ownership | 172 source files scanned; six direct owner files documented; zero unclassified direct accesses; zero missing expected owner APIs | Passed in both exact-head workflows |
 | Non-portable browser handles | Downloads connection DB stores directory handles and reconnection metadata only; permissions/handles excluded from portable backup | Source contract and central backup boundary passed; real target-device reconnect remains manual |
 | App journeys | Homepage modes, Doors98/Sandbox, Field Notes, UMBRA, DUO Side Room, 78 DUO games, imported games, creative studios, Digital Art, GLITCHYARD, Espen Pro and other current journeys | Passed in both exact-head workflows |
 | Responsive capture | Source and candidate screenshots at four viewport sizes | Capture and assertions passed; human visual review remains open |
 | Doors98 | 186/186 native catalogue launch paths, 0 pending; read-only C: selective import and Key Ring recovery | Passed |
 | Doors98 score migration | Four legacy score owners choose Import Previous Best or Start Fresh; durable choice, full same-owner recovery snapshot, destination read-back and unchanged source keys | Passed in both exact-head Chromium workflows |
-| Doors98 computed storage proof | `readDoors98StoredList` (16 direct callers / 1 storage reference) and `mutateDoors98StoredList` (14 callers / 4 storage references) are restricted to eight exact source-declared keys. Template fallback interpolation has a regression fixture; five expressions are now classified. | Passed in both exact-head workflows; no runtime storage/data change |
+| Doors98 computed storage proof | `readDoors98StoredList` (16 direct callers / 1 storage reference), `mutateDoors98StoredList` (14 / 4) and `safeSetUnlocked` (4 / 2 plus one cache update) are restricted to eight exact stored-list keys and two C: fallback keys. Template fallback interpolation has a regression fixture; seven expressions are now classified. | Passed in both exact-head workflows; no runtime storage/data change |
 | Image Lab library backup | Complete owner-scoped Blob archive/export and additive restore; SHA-256 manifest and per-image verification, clean-profile restore, exact bytes, duplicate-import idempotency and tamper rejection without partial writes | Passed in both exact-head Chromium workflows |
 | Virtual PC policy | CD-ROM, floppy and hard-disk boot types; optional CD/floppy extra media; secondary disk; invalid media pairings; empty file and floppy-size rejection | Passed |
 | Virtual PC browser map | Native host/controller and isolated opaque-origin guest frame; CD-ROM boot + secondary HDD + extra floppy mapping; network disabled; pause/resume; synthetic snapshot, screenshot, keyboard and reset | Passed using FakeV86 test engine only; real guest boot remains manual |
