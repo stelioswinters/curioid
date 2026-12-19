@@ -448,6 +448,10 @@ assert.match(arcadeNextBatchSource, /dataset\.doors98ScoreImport/);
 assert.match(arcadeNextBatchSource, /dataset\.doors98ScoreFresh/);
 assert.match(arcadeNextBatchSource, /legacy-snapshot-v1/);
 assert.match(arcadeNextBatchSource, /legacy-choice-v1/);
+assert.match(arcadeNextBatchSource, /previousIsValid/);
+assert.match(arcadeNextBatchSource, /\.createdAt/);
+assert.match(arcadeNextBatchSource, /\.updatedAt/);
+assert.match(arcadeNextBatchSource, /destinationBefore/);
 assert.match(arcadeNextBatchSource, /PREVIOUS BEST IMPORTED AND VERIFIED/);
 assert.doesNotMatch(arcadeNextBatchSource, /if \(!record && legacyBest > 0\)/,
   'A previous arcade score must never be copied without the owner choosing Import.');
