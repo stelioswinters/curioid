@@ -207,6 +207,7 @@ try {
   const restoreContext=await browser.newContext({viewport:{width:1365,height:900}});
   const restoredImageLab=await openStudio(restoreContext,'texture-press');
   await restoredImageLab.frame.locator('[data-image-asset-shelf] > summary').click();
+  await restoredImageLab.frame.waitForFunction(()=>{const report=document.querySelector('[data-image-asset-report]')?.textContent||'';return report.includes('No Image Lab images yet')||report.includes('local Image Lab image');},{timeout:30000});
   const archiveInput=restoredImageLab.frame.locator('[data-image-library-archive-file]');
   await archiveInput.setInputFiles({
     name:libraryDownload.suggestedFilename(),
