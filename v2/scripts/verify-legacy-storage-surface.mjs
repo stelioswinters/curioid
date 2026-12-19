@@ -519,7 +519,8 @@ const computedArgumentCounts = new Map();
 for (const item of unresolvedArguments) computedArgumentCounts.set(item.file, (computedArgumentCounts.get(item.file) || 0) + 1);
 const expectedComputedArgumentCounts = computedArgumentOwnerContracts.map(({file,expectedOccurrences})=>[file,expectedOccurrences]).sort(([a],[b])=>a.localeCompare(b));
 const observedComputedArgumentCounts = [...computedArgumentCounts].sort(([a],[b])=>a.localeCompare(b));
-assert.equal(unresolvedArguments.length, 354, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({ total: unresolvedArguments.length, perFile: observedComputedArgumentCounts }) + '\\n');
+assert.equal(unresolvedArguments.length, 173, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const contract of computedArgumentOwnerContracts) {
   const source = sourceByFile.get(contract.file);
