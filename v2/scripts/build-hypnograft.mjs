@@ -84,7 +84,6 @@ for (const tag of integrityTags) {
   assert.ok(['sha256', 'sha384', 'sha512'].includes(algorithm), 'Unsupported SRI algorithm: ' + localPath);
   const bytes = await readFile(resolve(sourceRoot, localPath));
   const actual = createHash(algorithm).update(bytes).digest('base64');
-  console.log('HYPNOGRAFT computed SRI:', localPath, algorithm + '-' + actual);
   assert.equal(actual, integrity.slice(separator + 1), 'HYPNOGRAFT HTML SRI mismatch: ' + localPath);
 }
 for (const path of referencedAssets) {
@@ -101,7 +100,6 @@ for (const path of files) {
   const bytes = await readFile(sourcePath);
   if (manifest.has(path)) {
     const actual = createHash('sha256').update(bytes).digest('hex');
-    if (path === 'index.html') console.log('HYPNOGRAFT computed offline SHA256:', path, actual);
     assert.equal(actual, manifest.get(path), 'The release-pinned offline digest does not match ' + path);
   }
   await mkdir(dirname(targetPath), { recursive: true });
