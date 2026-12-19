@@ -606,6 +606,7 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         allowedParameterUses: {
           'method:SITE_ID_STORAGE.get:0': 1,
           'compare:EqualsEqualsEqualsToken:SITE_FAVORITES_KEY': 1,
+          'compare:EqualsEqualsEqualsToken:SITE_RECENTS_KEY': 1,
           'template-interpolation': 1,
           'call:readSiteIds:0': 1,
         },
