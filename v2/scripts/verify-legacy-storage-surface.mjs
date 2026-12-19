@@ -1392,7 +1392,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 122, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 117, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
