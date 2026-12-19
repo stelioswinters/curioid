@@ -145,9 +145,21 @@ for (const file of [...files].sort()) {
   const databaseOpenPattern = /\b(?:(?:window|self|globalThis)\s*\.\s*)?indexedDB\s*\.\s*open\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(databaseOpenPattern)) {
     const databaseName = resolveKeyArgument(match[1], constants, parameterNames);
-    if (databaseName === null || databaseName.includes('
+    if (databaseName === null || databaseName.includes('$' + '{dynamic}')) {
+      unresolvedDatabaseArguments.push({ file: label, line: sourceLine(source, match.index), argument: match[1].trim().slice(0, 100) });
+      continue;
+    }
+    const normalizedDatabaseName = normalizeTemplate(databaseName).replace(/\$\{HEALTH_PROBE_PREFIX\}/g, '__curioid_health_probe_');
+    if (/^__curioid_health_probe_[a-z0-9._-]+$/i.test(normalizedDatabaseName)) {
+      excludedTemporaryDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), reason: 'Explicitly temporary IndexedDB health-check probe; created and deleted inside the same diagnostic.' });
+      continue;
+    }
+    const identity = label + ':' + normalizedDatabaseName;
+    observedDatabaseOpens.set(identity, { file: label, line: sourceLine(source, match.index), databaseName: normalizedDatabaseName });
+    if (!legacyDatabaseNames.has(normalizedDatabaseName) && !currentDatabaseNames.has(normalizedDatabaseName)) {
+      unclassifiedDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), databaseName: normalizedDatabaseName });
+    }
   }
-
   const callPattern = /\b(?:window\s*\.\s*)?localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(callPattern)) {
     const key = resolveKeyArgument(match[1], constants);
