@@ -2,10 +2,11 @@
 
 **Source:** verified `CURIOID-v0.1.628-FINAL-GITHUB-SOURCE.zip`  
 **SHA-256:** `1e4297373c0581fa62acb50f531bdd6de824297e12597b0da8439a69c0ee8fb3`  
-**Purpose:** migration planning only. This file does not authorise a live profile scan or migration.
+**Purpose:** migration planning only. This file does not authorise a live profile scan or migration.  
+**Cross-branch recovery map:** [`.github/MIGRATION-RECOVERY-INDEX.md`](../../../.github/MIGRATION-RECOVERY-INDEX.md)
 
 
-**Live status - 19 December 2026:** The current verified candidate head is `2d6d2022fdbe8cbb8992571e42e566544eb741e9` (`2d6d202`). Exact-head push workflow [50475586708](https://github.com/stelioswinters/curioid/actions/runs/50475586708) and PR workflow [50475590462](https://github.com/stelioswinters/curioid/actions/runs/50475590462) both passed 76/76 steps with zero failures. The permanent v2 source-owner audit scans 172 source files, identifies six direct storage-owner files, and passes with zero unclassified accesses and zero missing expected owner APIs. Image Lab's `curioid-creative-studios-v2` library now has a complete portable JSON archive and additive restore, verified by manifest and per-image SHA-256, clean-profile restore, exact-byte check, repeat-import idempotency and tamper rejection without partial writes. The central record/OPFS backup remains distinct from this owner archive. Downloads directory handles and permissions are browser/device-bound and must be reconnected. The legacy source audit covers 90 files and 12 IndexedDB descriptors; eight computed database-open arguments and two descriptors without a static open call remain explicit owner-review items. This document is a migration inventory, not blanket migration authorization. No real visitor data has been scanned or migrated.
+**Live status - 19 December 2026:** The verified application-code head is `2015049255aa462b2756639bc142b0d5c087c796`. Exact-head push workflow [50485734208](https://github.com/stelioswinters/curioid/actions/runs/50485734208) and PR workflow [50485730401](https://github.com/stelioswinters/curioid/actions/runs/50485730401) both passed 76/76 steps with zero failures on the same SHA. The permanent v2 source-owner audit scans 172 source files, identifies six direct storage-owner files, and passes with zero unclassified accesses and zero missing expected owner APIs. Image Lab's `curioid-creative-studios-v2` library has a complete portable JSON archive and additive restore, verified by manifest and per-image SHA-256, clean-profile restore, exact-byte check, repeat-import idempotency and tamper rejection without partial writes. The central record/OPFS backup remains distinct from this owner archive. Downloads directory handles and permissions are browser/device-bound and must be reconnected. The legacy source audit covers 90 files and 12 IndexedDB descriptors; all eight dynamic IndexedDB open sites are classified and `unresolvedIndexedDbOpenArguments` is **0**. The two HYPNOGRAFT descriptors have no static open call because names flow through the generic opener, which is now restricted to the declared current/legacy names. A separate 321 computed localStorage argument expressions remain for owner-by-owner inventory; 11 bounded dynamic key families and exact-key coverage remain in the audit. This document is a migration inventory, not blanket migration authorization. No real visitor data has been scanned or migrated.
 
 ## Rules
 
@@ -18,8 +19,16 @@
 ## 19 December automated source-audit checkpoint
 
 - Verified on `2d6d2022fdbe8cbb8992571e42e566544eb741e9`; both exact-head workflows passed 76/76.
-- The legacy-source scanner checks 90 protected source files, 181 allowlisted exact localStorage keys, 11 bounded dynamic key families and 12 legacy IndexedDB descriptors. It reports 69 distinct observed keys and 79 observed key uses. Eight computed IndexedDB open arguments remain unresolved by static constant analysis, and two descriptors have no static open call. These remain explicit owner-review items; no database names or migrations are inferred.
+- The legacy-source scanner checks 90 protected source files, 181 allowlisted exact localStorage keys, 11 bounded dynamic localStorage key families and 12 legacy IndexedDB descriptors. It reports 69 distinct observed keys and 79 observed key uses. All eight dynamic IndexedDB open sites are classified by source-backed guards and `unresolvedIndexedDbOpenArguments` is 0. The two HYPNOGRAFT descriptors without literal open calls are covered by the guarded generic opener; no database names are inferred.
 - The current 2.1 scanner is a separate CI gate invoked by `npm run check:storage`. It scanned 172 v2 source files and found six direct storage-owner files, with zero unclassified direct accesses and zero missing expected owner APIs.
+
+### Dynamic IndexedDB open-site classification
+
+- `hypnograft/indexeddb-store.mjs`: 1 generic `databaseName` open. The raw opener rejects every name except `hypnograft.workspace` and `dreamforger.workspace` before `IndexedDB.open`.
+- `runtime/diagnostics/health-check.js`: 4 dynamic `name` opens. Each uses the temporary Health Check prefix and is deleted as a disposable diagnostic probe.
+- `runtime/projects/projects-core.js`: 2 dynamic `name` opens for full-system backup snapshots. The collection loop skips names outside `OS_BACKUP_DATABASES` before invoking the snapshot opener.
+- `runtime/projects/projects-core.js`: 1 dynamic `name` open in read-only inventory. It receives only browser names filtered through the fixed `CURIOID_STORAGE_DATABASES` map.
+- Result: `unresolvedIndexedDbOpenArguments: 0`. Keep `unresolvedComputedArguments: 321` separate: these are computed localStorage argument expressions, not unresolved IndexedDB opens.
 - Direct owners and backup boundaries:
   - `experiences/sound-garden.ts`: localStorage key `curioid-frequency-garden-v2`, current Sound Garden save; the app provides its JSON export/recovery action. Not part of central record/OPFS backup.
   - `experiences/doors98-arcade-next-batch.ts`: four old score keys `curioid-doors98-tetris-best-v1`, `curioid-doors98-flappy-best-v1`, `curioid-doors98-hop-best-v1` and `curioid-doors98-bubble-best-v1`; read-only source values, explicit import/start-fresh choices, verified same-owner snapshots and unchanged originals.
@@ -38,7 +47,7 @@
 - Downloads `curioid-downloads-connection-v1` is intentionally excluded from portable backup because it holds browser-bound directory handles and permission-dependent access. Reconnect and re-authorize on the destination profile/device.
 - Sound Garden's `curioid-frequency-garden-v2` is a current app-owned save with app-level JSON export/recovery; Creative Studio mode keys are preferences only.
 - Doors98 old score keys remain read-only migration sources. Import Previous Best / Start Fresh is explicit per game; original keys remain unchanged.
-- The legacy scan still has eight computed IndexedDB open arguments and two descriptors without static open calls to resolve through source-backed dynamic owner review. Do not treat unresolved arguments as evidence of a particular database.
+- No dynamic IndexedDB open arguments remain unresolved. The eight dynamic open sites have source-backed owner/guard classifications, and the two HYPNOGRAFT descriptors are protected by the exact generic-opener allowlist. Continue the separate review of computed localStorage expressions and portable/non-portable value classes.
 
 
 
@@ -92,7 +101,7 @@ The listed database versions/stores are verified from the 0.1.628 source. They a
 - Service-worker caches and runtime update prompt/session keys: not project backups. Preserve the active cache and update protocol through versioned release migration instead.
 - OPFS files need their own owner-aware asset inventory and verified byte export. Do not assume IndexedDB records contain all media bytes.
 
-## Supplementary source findings — protected recovery tree, 14 December 2026
+## Supplementary source findings  -  protected recovery tree, 14 December 2026
 
 A focused source review of the protected recovery tree (commit
 `4fb229efa31144272f51c03135b5de3475507421`, page metadata `v0.1.625`)
@@ -182,7 +191,7 @@ The current allowlist is implemented in `src/lib/storage/legacy-readers.ts`. Eve
 This is not yet a full migration runner. Per-app key discovery, bounded binary export, reference conversion, versioned transforms and read-back acceptance remain app-owned pilot work. The original databases and keys remain the only active legacy write owners.
 
 
-### DUO 2.1 profile sub-schema acceptance fixture — 14 December 2026
+### DUO 2.1 profile sub-schema acceptance fixture  -  14 December 2026
 
 The Chromium acceptance fixture in `v2/scripts/verify-duo-browser.mjs` now seeds a synthetic legacy `duo-ultra-v2` profile containing:
 - Per-game statistics for both `memory-crew` and `memory-duel`, verifying canonical-ID merging and sum/max rules for played, wins, losses, draws, rating, rated games and peak rating.
@@ -198,7 +207,7 @@ The source contract verifier also requires the profile's history, statistics, sa
 **Status:** implemented and exact-head CI-verified on `7f2dcc90842d0ce31f4298b75ddbf1063908c5f4`. Push workflow [49392086751](https://github.com/stelioswinters/curioid/actions/runs/49392086751) and pull-request workflow [49392101412](https://github.com/stelioswinters/curioid/actions/runs/49392101412) both passed 76/76 steps. This verifies the enumerated profile-level sub-schemas and real backup/restore path with synthetic data; it does not certify every per-game snapshot/action schema or the physical two-device network gate.
 
 
-### DUO 2.1 all-eligible saved-match reload/resume acceptance — 15 December 2026
+### DUO 2.1 all-eligible saved-match reload/resume acceptance  -  15 December 2026
 
 The 78-game audit captures the actual validated post-action saved-match envelope for each eligible game. The browser acceptance writes each envelope to `curioid-duo-profile-v1`, performs a real page reload, calls `resumeSavedMatch` and checks:
 - The exact active game ID.
@@ -216,7 +225,7 @@ The backup import route also now waits for the lock-protected profile save/read-
 **Exact-head status:** source `315b969c67d3cf1fa03c1e934a53f04d780e7253`; push [49428263149](https://github.com/stelioswinters/curioid/actions/runs/49428263149) and PR [49428273308](https://github.com/stelioswinters/curioid/actions/runs/49428273308) both passed 76/76 steps. Physical two-device multiplayer and non-eligible/historical per-game formats remain open.
 
 
-## Source-owner reconciliation batch — 15 December 2026
+## Source-owner reconciliation batch  -  15 December 2026
 
 This batch compares the legacy owner modules in the protected recovery tree
 with the 2.1 read-only reader. It adds exact keys only where the owner source
@@ -274,7 +283,7 @@ Exchange, UMBRA and Doors98, and implement owner-approved bounded transforms
 with destination read-back while preserving each original source.
 
 
-## Shared Kernel and Doors98 storage reconciliation — batch 2
+## Shared Kernel and Doors98 storage reconciliation  -  batch 2
 
 The second source pass adds three persistent Shared Kernel records:
 `curioid-kernel-audit-history-v1` (metadata-only audit history),
@@ -342,7 +351,7 @@ browser workflows exercise actual OPFS behavior. These inventory checks
 do not authorize production migration.
 
 
-## Binary inspection and reconnect gate — batch 3
+## Binary inspection and reconnect gate  -  batch 3
 
 The read-only reader now exports `inspectLegacyValuePortability()` for an
 owner-selected structured-clone value. It recursively checks plain objects,
@@ -369,7 +378,7 @@ engine. All original source values remain untouched; capabilities must be
 reconnected by the user on the destination profile.
 
 
-## Binary inspection and reconnect gate — batch 3
+## Binary inspection and reconnect gate  -  batch 3
 
 The read-only reader now exports `inspectLegacyValuePortability()` for an
 owner-selected structured-clone value. It recursively checks plain objects,
@@ -396,7 +405,7 @@ engine. All original source values remain untouched; capabilities must be
 reconnected by the user on the destination profile.
 
 
-## Current 2.1 app-save and destination-store reconciliation — batch 4
+## Current 2.1 app-save and destination-store reconciliation  -  batch 4
 
 The 2.1 application-bundle sweep adds these app-owned persistent values to
 the exact-key read inventory:
@@ -452,12 +461,12 @@ source fixtures, binary mapping and acceptance are still required before
 any real app cutover. Automatic visitor migration remains disabled.
 
 
-## Verification update — owner migration transaction foundation (15 December 2026)
+## Verification update  -  owner migration transaction foundation (15 December 2026)
 
 The migration preflight and compare-and-delete implementation is now verified on
 exact branch head `e3a83b4a6276ee20a4e1a54a1dfc0bd5b0a2bf89`:
-- Push workflow: #49470802754 — success, all 76 steps.
-- Pull-request workflow: #49470810471 — success, all 76 steps.
+- Push workflow: #49470802754  -  success, all 76 steps.
+- Pull-request workflow: #49470810471  -  success, all 76 steps.
 - Exact-head coverage includes strict TypeScript/build, source-contract migration tests,
   real Chromium/IndexedDB/OPFS/restore/restart, the complete responsive app matrix,
   accessibility checks, combined static release assembly and four-viewport visual
@@ -474,7 +483,7 @@ the migration disabled until the per-app browser acceptance passes. This is a
 single-app pilot, not blanket rollout.
 
 
-## Verified owner-specific migration pilot — Borrowed Gravity (15 December 2026)
+## Verified owner-specific migration pilot  -  Borrowed Gravity (15 December 2026)
 
 The exact-key source `curioid-borrowed-gravity-best` now has an app-specific, explicit import-or-start-fresh path. The import preview hashes the exact v1 string value; commit re-reads the key, persists and reads back a same-owner safety record containing the exact source and prior destination before profile write, verifies destination owner/schema/payload and verifies the source remains unchanged afterward. A stale source or destination is rejected; concurrent profile creation is preserved. The fresh-profile path does not create a migration safety record. The original source key is never written or deleted.
 

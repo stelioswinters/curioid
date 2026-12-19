@@ -4,15 +4,17 @@
 
 - Working branch: `rebuild/curioid-2.0-foundation`.
 - PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged against `main`; GitHub reports it mergeable.
-- **Latest fully verified candidate head:** `2d6d2022fdbe8cbb8992571e42e566544eb741e9` (`2d6d202`).
-- Exact-head push workflow [50475586708](https://github.com/stelioswinters/curioid/actions/runs/50475586708) and PR workflow [50475590462](https://github.com/stelioswinters/curioid/actions/runs/50475590462) both completed successfully with **76/76 steps and zero failures**. Both workflow records report the same `head_sha`.
+- **Latest fully verified application-code head:** `2015049255aa462b2756639bc142b0d5c087c796`.
+- Exact-head push workflow [50485734208](https://github.com/stelioswinters/curioid/actions/runs/50485734208) and PR workflow [50485730401](https://github.com/stelioswinters/curioid/actions/runs/50485730401) both completed successfully with **76/76 steps and zero failures** on the same `head_sha`.
+- Read [`.github/MIGRATION-RECOVERY-INDEX.md`](MIGRATION-RECOVERY-INDEX.md) before searching branches; it records all 86 branch tips and exact active 2.1 source, route, build and test paths.
 - The green matrix includes the storage/backup contracts, full v2 storage-owner audit, Astro build, Aether/OPFS recovery, combined static route assembly, responsive capture, Doors98/Sandbox, owner-specific migrations, DUO's 78-game profile-continuity suite, browser restart/restore paths, Field Notes/Strange Archives accessibility, Image Lab archive/restore, GLITCHYARD, Digital Art and Espen Pro.
 - Catalogue: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Doors98 is 186/186 native with 0 pending across 14 groups; DUO contains 78 games.
 - **Image Lab full-library recovery:** complete owner-scoped archive/export and additive restore are implemented. The portable JSON manifest and every Blob are SHA-256 verified. Restore validates all items before writing, skips identical items, remaps conflicting IDs and does not overwrite existing data. The Chromium suite passed clean-profile restore, exact original-byte read-back, repeat-import idempotency and tamper rejection without partial writes.
 - **Permanent v2 storage-owner audit:** `check:storage` scans 172 v2 source files for direct localStorage/sessionStorage, IndexedDB, OPFS, file-picker, permission, handle, write and delete APIs. It identifies six owner files with zero unclassified accesses and zero missing expected APIs. Owners are Sound Garden, Doors98 legacy score sources, Creative Studios/Image Lab plus workspace preferences, Downloads connection handles, the central record store and OPFS assets.
 - The central backup covers `curioid-v2-storage-v1` records and `curioid-v2-assets` OPFS blobs. Image Lab's `curioid-creative-studios-v2` database has its own verified portable library archive and is not included silently in the central backup. Downloads' `curioid-downloads-connection-v1` database stores browser-bound directory handles and reconnection metadata; another browser profile/device requires reconnect and permission approval.
 - Sound Garden's `curioid-frequency-garden-v2` is a current app-owned save with its own JSON export/recovery action. Creative Studio localStorage stores only the active workspace-mode preference. Doors98's four previous-best keys remain read-only and preserve their original values after explicit choices.
-- The legacy-source scan passed on 90 source files, with 12 legacy IndexedDB descriptors, 69 observed distinct localStorage keys and 11 bounded dynamic key families. Eight computed IndexedDB arguments remain unresolved by static constant analysis and two descriptors have no static open call; continue owner-level reconciliation rather than inferring a migration.
+- Field Notes now persists provenance markers for explicit legacy import and fresh 2.1 creation, with a backward-compatible marker for pre-existing records. While the import/fresh decision is pending, the shared API exposes an empty note list and `off` discovery mode.
+- The legacy-source scan passed on 90 source files, with 12 legacy IndexedDB descriptors, 69 observed distinct localStorage keys, 79 observed key uses and 11 bounded dynamic localStorage key families. All eight dynamic IndexedDB open sites are source-classified and `unresolvedIndexedDbOpenArguments` is 0: one HYPNOGRAFT generic opener allowlisted to its current and legacy database names, four disposable Health Check probes, two full-system backup calls guarded by `OS_BACKUP_DATABASES`, and one read-only inventory opener guarded by `CURIOID_STORAGE_DATABASES`. The two HYPNOGRAFT descriptors have no literal static open site because their names flow through the guarded generic opener. The separate count of 321 computed localStorage argument expressions remains for owner inventory; do not describe them as unresolved IndexedDB opens.
 - The push run produced combined static release artifact `curioid-2.0-combined-release-2d6d2022fdbe8cbb8992571e42e566544eb741e9`, 8,209,967 bytes, SHA-256 `9a8b100f384cd1a588754ce9ca6545d64268c1c5d3ee21a06fb612a4bedd8e0c`, and visual comparison artifact `curioid-2.0-visual-comparison-2d6d2022fdbe8cbb8992571e42e566544eb741e9`, 4,642,404 bytes, SHA-256 `1f7ae26143365650ba9428e86f2e1c8a052849ceaf2735ff6ac7c69fffda74ca`. Both are temporary GitHub Actions artifacts, not a production deployment.
 - Virtual PC's native host/controller and isolated opaque-origin guest frame are integrated. CI uses FakeV86 for policy and browser bridge checks only. Real guest OS boot still requires owner-supplied legally usable compatible engine, firmware and boot media, followed by physical-device acceptance.
 - DUO's automated 78-game save/reload/resume/profile-continuity suite and invitation/move/reconnect browser pilot pass. Two independent physical devices and adverse-network relay/reconnect acceptance remain open.
@@ -25,12 +27,12 @@
 2. Complete DUO invitation, gameplay, relay and adverse-network reconnect acceptance on two physical devices.
 3. Complete cross-app accessibility, physical-device and human product/playtesting, including Food Foundry and Spark Palace balance.
 4. Verify Espen Pro feature parity against the protected original editor, especially real screen/camera capture, codecs and export on physical devices.
-5. Finish independent security review and populated backup/restore/interruption/rollback drills. Review the eight unresolved computed legacy IndexedDB arguments and two descriptors without static open calls against their dynamic runtime owners.
+5. Finish independent security review and populated backup/restore/interruption/rollback drills. Continue tracing the 321 computed localStorage argument expressions to bounded owner/key families and finish OPFS/Blob/File/handle coverage. Dynamic IndexedDB open sites are already classified.
 6. Reconcile the protected original source and production hosting with the empty-tree `main` base, then obtain explicit owner authorization before merging or deploying.
 
 The detailed checklist and exact evidence are maintained in [`v2/docs/COMPLETION-STATUS.md`](../v2/docs/COMPLETION-STATUS.md), [`RELEASE-ACCEPTANCE-MATRIX.md`](docs/RELEASE-ACCEPTANCE-MATRIX.md) and [`v2/docs/migration/legacy-storage-inventory.md`](../v2/docs/migration/legacy-storage-inventory.md). Do not use any older progress count below as current.
 
-## Historical implementation log — provenance only
+## Historical implementation log  -  provenance only
 
 All entries below predate the current 18 December 2026 checkpoint. Their counts, branch heads and “next action” notes are archived history, not live instructions.
 ## Latest Doors98 continuation: 46 native paths (exact-head CI pending)
@@ -1277,7 +1279,7 @@ Route coverage is now **52/56** primary experiences. Four route ownership or par
 PR #56 remains open and unmerged. `main` and the live site are unchanged. No deployment, hosting, DNS or visitor-data operations were performed.
 
 
-## 29. Aether recovery and DUO profile sub-schema checkpoint — 14 December 2026
+## 29. Aether recovery and DUO profile sub-schema checkpoint  -  14 December 2026
 
 **Implementation source head:** `682edae2312b668b8b660d5cb0bf0c04b33d4332`  
 **Branch:** `rebuild/curioid-2.0-foundation`  
@@ -1290,8 +1292,8 @@ DUO's existing single-profile ownership contract is unchanged. The synthetic leg
 The browser test assertion for Aether's legacy fixture was aligned with the actual seeded content. The next run includes this correction and the expanded DUO fixture.
 
 **Exact-head workflows for source head 682edae2312b668b8b660d5cb0bf0c04b33d4332:**
-- Push: 49330983352 — running at checkpoint time.
-- Pull request: 49331004243 — running at checkpoint time.
+- Push: 49330983352  -  running at checkpoint time.
+- Pull request: 49331004243  -  running at checkpoint time.
 - Do not claim CI acceptance until both complete successfully on the same current source head.
 
 **Next priority:** inspect both exact-head workflow results and fix only concrete failures; then continue DUO per-game snapshot compatibility and the remaining physical two-device reconnect gate. Preserve the open distinction between implemented, automated-test verified, human accepted, physical-device accepted and released.
@@ -1299,7 +1301,7 @@ The browser test assertion for Aether's legacy fixture was aligned with the actu
 No merge, production deployment, hosting/DNS change or visitor-data migration was performed.
 
 
-## 30. Creative Studios workspace tab runtime fix — 14 December 2026
+## 30. Creative Studios workspace tab runtime fix  -  14 December 2026
 
 **Implementation source commit:** `50ee17bfba855ebe19dc84bb7815fd5de732e653`  
 **Branch:** `rebuild/curioid-2.0-foundation`  
@@ -1338,7 +1340,7 @@ remaining acceptance/data/security/release gates. No merge, production
 release, hosting change or visitor-data operation has been performed.
 
 
-## 31. Creative Studios regression-guard correction — 14 December 2026
+## 31. Creative Studios regression-guard correction  -  14 December 2026
 
 **Correction:** the code defect was fixed by commit
 `5e8491d4a2ccf600a0e0798462ea16a75b204f74`, which changes the workspace tabs
@@ -1351,7 +1353,7 @@ section 30 without hiding that mistake.
 Push workflow #49336766244 and PR workflow #49336787396 on 5e8491d both failed
 at step 16, the static build gate. The assertion in
 `v2/scripts/verify-creative-studios.mjs` accidentally expected the old
-single-node selector, so the guard itself—not the corrected runtime—failed.
+single-node selector, so the guard itself - not the corrected runtime - failed.
 The guard is now expressed as a regex requiring the array helper call. The
 runtime source was re-read and confirmed to contain the corrected `$$` call.
 
@@ -1366,7 +1368,7 @@ saved DUO match when restoration fails, then verify round-trips after game
 actions rather than only at the initial position.
 
 
-## 32. Creative Studios shared palette dependency — 14 December 2026
+## 32. Creative Studios shared palette dependency  -  14 December 2026
 
 **Failure evidence:** push #49337667658 and PR #49337690298 both passed the
 static build and first 66 acceptance checks, then failed at browser step 67
@@ -1393,7 +1395,7 @@ mid-game snapshot validation.
 No merge, deployment, DNS/hosting change or visitor-data operation occurred.
 
 
-## 33. Image Lab nested modules missing from standalone package — 14 December 2026
+## 33. Image Lab nested modules missing from standalone package  -  14 December 2026
 
 Failure evidence: push #49339508666 and PR #49339531339 both passed the first
 66 checks on commit 1ed56bf, including source/build and the all-78-game DUO
@@ -1424,7 +1426,7 @@ Human and physical-device tests, separate-device network adversity, security,
 rollback and production release authorization remain open. No merge or deploy.
 
 
-## 34. Auxiliary category script order correction — 14 December 2026
+## 34. Auxiliary category script order correction  -  14 December 2026
 
 Review of commit 31d6f4f caught a builder placement mistake: the added
 Digital Art and Web Experiments script tags were inserted into the startup
@@ -1435,7 +1437,7 @@ the studio launcher. This is a source review correction, not a passed CI
 claim; fresh exact-head push and PR workflows must verify the generated page.
 
 
-## 35. Image Lab local image decoder restored; exact-head CI passed — 14 December 2026
+## 35. Image Lab local image decoder restored; exact-head CI passed  -  14 December 2026
 
 **Application source head:** `4a524738d26a1d11344ca2e5c220a5307169e7b6`  
 **Branch:** `rebuild/curioid-2.0-foundation`  
@@ -1458,7 +1460,7 @@ This closes the Image Lab local-import CI blocker only. It does not certify huma
 PR #56 remains open/unmerged; `main` and the live site are unchanged. No production, hosting, DNS, Cloudflare, cache or visitor-data operation was performed.
 
 
-## 36. DUO rejected-resume data preservation — exact-head CI passed, 14 December 2026
+## 36. DUO rejected-resume data preservation  -  exact-head CI passed, 14 December 2026
 
 **Application source head:** `f8d954b99410a1031e338b245dde579bc11a48a9`  
 **Branch:** `rebuild/curioid-2.0-foundation`  
@@ -1481,7 +1483,7 @@ This closes the generated 2.1 route's rejected-resume data-loss defect only. The
 
 PR #56 remains open/unmerged; `main` and the live site are unchanged. No production, hosting, DNS, Cloudflare, cache or visitor-data operation was performed.
 
-## 36. DUO failed-resume preservation and post-action snapshot recovery — 14 December 2026
+## 36. DUO failed-resume preservation and post-action snapshot recovery  -  14 December 2026
 
 **Latest implementation/test commit:** `d9db58c1b3a15bb1e13fd940bbc51fb7f60623b6`  
 **Latest tracking-document commit:** `53cc0572678ea6fb5828f8c4bd3f4671422da839`  
@@ -1506,7 +1508,7 @@ All fixtures use synthetic local profile data; no real visitor data, imported fi
 PR #56 remains open/unmerged. Do not merge or deploy. `main`, production hosting, DNS/Cloudflare configuration, caches and visitor-owned data remain unchanged.
 
 
-## 37. DUO post-action snapshot audit and expanded legacy storage preflight — 14 December 2026
+## 37. DUO post-action snapshot audit and expanded legacy storage preflight  -  14 December 2026
 
 **Implementation checkpoint:** `4fae7500d7f9e3bf2fd0040b31109ab99e38edf4`  
 **Branch:** `rebuild/curioid-2.0-foundation`  
@@ -1586,7 +1588,7 @@ production hosting, DNS/Cloudflare configuration, caches and visitor-owned
 storage remain unchanged. No real visitor data was read or modified.
 
 
-## 38. DUO randomized-opening saved-match recovery — 14 December 2026
+## 38. DUO randomized-opening saved-match recovery  -  14 December 2026
 
 **Source commit:** `c4b256ca1af16e68cdd8d08b8ad43befc417984a`  
 **Branch:** `rebuild/curioid-2.0-foundation`; **PR #56:** open and unmerged.
@@ -1607,7 +1609,7 @@ Next code batch: extend the seeded all-game audit to assert exact durable saved-
 Do not merge or deploy. `main`, production hosting, visitor data, DNS and Cloudflare settings remain untouched.
 
 
-## 39. CURIOID 2.1 standalone-game quality and catalogue reconciliation — 14 December 2026
+## 39. CURIOID 2.1 standalone-game quality and catalogue reconciliation  -  14 December 2026
 
 **Branch:** `rebuild/curioid-2.0-foundation`  
 **PR:** #56, open and unmerged  
@@ -1648,7 +1650,7 @@ Fresh exact-head push and pull-request workflows must pass after this commit bef
 PR #56 remains open/unmerged. Do not merge or deploy this candidate. Production hosting and visitor data remain untouched.
 
 
-## 40. Homepage Expert catalogue count aligned to the ninth uploaded game — 14 December 2026
+## 40. Homepage Expert catalogue count aligned to the ninth uploaded game  -  14 December 2026
 
 The final catalogue review found five stale browser assertions in
 `verify-homepage-browser.mjs`: four Expert-mode total-card checks still
@@ -1662,7 +1664,7 @@ test change before CI can be considered green. The live PR head is the source
 of truth for their status.
 
 
-## 42. CURIOID 2.1 standalone-game refinement and complete exact-head CI — 14 December 2026
+## 42. CURIOID 2.1 standalone-game refinement and complete exact-head CI  -  14 December 2026
 
 **Verified source head:** `955f14a8b8c4b8ab6954a99c1c0ef3de4a2533c0`  
 **Branch:** `rebuild/curioid-2.0-foundation`  
@@ -1698,7 +1700,7 @@ Automated source/build/browser acceptance is green for this source head, but CUR
 PR #56 remains open/unmerged. The main branch, production hosting, DNS/Cloudflare, caches and visitor-owned data remain untouched.
 
 
-## 43. DUO legacy profile preferences, backup/restore and malformed-data acceptance — 14 December 2026
+## 43. DUO legacy profile preferences, backup/restore and malformed-data acceptance  -  14 December 2026
 
 **Verified application source:** `7f2dcc90842d0ce31f4298b75ddbf1063908c5f4`  
 **Branch:** `rebuild/curioid-2.0-foundation`  
@@ -1732,7 +1734,7 @@ The new coverage closes preference/profile-envelope and user-driven backup/resto
 PR #56 remains open/unmerged. `main`, production hosting, visitor data, DNS/Cloudflare and caches remain untouched.
 
 
-## 44. DUO all-eligible saved-match page-reload/resume matrix — 15 December 2026
+## 44. DUO all-eligible saved-match page-reload/resume matrix  -  15 December 2026
 
 **Verified application source:** `315b969c67d3cf1fa03c1e934a53f04d780e7253`  
 **Branch:** `rebuild/curioid-2.0-foundation`  
@@ -1765,7 +1767,7 @@ Next engineering priority is the app-by-app storage inventory and read-back work
 PR #56 remains open/unmerged. The main branch, production hosting, visitor-owned data, DNS/Cloudflare and caches remain untouched.
 
 
-## 45. Source-owner storage inventory batch 1 — 15 December 2026
+## 45. Source-owner storage inventory batch 1  -  15 December 2026
 
 The active priority from the preceding DUO checkpoint was the app-by-app legacy storage inventory. This batch advances that work without touching visitor data or changing any application write owner.
 
@@ -1794,12 +1796,12 @@ Tests have been expanded but exact-head GitHub Actions results are pending for t
 5. Keep human, device, accessibility, independent security, populated restore/rollback, production-baseline, authorization and live-deployment gates open until separately accepted.
 
 
-### CI corrective iteration — 15 December 2026
+### CI corrective iteration  -  15 December 2026
 
 The first push workflow (#49435132681) reached the storage ownership contract and failed one source-attribution assertion: the Doors98 backup-store map is declared in shared `projects-core.js`, not the Doors98 application module. The test now checks each fact against its actual owner module, and a complete explicit assertion covers all newly added localStorage allowlist entries. The browser test matrix had been skipped because the source-contract gate stopped first. Await both corrected exact-head workflows before declaring this batch verified.
 
 
-## 46. Source-owner inventory and binary-boundary batch 2 — 15 December 2026
+## 46. Source-owner inventory and binary-boundary batch 2  -  15 December 2026
 
 **Branch:** `rebuild/curioid-2.0-foundation` / open PR #56.
 
@@ -1837,7 +1839,7 @@ Batch 2 passed both exact-head workflows on `bd237547e869186a661e72dc46d43d1d729
 4. Keep physical-device, accessibility, human acceptance, independent security, populated restore/rollback, production baseline, authorization and deployment gates open until independently verified.
 
 
-## 47. Binary portability inspection and round-trip batch 3 — 15 December 2026
+## 47. Binary portability inspection and round-trip batch 3  -  15 December 2026
 
 The latest source owner/OPFS inventory batch (commit `bd237547e869186a661e72dc46d43d1d72977495`) passed both exact-head push and pull-request workflows. The push run #49436593853 and PR run #49436599636 were green; the full registry/build/browser suite passed on that exact head.
 
@@ -1852,7 +1854,7 @@ The reader remains non-enumerating and read-only; the test does not enable migra
 **Next priority:** Verify any remaining extension/app-owned source storage creators, then add a separate owner-authorized, per-app transform preflight with source snapshots, preserved originals, verified destination read-back and rollback. Do not copy filesystem handles, provider grants or trust state.
 
 
-## 48. Binary portability inspection and round-trip batch 3 — 15 December 2026
+## 48. Binary portability inspection and round-trip batch 3  -  15 December 2026
 
 This batch implements the next handover priority without turning on automatic visitor migration.
 
@@ -1874,12 +1876,12 @@ This batch implements the next handover priority without turning on automatic vi
 4. Keep human, device, accessibility, independent security, populated restore/rollback, production-baseline, authorization and deployment gates open until separately accepted.
 
 
-### CI corrective iteration — batch 3 array paths
+### CI corrective iteration  -  batch 3 array paths
 
 The first exact-head push/PR runs (#49451563376 and #49451568414) reached `check:storage` and failed one expected-path assertion: array index paths used quoted property notation. The scanner now emits numeric array indices without quotes and keeps quoted notation for ordinary object keys. The previous run stopped before build/browser suites; no visitor storage was touched. Require both exact-head workflows to pass after this fix.
 
 
-## 49. Current 2.1 app-save and destination-store inventory batch 4 — 15 December 2026
+## 49. Current 2.1 app-save and destination-store inventory batch 4  -  15 December 2026
 
 **Current source findings**
 - Sound Garden: `curioid-frequency-garden-v2` is saved garden state; `curioid:frequency-garden:v2` is a Web Locks coordination name only and is excluded.
@@ -1897,7 +1899,7 @@ The first source-scan CI workflow for scanner commit `883e44c` revealed two TS e
 **Next priority:** Explicitly owner-authorized per-app transform preflight, exact source snapshot, bounded/versioned transform, destination record/asset read-back and source-preserving rollback. Add these contracts one owner at a time; keep browser-bound permissions/handles excluded.
 
 
-## 50. Owner-authorized migration transaction foundation — 15 December 2026
+## 50. Owner-authorized migration transaction foundation  -  15 December 2026
 
 The branch entered this batch at verified source head `828abb8dbf5bac4cd5fc4db7814e5909b31a1381`; exact-head push/PR workflows #49452327984 and #49452334658 both passed 76/76 steps.
 
@@ -1921,7 +1923,7 @@ The batch implementation and strict TypeScript correction are committed through 
 Next code batch: replace Borrowed Gravity's existing silent copy of `curioid-borrowed-gravity-best` with a clear owner decision backed by the new transaction utility. Persist the exact source and previous destination to a separate record in the same owner namespace before writing the profile; verify both records and the unchanged legacy key; test skip, stale-source and rollback behavior. Keep the change limited to this one small JSON migration. Continue physical-device, accessibility, human product, independent security, full inventory, populated backup/rollback, production-baseline reconciliation, explicit authorization and deployment gates as separate work.
 
 
-## 51. Borrowed Gravity migration pilot — exact-head verified 15 December 2026
+## 51. Borrowed Gravity migration pilot  -  exact-head verified 15 December 2026
 
 Verified branch head `477d32887d1409cba42a21942c92cad0d6115ee6`. Push #49474396600 and PR #49474402481 both passed all 76 workflow steps.
 
@@ -1936,7 +1938,7 @@ The combined six-game mobile test exposed a brittle Stillwater assertion: it ins
 Keep these non-code gates open: human product acceptance, physical/two-device testing, broader accessibility and performance review, independent security review, populated backup/restore and rollback, production baseline reconciliation, explicit production authorization and live deployment verification. No merge, production rollout or visitor-data operation has occurred.
 
 
-## 52. The Room Remembers and KINETA explicit migration acceptance — 15 December 2026
+## 52. The Room Remembers and KINETA explicit migration acceptance  -  15 December 2026
 
 **Application source head:** `957ac77a8b1495db4bed8baac205b6cfcfd72799`  
 **Exact-head push:** [#49480956147](https://github.com/stelioswinters/curioid/actions/runs/49480956147), success, 76/76 steps.  

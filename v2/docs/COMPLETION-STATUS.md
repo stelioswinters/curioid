@@ -3,17 +3,18 @@
 **Updated:** 19 December 2026 (Europe/Athens)  
 **Repository:** [stelioswinters/curioid](https://github.com/stelioswinters/curioid)  
 **Working branch:** `rebuild/curioid-2.0-foundation`  
-**Review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged
+**Review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged  
+**Branch/source map:** [`.github/MIGRATION-RECOVERY-INDEX.md`](../../.github/MIGRATION-RECOVERY-INDEX.md)
 
 This is the single current source of truth for what is complete and what remains. Older checkpoint notes in the development handover, architecture records and app inventory are historical unless this page explicitly confirms their status.
 
 ## Verified implementation and CI
 
-- **Last fully verified candidate code head:** `2d6d2022fdbe8cbb8992571e42e566544eb741e9` (`2d6d202`).
-- Exact-head push workflow [50475586708](https://github.com/stelioswinters/curioid/actions/runs/50475586708) and PR workflow [50475590462](https://github.com/stelioswinters/curioid/actions/runs/50475590462) both completed **76/76 steps with zero failures** on the same SHA.
+- **Last fully verified application-code head:** `2015049255aa462b2756639bc142b0d5c087c796`.
+- Exact-head push workflow [50485734208](https://github.com/stelioswinters/curioid/actions/runs/50485734208) and PR workflow [50485730401](https://github.com/stelioswinters/curioid/actions/runs/50485730401) both completed **76/76 steps with zero failures** on the same SHA.
 - The full pipeline passed registry and storage contracts, the permanent v2 storage-owner audit, the legacy source audit, Astro type-check/build, Aether/OPFS recovery, combined static route assembly, responsive capture, Doors98/Sandbox, all owner-specific migrations, the DUO 78-game profile-continuity suite, real-browser IndexedDB/OPFS restore and restart tests, accessibility checks, Image Lab archive/restore, GLITCHYARD and Espen Pro.
 - The v2 storage-owner audit scanned **172 source files**, identified **six direct storage-owner files**, and reported **zero unclassified accesses and zero missing expected owner APIs**. It is part of `npm run check:storage` and therefore a CI gate.
-- The legacy-source scan passed on 90 protected source files with 12 legacy IndexedDB descriptors, 69 observed distinct localStorage keys and 11 bounded dynamic key families. Eight computed IndexedDB arguments remain unresolved by static constant analysis and two descriptors lack a static open call; these are explicitly retained for owner-level review.
+- The legacy-source scan passed on 90 protected source files with 12 legacy IndexedDB descriptors, 69 observed distinct localStorage keys, 79 observed key uses and 11 bounded dynamic localStorage key families. All eight dynamic IndexedDB open sites are source-classified and `unresolvedIndexedDbOpenArguments` is 0: one HYPNOGRAFT generic opener allowlisted to its current and legacy database names, four disposable Health Check probes, two system-backup opens guarded by `OS_BACKUP_DATABASES`, and one read-only inventory open guarded by `CURIOID_STORAGE_DATABASES`. The two HYPNOGRAFT descriptors have no static open site because their names flow through the guarded generic opener. Separately, 321 computed localStorage argument expressions remain for owner inventory; they are not unresolved IndexedDB opens.
 - Image Lab's `curioid-creative-studios-v2` Blob database now has complete portable JSON archive/export and additive restore. The manifest and each asset are SHA-256 checked. All assets are validated before writes; identical records are skipped; conflicting IDs are remapped; existing records are never overwritten. Both exact-head Chromium workflows passed clean-profile restore, exact original-byte read-back, repeat-import idempotency and tampered-archive rejection without partial writes.
 - The six direct owner files are Sound Garden (current `curioid-frequency-garden-v2` save), Doors98 (four read-only arcade score keys), Creative Studios (Image Lab Blob store and workspace-mode preferences), Downloads bridge (browser-bound directory handle store), central IndexedDB records (`curioid-v2-storage-v1`) and OPFS assets (`curioid-v2-assets`). Their backup, export and reconnect boundaries are recorded in [the storage inventory](migration/legacy-storage-inventory.md).
 - Central backup covers structured records and OPFS assets. Image Lab's separate Blob database is preserved with its portable Image Lab library archive, not silently embedded in central backup. Downloads directory handles and permissions are browser/device-bound and must be reconnected/re-authorized after migration.
@@ -21,6 +22,8 @@ This is the single current source of truth for what is complete and what remains
 - PR #56 remains open and unmerged. The current `main` ref is `8f141263aebb0f1571b0f8c90673138dd288fad3`, whose tree is the canonical empty-tree SHA `4b825dc642cb6eb9a060e54bf8d69288fbee4904`. Reconcile the protected recovery/deployment source before integration. No production, DNS, Cloudflare or visitor-data changes have been made.
 
 ## Owner-specific migration implementation
+
+- Field Notes persists `legacy-read-only-migration-v1` and `2.1-fresh` provenance markers, while reading older unmarked records as `2.0-existing`. Pending migration state hides the legacy notes from the shared API and reports discovery mode `off` until explicit owner consent; exact-head Chromium checks verify this boundary.
 
 **Implemented and exact-head CI verified on `2d6d202`**
 - Borrowed Gravity, Room Remembers and One-Button Ritual: owner-approved import/start-fresh, same-owner rollback snapshots, stale-source checks, destination read-back and original-source preservation.
@@ -83,7 +86,7 @@ A native launch-path/catalogue status does not by itself prove every capability 
 ### 4. Close remaining storage-owner and recovery questions
 
 - The permanent v2 source-owner gate now scans 172 application source files for direct localStorage/sessionStorage, IndexedDB, OPFS and browser File System APIs. It classifies six direct owner files, reports zero unclassified direct accesses and zero missing expected owner APIs, and runs inside `check:storage`.
-- The legacy-source audit covers 90 protected source files and 12 legacy IndexedDB descriptors. Eight computed IndexedDB open arguments remain unresolved by static constant analysis and two descriptors have no static open call. Resolve these by source-backed dynamic owner review; do not infer database names or perform blanket migrations.
+- The legacy-source audit covers 90 protected source files and 12 legacy IndexedDB descriptors. All eight dynamic IndexedDB open sites are source-classified and `unresolvedIndexedDbOpenArguments` is 0. The two HYPNOGRAFT descriptors use the exact allowlisted generic opener. Keep the 321 computed localStorage argument expressions as a separate owner-inventory item; do not infer database names or perform blanket migrations.
 - Image Lab's complete owner-scoped Blob library has a portable SHA-256 verified archive and additive restore. Test the owner workflow before clearing site data or moving profiles; this archive remains a separate export from the central structured-record/OPFS backup.
 - Downloads folder directory handles and permissions are intentionally nonportable. Verify reconnect and re-authorization on the target browser/device; never serialize them as if they were normal portable records.
 - Sound Garden's current save remains app-owned under `curioid-frequency-garden-v2` and has its app-level JSON export/recovery path. Creative Studio localStorage preferences store only active workspace mode, not project/image content.
