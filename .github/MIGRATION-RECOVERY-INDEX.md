@@ -200,7 +200,7 @@ These branches are useful for historical recovery, not as the current 2.1 implem
 ## 7. Current storage inventory findings
 
 - Legacy source audit scans 90 protected legacy source files.
-- 69 distinct observed localStorage keys, 11 bounded dynamic localStorage key families, and 12 legacy IndexedDB descriptors are recorded.
+- 69 distinct observed localStorage keys, 11 bounded dynamic localStorage key families, and 12 legacy IndexedDB descriptors are recorded. All 11 dynamic families have now been matched to their source builders and owner validators; their exact regexes, source paths and non-portable tombstone restrictions are recorded in `v2/docs/migration/computed-localstorage-owner-inventory.md`. Do not repeat this descriptor search; next work is lexical binding/caller mapping and binary-storage inventory.
 - On the current session's corrected audit, all 8 dynamic IndexedDB open sites were classified by their actual guard/caller and unresolvedIndexedDbOpenArguments reached 0:
   - HYPNOGRAFT workspace opener: 1.
   - Temporary Health Check probes: 4.

@@ -74,6 +74,26 @@ The six named variables are declared with literal source values in the OS module
 
 The six local-service IDs remain constrained by `CURIOID_LOCAL_SERVICE_IDS`; owner, service and record identity are not interchangeable. The current source also validates record shape and uses tombstones as revision/visibility fences. This grouping must not be used to import deletion markers or permissions as ordinary app records.
 
+## Bounded dynamic localStorage key-family source map - 19 December 2026
+
+All **11** regex-bounded dynamic localStorage families in `v2/src/lib/storage/legacy-readers.ts` have now been cross-referenced to their source key builders in the current branch. This is a key-family/owner map, not a bulk list of actual user records. It confirms the builders and validation boundaries; it does not mean all 354 computed/parameterized calls are resolved or that any data should be migrated without owner/schema proof.
+
+| # | Owner | Bounded key family (exact verifier pattern) | Source builder / boundary |
+|---:|---|---|---|
+| 1 | `curioid-core` | `^curioid-project-preferences-v2:[a-z0-9][a-z0-9-]{0,95}$` | `runtime/projects/projects-core.js`, `bindProjectUtilities(root, id)`: the complete stable experience `id` is appended to the fixed prefix. |
+| 2 | `curioid-core` | `^curioid-assistant-mode-v1:[a-z0-9][a-z0-9-]{0,95}$` | `runtime/projects/projects-core.js`, shared assistant panel: `experienceId` selects the experience-specific mode. |
+| 3 | `curioid-core` | `^curioid-assistant-voice-v1:[a-z0-9][a-z0-9-]{0,95}$` | Same assistant panel; automatic voice preference is isolated by the same validated `experienceId`. |
+| 4 | `curioid-exchange` | `^curioid-exchange-seen-[a-z0-9][a-z0-9-]{0,63}-[a-z0-9][a-z0-9-]{0,63}$` | `runtime/projects/projects-core.js`, Exchange `refreshCounts` / `refresh`: combines the exact experience `id` and active/folder `id`; owner is Exchange, not a global preference. |
+| 5 | `curioid-core` | `^curioid-user-desktop-v1:[a-z0-9][a-z0-9-]{0,95}$` | `runtime/projects/projects-core.js`, per-experience desktop preference binder: the full validated `experienceId` builds `prefKey`; saved shape is separately validated. |
+| 6 | `curioid-core` | `^curioid-local-service-v1:[a-z0-9][a-z0-9._-]{0,95}::(?:personal-items|schedule|collections|asset-library|notifications|search-index)::[a-z0-9](?:(?!::)[a-z0-9._:-]){0,95}$` | `kernelLocalRecordKey(owner, service, id)` plus `CURIOID_LOCAL_SERVICE_PREFIX`. The service must be one of the six IDs in `CURIOID_LOCAL_SERVICE_IDS`; owner/service/record identity and record structure are validated before use. |
+| 7 | `curioid-core` | `^curioid-local-service-delete-v1:[a-z0-9][a-z0-9._-]{0,95}::(?:personal-items|schedule|collections|asset-library|notifications|search-index)::[a-z0-9](?:(?!::)[a-z0-9._:-]){0,95}$` | `kernelLocalRecordIsDeleted` / `kernelLocalFallbackIsQuarantined` use `CURIOID_LOCAL_SERVICE_TOMBSTONE_PREFIX` with the exact same validated record key. These are deletion/visibility/revision fences, not ordinary app records; never import them as content. |
+| 8 | `curioid-app-packages` | `^curioid-app-package-data-v1:[a-z][a-z0-9-]{2,39}$` | `curioidAppPackageDataKey(id)` in `runtime/projects/projects-core.js`: package ID must pass the app-package validator; the full generated key is supplied to the guarded package-data read/write path. |
+| 9 | `doors98` | `^curioid-doors98-ide-draft-(?:javascript|html|css|json)$` | `runtime/projects/categories/projects-category-operating-systems.js`, Language Studio `draftKey()`: only the four supported runnable built-in formats are included. |
+| 10 | `doors98` | `^curioid-doors98-ide-source-only-[a-z0-9]{1,10}$` | Same Language Studio `draftKey()`: key suffix is the bounded filename extension for source-only imports; it does not enumerate filenames or grant execution support to those formats. |
+| 11 | `curioid-core` | `^curioid-workspace-mode-v1:[a-z0-9][a-z0-9-]{0,95}$` | `runtime/projects/projects-core.js`, creative workspace-mode tabs: `parentId` is read from the mounted experience root and becomes the full `preferenceKey`. |
+
+**Reconciled result:** 11/11 registered families have a source builder, owner and explicit key boundary. The service mirror and tombstone are separate families but always refer to the same validated owner/service/record identity. No family has been widened, no key values have been enumerated from a visitor profile, and no records were read, created, modified or migrated.
+
 ### Scope correction still needed
 
 The verifier currently errs on the safe side: it marks every storage identifier that appears as a parameter anywhere in a file, or has duplicate literal declarations, as unresolved. That prevents false resolutions but also leaves source-literal variables such as the six named Doors98 keys above unresolved. The next code task is a lexical binding-aware resolver (using the existing TypeScript parser dependency) so an identifier is resolved only to its declaration in the call's actual scope. Keep unbound parameters, reassigned variables, dynamic expressions and unknown aliases unresolved. Do not relax the current guard with a file-wide name exception.
@@ -92,8 +112,8 @@ The verifier currently errs on the safe side: it marks every storage identifier 
 2. Trace the 85 generic Doors98 `key` argument calls to their call sites and record the exact key, bounded family or explicit non-portable exclusion. Keep publisher trust explicitly excluded.
 3. Trace the 109 kernel expressions by the argument groups above. Prove local-service, tombstone, fallback, package, workflow, preference and recovery key builders against their validators and exact owner IDs.
 3. Finish the smaller call-site maps for site runtime, Echonoise, HYPNOGRAFT, Tiny Games and the remaining modules. Do not widen a pattern merely to make a scan pass.
-4. Reconcile all 11 dynamic localStorage key families against live call sites and exact owner IDs.
-5. Complete separate inventories for IndexedDB stores/schema versions, OPFS paths, Blob/File references and browser-bound file/directory handles. The existing dynamic IndexedDB open classifications are complete and must not be repeated.
+4. The 11 bounded dynamic localStorage families now have source-builder/owner maps (above). Continue lexical binding and runtime caller validation; do not broaden their regexes or treat key patterns as actual user records.
+5. Complete separate inventories for IndexedDB stores/schema versions, OPFS paths, Blob/File references and browser-bound file/directory handles. The existing eight dynamic IndexedDB open classifications are complete and must not be repeated.
 6. Only after a source owner and schema are demonstrated, add a bounded versioned migration with explicit owner consent, source re-read, same-owner rollback evidence, destination read-back, idempotent restart and interrupted-write recovery.
 
 No user/visitor records were opened, copied, created, modified or deleted during this batch. The project is a new site and no visitor dataset is assumed.
