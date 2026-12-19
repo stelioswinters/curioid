@@ -69,6 +69,12 @@ assert.ok(serviceSource.includes('migrationPending')&&!serviceSource.includes('m
   'Legacy storage events must not silently merge new notes after review.');
 assert.ok(serviceSource.includes('field-notes.v1-to-v1'),
   'The owner-authored migration must use a stable, versioned transform.');
+assert.ok(serviceSource.includes('fieldNotesRecordSource')&&serviceSource.includes('payloadFor(next,this.recordSource)'),
+  'Field Notes must preserve a stored provenance marker across ordinary record updates.');
+assert.ok(serviceSource.includes('legacy-read-only-migration-v1')&&serviceSource.includes('2.1-fresh'),
+  'Field Notes must distinguish imported legacy records from explicitly fresh 2.1 records.');
+assert.ok(serviceSource.includes("return '2.0-existing'"),
+  'Records created before provenance markers were introduced must remain readable.');
 const moduleSource=await readFile(new URL('../src/experiences/field-notes.ts',import.meta.url),'utf8');
 assert.ok(moduleSource.includes('data-field-notes-import')&&moduleSource.includes('data-field-notes-fresh'),
   'The hosted Field Notes module must present import and start-fresh choices.');
