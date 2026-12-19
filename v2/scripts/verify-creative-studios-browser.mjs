@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { readFile } from 'node:fs/promises';
 
 const base=(process.env.CURIOID_PREVIEW_URL||'http://127.0.0.1:4321/curioid/').replace(/\/?$/,'/');
 const browser=await chromium.launch({headless:true});
@@ -120,7 +121,7 @@ try {
  }
  await desktop.close();
 
- const assetsContext=await browser.newContext({viewport:{width:1365,height:900}});
+ const assetsContext=await browser.newContext({viewport:{width:1365,height:900},acceptDownloads:true});
  const primer=await assetsContext.newPage();
  await primer.goto(base,{waitUntil:'domcontentloaded'});
  await seedLegacyAsset(primer);
@@ -162,6 +163,21 @@ try {
  await imageLab.frame.waitForFunction(()=>Array.from(document.querySelectorAll('[data-image-asset-select] option')).some(option=>option.textContent?.includes('creative-studio-import.png')));
  const legacyStillPresent=await imageLab.frame.locator('[data-image-asset-select] option').evaluateAll(options=>options.some(option=>option.value==='legacy-image-lab-reference'));
  assert.equal(legacyStillPresent,true,'Legacy asset was changed or removed by the 2.1 importer.');
+  const downloadButton=imageLab.frame.locator('[data-image-asset-download]');
+  await imageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-download]')?.disabled===false);
+  const [imageDownload]=await Promise.all([
+    imageLab.page.waitForEvent('download'),
+    downloadButton.click()
+  ]);
+  assert.equal(imageDownload.suggestedFilename(),'creative-studio-import.png',
+    'Image Lab must export the original file name with the original extension.');
+  const imageDownloadPath=await imageDownload.path();
+  assert.ok(imageDownloadPath,'Image Lab original export did not create a downloadable file.');
+  assert.deepEqual(await readFile(imageDownloadPath),
+    Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC','base64'),
+    'Image Lab export must preserve the exact original image bytes.');
+  assert.match((await assetReport.textContent())||'',/restored by importing it into Image Lab/,
+    'Image Lab must explain the per-file restore path when an original is exported.');
  await imageLab.page.close();
  await assetsContext.close();
 
