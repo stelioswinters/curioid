@@ -1866,12 +1866,12 @@ try {
     assert.equal(await page.evaluate(key => localStorage.getItem(key), legacyKey), String(expected));
     if (decision === 'imported') await prompt.locator('[data-doors98-score-import]').click();
     else await prompt.locator('[data-doors98-score-fresh]').click();
-    await page.waitForFunction(choice => {
-      const status = document.querySelector('[data-doors98-score-migration-status]')?.textContent || '';
+    await page.waitForFunction(({ choice, id }) => {
+      const status = document.querySelector('[data-doors98-score-migration="' + id + '"] [data-doors98-score-migration-status]')?.textContent || '';
       return choice === 'imported'
         ? status.includes('PREVIOUS BEST IMPORTED AND VERIFIED')
         : status.includes('STARTING FRESH');
-    }, decision);
+    }, { choice: decision, id: recordId });
     const snapshot = await readRecord(page, 'dead-interface', 'dead-interface/desktop', recordId + '-legacy-snapshot-v1');
     const choice = await readRecord(page, 'dead-interface', 'dead-interface/desktop', recordId + '-legacy-choice-v1');
     assert.match(snapshot?.payload?.format || '', /-legacy-snapshot$/);
