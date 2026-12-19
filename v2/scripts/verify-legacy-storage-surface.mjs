@@ -256,18 +256,136 @@ for (const file of [...files].sort()) {
 }
 
 const computedArgumentOwnerContracts = [
-  { file: "apps/tools/visitor-toolbox.js", expectedOccurrences: 18, owner: "Visitor Toolbox", boundary: "Five fixed STORE slots; key writes are rejected unless present in Object.values(STORE).", verify(source, allSources) { return s.includes("if (!Object.values(STORE).includes(key)) return false;")&&["curioid.toolbox.notes.v1","curioid.toolbox.tasks.v1","curioid.toolbox.tickets.v1","curioid.toolbox.drafts.v1","curioid.toolbox.bookmarks.v1"].every(k=>s.includes(k)); } },
-  { file: "duo.html", expectedOccurrences: 3, owner: "DUO local QA probe", boundary: "The computed parameter is the short-lived duo-qa-probe write/read/remove in localEnvironmentChecks; the persistent profile uses curioid-duo-profile-v1.", verify(source, allSources) { return s.includes("const STORE='curioid-duo-profile-v1'")&&s.includes("const key='duo-qa-probe'")&&s.includes("localStorage.removeItem(key)"); } },
-  { file: "hypnograft/app.js", expectedOccurrences: 21, owner: "HYPNOGRAFT application shell", boundary: "Archive, Studio and epoch namespaces are governed by hypnograft/storage-keys.mjs.", verify(source, allSources) { return {const k=all.get("hypnograft/storage-keys.mjs")||"";return s.includes("STORAGE_EPOCH_KEY")&&s.includes("STUDIO_STORE")&&s.includes("STORE")&&k.includes("'hypnograft.archive.v1'")&&k.includes("'hypnograft.studio.v1'")&&k.includes("'hypnograft.storage-epoch'")}; } },
-  { file: "hypnograft/career-suite.js", expectedOccurrences: 4, owner: "HYPNOGRAFT Career Suite", boundary: "Career and Studio storage aliases come from the canonical HYPNOGRAFT_STORAGE_KEYS map.", verify(source, allSources) { return {const k=all.get("hypnograft/storage-keys.mjs")||"";return s.includes("HYPNOGRAFT_STORAGE_KEYS as STORAGE_KEYS")&&s.includes("const KEY=STORAGE_KEYS.careerSuite,STUDIO_KEY=STORAGE_KEYS.studio")&&k.includes("'hypnograft.career-suite.v1'")&&k.includes("'dreamforger.career-suite.v1'")}; } },
-  { file: "runtime/projects/categories/projects-category-operating-systems.js", expectedOccurrences: 110, owner: "Doors98 and shared operating-system binders", boundary: "Generic safe read/write, list, restore, Personal Rooms, app-preference and icon-layout helpers. Exact caller-to-key reconciliation remains open.", verify(source, allSources) { return s.includes("safeGet=(key")&&s.includes("readDoors98StoredList=(key")&&s.includes("mutateDoors98StoredList=async(key,mutator")&&s.includes("withDoors98SystemRestoreLock"); } },
-  { file: "runtime/projects/categories/projects-category-strange-archives.js", expectedOccurrences: 8, owner: "Strange Archives saved collections", boundary: "Museum favorites, Missing Minutes claims, Unreturned Doors visits and Atlas claims retain separate namespaces and use a bounded shared mutator.", verify(source, allSources) { return s.includes("function mutateStrangeArchiveCollection(key")&&s.includes("curioid:strange-archives:collections:v1")&&s.includes("curioid-museum-favorites-v2")&&s.includes("curioid-atlas-claims-v1"); } },
-  { file: "runtime/projects/categories/projects-category-tiny-games.js", expectedOccurrences: 5, owner: "Tiny Games per-game best records", boundary: "A shared key-parameter helper is used for game-owned records; writes are locked and read-back verified. Full call-site enumeration remains open.", verify(source, allSources) { return s.includes("function commitTinyGameBest(key, candidate")&&s.includes("function readTinyGameBest(key")&&s.includes("curioid:tiny-games:best-scores:v1"); } },
-  { file: "runtime/projects/os/projects-os-aether.js", expectedOccurrences: 6, owner: "Aether workspace index", boundary: "localStorage holds the fixed recovery index; workspace content is stored in the aether-os-local-v1 IndexedDB workspaces store.", verify(source, allSources) { return s.includes("WORKSPACE_KEY='aether-os-workspace-index-v1'")&&s.includes("IDB_NAME='aether-os-local-v1'")&&s.includes("transaction('workspaces'"); } },
-  { file: "runtime/projects/os/projects-os-echonoise.js", expectedOccurrences: 23, owner: "Echonoise Studio", boundary: "Current session, songbook, lexicon-study, prior Echo/Choir patterns and arcade statistics are separate app-owned namespaces.", verify(source, allSources) { return s.includes("curioid-echonoise-state-v1")&&s.includes("curioid-echonoise-songbook-v1")&&s.includes("curioid-echonoise-lexicon-studies-v1")&&s.includes("guardedLocalWriteUnlocked")&&s.includes("guardedLocalRestore"); } },
-  { file: "runtime/projects/os/projects-os-food-foundry.js", expectedOccurrences: 4, owner: "Food Foundry", boundary: "Current profile, retained legacy profile and appearance theme are distinct fixed namespaces.", verify(source, allSources) { return s.includes("curioid-food-foundry-v2")&&s.includes("curioid-food-foundry-v1")&&s.includes("curioid-nourish-os-theme-v1"); } },
-  { file: "runtime/projects/projects-core.js", expectedOccurrences: 101, owner: "CURIOID kernel and cross-experience storage services", boundary: "Includes owner/service/record-scoped local-service fallback keys and tombstones, app-package keys, global preferences, workflow state and the restore journal.", verify(source, allSources) { return s.includes("curioid-local-service-v1:")&&s.includes("curioid-local-service-delete-v1:")&&s.includes("function kernelLocalRecordKey(owner, service, id)")&&s.includes("CURIOID_LOCAL_SERVICE_IDS")&&s.includes("curioidAppPackageDataKey"); } },
-  { file: "runtime/site-runtime-current.js", expectedOccurrences: 18, owner: "CURIOID site-level state and recovery", boundary: "Site session, recents, memory preference, user collections, global audio/UI preferences and controlled recovery imports.", verify(source, allSources) { return s.includes("SITE_SESSION_KEY")&&s.includes("SITE_MEMORY_PREFERENCE_KEY")&&s.includes("USER_COLLECTIONS_STORAGE_KEY")&&s.includes("importSiteRecoveryCopy"); } },
+  {
+    file: 'apps/tools/visitor-toolbox.js', expectedOccurrences: 18,
+    owner: 'Visitor Toolbox',
+    boundary: 'Five fixed STORE slots; key writes are rejected unless present in Object.values(STORE).',
+    verify(source) {
+      return source.includes('if (!Object.values(STORE).includes(key)) return false;')
+        && ['curioid.toolbox.notes.v1', 'curioid.toolbox.tasks.v1', 'curioid.toolbox.tickets.v1', 'curioid.toolbox.drafts.v1', 'curioid.toolbox.bookmarks.v1'].every(key => source.includes(key));
+    },
+  },
+  {
+    file: 'duo.html', expectedOccurrences: 3,
+    owner: 'DUO local QA probe',
+    boundary: 'The parameterized calls are the temporary duo-qa-probe write/read/remove in localEnvironmentChecks; the persistent profile has its own fixed key.',
+    verify(source) {
+      return source.includes("const STORE='curioid-duo-profile-v1'")
+        && source.includes("const key='duo-qa-probe'")
+        && source.includes('localStorage.removeItem(key)');
+    },
+  },
+  {
+    file: 'hypnograft/app.js', expectedOccurrences: 21,
+    owner: 'HYPNOGRAFT application shell',
+    boundary: 'Archive, Studio and epoch namespaces are governed by the canonical storage-keys module.',
+    verify(source, allSources) {
+      const keys = allSources.get('hypnograft/storage-keys.mjs') || '';
+      return source.includes('STORAGE_EPOCH_KEY') && source.includes('STUDIO_STORE') && source.includes('STORE')
+        && keys.includes("'hypnograft.archive.v1'")
+        && keys.includes("'hypnograft.studio.v1'")
+        && keys.includes("'hypnograft.storage-epoch'");
+    },
+  },
+  {
+    file: 'hypnograft/career-suite.js', expectedOccurrences: 4,
+    owner: 'HYPNOGRAFT Career Suite',
+    boundary: 'Career and Studio storage aliases come from the canonical HYPNOGRAFT_STORAGE_KEYS map.',
+    verify(source, allSources) {
+      const keys = allSources.get('hypnograft/storage-keys.mjs') || '';
+      return source.includes('HYPNOGRAFT_STORAGE_KEYS as STORAGE_KEYS')
+        && source.includes('const KEY=STORAGE_KEYS.careerSuite,STUDIO_KEY=STORAGE_KEYS.studio')
+        && keys.includes("'hypnograft.career-suite.v1'")
+        && keys.includes("'dreamforger.career-suite.v1'");
+    },
+  },
+  {
+    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 110,
+    owner: 'Doors98 and shared operating-system binders',
+    boundary: 'Generic safe read/write, list, restore, Personal Rooms, app-preference and icon-layout helpers. Exact caller-to-key reconciliation remains open.',
+    verify(source) {
+      return source.includes('safeGet=(key')
+        && source.includes('readDoors98StoredList=(key')
+        && source.includes('mutateDoors98StoredList=async(key,mutator')
+        && source.includes('withDoors98SystemRestoreLock');
+    },
+  },
+  {
+    file: 'runtime/projects/categories/projects-category-strange-archives.js', expectedOccurrences: 8,
+    owner: 'Strange Archives saved collections',
+    boundary: 'Museum favorites, Missing Minutes claims, Unreturned Doors visits and Atlas claims retain separate namespaces and use a bounded shared mutator.',
+    verify(source) {
+      return source.includes('function mutateStrangeArchiveCollection(key')
+        && source.includes("locks.request('curioid:strange-archives:collections:v1'")
+        && source.includes("storageKey='curioid-museum-favorites-v2'")
+        && source.includes("key='curioid-atlas-claims-v1'");
+    },
+  },
+  {
+    file: 'runtime/projects/categories/projects-category-tiny-games.js', expectedOccurrences: 5,
+    owner: 'Tiny Games per-game best records',
+    boundary: 'A shared key-parameter helper is used for game-owned records; writes are locked and read-back verified. Full call-site enumeration remains open.',
+    verify(source) {
+      return source.includes('function commitTinyGameBest(key, candidate')
+        && source.includes('function readTinyGameBest(key')
+        && source.includes("locks.request('curioid:tiny-games:best-scores:v1'");
+    },
+  },
+  {
+    file: 'runtime/projects/os/projects-os-aether.js', expectedOccurrences: 6,
+    owner: 'Aether workspace index',
+    boundary: 'localStorage holds the fixed recovery index; workspace content is stored in the aether-os-local-v1 IndexedDB workspaces store.',
+    verify(source) {
+      return source.includes("WORKSPACE_KEY='aether-os-workspace-index-v1'")
+        && source.includes("IDB_NAME='aether-os-local-v1'")
+        && source.includes("transaction('workspaces'");
+    },
+  },
+  {
+    file: 'runtime/projects/os/projects-os-echonoise.js', expectedOccurrences: 23,
+    owner: 'Echonoise Studio',
+    boundary: 'Current session, songbook, lexicon-study, prior Echo/Choir patterns and arcade statistics are separate app-owned namespaces.',
+    verify(source) {
+      return source.includes("KEY='curioid-echonoise-state-v1'")
+        && source.includes("BOOK='curioid-echonoise-songbook-v1'")
+        && source.includes("LEXICON_BOOK='curioid-echonoise-lexicon-studies-v1'")
+        && source.includes('guardedLocalWriteUnlocked')
+        && source.includes('guardedLocalRestore');
+    },
+  },
+  {
+    file: 'runtime/projects/os/projects-os-food-foundry.js', expectedOccurrences: 4,
+    owner: 'Food Foundry',
+    boundary: 'Current profile, retained legacy profile and appearance theme are distinct fixed namespaces.',
+    verify(source) {
+      return source.includes("KEY='curioid-food-foundry-v2'")
+        && source.includes("OLD_KEY='curioid-food-foundry-v1'")
+        && source.includes("THEME_KEY='curioid-nourish-os-theme-v1'");
+    },
+  },
+  {
+    file: 'runtime/projects/projects-core.js', expectedOccurrences: 101,
+    owner: 'CURIOID kernel and cross-experience storage services',
+    boundary: 'Includes owner/service/record-scoped local-service fallback keys and tombstones, app-package keys, global preferences, workflow state and the restore journal.',
+    verify(source) {
+      return source.includes("CURIOID_LOCAL_SERVICE_PREFIX = 'curioid-local-service-v1:'")
+        && source.includes("CURIOID_LOCAL_SERVICE_TOMBSTONE_PREFIX = 'curioid-local-service-delete-v1:'")
+        && source.includes('function kernelLocalRecordKey(owner, service, id)')
+        && source.includes('CURIOID_LOCAL_SERVICE_IDS')
+        && source.includes('curioidAppPackageDataKey');
+    },
+  },
+  {
+    file: 'runtime/site-runtime-current.js', expectedOccurrences: 18,
+    owner: 'CURIOID site-level state and recovery',
+    boundary: 'Site session, recents, memory preference, user collections, global audio/UI preferences and controlled recovery imports.',
+    verify(source) {
+      return source.includes('SITE_SESSION_KEY')
+        && source.includes('SITE_MEMORY_PREFERENCE_KEY')
+        && source.includes('USER_COLLECTIONS_STORAGE_KEY')
+        && source.includes('importSiteRecoveryCopy');
+    },
+  },
 ];
 const computedArgumentCounts = new Map();
 for (const item of unresolvedArguments) computedArgumentCounts.set(item.file, (computedArgumentCounts.get(item.file) || 0) + 1);
