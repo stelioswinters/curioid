@@ -347,12 +347,36 @@ const ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN = Object.freeze([
   'curioid-echonoise-state-v1',
 ]);
 
+const DOORS98_APP_ID_KEY_DOMAIN = Object.freeze([
+  'curioid-doors98-app-favorites-v1',
+  'curioid-doors98-app-recent-v1',
+].sort());
+
 function isDirectLocalStorageMethodCall(node, parameterReference) {
   if (!ts.isCallExpression(node) || node.arguments[0] !== parameterReference
     || !ts.isPropertyAccessExpression(node.expression)
     || !['getItem', 'setItem', 'removeItem'].includes(node.expression.name.text)) return false;
   const receiver = node.expression.expression;
   return ts.isIdentifier(receiver) && receiver.text === 'localStorage';
+}
+
+function describeAllowedStorageParameterUse(node, sourceFile) {
+  const parent = node.parent;
+  if (ts.isCallExpression(parent)) {
+    const argumentIndex = parent.arguments.indexOf(node);
+    if (argumentIndex >= 0) {
+      if (ts.isPropertyAccessExpression(parent.expression)) {
+        return 'method:' + parent.expression.expression.getText(sourceFile) + '.' + parent.expression.name.text + ':' + argumentIndex;
+      }
+      if (ts.isIdentifier(parent.expression)) {
+        return 'call:' + parent.expression.text + ':' + argumentIndex;
+      }
+    }
+  }
+  if (ts.isBinaryExpression(parent) && parent.left === node) {
+    return 'compare:' + ts.SyntaxKind[parent.operatorToken.kind] + ':' + parent.right.getText(sourceFile);
+  }
+  return null;
 }
 
 function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
@@ -389,6 +413,43 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
       { name: 'guardedLocalRestore', parameter: 'key', expectedCallSites: 1, expectedStorageReferences: 5, keys: ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN, owner: 'Echonoise Studio', declarationKind: 'const-function' },
     );
   }
+  if (path.endsWith('/runtime/projects/categories/projects-category-operating-systems.js')) {
+    helperSpecs.push(
+      {
+        name: 'readDoorAppIds',
+        parameter: 'key',
+        expectedCallSites: 2,
+        expectedStorageReferences: 1,
+        keys: DOORS98_APP_ID_KEY_DOMAIN,
+        owner: 'Doors98 app favorites/recent',
+        allowedParameterUses: { 'method:DOORS_APP_ID_STORAGE.set:0': 3 },
+      },
+      {
+        name: 'writeDoorAppIds',
+        parameter: 'key',
+        expectedCallSites: 2,
+        expectedStorageReferences: 3,
+        keys: DOORS98_APP_ID_KEY_DOMAIN,
+        owner: 'Doors98 app favorites/recent',
+        allowedParameterUses: {
+          'method:DOORS_APP_ID_STORAGE.get:0': 1,
+          'method:doors98KnownRaw.set:0': 1,
+          'method:doors98AppIdQueues.get:0': 1,
+          'method:doors98AppIdQueues.set:0': 1,
+          'call:classifyDoorsShortcutWriteOutcome:0': 1,
+          'compare:EqualsEqualsEqualsToken:DOORS_APP_FAVORITES_KEY': 1,
+        },
+      },
+      {
+        name: 'classifyDoorsShortcutWriteOutcome',
+        parameter: 'key',
+        expectedCallSites: 1,
+        expectedStorageReferences: 1,
+        keys: DOORS98_APP_ID_KEY_DOMAIN,
+        owner: 'Doors98 app favorites/recent',
+      },
+    );
+  }
   if (!helperSpecs.length) return empty;
 
   const result = empty;
@@ -420,6 +481,7 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
     const callSites = [];
     const invalidFunctionReferences = [];
     const invalidParameterReferences = [];
+    const allowedParameterUseCounts = new Map();
     let storageReferenceCount = 0;
     const inspectReferences = node => {
       if (ts.isIdentifier(node) && node !== binding && node !== parameter.name) {
@@ -431,8 +493,13 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         }
         if (symbol === parameterSymbol) {
           const parent = node.parent;
-          if (isDirectLocalStorageMethodCall(parent, node)) storageReferenceCount++;
-          else invalidParameterReferences.push(node.getText(sourceFile));
+          if (isDirectLocalStorageMethodCall(parent, node)) {
+            storageReferenceCount++;
+          } else {
+            const allowedUse = describeAllowedStorageParameterUse(node, sourceFile);
+            if (allowedUse) allowedParameterUseCounts.set(allowedUse, (allowedParameterUseCounts.get(allowedUse) || 0) + 1);
+            else invalidParameterReferences.push(node.getText(sourceFile));
+          }
         }
       }
       ts.forEachChild(node, inspectReferences);
@@ -440,17 +507,27 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
     inspectReferences(sourceFile);
 
     assert.deepEqual(invalidFunctionReferences, [], spec.owner + ' helper must not escape its statically enumerated callsites: ' + spec.name);
-    assert.deepEqual(invalidParameterReferences, [], spec.owner + ' key parameter may only be used as a direct localStorage key: ' + spec.name);
+    assert.deepEqual(invalidParameterReferences, [], spec.owner + ' key parameter contains an unreviewed non-storage use: ' + spec.name);
     assert.equal(callSites.length, spec.expectedCallSites, spec.owner + ' helper caller set changed; review every caller before resolving its key parameter: ' + spec.name);
     assert.equal(storageReferenceCount, spec.expectedStorageReferences, spec.owner + ' helper localStorage call count changed: ' + spec.name);
+    const observedAllowedParameterUses = Object.fromEntries([...allowedParameterUseCounts].sort(([a],[b]) => a.localeCompare(b)));
+    const expectedAllowedParameterUses = Object.fromEntries(Object.entries(spec.allowedParameterUses || {}).sort(([a],[b]) => a.localeCompare(b)));
+    assert.deepEqual(observedAllowedParameterUses, expectedAllowedParameterUses,
+      spec.owner + ' helper non-storage key uses changed; review the explicit owner boundary: ' + spec.name);
 
     const callerKeys = callSites.map(call => {
       assert.ok(call.arguments.length > 0 && !ts.isSpreadElement(call.arguments[0]), spec.owner + ' helper call must pass an explicit key argument: ' + spec.name);
-      return resolveLexicalStorageKey(call.arguments[0], checker);
+      const argument = call.arguments[0];
+      if (ts.isIdentifier(argument)) {
+        const forwardedDomain = result.parameterKeyDomains.get(checker.getSymbolAtLocation(argument));
+        if (forwardedDomain) return [...forwardedDomain];
+      }
+      const key = resolveLexicalStorageKey(argument, checker);
+      return typeof key === 'string' && key.length > 0 ? [key] : null;
     });
-    assert.ok(callerKeys.every(key => typeof key === 'string' && key.length > 0),
-      'Every ' + spec.owner + ' helper callsite must resolve to a literal or immutable const key: ' + spec.name);
-    assert.deepEqual([...new Set(callerKeys)].sort(), spec.keys,
+    assert.ok(callerKeys.every(keys => Array.isArray(keys) && keys.length > 0 && keys.every(key => typeof key === 'string' && key.length > 0)),
+      'Every ' + spec.owner + ' helper callsite must resolve to a literal, immutable const, or previously proven helper parameter: ' + spec.name);
+    assert.deepEqual([...new Set(callerKeys.flat())].sort(), spec.keys,
       spec.owner + ' helper key domain must exactly match the reviewed owner inventory: ' + spec.name);
 
     result.parameterKeyDomains.set(parameterSymbol, [...spec.keys]);
@@ -801,10 +878,10 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 38,
+    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 33,
     owner: 'Doors98 and shared operating-system binders',
-    boundary: 'Generic safe read/write, list, restore, Personal Rooms, app-preference and icon-layout helpers. Exact caller-to-key reconciliation remains open.',
-    verify(source) {
+    boundary: 'Generic safe read/write, list, restore, Personal Rooms, app-preference and icon-layout helpers remain open. The Favorites/Recent shortcut helpers and their single write-outcome classifier have complete symbol-bound callers over exactly two immutable keys; non-storage parameter uses are separately counted and allowlisted.',
+    verify(source, allSources, helperProofsByFile) {
       const settingNames = [
         'wallpaper', 'accent', 'scale', 'clock-format', 'labels', 'confirm-actions',
         'icon-scale', 'font-style', 'window-alpha', 'window-shadow', 'motion',
@@ -817,11 +894,21 @@ const computedArgumentOwnerContracts = [
       const settingsDefinition = settingsStart >= 0 && settingsEnd > settingsStart
         ? source.slice(settingsStart, settingsEnd)
         : '';
+      const proofs = helperProofsByFile.get('runtime/projects/categories/projects-category-operating-systems.js');
+      const read = proofs?.get('readDoorAppIds');
+      const write = proofs?.get('writeDoorAppIds');
+      const classify = proofs?.get('classifyDoorsShortcutWriteOutcome');
       return source.includes('safeGet=(key')
         && source.includes('readDoors98StoredList=(key')
         && source.includes('mutateDoors98StoredList=async(key,mutator')
         && source.includes('withDoors98SystemRestoreLock')
         && source.includes('curioid-doors98-${setting}')
+        && source.includes("DOORS_APP_FAVORITES_KEY='curioid-doors98-app-favorites-v1'")
+        && source.includes("DOORS_APP_RECENT_KEY='curioid-doors98-app-recent-v1'")
+        && read?.callSites === 2 && read.storageReferences === 1
+        && write?.callSites === 2 && write.storageReferences === 3
+        && classify?.callSites === 1 && classify.storageReferences === 1
+        && [read,write,classify].every(proof => JSON.stringify(proof.keys) === JSON.stringify(DOORS98_APP_ID_KEY_DOMAIN))
         && settingNames.every(name => settingsDefinition.includes("['" + name + "',"));
     },
   },
@@ -1015,13 +1102,14 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 150, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 145, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
 for (const key of FOOD_FOUNDRY_THEME_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Food Foundry theme key must be explicitly inventoried: ' + key);
 for (const key of ECHONOISE_PREFERENCE_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Echonoise preference key must be explicitly inventoried: ' + key);
 for (const key of ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Echonoise rollback key must be explicitly inventoried: ' + key);
+for (const key of DOORS98_APP_ID_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Doors98 app shortcut key must be explicitly inventoried: ' + key);
 for (const contract of computedArgumentOwnerContracts) {
   const source = sourceByFile.get(contract.file);
   assert.ok(source, 'Computed localStorage owner module is missing: ' + contract.file);
