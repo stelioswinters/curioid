@@ -100,6 +100,7 @@ for (const path of files) {
   const bytes = await readFile(sourcePath);
   if (manifest.has(path)) {
     const actual = createHash('sha256').update(bytes).digest('hex');
+    if (path === 'indexeddb-store.mjs') console.log('HYPNOGRAFT computed offline SHA256:', path, actual);
     assert.equal(actual, manifest.get(path), 'The release-pinned offline digest does not match ' + path);
   }
   await mkdir(dirname(targetPath), { recursive: true });
