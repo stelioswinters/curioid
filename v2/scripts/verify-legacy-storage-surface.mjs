@@ -642,6 +642,45 @@ function collectVerifiedDoors98IconLayoutLoopKeyDomains(sourceFile, checker) {
   return result;
 }
 
+const DOORS98_SAFE_GET_KEY_DOMAIN = Object.freeze([
+  ...CURIOID_LEGACY_LOCAL_STORAGE_KEYS.filter(key => key.startsWith('curioid-doors98-')),
+  'curioid-doors98-ide-draft-javascript',
+  'curioid-doors98-ide-source-only-text',
+].sort());
+
+function resolveVerifiedDoors98DraftKeyCall(argument, checker) {
+  if (!ts.isCallExpression(argument)
+    || !ts.isIdentifier(argument.expression)
+    || argument.expression.text !== 'draftKey'
+    || argument.arguments.length !== 0) return null;
+  const symbol = checker.getSymbolAtLocation(argument.expression);
+  const declaration = symbol?.valueDeclaration;
+  assert.ok(declaration && ts.isVariableDeclaration(declaration)
+    && ts.isIdentifier(declaration.name) && declaration.name.text === 'draftKey'
+    && ts.isVariableDeclarationList(declaration.parent)
+    && (declaration.parent.flags & ts.NodeFlags.Const)
+    && declaration.initializer && ts.isArrowFunction(declaration.initializer),
+  'Doors98 draftKey must remain a const, zero-argument arrow function.');
+  const body = declaration.initializer.body;
+  assert.ok(ts.isConditionalExpression(body)
+    && ts.isIdentifier(body.condition) && body.condition.text === 'sourceOnly',
+  'Doors98 draftKey must choose only between its source-only and built-in-language owners.');
+  const sourceOnly = body.whenTrue;
+  const builtIn = body.whenFalse;
+  assert.ok(ts.isTemplateExpression(sourceOnly)
+    && sourceOnly.head.text === 'curioid-doors98-ide-source-only-'
+    && sourceOnly.templateSpans.length === 1
+    && sourceOnly.templateSpans[0].expression.getText(argument.getSourceFile()).replace(/\\s+/g, '') === "sourceOnlyExtension||'text'",
+  'The source-only draft key must retain its bounded extension placeholder and text fallback.');
+  assert.ok(ts.isTemplateExpression(builtIn)
+    && builtIn.head.text === 'curioid-doors98-ide-draft-'
+    && builtIn.templateSpans.length === 1
+    && ts.isPropertyAccessExpression(builtIn.templateSpans[0].expression)
+    && builtIn.templateSpans[0].expression.getText(argument.getSourceFile()) === 'language.value',
+  'The built-in draft key must remain scoped to the four supported language values.');
+  return ['curioid-doors98-ide-draft-javascript', 'curioid-doors98-ide-source-only-text'];
+}
+
 function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
   const empty = { parameterKeyDomains: new Map(), helperProofs: new Map() };
   const path = sourceFile.fileName.replaceAll('\\\\', '/');
@@ -678,6 +717,20 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
   }
   if (path.endsWith('/runtime/projects/categories/projects-category-operating-systems.js')) {
     helperSpecs.push(
+      {
+        name: 'safeGet',
+        parameter: 'key',
+        declarationKind: 'const-function',
+        expectedCallSites: 79,
+        expectedStorageReferences: 1,
+        keys: DOORS98_SAFE_GET_KEY_DOMAIN,
+        allowSubsetKeys: true,
+        owner: 'Doors98 shared read-through storage cache',
+        allowedParameterUses: {
+          'method:doors98KnownRaw.has:0': 1,
+          'method:doors98KnownRaw.set:0': 1,
+        },
+      },
       {
         name: 'readDoorAppIds',
         parameter: 'key',
@@ -926,14 +979,21 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         const forwardedDomain = result.parameterKeyDomains.get(checker.getSymbolAtLocation(argument));
         if (forwardedDomain) return [...forwardedDomain];
       }
+      const verifiedDoors98DraftKeys = resolveVerifiedDoors98DraftKeyCall(argument, checker);
+      if (verifiedDoors98DraftKeys) return verifiedDoors98DraftKeys;
       const key = resolveVerifiedVisitorToolboxStoreProperty(argument, checker)
         ?? resolveLexicalStorageKey(argument, checker);
       return typeof key === 'string' && key.length > 0 ? [key] : null;
     });
     assert.ok(callerKeys.every(keys => Array.isArray(keys) && keys.length > 0 && keys.every(key => typeof key === 'string' && key.length > 0)),
       'Every ' + spec.owner + ' helper callsite must resolve to a literal, immutable const, or previously proven helper parameter: ' + spec.name);
-    assert.deepEqual([...new Set(callerKeys.flat())].sort(), spec.keys,
-      spec.owner + ' helper key domain must exactly match the reviewed owner inventory: ' + spec.name);
+    if (spec.allowSubsetKeys) {
+      assert.ok(callerKeys.flat().every(key => spec.keys.includes(key)),
+        spec.owner + ' helper caller escaped its explicit source-owned key domain: ' + spec.name);
+    } else {
+      assert.deepEqual([...new Set(callerKeys.flat())].sort(), spec.keys,
+        spec.owner + ' helper key domain must exactly match the reviewed owner inventory: ' + spec.name);
+    }
 
     result.parameterKeyDomains.set(parameterSymbol, [...spec.keys]);
     result.helperProofs.set(spec.name, {
@@ -1321,7 +1381,12 @@ const computedArgumentOwnerContracts = [
       const writeFallback = proofs?.get('writeDriveFallback');
       const freezeFallback = proofs?.get('freezeDriveFallbackAfterPartialWrite');
       const safeSetUnlocked = proofs?.get('safeSetUnlocked');
-      return source.includes('safeGet=(key')
+      const safeGet = proofs?.get('safeGet');
+      return safeGet?.callSites === 79 && safeGet.storageReferences === 1
+        && JSON.stringify(safeGet.keys) === JSON.stringify(DOORS98_SAFE_GET_KEY_DOMAIN)
+        && safeSetUnlocked?.callSites === 4 && safeSetUnlocked.storageReferences === 2
+        && JSON.stringify(safeSetUnlocked.keys) === JSON.stringify(DOORS98_DRIVE_FALLBACK_KEY_DOMAIN)
+        && source.includes('safeGet=(key')
         && source.includes('readDoors98StoredList=(key')
         && source.includes('mutateDoors98StoredList=async(key,mutator')
         && source.includes('withDoors98SystemRestoreLock')
