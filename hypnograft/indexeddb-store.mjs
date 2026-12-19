@@ -10,6 +10,7 @@ import {getSafeLocalStorage} from './storage-access.mjs';
 export const HYPNOGRAFT_DB = 'hypnograft.workspace';
 export const HYPNOGRAFT_LEGACY_DB = 'dreamforger.workspace';
 export const HYPNOGRAFT_DB_VERSION = 1;
+const HYPNOGRAFT_DATABASE_ALLOWLIST = new Set([HYPNOGRAFT_DB, HYPNOGRAFT_LEGACY_DB]);
 const RECORDS = 'records';
 const META = 'meta';
 
@@ -23,6 +24,7 @@ function requestResult(request) {
 function openWorkspaceDatabaseRaw(indexedDB = globalThis.indexedDB, databaseName = HYPNOGRAFT_DB, options = {}) {
   if (!indexedDB?.open) return Promise.reject(new Error('IndexedDB is unavailable in this browser context.'));
   if (typeof databaseName !== 'string' || !databaseName.trim() || databaseName.length > 128) return Promise.reject(new TypeError('Invalid workspace database name.'));
+  if (!HYPNOGRAFT_DATABASE_ALLOWLIST.has(databaseName)) return Promise.reject(new Error('Database name is not in the HYPNOGRAFT database allowlist.'));
   options = options && typeof options === 'object' ? options : {};
   const blockedTimeoutMs = Number.isSafeInteger(options.blockedTimeoutMs) ? Math.max(100, Math.min(60_000, options.blockedTimeoutMs)) : 15_000;
   const schedule = typeof options.setTimeoutFn === 'function' ? options.setTimeoutFn : globalThis.setTimeout.bind(globalThis);
