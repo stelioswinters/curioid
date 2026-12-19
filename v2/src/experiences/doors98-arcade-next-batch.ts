@@ -38,7 +38,7 @@ function readLegacyHighScore(key: string | undefined): LegacyHighScoreSource {
   if (!key || typeof window === 'undefined') return { raw: null, value: 0 };
   try {
     const raw = window.localStorage.getItem(key);
-    if (raw === null || raw.length > 7 || !/^(?:0|[1-9]\\d{0,6})$/.test(raw)) return { raw, value: 0 };
+    if (raw === null || raw.length > 7 || !/^(?:0|[1-9]\d{0,6})$/.test(raw)) return { raw, value: 0 };
     const score = Number(raw);
     return { raw, value: Number.isSafeInteger(score) && score >= 0 && score <= 1_000_000 ? score : 0 };
   } catch {
