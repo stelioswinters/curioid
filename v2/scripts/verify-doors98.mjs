@@ -444,8 +444,8 @@ const differentV86Machine = await fingerprintDoors98V86Machine(
 await assert.rejects(() => readDoors98V86Snapshot(v86SnapshotBytes, differentV86Machine, webcrypto.subtle), /different engine/i);
 assert.equal(createDoors98V86BlankDisk(32).size, 32 * 1024 * 1024);
 assert.throws(() => createDoors98V86BlankDisk(48), /blank disk size/i);
-assert.match(arcadeNextBatchSource, /data-doors98-score-import/);
-assert.match(arcadeNextBatchSource, /data-doors98-score-fresh/);
+assert.match(arcadeNextBatchSource, /dataset\.doors98ScoreImport/);
+assert.match(arcadeNextBatchSource, /dataset\.doors98ScoreFresh/);
 assert.match(arcadeNextBatchSource, /legacy-snapshot-v1/);
 assert.match(arcadeNextBatchSource, /legacy-choice-v1/);
 assert.match(arcadeNextBatchSource, /PREVIOUS BEST IMPORTED AND VERIFIED/);
