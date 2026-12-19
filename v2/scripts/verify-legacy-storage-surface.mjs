@@ -335,6 +335,17 @@ const FOOD_FOUNDRY_THEME_KEY_DOMAIN = Object.freeze([
   'curioid-nourish-os-theme-v1',
 ]);
 
+const ECHONOISE_PREFERENCE_KEY_DOMAIN = Object.freeze([
+  'curioid-echonoise-audio-preference-set-v1',
+  'curioid-echonoise-master-muted-v1',
+  'curioid-echonoise-master-volume-v1',
+  'curioid-echonoise-theme-v1',
+].sort());
+
+const ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN = Object.freeze([
+  'curioid-echonoise-state-v1',
+]);
+
 function isDirectLocalStorageMethodCall(node, parameterReference) {
   if (!ts.isCallExpression(node) || node.arguments[0] !== parameterReference
     || !ts.isPropertyAccessExpression(node.expression)
@@ -368,6 +379,13 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
     helperSpecs.push(
       { name: 'safeGet', parameter: 'key', expectedCallSites: 1, expectedStorageReferences: 1, keys: FOOD_FOUNDRY_THEME_KEY_DOMAIN, owner: 'Food Foundry', declarationKind: 'const-function' },
       { name: 'safeSet', parameter: 'key', expectedCallSites: 1, expectedStorageReferences: 2, keys: FOOD_FOUNDRY_THEME_KEY_DOMAIN, owner: 'Food Foundry', declarationKind: 'const-function' },
+    );
+  }
+  if (path.endsWith('/runtime/projects/os/projects-os-echonoise.js')) {
+    helperSpecs.push(
+      { name: 'safeGet', parameter: 'k', expectedCallSites: 4, expectedStorageReferences: 1, keys: ECHONOISE_PREFERENCE_KEY_DOMAIN, owner: 'Echonoise Studio', declarationKind: 'const-function' },
+      { name: 'safeSet', parameter: 'k', expectedCallSites: 4, expectedStorageReferences: 2, keys: ECHONOISE_PREFERENCE_KEY_DOMAIN, owner: 'Echonoise Studio', declarationKind: 'const-function' },
+      { name: 'guardedLocalRestore', parameter: 'key', expectedCallSites: 1, expectedStorageReferences: 5, keys: ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN, owner: 'Echonoise Studio', declarationKind: 'const-function' },
     );
   }
   if (!helperSpecs.length) return empty;
@@ -834,15 +852,27 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/os/projects-os-echonoise.js', expectedOccurrences: 12,
+    file: 'runtime/projects/os/projects-os-echonoise.js', expectedOccurrences: 4,
     owner: 'Echonoise Studio',
-    boundary: 'Current session, songbook, lexicon-study, prior Echo/Choir patterns and arcade statistics are separate app-owned namespaces.',
-    verify(source) {
+    boundary: 'Audio/theme safeGet and safeSet have four exact symbol-bound callers over four immutable preference keys; guardedLocalRestore has one exact caller using the immutable session key. Remaining guardedLocalWriteUnlocked calls are intentionally unresolved until their nested caller chain is proven.',
+    verify(source, allSources, helperProofsByFile) {
+      const proofs = helperProofsByFile.get('runtime/projects/os/projects-os-echonoise.js');
+      const read = proofs?.get('safeGet');
+      const write = proofs?.get('safeSet');
+      const restore = proofs?.get('guardedLocalRestore');
       return source.includes("KEY='curioid-echonoise-state-v1'")
         && source.includes("BOOK='curioid-echonoise-songbook-v1'")
         && source.includes("LEXICON_BOOK='curioid-echonoise-lexicon-studies-v1'")
+        && source.includes("const safeGet=(k")
+        && source.includes("const safeSet=(k,v)")
+        && source.includes("const guardedLocalRestore=(key")
         && source.includes('guardedLocalWriteUnlocked')
-        && source.includes('guardedLocalRestore');
+        && read?.callSites === 4 && read.storageReferences === 1
+        && write?.callSites === 4 && write.storageReferences === 2
+        && restore?.callSites === 1 && restore.storageReferences === 5
+        && JSON.stringify(read.keys) === JSON.stringify(ECHONOISE_PREFERENCE_KEY_DOMAIN)
+        && JSON.stringify(write.keys) === JSON.stringify(ECHONOISE_PREFERENCE_KEY_DOMAIN)
+        && JSON.stringify(restore.keys) === JSON.stringify(ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN);
     },
   },
   {
@@ -959,11 +989,13 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 161, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 153, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
 for (const key of FOOD_FOUNDRY_THEME_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Food Foundry theme key must be explicitly inventoried: ' + key);
+for (const key of ECHONOISE_PREFERENCE_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Echonoise preference key must be explicitly inventoried: ' + key);
+for (const key of ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Echonoise rollback key must be explicitly inventoried: ' + key);
 for (const contract of computedArgumentOwnerContracts) {
   const source = sourceByFile.get(contract.file);
   assert.ok(source, 'Computed localStorage owner module is missing: ' + contract.file);
