@@ -361,6 +361,14 @@ const DOORS98_CDRIVE_FILE_KEY_DOMAIN = Object.freeze([
   'curioid-doors98-files-v1',
 ]);
 
+const VISITOR_TOOLBOX_STORE_KEY_DOMAIN = Object.freeze([
+  'curioid.toolbox.bookmarks.v1',
+  'curioid.toolbox.drafts.v1',
+  'curioid.toolbox.notes.v1',
+  'curioid.toolbox.tasks.v1',
+  'curioid.toolbox.tickets.v1',
+].sort());
+
 function isDirectLocalStorageMethodCall(node, parameterReference) {
   if (!ts.isCallExpression(node) || node.arguments[0] !== parameterReference
     || !ts.isPropertyAccessExpression(node.expression)
@@ -389,6 +397,9 @@ function describeAllowedStorageParameterUse(node, sourceFile) {
   }
   if (ts.isBinaryExpression(parent) && parent.left === node) {
     return 'compare:' + ts.SyntaxKind[parent.operatorToken.kind] + ':' + parent.right.getText(sourceFile);
+  }
+  if (ts.isElementAccessExpression(parent) && parent.argumentExpression === node) {
+    return 'index:' + parent.expression.getText(sourceFile);
   }
   return null;
 }
@@ -494,6 +505,37 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         expectedStorageReferences: 1,
         keys: DOORS98_CDRIVE_FILE_KEY_DOMAIN,
         owner: 'Doors98 paired C: fallback recovery',
+      },
+    );
+  }
+  if (path.endsWith('/apps/tools/visitor-toolbox.js')) {
+    helperSpecs.push(
+      {
+        name: 'read',
+        parameter: 'key',
+        expectedCallSites: 5,
+        expectedStorageReferences: 1,
+        keys: VISITOR_TOOLBOX_STORE_KEY_DOMAIN,
+        owner: 'Visitor Toolbox',
+        declarationKind: 'const-function',
+        allowedParameterUses: {
+          'index:STORE_SNAPSHOTS': 2,
+          'method:STORE_CONFLICTS.add:0': 1,
+        },
+      },
+      {
+        name: 'write',
+        parameter: 'key',
+        expectedCallSites: 12,
+        expectedStorageReferences: 4,
+        keys: VISITOR_TOOLBOX_STORE_KEY_DOMAIN,
+        owner: 'Visitor Toolbox',
+        allowedParameterUses: {
+          'index:STORE_SNAPSHOTS': 4,
+          'method:STORE_CONFLICTS.has:0': 1,
+          'method:STORE_CONFLICTS.add:0': 4,
+          'method:Object.values(STORE).includes:0': 1,
+        },
       },
     );
   }
@@ -866,12 +908,18 @@ for (const file of [...files].sort()) {
 
 const computedArgumentOwnerContracts = [
   {
-    file: 'apps/tools/visitor-toolbox.js', expectedOccurrences: 18,
+    file: 'apps/tools/visitor-toolbox.js', expectedOccurrences: 13,
     owner: 'Visitor Toolbox',
-    boundary: 'Five fixed STORE slots; key writes are rejected unless present in Object.values(STORE).',
-    verify(source) {
+    boundary: 'The read and write helpers have five and twelve complete symbol-bound caller sites respectively, all restricted to the five immutable STORE values. Snapshot indexing and conflict-set operations are explicitly counted; every localStorage access remains read-back or source-snapshot verified.',
+    verify(source, allSources, helperProofsByFile) {
+      const proofs = helperProofsByFile.get('apps/tools/visitor-toolbox.js');
+      const read = proofs?.get('read');
+      const write = proofs?.get('write');
       return source.includes('if (!Object.values(STORE).includes(key)) return false;')
-        && ['curioid.toolbox.notes.v1', 'curioid.toolbox.tasks.v1', 'curioid.toolbox.tickets.v1', 'curioid.toolbox.drafts.v1', 'curioid.toolbox.bookmarks.v1'].every(key => source.includes(key));
+        && ['curioid.toolbox.notes.v1', 'curioid.toolbox.tasks.v1', 'curioid.toolbox.tickets.v1', 'curioid.toolbox.drafts.v1', 'curioid.toolbox.bookmarks.v1'].every(key => source.includes(key))
+        && read?.callSites === 5 && read.storageReferences === 1
+        && write?.callSites === 12 && write.storageReferences === 4
+        && [read,write].every(proof => JSON.stringify(proof.keys) === JSON.stringify(VISITOR_TOOLBOX_STORE_KEY_DOMAIN));
     },
   },
   {
@@ -1158,7 +1206,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 139, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 134, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
@@ -1168,6 +1216,7 @@ for (const key of ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN) assert.ok(exactKeys.has
 for (const key of DOORS98_APP_ID_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Doors98 app shortcut key must be explicitly inventoried: ' + key);
 for (const key of DOORS98_DRIVE_FALLBACK_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Doors98 fallback list key must be explicitly inventoried: ' + key);
 for (const key of DOORS98_CDRIVE_FILE_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Doors98 paired C: key must be explicitly inventoried: ' + key);
+for (const key of VISITOR_TOOLBOX_STORE_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Visitor Toolbox storage key must be explicitly inventoried: ' + key);
 for (const contract of computedArgumentOwnerContracts) {
   const source = sourceByFile.get(contract.file);
   assert.ok(source, 'Computed localStorage owner module is missing: ' + contract.file);
