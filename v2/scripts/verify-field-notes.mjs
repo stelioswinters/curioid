@@ -67,6 +67,9 @@ assert.ok(serviceSource.includes('persistMigrationSafetySnapshot'),
   'Field Notes import must persist and read back a same-owner rollback snapshot.');
 assert.ok(serviceSource.includes('migrationPending')&&!serviceSource.includes('mergeLegacyAdditions'),
   'Legacy storage events must not silently merge new notes after review.');
+assert.ok(serviceSource.includes("const visibleNotes=this.migrationPending?[]:this.state.notes")&&
+  serviceSource.includes("mode:this.migrationPending?'off':this.state.mode"),
+  'Pending legacy notes must remain hidden from the shared API with discovery mode OFF until owner consent.');
 assert.ok(serviceSource.includes('field-notes.v1-to-v1'),
   'The owner-authored migration must use a stable, versioned transform.');
 assert.ok(serviceSource.includes('fieldNotesRecordSource')&&serviceSource.includes('payloadFor(next,this.recordSource)'),
