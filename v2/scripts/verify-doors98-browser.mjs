@@ -1852,9 +1852,55 @@ try {
     return page.locator('[data-native-program-view="' + nativeView + '"]');
   };
 
+  const chooseLegacyArcadeScore = async (view, {
+    bestSelector, recordId, legacyKey, expected, decision = 'imported',
+  }) => {
+    const prompt = view.locator('[data-doors98-score-migration]');
+    await prompt.waitFor({ state: 'visible' });
+    assert.equal(await view.locator(bestSelector).textContent(), '0',
+      'A legacy high score must not appear in the new save before the owner chooses.');
+    assert.equal(await readRecord(page, 'dead-interface', 'dead-interface/desktop', recordId), null,
+      'The new score record must remain empty before explicit consent.');
+    assert.equal(await prompt.locator('[data-doors98-score-import]').isVisible(), true);
+    assert.equal(await prompt.locator('[data-doors98-score-fresh]').isVisible(), true);
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), legacyKey), String(expected));
+    if (decision === 'imported') await prompt.locator('[data-doors98-score-import]').click();
+    else await prompt.locator('[data-doors98-score-fresh]').click();
+    await page.waitForFunction(choice => {
+      const status = document.querySelector('[data-doors98-score-migration-status]')?.textContent || '';
+      return choice === 'imported'
+        ? status.includes('PREVIOUS BEST IMPORTED AND VERIFIED')
+        : status.includes('STARTING FRESH');
+    }, decision);
+    const snapshot = await readRecord(page, 'dead-interface', 'dead-interface/desktop', recordId + '-legacy-snapshot-v1');
+    const choice = await readRecord(page, 'dead-interface', 'dead-interface/desktop', recordId + '-legacy-choice-v1');
+    assert.equal(snapshot?.payload?.format, 'curioid-doors98-' + recordId.replace('native-', '').replace('-best', '') + '-best-legacy-snapshot');
+    assert.equal(snapshot?.payload?.sourceKey, legacyKey);
+    assert.equal(snapshot?.payload?.sourceRaw, String(expected));
+    assert.equal(snapshot?.payload?.sourceBest, expected);
+    assert.equal(snapshot?.payload?.destinationRecordId, recordId);
+    assert.equal(choice?.payload?.decision, decision);
+    assert.equal(choice?.payload?.sourceKey, legacyKey);
+    assert.equal(choice?.payload?.sourceRaw, String(expected));
+    assert.equal(await page.evaluate(key => localStorage.getItem(key), legacyKey), String(expected),
+      'The original legacy score must remain unchanged after the explicit choice.');
+    const current = await readRecord(page, 'dead-interface', 'dead-interface/desktop', recordId);
+    if (decision === 'imported') {
+      assert.equal(current?.payload?.best, expected);
+      assert.equal(current?.ownerAppId, 'dead-interface');
+      assert.equal(current?.namespace, 'dead-interface/desktop');
+      assert.equal(await view.locator(bestSelector).textContent(), String(expected));
+    } else {
+      assert.equal(current, null, 'Start Fresh must not create or overwrite a score record.');
+      assert.equal(await view.locator(bestSelector).textContent(), '0');
+    }
+  };
+
   const tetris = await enterDoorsGame('BLOCK STACK', 'tetris', 'tetris');
-  assert.equal(await tetris.locator('[data-tetris-best]').textContent(), '321');
-  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-doors98-tetris-best-v1')), '321');
+  await chooseLegacyArcadeScore(tetris, {
+    bestSelector: '[data-tetris-best]', recordId: 'native-tetris-best',
+    legacyKey: 'curioid-doors98-tetris-best-v1', expected: 321,
+  });
   assert.equal(await tetris.locator('[data-tetris-board] .d98-tetris-cell').count(), 180);
   await tetris.locator('[data-tetris-start]').click();
   assert.equal(await tetris.locator('[data-tetris-state]').textContent(), 'RUNNING');
@@ -1865,13 +1911,59 @@ try {
   assert.equal(await tetris.locator('[data-tetris-state]').textContent(), 'RUNNING');
 
   const flappy = await enterDoorsGame('FLAPPY BELL', 'flappy-bell', 'flappy-bell');
-  assert.equal(await flappy.locator('[data-flappy-best]').textContent(), '42');
-  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-doors98-flappy-best-v1')), '42');
+  await chooseLegacyArcadeScore(flappy, {
+    bestSelector: '[data-flappy-best]', recordId: 'native-flappy-bell-best',
+    legacyKey: 'curioid-doors98-flappy-best-v1', expected: 42,
+  });
   assert.equal(await flappy.locator('[data-flappy-canvas]').getAttribute('width'), '520');
   assert.equal(await flappy.locator('[data-flappy-score]').textContent(), '0');
   await flappy.locator('[data-flappy-start]').click();
   await flappy.locator('[data-flappy-canvas]').click({ position: { x: 110, y: 145 } });
   assert.equal(await flappy.locator('[data-flappy-score]').textContent(), '0');
+
+  const matchThree = await enterDoorsGame('MATCH THREE', 'match-three', 'match-three');
+  assert.equal(await matchThree.locator('[data-match-gem]').count(), 49);
+  await matchThree.locator('[data-match-gem]').first().click();
+  assert.equal(await matchThree.locator('[data-match-gem].selected').count(), 1);
+  await matchThree.locator('[data-match-new]').click();
+  assert.equal(await matchThree.locator('[data-match-gem]').count(), 49);
+
+  const nightPatrol = await enterDoorsGame('NIGHT PATROL', 'space-invaders', 'space-invaders');
+  assert.equal(await nightPatrol.locator('[data-invader-canvas]').getAttribute('height'), '320');
+  await nightPatrol.locator('[data-invader-start]').click();
+  await nightPatrol.locator('[data-invader-fire]').click();
+  await nightPatrol.locator('[data-invader-left]').dispatchEvent('pointerdown');
+  await nightPatrol.locator('[data-invader-left]').dispatchEvent('pointerup');
+
+  const orbital = await enterDoorsGame('ORBITAL CLEANUP', 'asteroids-mini', 'asteroids-mini');
+  await orbital.locator('[data-asteroid-start]').click();
+  await orbital.locator('[data-asteroid-left]').dispatchEvent('pointerdown');
+  await orbital.locator('[data-asteroid-thrust]').dispatchEvent('pointerdown');
+  await orbital.locator('[data-asteroid-fire]').click();
+  await orbital.locator('[data-asteroid-left]').dispatchEvent('pointerup');
+  await orbital.locator('[data-asteroid-thrust]').dispatchEvent('pointerup');
+
+  const doodle = await enterDoorsGame('DOODLE HOP', 'doodle-hop', 'doodle-hop');
+  await chooseLegacyArcadeScore(doodle, {
+    bestSelector: '[data-hop-best]', recordId: 'native-doodle-hop-best',
+    legacyKey: 'curioid-doors98-hop-best-v1', expected: 87,
+  });
+  await doodle.locator('[data-hop-start]').click();
+  await doodle.locator('[data-hop-left]').dispatchEvent('pointerdown');
+  await doodle.locator('[data-hop-right]').dispatchEvent('pointerdown');
+  await doodle.locator('[data-hop-left]').dispatchEvent('pointerup');
+  await doodle.locator('[data-hop-right]').dispatchEvent('pointerup');
+
+  const bubbles = await enterDoorsGame('BUBBLE POP', 'bubble-pop', 'bubble-pop');
+  await chooseLegacyArcadeScore(bubbles, {
+    bestSelector: '[data-bubble-best]', recordId: 'native-bubble-pop-best',
+    legacyKey: 'curioid-doors98-bubble-best-v1', expected: 65, decision: 'fresh',
+  });
+  assert.equal(await bubbles.locator('[data-bubble-index]').count(), 81);
+  await bubbles.locator('[data-bubble-index]').first().click();
+  await bubbles.locator('[data-bubble-new]').click();
+  assert.equal(await bubbles.locator('[data-bubble-index]').count(), 81);
+
 
   const matchThree = await enterDoorsGame('MATCH THREE', 'match-three', 'match-three');
   assert.equal(await matchThree.locator('[data-match-gem]').count(), 49);

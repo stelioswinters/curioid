@@ -42,6 +42,7 @@ assert.equal(DOORS98_MANIFEST.id, 'dead-interface');
 assert.deepEqual(DOORS98_MANIFEST.nestedModeIds, ['sandbox-os']);
 assert.equal(DOORS98_MANIFEST.storage.owner, 'dead-interface');
 assert.equal(DOORS98_MANIFEST.storage.namespace, 'dead-interface/desktop');
+assert.ok(DOORS98_MANIFEST.storage.migrationIds.includes('doors98-arcade-score-import-choice-v1'));
 
 assert.equal(doors98ProgramsData.programs.length, 186);
 const nativeDoors98ProgramCount = doors98ProgramsData.programs.filter(program => program.migrationStatus === 'native-2.1').length;
@@ -299,6 +300,7 @@ assert.equal(sandbox.presentation, 'hosted');
 const page = await readFile(resolve('src/pages/apps/doors98/index.astro'), 'utf8');
 const moduleSource = await readFile(resolve('src/experiences/sandbox-workspace.ts'), 'utf8');
 const doors98ModuleSource = await readFile(resolve('src/experiences/doors98.ts'), 'utf8');
+const arcadeNextBatchSource = await readFile(resolve('src/experiences/doors98-arcade-next-batch.ts'), 'utf8');
 
 assert.deepEqual(DOORS98_WORKBENCH_NEXT_IDS, [
   'diff-studio', 'colour-workshop', 'html-workshop', 'csv-workshop',
@@ -442,6 +444,13 @@ const differentV86Machine = await fingerprintDoors98V86Machine(
 await assert.rejects(() => readDoors98V86Snapshot(v86SnapshotBytes, differentV86Machine, webcrypto.subtle), /different engine/i);
 assert.equal(createDoors98V86BlankDisk(32).size, 32 * 1024 * 1024);
 assert.throws(() => createDoors98V86BlankDisk(48), /blank disk size/i);
+assert.match(arcadeNextBatchSource, /data-doors98-score-import/);
+assert.match(arcadeNextBatchSource, /data-doors98-score-fresh/);
+assert.match(arcadeNextBatchSource, /legacy-snapshot-v1/);
+assert.match(arcadeNextBatchSource, /legacy-choice-v1/);
+assert.match(arcadeNextBatchSource, /PREVIOUS BEST IMPORTED AND VERIFIED/);
+assert.doesNotMatch(arcadeNextBatchSource, /if \(!record && legacyBest > 0\)/,
+  'A previous arcade score must never be copied without the owner choosing Import.');
 assert.match(doors98ModuleSource, /new OpfsBinaryAssetStore\(\)/);
 assert.match(doors98ModuleSource, /KEY_RING_RECORD_ID = 'key-ring'/);
 assert.match(doors98ModuleSource, /MAX_CDRIVE_BYTES = 512 \* 1024 \* 1024/);

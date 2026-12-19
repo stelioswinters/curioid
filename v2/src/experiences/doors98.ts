@@ -44,7 +44,7 @@ export const DOORS98_MANIFEST: ExperienceManifest = Object.freeze({
     owner: 'dead-interface',
     namespace: 'dead-interface/desktop',
     schemaVersion: 1,
-    migrationIds: ['Doors98_C_Memory-v2-read-only', 'curioid-user-desktops-v1-read-only'],
+    migrationIds: ['Doors98_C_Memory-v2-read-only', 'curioid-user-desktops-v1-read-only', 'doors98-arcade-score-import-choice-v1'],
   },
   nestedModeIds: ['sandbox-os'],
 });
