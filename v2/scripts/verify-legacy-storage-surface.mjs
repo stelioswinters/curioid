@@ -170,7 +170,7 @@ function normalizeTemplate(value) {
   return value.replace(/\$\{([^}]+)\}/g, (_match, expression) => {
     const name = String(expression).replace(/\s+/g, '');
     if (name === 'setting') return 'wallpaper';
-    if (name === 'record.key' || name === 'key') return 'sampleowner::personal-items::sampleid';
+    if (name === 'record.key' || name === 'change.key' || name === 'key') return 'sampleowner::personal-items::sampleid';
     return 'sampleid';
   });
 }
@@ -525,11 +525,21 @@ const computedArgumentOwnerContracts = [
     owner: 'CURIOID kernel and cross-experience storage services',
     boundary: 'Includes owner/service/record-scoped local-service fallback keys and tombstones, app-package keys, global preferences, workflow state and the restore journal.',
     verify(source) {
+      const journalStart = source.indexOf('function kernelLocalImportJournalValidate(job, owner)');
+      const journalEnd = source.indexOf('function kernelLocalImportJournalWrite', journalStart);
+      const journalValidation = journalStart >= 0 && journalEnd > journalStart
+        ? source.slice(journalStart, journalEnd)
+        : '';
       return source.includes("CURIOID_LOCAL_SERVICE_PREFIX = 'curioid-local-service-v1:'")
         && source.includes("CURIOID_LOCAL_SERVICE_TOMBSTONE_PREFIX = 'curioid-local-service-delete-v1:'")
         && source.includes('function kernelLocalRecordKey(owner, service, id)')
         && source.includes('CURIOID_LOCAL_SERVICE_IDS')
-        && source.includes('curioidAppPackageDataKey');
+        && source.includes('curioidAppPackageDataKey')
+        && journalValidation.includes("change.key.startsWith(ownerPrefix)")
+        && journalValidation.includes('CURIOID_LOCAL_SERVICE_IDS.has(service)')
+        && journalValidation.includes('kernelLocalRecordKey(owner, service, id) !== change.key')
+        && journalValidation.includes('markerChanges')
+        && journalValidation.includes('fallbackChanges');
     },
   },
   {
