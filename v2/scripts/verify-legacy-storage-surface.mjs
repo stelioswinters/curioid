@@ -849,7 +849,7 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
           'method:doors98PendingPreferenceWrites.set:0': 1,
           'method:doors98PendingPreferenceWrites.delete:0': 1,
           'method:localStorage.setItem:0': 1,
-          'template-interpolation': 4,
+          'template-interpolation': 5,
         },
       },
       {
