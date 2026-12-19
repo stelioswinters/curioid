@@ -434,8 +434,9 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         allowedParameterUses: {
           'method:DOORS_APP_ID_STORAGE.get:0': 1,
           'method:doors98KnownRaw.set:0': 1,
-          'method:doors98AppIdQueues.get:0': 1,
+          'method:doors98AppIdQueues.get:0': 2,
           'method:doors98AppIdQueues.set:0': 1,
+          'method:doors98AppIdQueues.delete:0': 1,
           'call:classifyDoorsShortcutWriteOutcome:0': 1,
           'compare:EqualsEqualsEqualsToken:DOORS_APP_FAVORITES_KEY': 1,
         },
