@@ -208,8 +208,11 @@ function createHighScoreRecord(
         if (latestRecord && !isValidPayload(latestRecord.payload)) {
           throw new Error('The current best score has an unknown format. It was left untouched.');
         }
+        const currentBest = latestRecord && isValidPayload(latestRecord.payload)
+          ? latestRecord.payload.best as number
+          : 0;
         await persistSnapshot(latestSource, latestRecord);
-        if (decision === 'imported' && latestSource.value > (latestRecord?.payload.best as number || 0)) {
+        if (decision === 'imported' && latestSource.value > currentBest) {
           const saved = await storage.compareAndPut(recordId, latestRecord?.updatedAt ?? null, makePayload(latestSource.value));
           if (!saved) throw new Error('The score changed during import. The recovery snapshot is preserved; reopen the game to retry.');
           const verified = await storage.getRecord(recordId);
