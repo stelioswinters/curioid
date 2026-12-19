@@ -68,6 +68,8 @@ try{
  const safety=records.find(record=>record.id.startsWith('migration-safety-'));
  assert.equal(profile?.namespace,'field-notes/notes');
  assert.equal(profile?.payload.notes[0].eventId,'registry:unclaimed-receipt:001');
+ assert.equal(profile?.payload.source,'legacy-read-only-migration-v1',
+  'An imported Field Notes profile must retain explicit legacy provenance.');
  assert.ok(safety,'A durable Field Notes rollback record must be saved before accepting the import.');
  assert.equal(safety.payload.format,'curioid-owner-migration-safety');
  assert.equal(safety.payload.ownerAppId,'field-notes');
@@ -80,6 +82,8 @@ try{
  await page.locator('[data-field-notes-mode]').selectOption('curious');
  await page.waitForFunction(()=>document.querySelector('[data-field-notes-status]')?.textContent?.includes('Discovery level saved'));
  assert.equal((await stored(page)).find(record=>record.ownerAppId==='field-notes'&&record.id==='state').payload.mode,'curious');
+ assert.equal((await stored(page)).find(record=>record.ownerAppId==='field-notes'&&record.id==='state').payload.source,
+  'legacy-read-only-migration-v1','Ordinary updates must not erase the original migration provenance.');
 
  assert.equal((await page.goto(base+'apps/missing-minutes/',{waitUntil:'domcontentloaded'}))?.status(),200);
  await page.waitForFunction(()=>document.querySelector('[data-experience-root]')?.dataset.curioidAppActive==='true');
@@ -163,6 +167,8 @@ try{
  assert.equal(freshRecords[0].id,'state');
  assert.equal(freshRecords[0].payload.notes.length,0);
  assert.equal(freshRecords[0].payload.mode,'subtle');
+ assert.equal(freshRecords[0].payload.source,'2.1-fresh',
+  'An explicit fresh start must be distinguishable from a legacy import.');
  assert.equal(await freshPage.evaluate(key=>localStorage.getItem(key),oldKeys[0]),freshLegacy);
  await freshContext.close();
 
