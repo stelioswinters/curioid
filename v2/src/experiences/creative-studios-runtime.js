@@ -938,7 +938,7 @@
         const extension=extensions[mediaType];
         if(!extension||blob.type&&blob.type.toLowerCase()!==mediaType)throw new Error('The selected image format is not supported for export.');
         const rawName=String(artifact.title||'image').trim().slice(0,160);
-        const safeBase=rawName.replace(/\\.[a-z0-9]{2,5}$/i,'').replace(/[^a-z0-9._-]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,100)||'image';
+        const safeBase=rawName.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[^a-z0-9._-]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,100)||'image';
         const filename=safeBase+'.'+extension;
         const downloaded=await downloadBlob(blob,filename);
         if(!downloaded)throw new Error('The browser could not start the image download.');
