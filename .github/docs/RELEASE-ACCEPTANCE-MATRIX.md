@@ -1,8 +1,8 @@
 # CURIOID 2.1 release acceptance matrix
 
-**Candidate:** `28d73e26acd0fbfba69970320aabb7cb7cb9df21` on `rebuild/curioid-2.0-foundation`  
+**Candidate:** `2ca74516b73ff6fcca3b1e5c59bc9606f08b103d` on `rebuild/curioid-2.0-foundation`
 **Review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56), still open/unmerged  
-**Automated acceptance:** [push 50462292818](https://github.com/stelioswinters/curioid/actions/runs/50462292818) and [PR 50462297016](https://github.com/stelioswinters/curioid/actions/runs/50462297016), both 76/76 with zero failures on this exact code head.
+**Automated acceptance:** [push 50466196226](https://github.com/stelioswinters/curioid/actions/runs/50466196226) and [PR 50466199891](https://github.com/stelioswinters/curioid/actions/runs/50466199891), both completed 76/76 with zero failures on the same exact code head.
 
 This matrix separates automated repository acceptance from tests that require a human, owner-supplied media, physical devices or production access. CI success does not mark a manual gate complete.
 
@@ -14,6 +14,8 @@ This matrix separates automated repository acceptance from tests that require a 
 | App journeys | Homepage modes, Doors98/Sandbox, Field Notes, UMBRA, DUO Side Room, 78 DUO games, imported games, creative studios, Digital Art, GLITCHYARD, Espen Pro and other current journeys | Passed in both exact-head workflows |
 | Responsive capture | Source and candidate screenshots at four viewport sizes | Capture and assertions passed; human visual review remains open |
 | Doors98 | 186/186 native catalogue launch paths, 0 pending; read-only C: selective import and Key Ring recovery | Passed |
+| Doors98 score migration | Four legacy score owners choose Import Previous Best or Start Fresh; durable choice, full same-owner recovery snapshot, destination read-back and unchanged source keys | Passed in both exact-head Chromium workflows |
+| Image Lab original assets | Owner-scoped per-file original download with original filename and byte-for-byte preservation; existing import path is the restore route | Passed; bulk custom-database backup/restore remains open |
 | Virtual PC policy | CD-ROM, floppy and hard-disk boot types; optional CD/floppy extra media; secondary disk; invalid media pairings; empty file and floppy-size rejection | Passed |
 | Virtual PC browser map | Native host/controller and isolated opaque-origin guest frame; CD-ROM boot + secondary HDD + extra floppy mapping; network disabled; pause/resume; synthetic snapshot, screenshot, keyboard and reset | Passed using FakeV86 test engine only; real guest boot remains manual |
 | DUO | 78 games; every action-producing snapshot-capable game; every saved-match-eligible game; per-eligible reload/resume fixtures with snapshot/action-count equality; legacy unsupported actions preserved as non-replayable history | Passed |
@@ -76,6 +78,8 @@ Mark any browser/device not physically tested as **not tested**, not passed. Kee
 
 ### Data migration, backup and rollback
 
+- Image Lab's owner-scoped Blob database `curioid-creative-studios-v2` is separate from the central record/OPFS backup. Per-original download and re-import are now available and byte-verified, but a complete library archive/restore test is still required before describing this database as centrally backed up.
+
 For each app-owned storage owner, run the following with synthetic fixture data only:
 
 1. Inventory source keys/databases/stores/files and record the owning app.
@@ -123,4 +127,4 @@ Issue or evidence link:
 
 ## Current release boundary
 
-PR #56 remains open and unmerged. The current `main` ref points to an empty-tree commit; the protected recovery source and production hosting must be reconciled before any merge. No production, DNS, Cloudflare, cache or visitor-data changes are authorized by this matrix.
+PR #56 remains open and unmerged. The current `main` ref is `8f141263aebb0f1571b0f8c90673138dd288fad3` and points to the canonical empty tree; the protected recovery source and production hosting must be reconciled before any merge. No production, DNS, Cloudflare, cache or visitor-data changes are authorized by this matrix.

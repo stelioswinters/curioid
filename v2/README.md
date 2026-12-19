@@ -6,14 +6,18 @@ This is the CURIOID 2.1 static-site rebuild candidate, maintained on `rebuild/cu
 
 - **Catalogue:** 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Sandbox is intentionally hosted inside Doors98.
 - **Doors98:** 186/186 native catalogue launch paths, 0 pending, across 14 groups.
-- **Latest verified code head:** `28d73e26acd0fbfba69970320aabb7cb7cb9df21`.
-- **Full acceptance:** [push workflow 50462292818](https://github.com/stelioswinters/curioid/actions/runs/50462292818) and [PR workflow 50462297016](https://github.com/stelioswinters/curioid/actions/runs/50462297016) both passed 76/76 steps with zero failures on that exact head.
-- **Release artifacts:** The push run uploaded the combined static release and four-viewport visual comparison. They are temporary CI artifacts, not a live deployment. Combined release SHA-256: `24edc6a21b2923a4a60aa9ac842e3677d81888b88bfae32a7903a05f67ed4b0b`; visual comparison SHA-256: `f4a114cebe5b030a5426031a1850a51ce5266fd0f43b6be6be1a1d48cd294bfd`.
-- **Review/release:** PR #56 remains open and unmerged. The candidate is not production. The current `main` ref is an empty-tree checkpoint and must be reconciled with the protected recovery source before any merge.
+- **Latest verified code head:** `2ca74516b73ff6fcca3b1e5c59bc9606f08b103d`.
+- **Full acceptance:** [push workflow 50466196226](https://github.com/stelioswinters/curioid/actions/runs/50466196226) and [PR workflow 50466199891](https://github.com/stelioswinters/curioid/actions/runs/50466199891) both passed 76/76 steps with zero failures on the same `head_sha`.
+- **Doors98 migration safety:** four legacy arcade scores now require explicit Import Previous Best or Start Fresh, with same-owner recovery snapshots and unchanged source values.
+- **Image Lab:** per-original download preserves exact filename and bytes; re-import restores the image. Its custom Blob database remains outside the central backup, so bulk library archive/restore is still open.
+- **Release artifacts:** The push run uploaded the combined static release and four-viewport visual comparison. They are temporary CI artifacts, not a live deployment. Combined release SHA-256: `8a1dd0972b0652cf92122ac64c786b1237aab5d8e0968c8ce63e2f1cf3ffd4df`; visual comparison SHA-256: `178362ea65e621f79fcdc305693ec0ac4f593cca4cd87c9e2e3d4e04d4dc7237`.
+- **Review/release:** PR #56 remains open and unmerged. GitHub reports it mergeable, but current `main` commit `8f141263aebb0f1571b0f8c90673138dd288fad3` has the empty-tree SHA `4b825dc642cb6eb9a060e54bf8d69288fbee4904`; reconcile the protected recovery source and production hosting before merge.
 - **Virtual PC:** The 2.1 host/controller and opaque-origin guest frame are integrated. Automated browser checks use FakeV86; real guest OS boot still requires legally usable owner-supplied engine, firmware and boot media plus physical-device tests.
-- **Still open:** Exhaustive storage-owner inventory; full Espen Pro feature parity and real capture-device acceptance; DUO two-device/network testing; human game-balance and accessibility review; physical desktop/tablet/phone acceptance; independent security and backup/rollback review; production-source reconciliation and explicit release authorization.
+- **Still open:** Exhaustive storage-owner inventory; full Image Lab library backup/restore; full Espen Pro feature parity and real capture-device acceptance; DUO two-device/network testing; human game-balance and accessibility review; physical desktop/tablet/phone acceptance; independent security and backup/rollback review; production-source reconciliation and explicit release authorization.
 
 The canonical ordered checklist is [`docs/COMPLETION-STATUS.md`](docs/COMPLETION-STATUS.md). Do not equate catalogue route counts or passing automated workflows with 100% product/release completion. See the [release acceptance matrix](../.github/docs/RELEASE-ACCEPTANCE-MATRIX.md) for all remaining physical, human and owner-side checks.
+
+
 
 
 ## Current migration bridge

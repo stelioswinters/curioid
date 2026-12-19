@@ -9,12 +9,12 @@ This is the single current source of truth for what is complete and what remains
 
 ## Verified implementation and CI
 
-- **Last fully verified code head:** `28d73e26acd0fbfba69970320aabb7cb7cb9df21` (`28d73e2`).
-- Exact-head push workflow [50462292818](https://github.com/stelioswinters/curioid/actions/runs/50462292818) and PR workflow [50462297016](https://github.com/stelioswinters/curioid/actions/runs/50462297016) both passed **76/76** steps with zero failures on the same SHA.
+- **Last fully verified code head:** `2ca74516b73ff6fcca3b1e5c59bc9606f08b103d` (`2ca7451`).
+- Exact-head push workflow [50466196226](https://github.com/stelioswinters/curioid/actions/runs/50466196226) and PR workflow [50466199891](https://github.com/stelioswinters/curioid/actions/runs/50466199891) both passed **76/76** steps with zero failures on the same SHA.
 - The verified head includes owner-approved import/start-fresh migrations for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives save owners, Field Notes, Echonoise, UMBRA and now Moth Census. Legacy sources remain unchanged; blanket visitor migration is disabled.
 - The full pipeline passed registry/storage contracts, Astro type-check/build, combined legacy-route assembly, responsive capture, Doors98/Sandbox, UMBRA, Field Notes, DUO, Espen Pro, all imported games, creative studios, Digital Art, GLITCHYARD and the full app/browser matrix. It also passed real-browser IndexedDB/OPFS restore/restart paths, the Field Notes/Strange Archives axe and keyboard audit, and the 78-game DUO profile-continuity suite.
 - Moth Census now has an explicit owner-approved import-or-start-fresh flow for its legacy best-score key. The migration transform is deterministic, the owner-scoped rollback snapshot is verified, destination read-back is checked, and the original source key remains unchanged. Both exact-head workflows passed its dedicated Chromium migration/play journey.
-- The push run uploaded the combined static release artifact and four-viewport comparison. Combined artifact SHA-256: `24edc6a21b2923a4a60aa9ac842e3677d81888b88bfae32a7903a05f67ed4b0b`; visual comparison SHA-256: `f4a114cebe5b030a5426031a1850a51ce5266fd0f43b6be6be1a1d48cd294bfd`. These are temporary GitHub Actions artifacts, not a production deployment; visual human review remains open.
+- The push run uploaded the combined static release artifact and four-viewport comparison. Combined artifact SHA-256: `8a1dd0972b0652cf92122ac64c786b1237aab5d8e0968c8ce63e2f1cf3ffd4df`; visual comparison SHA-256: `178362ea65e621f79fcdc305693ec0ac4f593cca4cd87c9e2e3d4e04d4dc7237`. These are temporary GitHub Actions artifacts, not a production deployment; visual human review remains open.
 - The 19 December storage-audit repair is included in this verified head: the current 2.1 IndexedDB database and temporary health-check databases are distinguished from legacy databases, and function parameters are not resolved against unrelated file-level constants. The storage and backup gate passed in both exact-head workflows.
 - PR #56 remains open and unmerged. The current `main` ref is an empty-tree checkpoint and must be reconciled with the protected recovery/deployment source before integration. No production, DNS, Cloudflare or visitor-data changes have been made.
 ## Owner-specific migration implementation
@@ -25,16 +25,20 @@ This is the single current source of truth for what is complete and what remains
 - One-Button Ritual: owner-approved import/start-fresh for `curioid-ritual-best-chain-v4`, same-owner rollback snapshot, stale-source rejection, original-key preservation, malformed/concurrent destination protection and live best-chain persistence.
 - Moth Census: owner-approved import/start-fresh for its legacy best-score key, deterministic payload transform, same-owner rollback snapshot and source-preserving destination read-back; the Chromium migration journey passes.
 
-**Implemented and exact-head CI verified on `28d73e2`**
+**Implemented and exact-head CI verified on `2ca7451`**
 - Dream Index: explicit import/start-fresh for v3 current and v2 fallback notebooks, preserving merge rules and raw recovery.
 - Museum of Almost Real Things: explicit import/start-fresh for saved artifact favorites, deterministic owner transform, rollback snapshot and stale/malformed-source protection.
 - Strange Archives: three independent owner transforms for Atlas of Unclaimed Names, The Office of Missing Minutes and The Registry of Unreturned Doors. Each uses its own key, namespace, explicit choice and rollback snapshot.
 - Field Notes: explicit owner-approved import/start-fresh for `curioid-anomaly-state-v1`, with owner-specific transform, rollback evidence, source re-read and source preservation.
 - Echonoise: explicit owner-approved import/start-fresh for its eleven exact legacy keys, grouped into app-owned session, songbook, lexicon, arcade and preference records with rollback and source-preservation checks.
 - UMBRA: explicit owner-approved import/start-fresh for its legacy IndexedDB project and appearance/arcade preference keys, with separate owner plans, rollback evidence and malformed/stale-source handling.
-- Moth Census: explicit owner-approved import/start-fresh for the legacy best-score key, with a deterministic transform, same-owner rollback snapshot, source re-read, destination read-back and original-key preservation. The dedicated Chromium migration/play journey passed in both exact-head workflows on `d004c5a`.
+- Moth Census: explicit owner-approved import/start-fresh for the legacy best-score key, with a deterministic transform, same-owner rollback snapshot, source re-read, destination read-back and original-key preservation. The dedicated Chromium migration/play journey passed in both exact-head workflows on `2ca7451`.
 
-Moth Census's legacy best-score migration is now complete and verified on `28d73e2`. The exhaustive localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory remains open; only owner-specific bounded migrations with explicit consent and rollback evidence are permitted. Blanket visitor migration remains disabled, and no real visitor dataset exists or is required.
+Moth Census's legacy best-score migration is complete. Doors98's four arcade score owners now also use explicit import-or-start-fresh choices, verified same-owner snapshots, durable choices, destination read-back and unchanged original keys. Image Lab has byte-verified per-file original export and re-import restoration; full archive/restore of its separate Blob database remains open. The exhaustive localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory remains open; only owner-specific bounded migrations with explicit consent and rollback evidence are permitted. Blanket visitor migration remains disabled, and no real visitor dataset exists or is required.
+
+- Doors98 Tetris, Flappy Bell, Doodle Hop and Bubble Pop require explicit Import Previous Best or Start Fresh. Each option records a same-owner recovery snapshot and durable choice, verifies destination read-back and preserves the original legacy key.
+- Image Lab supports per-file original download with exact filename and bytes. Re-import restores that file, but bulk archive/restore of `curioid-creative-studios-v2` is not implemented.
+- Current `main` is `8f141263aebb0f1571b0f8c90673138dd288fad3` with canonical empty tree `4b825dc642cb6eb9a060e54bf8d69288fbee4904`; PR #56 remains open and unmerged.
 
 ## Canonical inventory
 

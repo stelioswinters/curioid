@@ -3,29 +3,28 @@
 ## Current migration checkpoint - 19 December 2026
 
 - Working branch: `rebuild/curioid-2.0-foundation`.
-- PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged against `main`.
-- **Current fully verified code head:** `28d73e26acd0fbfba69970320aabb7cb7cb9df21` (`28d73e2`).
-- Exact-head push workflow [50462292818](https://github.com/stelioswinters/curioid/actions/runs/50462292818) and PR workflow [50462297016](https://github.com/stelioswinters/curioid/actions/runs/50462297016) both passed **76/76 steps**, with zero failures, on the identical SHA.
-- Both runs passed storage ownership and backup contracts, Astro type-check/build, Aether/OPFS recovery, combined static route assembly, the homepage responsive journeys, all listed app/browser journeys, the DUO 78-game profile-continuity suite, real Chromium IndexedDB/OPFS restore and restart tests, accessibility checks, four-viewport capture and combined-release checks.
-- The storage source-audit regression was corrected in this batch. The current 2.1 database `curioid-v2-storage-v1` and temporary health-check databases are explicitly separated from the legacy database inventory. Function parameters are no longer resolved as unrelated file-level string constants. The storage gate passed in both exact-head workflows.
-- The push run produced combined static release artifact `curioid-2.0-combined-release-28d73e26acd0fbfba69970320aabb7cb7cb9df21`, 8,202,084 bytes, SHA-256 `24edc6a21b2923a4a60aa9ac842e3677d81888b88bfae32a7903a05f67ed4b0b`, and visual comparison artifact `curioid-2.0-visual-comparison-28d73e26acd0fbfba69970320aabb7cb7cb9df21`, 4,642,652 bytes, SHA-256 `f4a114cebe5b030a5426031a1850a51ce5266fd0f43b6be6be1a1d48cd294bfd`. Both are temporary GitHub Actions artifacts, not a production deployment.
-- Catalogue: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Doors98 is 186/186 native with 0 pending across 14 groups. DUO contains 78 games.
-- Owner-approved import/start-fresh flows are implemented and covered for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives save owners, Field Notes, Echonoise, UMBRA and Moth Census. Legacy sources remain preserved; blanket visitor migration is disabled.
-- Doors98 Virtual PC has a native 2.1 host controller and isolated opaque-origin guest frame, with local engine/media selection, bounded file checks, disabled guest networking and fingerprinted machine-state recovery. CI validates its synthetic FakeV86 policy and browser bridge only. Real guest OS boot still requires owner-supplied legally usable compatible engine, firmware and guest media plus physical-device acceptance.
-- DUO's automated 78-game save/reload/resume and profile-continuity matrix passes. Physical two-device invitation, gameplay, relay and adverse-network reconnect acceptance remains open.
-- The exhaustive storage inventory remains open for all localStorage owners, dynamic IndexedDB stores, OPFS paths, Blob/File payloads and browser-bound handles/permissions. The passing static source audit is a bounded check, not proof that every app storage owner has been reconciled. No real visitor dataset exists or is required.
-- The automated matrix does not prove complete human parity, subjective game balance, physical-device behavior, independent security review, production recovery or live deployment readiness.
-- The current `main` ref is an empty-tree checkpoint. Reconcile it with the protected recovery source before any integration; do not merge PR #56 blindly.
+- PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged against `main`; GitHub reports it mergeable.
+- **Latest verified candidate code head:** `2ca74516b73ff6fcca3b1e5c59bc9606f08b103d` (`2ca7451`).
+- Exact-head push workflow [50466196226](https://github.com/stelioswinters/curioid/actions/runs/50466196226) and PR workflow [50466199891](https://github.com/stelioswinters/curioid/actions/runs/50466199891) both completed successfully with **76/76 steps and zero failures**. Both workflow records report the same `head_sha`.
+- The green matrix includes storage/backup contracts, Astro type-check/build, Aether/OPFS recovery, combined static route assembly, responsive capture, Doors98/Sandbox, owner-specific migrations, the DUO 78-game profile-continuity suite, browser restart/restore checks, Digital Art, GLITCHYARD, Image Lab original-file export and Espen Pro.
+- Catalogue: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Doors98 is 186/186 native with 0 pending across 14 groups; DUO contains 78 games.
+- **Doors98 score migration:** Tetris, Flappy Bell, Doodle Hop and Bubble Pop now offer explicit Import Previous Best or Start Fresh choices. A complete same-owner recovery snapshot is persisted and verified first, the choice is durable, destination read-back is checked, and legacy localStorage remains unchanged. Chromium tests cover import and start-fresh.
+- **Image Lab storage:** owner-scoped original image download preserves filename and exact bytes; its existing import flow restores a downloaded file. The separate `curioid-creative-studios-v2` Blob database is not part of the central `curioid-v2-storage-v1` plus OPFS backup bundle. Bulk library archive/restore remains open.
+- The push run produced combined static release artifact `curioid-2.0-combined-release-2ca74516b73ff6fcca3b1e5c59bc9606f08b103d`, 8,205,588 bytes, SHA-256 `8a1dd0972b0652cf92122ac64c786b1237aab5d8e0968c8ce63e2f1cf3ffd4df`, and visual comparison artifact `curioid-2.0-visual-comparison-2ca74516b73ff6fcca3b1e5c59bc9606f08b103d`, 4,643,113 bytes, SHA-256 `178362ea65e621f79fcdc305693ec0ac4f593cca4cd87c9e2e3d4e04d4dc7237`. Both are temporary GitHub Actions artifacts, not a production deployment.
+- Virtual PC's native host/controller and isolated opaque-origin guest frame are integrated. CI uses FakeV86 for policy and browser bridge checks only. Real guest OS boot still requires owner-supplied legally usable compatible engine, firmware and boot media, followed by physical-device acceptance.
+- DUO's automated 78-game save/reload/resume/profile-continuity suite and invitation/move/reconnect browser pilot pass. Two independent physical devices and adverse-network relay/reconnect acceptance remain open.
+- The source audit is bounded, not exhaustive. Reconcile all app-owned localStorage keys, dynamic IndexedDB stores, OPFS paths, Blob/File payloads and browser-bound handles/permissions. No real visitor dataset exists or is required.
+- The current `main` ref is `8f141263aebb0f1571b0f8c90673138dd288fad3`, with canonical empty-tree tree SHA `4b825dc642cb6eb9a060e54bf8d69288fbee4904`. The CI workflow separately checks the protected legacy source snapshot; do not treat that snapshot or the empty `main` base as proof that production cutover is reconciled.
 - No main merge, production deployment, DNS/Cloudflare change or visitor-data operation has occurred.
 
 ## Current unfinished work - use the canonical matrix
 
-1. Complete the exhaustive storage-owner inventory and add only proven, owner-specific bounded migrations with synthetic recovery and rollback evidence.
-2. Obtain legally usable v86 engine, firmware and guest media; perform real guest boot, storage-device and physical-browser acceptance.
-3. Complete DUO two-device invitation, gameplay, relay, adverse-network reconnect and packet recovery tests.
+1. Complete the exhaustive storage-owner inventory and include owner-scoped data in backup/export, especially bulk archive/restore for Image Lab's custom Blob database.
+2. Obtain legally usable v86 engine, firmware and guest media; perform real guest boot and physical-browser acceptance.
+3. Complete DUO invitation, gameplay, relay and adverse-network reconnect acceptance on two physical devices.
 4. Complete cross-app accessibility, physical-device and human product/playtesting, including Food Foundry and Spark Palace balance.
-5. Close any demonstrated Espen Pro parity gaps; finish independent security, backup/restore/rollback, offline/update, final artifact/checksum and production-baseline verification.
-6. Reconcile the empty-tree `main` target with the protected recovery source and obtain explicit owner authorization before merging or deploying.
+5. Close any demonstrated Espen Pro parity gaps; finish independent security, backup/restore/rollback and offline/update review.
+6. Reconcile the protected original source and production hosting with the empty-tree `main` base, then obtain explicit owner authorization before merging or deploying.
 
 The detailed checklist and exact evidence are maintained in [`v2/docs/COMPLETION-STATUS.md`](../v2/docs/COMPLETION-STATUS.md) and [`RELEASE-ACCEPTANCE-MATRIX.md`](docs/RELEASE-ACCEPTANCE-MATRIX.md). Do not use any older progress count below as current.
 
