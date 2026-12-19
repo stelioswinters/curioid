@@ -67,7 +67,10 @@ const observed = new Map();
 const unresolvedArguments = [];
 const uncovered = [];
 const legacyDatabaseNames = new Set(CURIOID_LEGACY_DATABASES.map(item => item.databaseName));
+// Current 2.1-owned database, intentionally separate from the legacy read-only inventory.
+const currentDatabaseNames = new Set(['curioid-v2-storage-v1']);
 const observedDatabaseOpens = new Map();
+const excludedTemporaryDatabaseOpens = [];
 const unresolvedDatabaseArguments = [];
 const unclassifiedDatabaseOpens = [];
 
@@ -75,7 +78,27 @@ function normalizeTemplate(value) {
   return value.replace(/\$\{[^}]+\}/g, 'sampleid');
 }
 
-function resolveKeyArgument(argument, constants) {
+function collectParameterNames(source) {
+  const names = new Set();
+  const patterns = [
+    /\bfunction(?:\s+[\w$]+)?\s*\(([^)]*)\)/g,
+    /\b(?:const|let|var)\s+[\w$]+\s*=\s*(?:async\s*)?\(([^)]*)\)\s*=>/g,
+    /\b(?:async\s*)?\(([^)]*)\)\s*=>/g,
+    /\b(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/g,
+  ];
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) {
+      const parameters = match[1] ?? '';
+      for (const parameter of parameters.split(',')) {
+        const name = parameter.trim().replace(/^\.\.\./, '').split(/[=?\s]/)[0];
+        if (/^[A-Za-z_$][\w$]*$/.test(name)) names.add(name);
+      }
+    }
+  }
+  return names;
+}
+
+function resolveKeyArgument(argument, constants, parameterNames = new Set()) {
   const value = argument.trim();
   if (!value) return null;
   const quote = value[0];
@@ -95,7 +118,7 @@ function resolveKeyArgument(argument, constants) {
     if (suffix.startsWith('+')) return value.slice(1, end) + '${dynamic}';
     return null;
   }
-  if (value === 'key') return null;
+  if (value === 'key' || parameterNames.has(value)) return null;
   if (/^[A-Za-z_$][\w$]*$/.test(value)) return constants.get(value) ?? null;
   return null;
 }
@@ -115,20 +138,65 @@ for (const file of [...files].sort()) {
   const source = await readFile(file, 'utf8');
   const label = relative(repositoryRoot, file).replaceAll('\\', '/');
   const constants = new Map();
+  const parameterNames = collectParameterNames(source);
   const declarationPattern = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(['"`])((?:\\.|[\s\S])*?)\2/g;
   for (const match of source.matchAll(declarationPattern)) constants.set(match[1], match[3]);
 
   const databaseOpenPattern = /\b(?:(?:window|self|globalThis)\s*\.\s*)?indexedDB\s*\.\s*open\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(databaseOpenPattern)) {
-    const databaseName = resolveKeyArgument(match[1], constants);
-    if (databaseName === null || databaseName.includes('$' + '{dynamic}')) {
+    const databaseName = resolveKeyArgument(match[1], constants, parameterNames);
+    if (databaseName === null || databaseName.includes('
+  }
+
+  const callPattern = /\b(?:window\s*\.\s*)?localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*([^,\r\n)]+)/g;
+  for (const match of source.matchAll(callPattern)) {
+    const key = resolveKeyArgument(match[1], constants);
+    if (key === null) {
+      unresolvedArguments.push({ file: label, line: sourceLine(source, match.index), argument: match[1].trim().slice(0, 100) });
+      continue;
+    }
+    const identity = label + ':' + key;
+    observed.set(identity, { file: label, line: sourceLine(source, match.index), key });
+    if (!recognized(key)) uncovered.push({ file: label, line: sourceLine(source, match.index), key });
+  }
+}
+
+assert.deepEqual(uncovered, [], 'Legacy source contains persistent localStorage keys that are not in the exact-key inventory, a reviewed owner pattern, or the explicit non-portable exclusion list.');
+assert.deepEqual(unclassifiedDatabaseOpens, [], 'Legacy source contains IndexedDB database names that are not classified in the legacy database descriptors. Add a source-backed descriptor or a clearly justified non-legacy exclusion.');
+console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
+  sourceFiles: files.size,
+  observedKeyUses: observed.size,
+  distinctKeys: new Set([...observed.values()].map(item => item.key)).size,
+  allowlistedExactKeys: exactKeys.size,
+  boundedDynamicFamilies: dynamicPatterns.length,
+  explicitNonPortableExclusions: [...excludedKeys.keys()],
+  explicitNonPortablePatterns: excludedPatterns.map(item => item.reason),
+  unresolvedComputedArguments: unresolvedArguments.length,
+  legacyDatabaseDescriptors: CURIOID_LEGACY_DATABASES.length,
+  currentOwnedIndexedDbNames: [...currentDatabaseNames],
+  observedIndexedDbOpenSites: observedDatabaseOpens.size,
+  distinctStaticIndexedDbNames: new Set([...observedDatabaseOpens.values()].map(item => item.databaseName)).size,
+  excludedTemporaryIndexedDbOpenSites: excludedTemporaryDatabaseOpens.length,
+  excludedTemporaryIndexedDbExamples: excludedTemporaryDatabaseOpens.slice(0, 8),
+  unresolvedIndexedDbOpenArguments: unresolvedDatabaseArguments.length,
+  unresolvedIndexedDbOpenExamples: unresolvedDatabaseArguments.slice(0, 12),
+  descriptorsWithoutStaticOpen: CURIOID_LEGACY_DATABASES
+    .filter(item => ![...observedDatabaseOpens.values()].some(entry => entry.databaseName === item.databaseName))
+    .map(item => item.databaseName),
+}));
+ + '{dynamic}')) {
       unresolvedDatabaseArguments.push({ file: label, line: sourceLine(source, match.index), argument: match[1].trim().slice(0, 100) });
       continue;
     }
-    const identity = label + ':' + databaseName;
-    observedDatabaseOpens.set(identity, { file: label, line: sourceLine(source, match.index), databaseName });
-    if (!legacyDatabaseNames.has(databaseName)) {
-      unclassifiedDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), databaseName });
+    const normalizedDatabaseName = normalizeTemplate(databaseName).replace(/\$\{HEALTH_PROBE_PREFIX\}/g, '__curioid_health_probe_');
+    if (/^__curioid_health_probe_[a-z0-9._-]+$/i.test(normalizedDatabaseName)) {
+      excludedTemporaryDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), reason: 'Explicitly temporary IndexedDB health-check probe; created and deleted inside the same diagnostic.' });
+      continue;
+    }
+    const identity = label + ':' + normalizedDatabaseName;
+    observedDatabaseOpens.set(identity, { file: label, line: sourceLine(source, match.index), databaseName: normalizedDatabaseName });
+    if (!legacyDatabaseNames.has(normalizedDatabaseName) && !currentDatabaseNames.has(normalizedDatabaseName)) {
+      unclassifiedDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), databaseName: normalizedDatabaseName });
     }
   }
 
