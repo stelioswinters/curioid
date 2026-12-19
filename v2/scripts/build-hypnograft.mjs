@@ -84,6 +84,7 @@ for (const tag of integrityTags) {
   assert.ok(['sha256', 'sha384', 'sha512'].includes(algorithm), 'Unsupported SRI algorithm: ' + localPath);
   const bytes = await readFile(resolve(sourceRoot, localPath));
   const actual = createHash(algorithm).update(bytes).digest('base64');
+  console.log('HYPNOGRAFT computed SRI:', localPath, algorithm + '-' + actual);
   assert.equal(actual, integrity.slice(separator + 1), 'HYPNOGRAFT HTML SRI mismatch: ' + localPath);
 }
 for (const path of referencedAssets) {
