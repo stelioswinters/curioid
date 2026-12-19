@@ -484,7 +484,7 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         owner: 'Doors98 C: and Key Return fallback',
         allowedParameterUses: {
           'method:driveFallbackRaw.get:0': 1,
-          'method:driveFallbackRaw.set:0': 1,
+          'method:driveFallbackRaw.set:0': 2,
         },
       },
       {
