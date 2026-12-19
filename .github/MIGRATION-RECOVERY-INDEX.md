@@ -4,8 +4,8 @@
 **Repository:** stelioswinters/curioid  
 **Active working branch:** rebuild/curioid-2.0-foundation  
 **Active review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56)  
-**Latest verified application-code head:** `2015049255aa462b2756639bc142b0d5c087c796`  
-**Exact-head CI:** push [50485734208](https://github.com/stelioswinters/curioid/actions/runs/50485734208) and PR [50485730401](https://github.com/stelioswinters/curioid/actions/runs/50485730401), both 76/76 successful.
+**Latest verified application-code head:** `47d21d67dfcc8ba3fc47122d6c56f5f643a258b1`  
+**Exact-head CI:** push [50498492578](https://github.com/stelioswinters/curioid/actions/runs/50498492578) and PR [50498497446](https://github.com/stelioswinters/curioid/actions/runs/50498497446), both 76/76 successful.
 
 This is the persistent recovery map for recent migration-related work across repository branches. It records exact branch tips, source/test/document locations, whether work is already in the active candidate, and what must not be copied again.
 
@@ -27,13 +27,14 @@ At the time this index was assembled, 86 repository branches were enumerated. Th
 - A separate archived pre-live-audit source branch is backup/main-before-live-audit-2026-12-08 at d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2.
 - Do not merge PR #56 into the empty-tree main until the production source and recovery baseline are reconciled. This task does not authorize cutover.
 
-### Computed localStorage owner-inventory checkpoint - 19 December 2026
+### Lexical storage resolver checkpoint - 19 December 2026
 
-- The scope-conservative source scan found 354 computed or parameterized localStorage argument expressions across 14 source modules. It treats function parameters and duplicate literal declarations as ambiguous instead of resolving them through the file-wide constants map; this surfaced 33 additional calls, including three Creative Tools and seven Web Experiments calls. The per-module counts and source-boundary assertions are in `v2/scripts/verify-legacy-storage-surface.mjs`.
-- Read [`v2/docs/migration/computed-localstorage-owner-inventory.md`](../v2/docs/migration/computed-localstorage-owner-inventory.md) before repeating this work. It records each module's owner domain and what still needs caller-to-key resolution.
-- Largest remaining call-site groups: `runtime/projects/categories/projects-category-operating-systems.js` (110) and `runtime/projects/projects-core.js` (109). Doors98 splits into 85 generic `key` helper arguments and 25 named arguments; `publisherTrustKey` is a non-portable security capability. The kernel splits into 42 generic `key`, 28 `tombstoneKey`, 16 `fallbackKey`, and the remaining 23 preference/workflow/package/journal forms. See the computed owner inventory before repeating this trace.
+- Exact source head `47d21d67dfcc8ba3fc47122d6c56f5f643a258b1` passed both exact-head workflows 76/76 with zero failures. The TypeScript lexical resolver now reports 173 unresolved localStorage argument expressions across 11 modules; all 14 source-owner contracts remain enforced, including three zero-count modules.
+- The resolver binds supported immutable declarations through their actual TypeScript lexical symbols and ignores regex-only matches in comments/string contents. Unknown dynamic placeholders fail closed using `!CURIOID_UNVERIFIED_DYNAMIC!`.
+- There are 12 source-backed bounded localStorage key families, including the finite 23-slug Doors98 settings family. Update-prompt and active-release leases are explicit non-portable exclusions restricted to source-derived normalized pathname scopes.
+- Largest current residuals: `runtime/projects/projects-core.js` (47) and `runtime/projects/categories/projects-category-operating-systems.js` (38). See [`v2/docs/migration/computed-localstorage-owner-inventory.md`](../v2/docs/migration/computed-localstorage-owner-inventory.md) for all 14 owner counts and the next callsite-mapping work.
 - This is not a claim that all computed keys are resolved or migratable. OPFS, Blob/File and browser-bound handle inventories remain open. No visitor data was accessed or changed.
-- Dynamic IndexedDB open sites are already classified; do not repeat that audit.
+- All eight dynamic IndexedDB open sites are already classified; do not repeat that audit.
 
 ## 2. Newest migration work by specialist branch
 
@@ -200,7 +201,7 @@ These branches are useful for historical recovery, not as the current 2.1 implem
 ## 7. Current storage inventory findings
 
 - Legacy source audit scans 90 protected legacy source files.
-- 69 distinct observed localStorage keys, 11 bounded dynamic localStorage key families, and 12 legacy IndexedDB descriptors are recorded. All 11 dynamic families have now been matched to their source builders and owner validators; their exact regexes, source paths and non-portable tombstone restrictions are recorded in `v2/docs/migration/computed-localstorage-owner-inventory.md`. Do not repeat this descriptor search; next work is lexical binding/caller mapping and binary-storage inventory.
+- 69 distinct observed localStorage keys, **12 bounded dynamic localStorage key families**, and 12 legacy IndexedDB descriptors are recorded. All 12 dynamic families have been matched to their source builders and owner validators. The TypeScript lexical resolver leaves 173 unresolved argument expressions across 11 modules; next work is proven helper callsite mapping and binary-storage inventory. Do not repeat the completed descriptor search or eight-site IndexedDB classification.
 - On the current session's corrected audit, all 8 dynamic IndexedDB open sites were classified by their actual guard/caller and unresolvedIndexedDbOpenArguments reached 0:
   - HYPNOGRAFT workspace opener: 1.
   - Temporary Health Check probes: 4.

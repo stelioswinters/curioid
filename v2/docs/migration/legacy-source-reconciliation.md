@@ -5,7 +5,7 @@
 **Active rebuild:** `rebuild/curioid-2.0-foundation`
 
 
-**Current 2.1 state — 17 December 2026:** Working branch `rebuild/curioid-2.0-foundation`, PR #56 open and unmerged. Code head `4e84abb4` passed both full exact-head workflows 76/76. Canonical registry: 57 primary experiences, 56 dedicated routes, 15 nested modes; Doors98: 186/186 native launch paths, 0 pending. The older 11–14 December entries below are provenance history; use [the completion matrix](../COMPLETION-STATUS.md) for current remaining work and release boundaries. The 19 December computed localStorage owner-grouping batch is documented in [the owner inventory](computed-localstorage-owner-inventory.md); 354 expressions are pinned to 14 modules after 33 scope-collision candidates were conservatively returned to the unresolved inventory, with exact caller-to-key mapping still open.
+**Current 2.1 state - 19 December 2026:** Working branch `rebuild/curioid-2.0-foundation`, PR #56 open and unmerged. Candidate head `47d21d67dfcc8ba3fc47122d6c56f5f643a258b1` passed both exact-head workflows 76/76 with zero failures. Canonical registry remains 57 primary experiences, 56 dedicated routes and 15 nested modes; Doors98 remains 186/186 native launch paths with 0 pending. The older 11-14 December entries below are provenance history; use [the completion matrix](../COMPLETION-STATUS.md) for current remaining work and release boundaries. The TypeScript lexical storage resolver now reports 173 unresolved localStorage argument expressions across 11 modules. The 14-module owner contract, 12 bounded key families and current residual distribution are documented in [the owner inventory](computed-localstorage-owner-inventory.md).
 
 ## Verified recovery
 
