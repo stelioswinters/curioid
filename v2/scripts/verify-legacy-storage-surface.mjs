@@ -352,6 +352,15 @@ const DOORS98_APP_ID_KEY_DOMAIN = Object.freeze([
   'curioid-doors98-app-recent-v1',
 ].sort());
 
+const DOORS98_DRIVE_FALLBACK_KEY_DOMAIN = Object.freeze([
+  'curioid-doors98-files-v1',
+  'curioid-doors98-recycle-v1',
+].sort());
+
+const DOORS98_CDRIVE_FILE_KEY_DOMAIN = Object.freeze([
+  'curioid-doors98-files-v1',
+]);
+
 function isDirectLocalStorageMethodCall(node, parameterReference) {
   if (!ts.isCallExpression(node) || node.arguments[0] !== parameterReference
     || !ts.isPropertyAccessExpression(node.expression)
@@ -448,6 +457,38 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         expectedStorageReferences: 1,
         keys: DOORS98_APP_ID_KEY_DOMAIN,
         owner: 'Doors98 app favorites/recent',
+      },
+      {
+        name: 'loadDriveFallback',
+        parameter: 'key',
+        expectedCallSites: 2,
+        expectedStorageReferences: 1,
+        keys: DOORS98_DRIVE_FALLBACK_KEY_DOMAIN,
+        owner: 'Doors98 C: and Key Return fallback',
+        allowedParameterUses: {
+          'method:driveFallbackRaw.set:0': 2,
+          'method:driveFallbackRaw.has:0': 1,
+        },
+      },
+      {
+        name: 'writeDriveFallback',
+        parameter: 'key',
+        expectedCallSites: 4,
+        expectedStorageReferences: 4,
+        keys: DOORS98_DRIVE_FALLBACK_KEY_DOMAIN,
+        owner: 'Doors98 C: and Key Return fallback',
+        allowedParameterUses: {
+          'method:driveFallbackRaw.get:0': 1,
+          'method:driveFallbackRaw.set:0': 1,
+        },
+      },
+      {
+        name: 'freezeDriveFallbackAfterPartialWrite',
+        parameter: 'key',
+        expectedCallSites: 1,
+        expectedStorageReferences: 1,
+        keys: DOORS98_CDRIVE_FILE_KEY_DOMAIN,
+        owner: 'Doors98 paired C: fallback recovery',
       },
     );
   }
@@ -879,9 +920,9 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 33,
+    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 27,
     owner: 'Doors98 and shared operating-system binders',
-    boundary: 'Generic safe read/write, list, restore, Personal Rooms, app-preference and icon-layout helpers remain open. The Favorites/Recent shortcut helpers and their single write-outcome classifier have complete symbol-bound callers over exactly two immutable keys; non-storage parameter uses are separately counted and allowlisted.',
+    boundary: 'Generic safe read/write, list, restore, Personal Rooms, broader app-preference and icon-layout helpers remain open. Favorites/Recent helpers have complete symbol-bound callers over two immutable keys; the C: and Key Return fallback helpers have complete caller sets over their two exact list keys, and paired-write freeze recovery is bounded to the C: files key. All non-storage parameter uses are separately counted and allowlisted.',
     verify(source, allSources, helperProofsByFile) {
       const settingNames = [
         'wallpaper', 'accent', 'scale', 'clock-format', 'labels', 'confirm-actions',
@@ -899,6 +940,9 @@ const computedArgumentOwnerContracts = [
       const read = proofs?.get('readDoorAppIds');
       const write = proofs?.get('writeDoorAppIds');
       const classify = proofs?.get('classifyDoorsShortcutWriteOutcome');
+      const loadFallback = proofs?.get('loadDriveFallback');
+      const writeFallback = proofs?.get('writeDriveFallback');
+      const freezeFallback = proofs?.get('freezeDriveFallbackAfterPartialWrite');
       return source.includes('safeGet=(key')
         && source.includes('readDoors98StoredList=(key')
         && source.includes('mutateDoors98StoredList=async(key,mutator')
@@ -906,10 +950,16 @@ const computedArgumentOwnerContracts = [
         && source.includes('curioid-doors98-${setting}')
         && source.includes("DOORS_APP_FAVORITES_KEY='curioid-doors98-app-favorites-v1'")
         && source.includes("DOORS_APP_RECENT_KEY='curioid-doors98-app-recent-v1'")
+        && source.includes("const filesKey='curioid-doors98-files-v1',recycleKey='curioid-doors98-recycle-v1'")
         && read?.callSites === 2 && read.storageReferences === 1
         && write?.callSites === 2 && write.storageReferences === 3
         && classify?.callSites === 1 && classify.storageReferences === 1
+        && loadFallback?.callSites === 2 && loadFallback.storageReferences === 1
+        && writeFallback?.callSites === 4 && writeFallback.storageReferences === 4
+        && freezeFallback?.callSites === 1 && freezeFallback.storageReferences === 1
         && [read,write,classify].every(proof => JSON.stringify(proof.keys) === JSON.stringify(DOORS98_APP_ID_KEY_DOMAIN))
+        && [loadFallback,writeFallback].every(proof => JSON.stringify(proof.keys) === JSON.stringify(DOORS98_DRIVE_FALLBACK_KEY_DOMAIN))
+        && JSON.stringify(freezeFallback.keys) === JSON.stringify(DOORS98_CDRIVE_FILE_KEY_DOMAIN)
         && settingNames.every(name => settingsDefinition.includes("['" + name + "',"));
     },
   },
@@ -1103,7 +1153,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 145, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 139, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
@@ -1111,6 +1161,8 @@ for (const key of FOOD_FOUNDRY_THEME_KEY_DOMAIN) assert.ok(exactKeys.has(key), '
 for (const key of ECHONOISE_PREFERENCE_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Echonoise preference key must be explicitly inventoried: ' + key);
 for (const key of ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Echonoise rollback key must be explicitly inventoried: ' + key);
 for (const key of DOORS98_APP_ID_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Doors98 app shortcut key must be explicitly inventoried: ' + key);
+for (const key of DOORS98_DRIVE_FALLBACK_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Doors98 fallback list key must be explicitly inventoried: ' + key);
+for (const key of DOORS98_CDRIVE_FILE_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Doors98 paired C: key must be explicitly inventoried: ' + key);
 for (const contract of computedArgumentOwnerContracts) {
   const source = sourceByFile.get(contract.file);
   assert.ok(source, 'Computed localStorage owner module is missing: ' + contract.file);
