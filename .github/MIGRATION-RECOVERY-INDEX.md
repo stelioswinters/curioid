@@ -4,8 +4,8 @@
 **Repository:** stelioswinters/curioid  
 **Active working branch:** rebuild/curioid-2.0-foundation  
 **Active review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56)  
-**Latest verified application-code head:** `47d21d67dfcc8ba3fc47122d6c56f5f643a258b1`  
-**Exact-head CI:** push [50498492578](https://github.com/stelioswinters/curioid/actions/runs/50498492578) and PR [50498497446](https://github.com/stelioswinters/curioid/actions/runs/50498497446), both 76/76 successful.
+**Latest verified application-code head:** `f67653eba60c701b4cff153fcf63a65e87741fc1`  
+**Exact-head CI:** push [50504901844](https://github.com/stelioswinters/curioid/actions/runs/50504901844) and PR [50504908651](https://github.com/stelioswinters/curioid/actions/runs/50504908651), both 76/76 successful with zero failures and zero skipped steps.
 
 This is the persistent recovery map for recent migration-related work across repository branches. It records exact branch tips, source/test/document locations, whether work is already in the active candidate, and what must not be copied again.
 
@@ -29,12 +29,22 @@ At the time this index was assembled, 86 repository branches were enumerated. Th
 
 ### Lexical storage resolver checkpoint - 19 December 2026
 
-- Exact source head `47d21d67dfcc8ba3fc47122d6c56f5f643a258b1` passed both exact-head workflows 76/76 with zero failures. The TypeScript lexical resolver now reports 173 unresolved localStorage argument expressions across 11 modules; all 14 source-owner contracts remain enforced, including three zero-count modules.
+- Exact source head `f67653eba60c701b4cff153fcf63a65e87741fc1` passed both exact-head workflows 76/76 with zero failures and zero skipped steps. The TypeScript lexical resolver reports 173 unresolved localStorage argument expressions across 11 modules; the new CI diagnostic groups them into 125 helper/callsite groups. All 14 source-owner contracts remain enforced, including three zero-count modules.
 - The resolver binds supported immutable declarations through their actual TypeScript lexical symbols and ignores regex-only matches in comments/string contents. Unknown dynamic placeholders fail closed using `!CURIOID_UNVERIFIED_DYNAMIC!`.
 - There are 12 source-backed bounded localStorage key families, including the finite 23-slug Doors98 settings family. Update-prompt and active-release leases are explicit non-portable exclusions restricted to source-derived normalized pathname scopes.
 - Largest current residuals: `runtime/projects/projects-core.js` (47) and `runtime/projects/categories/projects-category-operating-systems.js` (38). See [`v2/docs/migration/computed-localstorage-owner-inventory.md`](../v2/docs/migration/computed-localstorage-owner-inventory.md) for all 14 owner counts and the next callsite-mapping work.
 - This is not a claim that all computed keys are resolved or migratable. OPFS, Blob/File and browser-bound handle inventories remain open. No visitor data was accessed or changed.
 - All eight dynamic IndexedDB open sites are already classified; do not repeat that audit.
+
+
+
+### Verified grouped localStorage callsite diagnostics - 19 December 2026
+
+- Added AST-derived helper and callback-chain, argument-form, bounded callsite-expression and source-line diagnostics to `v2/scripts/verify-legacy-storage-surface.mjs`.
+- On exact code head `f67653eba60c701b4cff153fcf63a65e87741fc1`, push [50504901844](https://github.com/stelioswinters/curioid/actions/runs/50504901844) and PR [50504908651](https://github.com/stelioswinters/curioid/actions/runs/50504908651) both passed 76/76. The emitted diagnostic contains 125 groups representing the unchanged 173 unresolved expressions across 11 modules.
+- This is a source-traceability improvement only. No localStorage keys were reclassified, rewritten or migrated. The HTML-only DUO calls remain on the conservative fallback. Next resolve only proven caller sets, starting with the 38 shared-OS/Doors98 and 47 kernel residuals; then inventory OPFS, Blob/File and browser-bound handles.
+- Focused review of UMBRA specialist branch `8dbf9af9cfd4c97951fa39468f1de1b57b4de3cc` found no safe missing source fix: the active candidate already has stricter readonly `legacySources as const`, while the specialist browser change uses `amber`, which is outside the active valid theme set (`signal`, `violet`, `ice`). The specialist branch's unused import/relaxed typing and invalid test value were not transplanted. Field Notes specialist branch `2ddce9db57e5a649e5fa92684812d72df36c30b4` uses an alternate service/UI state model; the active candidate already covers explicit import/fresh choice, hidden unapproved notes, provenance, source preservation, same-owner rollback, stale/malformed-source protection and browser checks. No whole-file replacement was taken; inspect any remaining stale-state UI or mobile-only test differences as a focused follow-up rather than weakening active code.
+- The branch remains a candidate PR, not an accepted production release. The main empty-tree/protected-source reconciliation, owner-supplied Virtual PC boot media, physical-device DUO testing, human review, independent security and recovery drills, and deployment authorization remain open.
 
 ## 2. Newest migration work by specialist branch
 
@@ -320,7 +330,7 @@ Captured from GitHub on 19 December 2026. Each row is the branch tip SHA observe
 | `performance/os-food-foundry-module-v1.423` | `540890ee64923387449965b3a8ddf669eb1e67e3` |
 | `qa/os-binder-lifecycle-v1.423` | `fca28b8c4d953b4d9f86b274195590b5a7840adb` |
 | `qol/toolbox-mobile-accessibility-v1.423` | `2fbad256658d2debd0c3a09ba58e234c5029757b` |
-| `rebuild/curioid-2.0-foundation` | `2015049255aa462b2756639bc142b0d5c087c796` |
+| `rebuild/curioid-2.0-foundation` | `f67653eba60c701b4cff153fcf63a65e87741fc1` |
 | `release/curioid-v0.1.592` | `f340cdb5350b76eee55d87c0f4be3ea6f7fd963b` |
 | `release/curioid-v0.1.593-asset-recovery` | `7f3531a47f01beac6490209bc66e6c5f108395ac` |
 | `release/v1.345` | `84f306faf19ad0b62a524d58b54cd9e1d0acf63c` |

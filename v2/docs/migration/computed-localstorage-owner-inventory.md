@@ -3,16 +3,16 @@
 **Date:** 19 December 2026  
 **Repository:** `stelioswinters/curioid`  
 **Working branch:** `rebuild/curioid-2.0-foundation`  
-**Verified source head:** `47d21d67dfcc8ba3fc47122d6c56f5f643a258b1`  
-**Exact-head push:** [76/76 successful](https://github.com/stelioswinters/curioid/actions/runs/50498492578)  
-**Exact-head PR:** [76/76 successful](https://github.com/stelioswinters/curioid/actions/runs/50498497446)  
+**Verified source head:** `f67653eba60c701b4cff153fcf63a65e87741fc1`  
+**Exact-head push:** [76/76 successful](https://github.com/stelioswinters/curioid/actions/runs/50504901844)  
+**Exact-head PR:** [76/76 successful](https://github.com/stelioswinters/curioid/actions/runs/50504908651)  
 **Verifier:** [`v2/scripts/verify-legacy-storage-surface.mjs`](../../scripts/verify-legacy-storage-surface.mjs)
 
 ## Current result
 
 The legacy-source verifier scans 90 protected root-source files. The TypeScript lexical resolver now binds localStorage call arguments to actual `const` declarations and scopes in JavaScript/MJS files. HTML without separately extracted script files retains the conservative fallback.
 
-The verified baseline is **173 unresolved computed or parameterized localStorage argument expressions across 11 modules**. The CI contract retains all 14 known owner modules, including three modules now at zero unresolved calls. The previous file-wide regex inventory of 354 candidates is historical only; lexical binding resolved source-declared constants and filtered non-call regex matches. It must not be reported as the current unresolved count.
+The verified baseline is **173 unresolved computed or parameterized localStorage argument expressions across 11 modules**, organized by the green CI diagnostic into **125 groups**. Each group now carries the operation, argument form, containing helper/callback chain, bounded argument text, exact callsite snippets and source lines. The CI contract retains all 14 known owner modules, including three modules now at zero unresolved calls. The previous file-wide regex inventory of 354 candidates is historical only; lexical binding resolved source-declared constants and filtered non-call regex matches. It must not be reported as the current unresolved count.
 
 The 173 expressions are argument expressions, not 173 distinct keys, missing records or database opens. All eight dynamic IndexedDB open sites remain source-classified, with `unresolvedIndexedDbOpenArguments: 0`. The current legacy inventory reports 69 distinct observed localStorage keys and 79 observed key uses. None of these source audits reads, invents or changes visitor records.
 
@@ -70,11 +70,12 @@ Before lexical binding, the file-wide regex scan counted 110 candidates in the D
 
 ## Remaining storage work
 
-1. Add grouped diagnostics for the current 173 residual expressions, by source file, argument form, containing helper and callsite. Use those diagnostics to resolve only cases where every relevant caller is provably known.
-2. Resolve the 38 remaining Doors98/shared-OS calls to an exact key, one of the 12 bounded families or an explicit non-portable exclusion. Never migrate publisher trust or recovery journals as ordinary app records.
-3. Resolve the 47 remaining kernel calls while preserving owner/service/record identity. Tombstones and permission/connect state are not normal app records.
-4. Close the smaller residual groups in Visitor Toolbox, DUO HTML fallback, HYPNOGRAFT, Strange Archives, Tiny Games, Echonoise, Food Foundry and site runtime. Retain the three zero-count owner contracts.
-5. Complete separate inventories for IndexedDB schema/store versions, OPFS paths, Blob/File payloads and browser-bound file/directory handles. The eight dynamic IndexedDB open sites are already classified; do not repeat that audit.
-6. Only implement owner-specific migration after proving source owner and schema, using explicit owner consent, bounded/versioned transformations, source preservation, destination read-back, idempotent restart, rollback and interrupted-write recovery.
+1. **Completed:** Add grouped diagnostics for the 173 residual expressions. The green exact-head CI emits 125 groups by source file, method, argument form, helper/callback chain and argument text, with bounded callsite snippets and lines. The diagnostic is emitted in the `LEXICAL_STORAGE_DIAGNOSTIC` CI log. It does not infer a key, change the 173 unresolved count, or authorize migration.
+2. Use these groups to resolve only cases where every relevant caller and immutable key argument are provably known.
+3. Resolve the 38 remaining Doors98/shared-OS calls to an exact key, one of the 12 bounded families or an explicit non-portable exclusion. Never migrate publisher trust or recovery journals as ordinary app records.
+4. Resolve the 47 remaining kernel calls while preserving owner/service/record identity. Tombstones and permission/connect state are not normal app records.
+5. Close the smaller residual groups in Visitor Toolbox, DUO HTML fallback, HYPNOGRAFT, Strange Archives, Tiny Games, Echonoise, Food Foundry and site runtime. Retain the three zero-count owner contracts.
+6. Complete separate inventories for IndexedDB schema/store versions, OPFS paths, Blob/File payloads and browser-bound file/directory handles. The eight dynamic IndexedDB open sites are already classified; do not repeat that audit.
+7. Only implement owner-specific migration after proving source owner and schema, using explicit owner consent, bounded/versioned transformations, source preservation, destination read-back, idempotent restart, rollback and interrupted-write recovery.
 
 No visitor records were inspected, created, modified, copied or deleted. The project is a new site and no visitor dataset is assumed.
