@@ -681,6 +681,80 @@ function resolveVerifiedDoors98DraftKeyCall(argument, checker) {
   return ['curioid-doors98-ide-draft-javascript', 'curioid-doors98-ide-source-only-text'];
 }
 
+function collectVerifiedDoors98PendingDraftKeyDomain(sourceFile, checker) {
+  const result = new Map();
+  const path = relative(repositoryRoot, sourceFile.fileName).replaceAll('\\\\', '/');
+  if (path !== 'runtime/projects/categories/projects-category-operating-systems.js') return result;
+
+  const walk = (node, visit) => {
+    visit(node);
+    ts.forEachChild(node, child => walk(child, visit));
+  };
+  const declarations = [];
+  const draftCalls = [];
+  walk(sourceFile, node => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)
+      && node.name.text === 'pendingDraftKey') declarations.push(node);
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)
+      && node.expression.text === 'draftKey') draftCalls.push(node);
+  });
+  assert.equal(declarations.length, 1, 'Doors98 must have one pendingDraftKey binding.');
+  const declaration = declarations[0];
+  assert.ok(ts.isVariableDeclarationList(declaration.parent)
+    && (declaration.parent.flags & ts.NodeFlags.Let)
+    && declaration.initializer?.kind === ts.SyntaxKind.NullKeyword,
+  'pendingDraftKey must begin empty and remain a mutable, explicitly-cleared draft buffer.');
+  const pendingSymbol = checker.getSymbolAtLocation(declaration.name);
+  assert.ok(pendingSymbol, 'pendingDraftKey must have one bound lexical symbol.');
+  assert.equal(draftCalls.length, 1, 'Only the reviewed input listener may build a deferred draft key.');
+  const builderKeys = resolveVerifiedDoors98DraftKeyCall(draftCalls[0], checker);
+  assert.deepEqual(builderKeys, [
+    'curioid-doors98-ide-draft-javascript',
+    'curioid-doors98-ide-source-only-text',
+  ], 'The deferred draft key may only use the two bounded Language Studio builder branches.');
+
+  let nullGuard = 0;
+  let safeSetCall = 0;
+  let clearAfterFlush = 0;
+  let assignFromBuilder = 0;
+  walk(sourceFile, node => {
+    if (!ts.isIdentifier(node) || node === declaration.name
+      || checker.getSymbolAtLocation(node) !== pendingSymbol) return;
+    const parent = node.parent;
+    if (ts.isBinaryExpression(parent) && parent.left === node
+      && parent.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken
+      && parent.right.kind === ts.SyntaxKind.NullKeyword) {
+      nullGuard += 1;
+      return;
+    }
+    if (ts.isCallExpression(parent) && ts.isIdentifier(parent.expression)
+      && parent.expression.text === 'safeSet' && parent.arguments[0] === node) {
+      safeSetCall += 1;
+      return;
+    }
+    if (ts.isBinaryExpression(parent) && parent.left === node
+      && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+      && parent.right.kind === ts.SyntaxKind.NullKeyword) {
+      clearAfterFlush += 1;
+      return;
+    }
+    if (ts.isBinaryExpression(parent) && parent.left === node
+      && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+      && parent.right === draftCalls[0]) {
+      assignFromBuilder += 1;
+      return;
+    }
+    throw new Error('pendingDraftKey has an unreviewed read or write outside its guarded flush and finite builder assignment.');
+  });
+  assert.deepEqual(
+    { nullGuard, safeSetCall, clearAfterFlush, assignFromBuilder },
+    { nullGuard: 1, safeSetCall: 1, clearAfterFlush: 1, assignFromBuilder: 1 },
+    'pendingDraftKey must be guarded, flushed once, cleared after the flush, and assigned only from draftKey().',
+  );
+  result.set(pendingSymbol, builderKeys);
+  return result;
+}
+
 function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
   const empty = { parameterKeyDomains: new Map(), helperProofs: new Map() };
   const path = sourceFile.fileName.replaceAll('\\\\', '/');
@@ -729,6 +803,27 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         allowedParameterUses: {
           'method:doors98KnownRaw.has:0': 1,
           'method:doors98KnownRaw.set:0': 1,
+        },
+      },
+      {
+        name: 'safeSet',
+        parameter: 'key',
+        declarationKind: 'const-function',
+        expectedCallSites: 46,
+        expectedStorageReferences: 5,
+        keys: DOORS98_SAFE_GET_KEY_DOMAIN,
+        allowSubsetKeys: true,
+        owner: 'Doors98 serialized preference and draft writer',
+        allowedParameterUses: {
+          'method:doors98PendingPreferenceWrites.get:0': 2,
+          'method:doors98KnownRaw.has:0': 2,
+          'method:doors98KnownRaw.get:0': 1,
+          'method:localStorage.getItem:0': 4,
+          'method:doors98KnownRaw.set:0': 2,
+          'method:doors98PendingPreferenceWrites.set:0': 1,
+          'method:doors98PendingPreferenceWrites.delete:0': 1,
+          'method:localStorage.setItem:0': 1,
+          'template-interpolation': 4,
         },
       },
       {
@@ -910,6 +1005,9 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
   if (!helperSpecs.length) return empty;
 
   const result = empty;
+  for (const [symbol, keys] of collectVerifiedDoors98PendingDraftKeyDomain(sourceFile, checker)) {
+    result.parameterKeyDomains.set(symbol, keys);
+  }
   for (const spec of helperSpecs) {
     const declarations = [];
     const collectDeclarations = node => {
@@ -1357,9 +1455,9 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 17,
+    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 12,
     owner: 'Doors98 and shared operating-system binders',
-    boundary: 'The safeSetUnlocked C: fallback writer is proven across four callers and two exact fallback keys. Generic safe read/write, list, restore, Personal Rooms, broader app-preference and icon-layout helpers remain open. Favorites/Recent helpers have complete symbol-bound callers over two immutable keys; the C: and Key Return fallback helpers have complete caller sets over their two exact list keys, and paired-write freeze recovery is bounded to the C: files key. All non-storage parameter uses are separately counted and allowlisted.',
+    boundary: 'The shared safeSet preference writer is caller-proven across 46 sites and five localStorage operations; its deferred Language Studio key is bound to the finite draftKey() builder. safeSetUnlocked C: fallback, stored-list readers/mutators, shared safeGet cache and icon-layout loops are also proven. Generic list restore and Personal Rooms helpers remain open. Favorites/Recent helpers have complete symbol-bound callers over two immutable keys; the C: and Key Return fallback helpers have complete caller sets over their two exact list keys, and paired-write freeze recovery is bounded to the C: files key. All non-storage parameter uses are separately counted and allowlisted.',
     verify(source, allSources, helperProofsByFile) {
       const settingNames = [
         'wallpaper', 'accent', 'scale', 'clock-format', 'labels', 'confirm-actions',
@@ -1382,7 +1480,10 @@ const computedArgumentOwnerContracts = [
       const freezeFallback = proofs?.get('freezeDriveFallbackAfterPartialWrite');
       const safeSetUnlocked = proofs?.get('safeSetUnlocked');
       const safeGet = proofs?.get('safeGet');
+      const safeSet = proofs?.get('safeSet');
       return safeGet?.callSites === 79 && safeGet.storageReferences === 1
+        && safeSet?.callSites === 46 && safeSet.storageReferences === 5
+        && safeSet.keys.every(key => DOORS98_SAFE_GET_KEY_DOMAIN.includes(key))
         && JSON.stringify(safeGet.keys) === JSON.stringify(DOORS98_SAFE_GET_KEY_DOMAIN)
         && safeSetUnlocked?.callSites === 4 && safeSetUnlocked.storageReferences === 2
         && JSON.stringify(safeSetUnlocked.keys) === JSON.stringify(DOORS98_DRIVE_FALLBACK_KEY_DOMAIN)
@@ -1625,7 +1726,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 112, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 107, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
