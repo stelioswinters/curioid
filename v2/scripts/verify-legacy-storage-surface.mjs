@@ -166,14 +166,57 @@ const dynamicDatabaseOpenClassifications = [
   },
 ];
 
+const VERIFIED_TEMPLATE_SAMPLES = new Map([
+  // Stable CURIOID experience, package and folder identifiers.
+  ['experienceId', 'sampleid'],
+  ['id', 'sampleid'],
+  ['parentId', 'sampleid'],
+  ['appId', 'sampleapp'],
+  ['folderId', 'samplefolder'],
+  ['folder.id', 'samplefolder'],
+  ['activeFolder', 'samplefolder'],
+  // Owner/service/record key components are validated by the kernel before use.
+  ['owner', 'sampleowner'],
+  ['service', 'personal-items'],
+  ['record.key', 'sampleowner::personal-items::sampleid'],
+  ['change.key', 'sampleowner::personal-items::sampleid'],
+  ['key', 'sampleowner::personal-items::sampleid'],
+  // Finite source-owned Doors98 builders.
+  ['setting', 'wallpaper'],
+  ['sourceOnlyExtension', 'txt'],
+  ['language.value', 'javascript'],
+  // Disposable diagnostic database prefix; separately verified at its call site.
+  ['HEALTH_PROBE_PREFIX', '__curioid_health_probe_'],
+]);
+const UNVERIFIED_DYNAMIC_TEMPLATE_VALUE = '__curioid_unverified_dynamic__';
+
 function normalizeTemplate(value) {
   return value.replace(/\$\{([^}]+)\}/g, (_match, expression) => {
     const name = String(expression).replace(/\s+/g, '');
-    if (name === 'setting') return 'wallpaper';
-    if (name === 'record.key' || name === 'change.key' || name === 'key') return 'sampleowner::personal-items::sampleid';
-    return 'sampleid';
+    return VERIFIED_TEMPLATE_SAMPLES.get(name) ?? UNVERIFIED_DYNAMIC_TEMPLATE_VALUE;
   });
 }
+
+assert.equal(
+  normalizeTemplate('curioid-assistant-mode-v1:${experienceId}'),
+  'curioid-assistant-mode-v1:sampleid',
+  'Known experience-scoped keys must use their exact source-confirmed placeholder.',
+);
+assert.equal(
+  normalizeTemplate('curioid-doors98-${setting}'),
+  'curioid-doors98-wallpaper',
+  'Doors98 settings must normalize only through the finite setting builder.',
+);
+assert.equal(
+  normalizeTemplate('curioid-project-preferences-v2:${unreviewedIdentifier}'),
+  'curioid-project-preferences-v2:' + UNVERIFIED_DYNAMIC_TEMPLATE_VALUE,
+  'Unknown template identifiers must fail closed instead of inheriting a generic slug.',
+);
+assert.equal(
+  normalizeTemplate('curioid-local-service-v1:${owner}::${service}::${record.key}'),
+  'curioid-local-service-v1:sampleowner::personal-items::sampleowner::personal-items::sampleid',
+  'Owner/service/record placeholders must be normalized only through their reviewed source forms.',
+);
 
 function collectParameterNames(source) {
   const names = new Set();
