@@ -366,7 +366,12 @@ function isDirectLocalStorageMethodCall(node, parameterReference) {
     || !ts.isPropertyAccessExpression(node.expression)
     || !['getItem', 'setItem', 'removeItem'].includes(node.expression.name.text)) return false;
   const receiver = node.expression.expression;
-  return ts.isIdentifier(receiver) && receiver.text === 'localStorage';
+  const isDirectStorage = ts.isIdentifier(receiver) && receiver.text === 'localStorage';
+  const isWindowStorage = ts.isPropertyAccessExpression(receiver)
+    && receiver.name.text === 'localStorage'
+    && ts.isIdentifier(receiver.expression)
+    && ['window', 'self', 'globalThis'].includes(receiver.expression.text);
+  return isDirectStorage || isWindowStorage;
 }
 
 function describeAllowedStorageParameterUse(node, sourceFile) {
