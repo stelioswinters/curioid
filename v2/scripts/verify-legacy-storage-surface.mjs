@@ -331,6 +331,10 @@ const STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN = Object.freeze([
   'curioid-unreturned-doors',
 ].sort());
 
+const FOOD_FOUNDRY_THEME_KEY_DOMAIN = Object.freeze([
+  'curioid-nourish-os-theme-v1',
+]);
+
 function isDirectLocalStorageMethodCall(node, parameterReference) {
   if (!ts.isCallExpression(node) || node.arguments[0] !== parameterReference
     || !ts.isPropertyAccessExpression(node.expression)
@@ -360,22 +364,37 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
       owner: 'Strange Archives',
     });
   }
+  if (path.endsWith('/runtime/projects/os/projects-os-food-foundry.js')) {
+    helperSpecs.push(
+      { name: 'safeGet', parameter: 'key', expectedCallSites: 1, expectedStorageReferences: 1, keys: FOOD_FOUNDRY_THEME_KEY_DOMAIN, owner: 'Food Foundry', declarationKind: 'const-function' },
+      { name: 'safeSet', parameter: 'key', expectedCallSites: 1, expectedStorageReferences: 2, keys: FOOD_FOUNDRY_THEME_KEY_DOMAIN, owner: 'Food Foundry', declarationKind: 'const-function' },
+    );
+  }
   if (!helperSpecs.length) return empty;
 
   const result = empty;
   for (const spec of helperSpecs) {
     const declarations = [];
     const collectDeclarations = node => {
-      if (ts.isFunctionDeclaration(node) && node.name?.text === spec.name) declarations.push(node);
+      if (ts.isFunctionDeclaration(node) && node.name?.text === spec.name) {
+        declarations.push({ callable: node, binding: node.name });
+      } else if (spec.declarationKind === 'const-function'
+        && ts.isVariableDeclaration(node)
+        && ts.isIdentifier(node.name)
+        && node.name.text === spec.name
+        && node.initializer
+        && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))) {
+        declarations.push({ callable: node.initializer, binding: node.name });
+      }
       ts.forEachChild(node, collectDeclarations);
     };
     collectDeclarations(sourceFile);
     assert.equal(declarations.length, 1, spec.owner + ' storage helper must have one statically declared owner: ' + spec.name);
 
-    const declaration = declarations[0];
-    const parameter = declaration.parameters.find(item => ts.isIdentifier(item.name) && item.name.text === spec.parameter);
+    const { callable, binding } = declarations[0];
+    const parameter = callable.parameters.find(item => ts.isIdentifier(item.name) && item.name.text === spec.parameter);
     assert.ok(parameter, spec.owner + ' storage helper key parameter is missing: ' + spec.name);
-    const functionSymbol = checker.getSymbolAtLocation(declaration.name);
+    const functionSymbol = checker.getSymbolAtLocation(binding);
     const parameterSymbol = checker.getSymbolAtLocation(parameter.name);
     assert.ok(functionSymbol && parameterSymbol, 'TypeScript must bind ' + spec.owner + ' helper and key parameter symbols: ' + spec.name);
 
@@ -384,7 +403,7 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
     const invalidParameterReferences = [];
     let storageReferenceCount = 0;
     const inspectReferences = node => {
-      if (ts.isIdentifier(node) && node !== declaration.name && node !== parameter.name) {
+      if (ts.isIdentifier(node) && node !== binding && node !== parameter.name) {
         const symbol = checker.getSymbolAtLocation(node);
         if (symbol === functionSymbol) {
           const parent = node.parent;
@@ -827,13 +846,22 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/os/projects-os-food-foundry.js', expectedOccurrences: 3,
+    file: 'runtime/projects/os/projects-os-food-foundry.js', expectedOccurrences: 0,
     owner: 'Food Foundry',
-    boundary: 'Current profile, retained legacy profile and appearance theme are distinct fixed namespaces.',
-    verify(source) {
+    boundary: 'The safeGet and safeSet const-arrow helpers each have one direct, symbol-bound caller using the immutable THEME_KEY; safeGet uses its key parameter once and safeSet uses it twice, only in direct localStorage operations.',
+    verify(source, allSources, helperProofsByFile) {
+      const proofs = helperProofsByFile.get('runtime/projects/os/projects-os-food-foundry.js');
+      const read = proofs?.get('safeGet');
+      const write = proofs?.get('safeSet');
       return source.includes("KEY='curioid-food-foundry-v2'")
         && source.includes("OLD_KEY='curioid-food-foundry-v1'")
-        && source.includes("THEME_KEY='curioid-nourish-os-theme-v1'");
+        && source.includes("THEME_KEY='curioid-nourish-os-theme-v1'")
+        && source.includes("const safeGet=(key")
+        && source.includes("const safeSet=(key,value)")
+        && read?.callSites === 1 && read.storageReferences === 1
+        && write?.callSites === 1 && write.storageReferences === 2
+        && JSON.stringify(read.keys) === JSON.stringify(FOOD_FOUNDRY_THEME_KEY_DOMAIN)
+        && JSON.stringify(write.keys) === JSON.stringify(FOOD_FOUNDRY_THEME_KEY_DOMAIN);
     },
   },
   {
@@ -931,10 +959,11 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 164, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 161, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
+for (const key of FOOD_FOUNDRY_THEME_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Food Foundry theme key must be explicitly inventoried: ' + key);
 for (const contract of computedArgumentOwnerContracts) {
   const source = sourceByFile.get(contract.file);
   assert.ok(source, 'Computed localStorage owner module is missing: ' + contract.file);
