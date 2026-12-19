@@ -642,6 +642,17 @@ function collectVerifiedDoors98IconLayoutLoopKeyDomains(sourceFile, checker) {
   return result;
 }
 
+const DOORS98_LOCAL_WRITE_FAILURE_KEY_DOMAIN = Object.freeze([
+  'curioid-doors98-appointments-v1',
+  'curioid-doors98-archive-v1',
+  'curioid-doors98-atlas-visited-v1',
+  'curioid-doors98-budget-v1',
+  'curioid-doors98-clipboard-v1',
+  'curioid-doors98-registry-v1',
+  'curioid-doors98-restore-points-v1',
+  'curioid-doors98-task-board-v1',
+].sort());
+
 const DOORS98_SAFE_GET_KEY_DOMAIN = Object.freeze([
   ...CURIOID_LEGACY_LOCAL_STORAGE_KEYS.filter(key => key.startsWith('curioid-doors98-')),
   'curioid-doors98-ide-draft-javascript',
@@ -849,6 +860,14 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
           'method:doors98PendingPreferenceWrites.delete:0': 1,
           'template-interpolation': 5,
         },
+      },
+      {
+        name: 'curioidClassifyLocalWriteFailure',
+        parameter: 'key',
+        expectedCallSites: 8,
+        expectedStorageReferences: 1,
+        keys: DOORS98_LOCAL_WRITE_FAILURE_KEY_DOMAIN,
+        owner: 'Doors98 local-write outcome classifier',
       },
       {
         name: 'readDoorAppIds',
@@ -1479,9 +1498,9 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 12,
+    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 11,
     owner: 'Doors98 and shared operating-system binders',
-    boundary: 'The shared safeSet preference writer is caller-proven across 46 sites and five localStorage operations; its deferred Language Studio key is bound to the finite draftKey() builder. safeSetUnlocked C: fallback, stored-list readers/mutators, shared safeGet cache and icon-layout loops are also proven. Generic list restore and Personal Rooms helpers remain open. Favorites/Recent helpers have complete symbol-bound callers over two immutable keys; the C: and Key Return fallback helpers have complete caller sets over their two exact list keys, and paired-write freeze recovery is bounded to the C: files key. All non-storage parameter uses are separately counted and allowlisted.',
+    boundary: 'The shared safeSet preference writer is caller-proven across 46 sites and five localStorage operations; its deferred Language Studio key is bound to the finite draftKey() builder. The local-write failure classifier is proven across eight app-specific writers and eight exact keys. safeSetUnlocked C: fallback, stored-list readers/mutators, shared safeGet cache and icon-layout loops are also proven. Generic list restore and Personal Rooms helpers remain open. Favorites/Recent helpers have complete symbol-bound callers over two immutable keys; the C: and Key Return fallback helpers have complete caller sets over their two exact list keys, and paired-write freeze recovery is bounded to the C: files key. All non-storage parameter uses are separately counted and allowlisted.',
     verify(source, allSources, helperProofsByFile) {
       const settingNames = [
         'wallpaper', 'accent', 'scale', 'clock-format', 'labels', 'confirm-actions',
@@ -1505,9 +1524,12 @@ const computedArgumentOwnerContracts = [
       const safeSetUnlocked = proofs?.get('safeSetUnlocked');
       const safeGet = proofs?.get('safeGet');
       const safeSet = proofs?.get('safeSet');
+      const writeFailure = proofs?.get('curioidClassifyLocalWriteFailure');
       return safeGet?.callSites === 79 && safeGet.storageReferences === 1
         && safeSet?.callSites === 46 && safeSet.storageReferences === 5
         && safeSet.keys.every(key => DOORS98_SAFE_GET_KEY_DOMAIN.includes(key))
+        && writeFailure?.callSites === 8 && writeFailure.storageReferences === 1
+        && JSON.stringify(writeFailure.keys) === JSON.stringify(DOORS98_LOCAL_WRITE_FAILURE_KEY_DOMAIN)
         && JSON.stringify(safeGet.keys) === JSON.stringify(DOORS98_SAFE_GET_KEY_DOMAIN)
         && safeSetUnlocked?.callSites === 4 && safeSetUnlocked.storageReferences === 2
         && JSON.stringify(safeSetUnlocked.keys) === JSON.stringify(DOORS98_DRIVE_FALLBACK_KEY_DOMAIN)
@@ -1750,7 +1772,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 107, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 106, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
