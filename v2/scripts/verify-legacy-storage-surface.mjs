@@ -706,12 +706,15 @@ function collectVerifiedDoors98PendingDraftKeyDomain(sourceFile, checker) {
   'pendingDraftKey must begin empty and remain a mutable, explicitly-cleared draft buffer.');
   const pendingSymbol = checker.getSymbolAtLocation(declaration.name);
   assert.ok(pendingSymbol, 'pendingDraftKey must have one bound lexical symbol.');
-  assert.equal(draftCalls.length, 1, 'Only the reviewed input listener may build a deferred draft key.');
+  assert.equal(draftCalls.length, 2, 'The Language Studio draft builder may be called only by initial draft loading and deferred draft saving.');
   const builderKeys = resolveVerifiedDoors98DraftKeyCall(draftCalls[0], checker);
+  const builderKeysForOtherUse = resolveVerifiedDoors98DraftKeyCall(draftCalls[1], checker);
   assert.deepEqual(builderKeys, [
     'curioid-doors98-ide-draft-javascript',
     'curioid-doors98-ide-source-only-text',
   ], 'The deferred draft key may only use the two bounded Language Studio builder branches.');
+  assert.deepEqual(builderKeysForOtherUse, builderKeys,
+    'Both draftKey() callsites must resolve to the same finite Language Studio key domain.');
 
   let nullGuard = 0;
   let safeSetCall = 0;
@@ -740,7 +743,7 @@ function collectVerifiedDoors98PendingDraftKeyDomain(sourceFile, checker) {
     }
     if (ts.isBinaryExpression(parent) && parent.left === node
       && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
-      && parent.right === draftCalls[0]) {
+      && draftCalls.includes(parent.right)) {
       assignFromBuilder += 1;
       return;
     }
@@ -750,6 +753,29 @@ function collectVerifiedDoors98PendingDraftKeyDomain(sourceFile, checker) {
     { nullGuard, safeSetCall, clearAfterFlush, assignFromBuilder },
     { nullGuard: 1, safeSetCall: 1, clearAfterFlush: 1, assignFromBuilder: 1 },
     'pendingDraftKey must be guarded, flushed once, cleared after the flush, and assigned only from draftKey().',
+  );
+  let initialLoadBuilderUse = 0;
+  let deferredFlushBuilderUse = 0;
+  for (const call of draftCalls) {
+    const parent = call.parent;
+    if (ts.isCallExpression(parent) && ts.isIdentifier(parent.expression)
+      && parent.expression.text === 'safeGet' && parent.arguments[0] === call) {
+      initialLoadBuilderUse += 1;
+      continue;
+    }
+    if (ts.isBinaryExpression(parent) && ts.isIdentifier(parent.left)
+      && checker.getSymbolAtLocation(parent.left) === pendingSymbol
+      && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken
+      && parent.right === call) {
+      deferredFlushBuilderUse += 1;
+      continue;
+    }
+    throw new Error('draftKey() has an unreviewed callsite outside initial safeGet loading and the deferred pendingDraftKey assignment.');
+  }
+  assert.deepEqual(
+    { initialLoadBuilderUse, deferredFlushBuilderUse },
+    { initialLoadBuilderUse: 1, deferredFlushBuilderUse: 1 },
+    'The finite draft builder must feed only the editor loader and the guarded deferred writer.',
   );
   result.set(pendingSymbol, builderKeys);
   return result;
