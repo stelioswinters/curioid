@@ -428,7 +428,7 @@ for (const file of [...files].sort()) {
       unclassifiedDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), databaseName: normalizedDatabaseName });
     }
   }
-  const callPattern = /\b(?:window\s*\.\s*)?localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*([^,\r\n)]+)/g;
+  const callPattern = /\b(?:window\s*\.\s*)?localStorage\s*\.\s*(getItem|setItem|removeItem)\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(callPattern)) {
     let key;
     if (lexicalLocalStorageArguments) {
@@ -439,10 +439,10 @@ for (const file of [...files].sort()) {
     } else {
       // HTML has no standalone JavaScript source file here; keep its previous
       // conservative treatment until inline-script extraction is implemented.
-      key = resolveKeyArgument(match[1], constants, ambiguousKeyNames);
+      key = resolveKeyArgument(match[2], constants, ambiguousKeyNames);
     }
     if (key === null) {
-      unresolvedArguments.push({ file: label, line: sourceLine(source, match.index), argument: match[1].trim().slice(0, 100) });
+      unresolvedArguments.push({ file: label, line: sourceLine(source, match.index), method: match[1], argument: match[2].trim().slice(0, 180) });
       continue;
     }
     const identity = label + ':' + key;
@@ -635,7 +635,40 @@ const computedArgumentCounts = new Map();
 for (const item of unresolvedArguments) computedArgumentCounts.set(item.file, (computedArgumentCounts.get(item.file) || 0) + 1);
 const expectedComputedArgumentCounts = computedArgumentOwnerContracts.filter(({expectedOccurrences})=>expectedOccurrences>0).map(({file,expectedOccurrences})=>[file,expectedOccurrences]).sort(([a],[b])=>a.localeCompare(b));
 const observedComputedArgumentCounts = [...computedArgumentCounts].sort(([a],[b])=>a.localeCompare(b));
-process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({ total: unresolvedArguments.length, perFile: observedComputedArgumentCounts }) + '\\n');
+const unresolvedCallGroupMap = new Map();
+for (const item of unresolvedArguments) {
+  const identity = JSON.stringify([item.file, item.method, item.argument]);
+  let group = unresolvedCallGroupMap.get(identity);
+  if (!group) {
+    group = { file: item.file, method: item.method, argument: item.argument, lines: [] };
+    unresolvedCallGroupMap.set(identity, group);
+  }
+  group.lines.push(item.line);
+}
+const unresolvedCallGroups = [...unresolvedCallGroupMap.values()]
+  .map(group => ({ ...group, count: group.lines.length, lines: [...group.lines].sort((a, b) => a - b) }))
+  .sort((a, b) => a.file.localeCompare(b.file)
+    || a.method.localeCompare(b.method)
+    || b.count - a.count
+    || a.argument.localeCompare(b.argument));
+assert.equal(
+  unresolvedCallGroups.reduce((total, group) => total + group.count, 0),
+  unresolvedArguments.length,
+  'Every unresolved localStorage call must appear exactly once in the grouped diagnostic.',
+);
+for (const group of unresolvedCallGroups) {
+  assert.ok(['getItem', 'setItem', 'removeItem'].includes(group.method),
+    'Unexpected unresolved localStorage operation: ' + group.method);
+  assert.equal(group.lines.length, group.count,
+    'Unresolved localStorage diagnostic line count differs from its call count: ' + group.file);
+  assert.ok(group.lines.every(line => Number.isInteger(line) && line > 0),
+    'Unresolved localStorage diagnostic contains an invalid source line: ' + group.file);
+}
+process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
+  total: unresolvedArguments.length,
+  perFile: observedComputedArgumentCounts,
+  groups: unresolvedCallGroups,
+}) + '\\n');
 assert.equal(unresolvedArguments.length, 173, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const contract of computedArgumentOwnerContracts) {
