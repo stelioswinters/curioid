@@ -19,7 +19,7 @@ The latest storage and backup batch closes two substantial gaps:
 
 The six v2 owner boundaries are explicit: Sound Garden's app-owned save; Doors98's four read-only arcade-score sources; Image Lab's private Blob database plus creative workspace-mode preferences; Downloads' browser-bound directory handle and connection metadata; the central IndexedDB record store; and central OPFS assets. The central backup covers `curioid-v2-storage-v1` and `curioid-v2-assets`. Image Lab uses its separate verified portable archive. Downloads handles and permissions are not portable and require reconnect/re-authorization.
 
-The legacy-source audit passed: 90 protected legacy source files, 12 legacy IndexedDB descriptors, 69 distinct observed localStorage keys, 79 observed key uses and 11 bounded dynamic localStorage key families. All eight dynamic IndexedDB open sites are source-classified and `unresolvedIndexedDbOpenArguments` is **0**: one HYPNOGRAFT raw opener is restricted to its two declared database names; four Health Check names are disposable probes; two system-backup opens are reached only through `OS_BACKUP_DATABASES`; one read-only inventory open is reached only through `CURIOID_STORAGE_DATABASES`. The two HYPNOGRAFT descriptors have no literal open site because names flow through the guarded generic opener. Separately, 321 computed localStorage argument expressions remain for owner-by-owner inventory; they are not unresolved IndexedDB opens.
+The legacy-source audit passed: 90 protected legacy source files, 12 legacy IndexedDB descriptors, 69 distinct observed localStorage keys, 79 observed key uses and 11 bounded dynamic localStorage key families. All eight dynamic IndexedDB open sites are source-classified and `unresolvedIndexedDbOpenArguments` is **0**: one HYPNOGRAFT raw opener is restricted to its two declared database names; four Health Check names are disposable probes; two system-backup opens are reached only through `OS_BACKUP_DATABASES`; one read-only inventory open is reached only through `CURIOID_STORAGE_DATABASES`. The two HYPNOGRAFT descriptors have no literal open site because names flow through the guarded generic opener. Separately, 321 computed localStorage argument expressions remain for owner-by-owner inventory; they are not unresolved IndexedDB opens. A new source-backed batch groups all 321 expressions into 12 existing modules with fixed per-file counts and owner-boundary assertions. See [the computed localStorage owner inventory](v2/docs/migration/computed-localstorage-owner-inventory.md). This narrows the source search but does not yet resolve every parameter to an exact key/caller.
 
 The push run uploaded combined static release artifact `curioid-2.0-combined-release-2d6d2022fdbe8cbb8992571e42e566544eb741e9` (8,209,967 bytes, SHA-256 `9a8b100f384cd1a588754ce9ca6545d64268c1c5d3ee21a06fb612a4bedd8e0c`) and a four-viewport visual comparison (4,642,404 bytes, SHA-256 `1f7ae26143365650ba9428e86f2e1c8a052849ceaf2735ff6ac7c69fffda74ca`). These are temporary GitHub Actions artifacts, not a production deployment.
 
@@ -188,8 +188,12 @@ REMAINING WORK  -  DO THESE IN ORDER
 
 2. STORAGE AND RECOVERY
    [ ] Finish the app-owned localStorage expression, OPFS, Blob/File and
-       filesystem-handle inventory. All dynamic IndexedDB open sites now
-       have source-backed owners and zero unresolved open arguments.
+       filesystem-handle inventory. The first 321-expression source grouping
+       is recorded in v2/docs/migration/computed-localstorage-owner-inventory.md
+       and enforced by verify-legacy-storage-surface.mjs. Exact caller-to-key
+       resolution, all OPFS paths, Blob/File references and handle boundaries
+       remain open. All dynamic IndexedDB open sites now have source-backed
+       owners and zero unresolved open arguments.
    [ ] For each supported migration, add one bounded versioned transform,
        synthetic fixtures, destination read-back and source-preservation test.
    [ ] Test malformed data, concurrent edits, interrupted writes, rollback
@@ -278,7 +282,7 @@ WORKING RULES
 
 NEXT ACTION
 -----------
-Next code-first storage item: finish the exhaustive owner-by-owner inventory of computed localStorage expressions, known database/store schemas, OPFS paths, Blob/File payloads and browser-bound handles. Dynamic IndexedDB open sites are already source-classified and must not be re-audited. Prioritize tracing the 321 computed localStorage argument expressions to their owner and bounded key family. Add a migration only when its source owner and schema are demonstrated, using explicit owner consent, bounded/versioned transforms, source re-read, same-owner rollback evidence, destination read-back and interrupted-write recovery. Do not enable blanket visitor migration; no real visitor dataset exists or is needed for this new site.
+Next code-first storage item: resolve the caller-to-key paths for the 321 computed localStorage expressions documented in v2/docs/migration/computed-localstorage-owner-inventory.md. Start with the two largest shared modules, operating-systems (110 expressions) and projects-core (101), and prove each argument against an exact key, one of the eleven bounded families or an explicit non-portable exclusion. Continue with the remaining ten modules, then complete OPFS paths, Blob/File payload references and browser-bound handle ownership. Dynamic IndexedDB open sites are already source-classified and must not be re-audited. Add a migration only when its source owner and schema are demonstrated, using explicit owner consent, bounded/versioned transforms, source re-read, same-owner rollback evidence, destination read-back and interrupted-write recovery. Do not enable blanket visitor migration; no real visitor dataset exists or is needed for this new site.
 
 In parallel, complete the non-CI acceptance gates: obtain legally usable v86 engine/firmware/guest media for a real Virtual PC boot; test DUO invitation, relay and reconnect on two physical devices; perform human game-balance, accessibility and device reviews; finish independent security and backup/restore/rollback checks; and reconcile the empty-tree production baseline with the protected recovery source. For Espen Pro, change code only when a specific original-feature parity defect is reproduced. Obtain explicit owner authorization before any merge or cutover.
 

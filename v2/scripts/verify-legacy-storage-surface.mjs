@@ -65,6 +65,7 @@ const excludedPatterns = [
 ];
 const observed = new Map();
 const unresolvedArguments = [];
+const sourceByFile = new Map();
 const uncovered = [];
 const legacyDatabaseNames = new Set(CURIOID_LEGACY_DATABASES.map(item => item.databaseName));
 // Current 2.1-owned database, intentionally separate from the legacy read-only inventory.
@@ -209,6 +210,7 @@ function recognized(key) {
 for (const file of [...files].sort()) {
   const source = await readFile(file, 'utf8');
   const label = relative(repositoryRoot, file).replaceAll('\\', '/');
+  sourceByFile.set(label, source);
   const constants = new Map();
   const parameterNames = collectParameterNames(source);
   const declarationPattern = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(['"`])((?:\\.|[\s\S])*?)\2/g;
@@ -253,6 +255,32 @@ for (const file of [...files].sort()) {
   }
 }
 
+const computedArgumentOwnerContracts = [
+  { file: "apps/tools/visitor-toolbox.js", expectedOccurrences: 18, owner: "Visitor Toolbox", boundary: "Five fixed STORE slots; key writes are rejected unless present in Object.values(STORE).", verify(source, allSources) { return s.includes("if (!Object.values(STORE).includes(key)) return false;")&&["curioid.toolbox.notes.v1","curioid.toolbox.tasks.v1","curioid.toolbox.tickets.v1","curioid.toolbox.drafts.v1","curioid.toolbox.bookmarks.v1"].every(k=>s.includes(k)); } },
+  { file: "duo.html", expectedOccurrences: 3, owner: "DUO local QA probe", boundary: "The computed parameter is the short-lived duo-qa-probe write/read/remove in localEnvironmentChecks; the persistent profile uses curioid-duo-profile-v1.", verify(source, allSources) { return s.includes("const STORE='curioid-duo-profile-v1'")&&s.includes("const key='duo-qa-probe'")&&s.includes("localStorage.removeItem(key)"); } },
+  { file: "hypnograft/app.js", expectedOccurrences: 21, owner: "HYPNOGRAFT application shell", boundary: "Archive, Studio and epoch namespaces are governed by hypnograft/storage-keys.mjs.", verify(source, allSources) { return {const k=all.get("hypnograft/storage-keys.mjs")||"";return s.includes("STORAGE_EPOCH_KEY")&&s.includes("STUDIO_STORE")&&s.includes("STORE")&&k.includes("'hypnograft.archive.v1'")&&k.includes("'hypnograft.studio.v1'")&&k.includes("'hypnograft.storage-epoch'")}; } },
+  { file: "hypnograft/career-suite.js", expectedOccurrences: 4, owner: "HYPNOGRAFT Career Suite", boundary: "Career and Studio storage aliases come from the canonical HYPNOGRAFT_STORAGE_KEYS map.", verify(source, allSources) { return {const k=all.get("hypnograft/storage-keys.mjs")||"";return s.includes("HYPNOGRAFT_STORAGE_KEYS as STORAGE_KEYS")&&s.includes("const KEY=STORAGE_KEYS.careerSuite,STUDIO_KEY=STORAGE_KEYS.studio")&&k.includes("'hypnograft.career-suite.v1'")&&k.includes("'dreamforger.career-suite.v1'")}; } },
+  { file: "runtime/projects/categories/projects-category-operating-systems.js", expectedOccurrences: 110, owner: "Doors98 and shared operating-system binders", boundary: "Generic safe read/write, list, restore, Personal Rooms, app-preference and icon-layout helpers. Exact caller-to-key reconciliation remains open.", verify(source, allSources) { return s.includes("safeGet=(key")&&s.includes("readDoors98StoredList=(key")&&s.includes("mutateDoors98StoredList=async(key,mutator")&&s.includes("withDoors98SystemRestoreLock"); } },
+  { file: "runtime/projects/categories/projects-category-strange-archives.js", expectedOccurrences: 8, owner: "Strange Archives saved collections", boundary: "Museum favorites, Missing Minutes claims, Unreturned Doors visits and Atlas claims retain separate namespaces and use a bounded shared mutator.", verify(source, allSources) { return s.includes("function mutateStrangeArchiveCollection(key")&&s.includes("curioid:strange-archives:collections:v1")&&s.includes("curioid-museum-favorites-v2")&&s.includes("curioid-atlas-claims-v1"); } },
+  { file: "runtime/projects/categories/projects-category-tiny-games.js", expectedOccurrences: 5, owner: "Tiny Games per-game best records", boundary: "A shared key-parameter helper is used for game-owned records; writes are locked and read-back verified. Full call-site enumeration remains open.", verify(source, allSources) { return s.includes("function commitTinyGameBest(key, candidate")&&s.includes("function readTinyGameBest(key")&&s.includes("curioid:tiny-games:best-scores:v1"); } },
+  { file: "runtime/projects/os/projects-os-aether.js", expectedOccurrences: 6, owner: "Aether workspace index", boundary: "localStorage holds the fixed recovery index; workspace content is stored in the aether-os-local-v1 IndexedDB workspaces store.", verify(source, allSources) { return s.includes("WORKSPACE_KEY='aether-os-workspace-index-v1'")&&s.includes("IDB_NAME='aether-os-local-v1'")&&s.includes("transaction('workspaces'"); } },
+  { file: "runtime/projects/os/projects-os-echonoise.js", expectedOccurrences: 23, owner: "Echonoise Studio", boundary: "Current session, songbook, lexicon-study, prior Echo/Choir patterns and arcade statistics are separate app-owned namespaces.", verify(source, allSources) { return s.includes("curioid-echonoise-state-v1")&&s.includes("curioid-echonoise-songbook-v1")&&s.includes("curioid-echonoise-lexicon-studies-v1")&&s.includes("guardedLocalWriteUnlocked")&&s.includes("guardedLocalRestore"); } },
+  { file: "runtime/projects/os/projects-os-food-foundry.js", expectedOccurrences: 4, owner: "Food Foundry", boundary: "Current profile, retained legacy profile and appearance theme are distinct fixed namespaces.", verify(source, allSources) { return s.includes("curioid-food-foundry-v2")&&s.includes("curioid-food-foundry-v1")&&s.includes("curioid-nourish-os-theme-v1"); } },
+  { file: "runtime/projects/projects-core.js", expectedOccurrences: 101, owner: "CURIOID kernel and cross-experience storage services", boundary: "Includes owner/service/record-scoped local-service fallback keys and tombstones, app-package keys, global preferences, workflow state and the restore journal.", verify(source, allSources) { return s.includes("curioid-local-service-v1:")&&s.includes("curioid-local-service-delete-v1:")&&s.includes("function kernelLocalRecordKey(owner, service, id)")&&s.includes("CURIOID_LOCAL_SERVICE_IDS")&&s.includes("curioidAppPackageDataKey"); } },
+  { file: "runtime/site-runtime-current.js", expectedOccurrences: 18, owner: "CURIOID site-level state and recovery", boundary: "Site session, recents, memory preference, user collections, global audio/UI preferences and controlled recovery imports.", verify(source, allSources) { return s.includes("SITE_SESSION_KEY")&&s.includes("SITE_MEMORY_PREFERENCE_KEY")&&s.includes("USER_COLLECTIONS_STORAGE_KEY")&&s.includes("importSiteRecoveryCopy"); } },
+];
+const computedArgumentCounts = new Map();
+for (const item of unresolvedArguments) computedArgumentCounts.set(item.file, (computedArgumentCounts.get(item.file) || 0) + 1);
+const expectedComputedArgumentCounts = computedArgumentOwnerContracts.map(({file,expectedOccurrences})=>[file,expectedOccurrences]).sort(([a],[b])=>a.localeCompare(b));
+const observedComputedArgumentCounts = [...computedArgumentCounts].sort(([a],[b])=>a.localeCompare(b));
+assert.equal(unresolvedArguments.length, 321, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
+for (const contract of computedArgumentOwnerContracts) {
+  const source = sourceByFile.get(contract.file);
+  assert.ok(source, 'Computed localStorage owner module is missing: ' + contract.file);
+  assert.ok(contract.verify(source, sourceByFile), 'Computed localStorage owner boundary changed for ' + contract.file + ' (' + contract.owner + '). Review the source and inventory before changing this contract.');
+}
+
 assert.deepEqual(uncovered, [], 'Legacy source contains persistent localStorage keys that are not in the exact-key inventory, a reviewed owner pattern, or the explicit non-portable exclusion list.');
 for (const rule of dynamicDatabaseOpenClassifications) {
   assert.equal(
@@ -272,6 +300,7 @@ console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
   explicitNonPortableExclusions: [...excludedKeys.keys()],
   explicitNonPortablePatterns: excludedPatterns.map(item => item.reason),
   unresolvedComputedArguments: unresolvedArguments.length,
+  computedArgumentOwnerInventory: computedArgumentOwnerContracts.map(({ file, expectedOccurrences, owner, boundary }) => ({ file, expressions: expectedOccurrences, owner, boundary })),
   legacyDatabaseDescriptors: CURIOID_LEGACY_DATABASES.length,
   currentOwnedIndexedDbNames: [...currentDatabaseNames],
   observedIndexedDbOpenSites: observedDatabaseOpens.size,

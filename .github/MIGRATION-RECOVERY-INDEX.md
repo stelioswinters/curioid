@@ -27,6 +27,14 @@ At the time this index was assembled, 86 repository branches were enumerated. Th
 - A separate archived pre-live-audit source branch is backup/main-before-live-audit-2026-12-08 at d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2.
 - Do not merge PR #56 into the empty-tree main until the production source and recovery baseline are reconciled. This task does not authorize cutover.
 
+### Computed localStorage owner-inventory checkpoint - 19 December 2026
+
+- The literal-only source scan found 321 computed or parameterized localStorage argument expressions across 12 already-known source modules. The per-module counts and source-boundary assertions are in `v2/scripts/verify-legacy-storage-surface.mjs`.
+- Read [`v2/docs/migration/computed-localstorage-owner-inventory.md`](../v2/docs/migration/computed-localstorage-owner-inventory.md) before repeating this work. It records each module's owner domain and what still needs caller-to-key resolution.
+- Largest remaining call-site groups: `runtime/projects/categories/projects-category-operating-systems.js` (110) and `runtime/projects/projects-core.js` (101).
+- This is not a claim that all computed keys are resolved or migratable. OPFS, Blob/File and browser-bound handle inventories remain open. No visitor data was accessed or changed.
+- Dynamic IndexedDB open sites are already classified; do not repeat that audit.
+
 ## 2. Newest migration work by specialist branch
 
 | Branch | Latest tip and date | Latest work | Active-candidate status |
