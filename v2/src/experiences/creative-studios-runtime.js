@@ -426,6 +426,55 @@
       }catch(error){finish(reject,error);}
     });
   }
+  const IMAGE_LAB_ARCHIVE_FORMAT='curioid-image-lab-library';
+  const IMAGE_LAB_ARCHIVE_VERSION=1;
+  const IMAGE_LAB_ARCHIVE_MAX_ASSETS=2000;
+  const IMAGE_LAB_ARCHIVE_MAX_ITEM_BYTES=25*1024*1024;
+  const IMAGE_LAB_ARCHIVE_MAX_TOTAL_BYTES=80*1024*1024;
+  const IMAGE_LAB_ARCHIVE_MAX_TEXT_CHARS=128*1024*1024;
+  const IMAGE_LAB_MEDIA_TYPES=new Set(['image/png','image/jpeg','image/webp','image/gif','image/bmp','image/avif']);
+  function canonicalArchiveJson(value){
+    if(value===null||typeof value!=='object')return JSON.stringify(value);
+    if(Array.isArray(value))return '['+value.map(canonicalArchiveJson).join(',')+']';
+    return '{'+Object.keys(value).sort().map(key=>JSON.stringify(key)+':'+canonicalArchiveJson(value[key])).join(',')+'}';
+  }
+  async function imageLabSha256(bytes){
+    if(!window.crypto?.subtle)throw new Error('Secure browser cryptography is required to verify the Image Lab archive.');
+    const digest=await window.crypto.subtle.digest('SHA-256',bytes);
+    return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+  }
+  function imageLabBytesToBase64(bytes){
+    let binary='';
+    const chunkSize=0x8000;
+    for(let offset=0;offset<bytes.length;offset+=chunkSize){
+      binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+chunkSize,bytes.length)));
+    }
+    return window.btoa(binary);
+  }
+  function imageLabBase64ToBytes(value){
+    if(typeof value!=='string'||value.length%4!==0||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)){
+      throw new Error('The Image Lab archive contains invalid binary data.');
+    }
+    const binary=window.atob(value);
+    const bytes=new Uint8Array(binary.length);
+    for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+    if(imageLabBytesToBase64(bytes)!==value)throw new Error('The Image Lab archive contains non-canonical binary data.');
+    return bytes;
+  }
+  function cloneImageLabJson(value,fallback,label){
+    let result;
+    try{result=JSON.parse(JSON.stringify(value===undefined?fallback:value));}
+    catch{throw new Error('The Image Lab archive contains invalid '+label+'.');}
+    if(!result||typeof result!=='object'||Array.isArray(result))throw new Error('The Image Lab archive contains invalid '+label+'.');
+    return result;
+  }
+  function isImageLabTimestamp(value){
+    return typeof value==='string'&&value.length<=64&&Number.isFinite(Date.parse(value));
+  }
+  function createImageLabImportId(){
+    const token=window.crypto?.randomUUID?window.crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+    return 'studio-image-import-'+token;
+  }
   const kernelApi=Object.freeze({
     async listArtifacts(options={}){
       const owner=String(options.sourceExperienceId||'texture-press');
@@ -460,6 +509,188 @@
       };
       await localTransaction('readwrite',(store,set)=>{const request=store.add(artifact);request.onsuccess=()=>set(artifact);request.onerror=()=>{try{store.transaction?.abort();}catch(_){}};});
       return {id:artifact.id,title:artifact.title,type:artifact.type,createdAt:artifact.createdAt,sourceExperienceId:owner,mediaType,size:blob.size};
+    },
+    async exportImageLabArchive(){
+      const local=await localTransaction('readonly',(store,set)=>{
+        const request=store.index('bySource').getAll('texture-press');
+        request.onsuccess=()=>set(request.result||[]);
+      });
+      const legacy=await legacyArtifactList('texture-press');
+      const byId=new Map();
+      for(const item of [...legacy,...local]){
+        if(item&&item.sourceExperienceId==='texture-press'&&typeof item.id==='string'&&!byId.has(item.id))byId.set(item.id,item);
+      }
+      const items=Array.from(byId.values());
+      if(items.length>IMAGE_LAB_ARCHIVE_MAX_ASSETS)throw new Error('The Image Lab library exceeds the safe 2,000-image archive limit.');
+      const assets=[];
+      let totalBytes=0;
+      for(const item of items){
+        const record=item.content?.blob instanceof Blob?item:await legacyArtifactGet(item.id,'texture-press');
+        const blob=record?.content?.blob;
+        const mediaType=String(record?.content?.mediaType||record?.mediaType||record?.type||'').toLowerCase();
+        if(!record||record.sourceExperienceId!=='texture-press')continue;
+        if(!IMAGE_LAB_MEDIA_TYPES.has(mediaType)||!(blob instanceof Blob)||blob.size<1||blob.size>IMAGE_LAB_ARCHIVE_MAX_ITEM_BYTES){
+          throw new Error('Image Lab asset "'+String(record.title||record.id).slice(0,100)+'" is missing, unsupported or larger than 25 MiB. No archive was created.');
+        }
+        totalBytes+=blob.size;
+        if(totalBytes>IMAGE_LAB_ARCHIVE_MAX_TOTAL_BYTES)throw new Error('The Image Lab library exceeds the safe 80 MiB archive limit. Export selected originals individually or reduce the library first.');
+        const bytes=new Uint8Array(await blob.arrayBuffer());
+        const metadata=cloneImageLabJson(record.metadata||{}, {}, 'image metadata');
+        let provenance;
+        try{provenance=JSON.parse(JSON.stringify(Array.isArray(record.provenance)?record.provenance:[]));}
+        catch{throw new Error('Image Lab asset "'+String(record.title||record.id).slice(0,100)+'" has invalid provenance.');}
+        if(!Array.isArray(provenance))throw new Error('Image Lab asset provenance is invalid.');
+        assets.push({
+          id:String(record.id),
+          title:String(record.title||'Untitled image').slice(0,160),
+          mediaType,
+          createdAt:isImageLabTimestamp(record.createdAt)?record.createdAt:new Date().toISOString(),
+          updatedAt:isImageLabTimestamp(record.updatedAt)?record.updatedAt:(isImageLabTimestamp(record.createdAt)?record.createdAt:new Date().toISOString()),
+          metadata,
+          provenance,
+          size:bytes.byteLength,
+          sha256:await imageLabSha256(bytes),
+          dataBase64:imageLabBytesToBase64(bytes)
+        });
+      }
+      const manifest={
+        format:IMAGE_LAB_ARCHIVE_FORMAT,
+        schemaVersion:IMAGE_LAB_ARCHIVE_VERSION,
+        owner:'texture-press',
+        createdAt:new Date().toISOString(),
+        assetCount:assets.length,
+        totalBytes,
+        assets
+      };
+      const integrity={
+        algorithm:'SHA-256',
+        manifestSha256:await imageLabSha256(new TextEncoder().encode(canonicalArchiveJson(manifest)))
+      };
+      const archiveText=JSON.stringify({...manifest,integrity});
+      if(archiveText.length>IMAGE_LAB_ARCHIVE_MAX_TEXT_CHARS)throw new Error('The Image Lab archive exceeds the safe 128 MiB JSON limit.');
+      const day=new Date().toISOString().slice(0,10);
+      return {
+        blob:new Blob([archiveText],{type:'application/json'}),
+        filename:'curioid-image-lab-library-'+day+'.json',
+        assetCount:assets.length,
+        totalBytes
+      };
+    },
+    async importImageLabArchive(archiveText){
+      if(typeof archiveText!=='string'||archiveText.length<2||archiveText.length>IMAGE_LAB_ARCHIVE_MAX_TEXT_CHARS){
+        throw new Error('Choose a valid Image Lab archive smaller than 128 MiB.');
+      }
+      let archive;
+      try{archive=JSON.parse(archiveText);}catch{throw new Error('The selected file is not valid Image Lab archive JSON.');}
+      if(!archive||typeof archive!=='object'||Array.isArray(archive)||archive.format!==IMAGE_LAB_ARCHIVE_FORMAT||
+         archive.schemaVersion!==IMAGE_LAB_ARCHIVE_VERSION||archive.owner!=='texture-press'||!Array.isArray(archive.assets)){
+        throw new Error('This file is not a supported Image Lab library archive.');
+      }
+      if(archive.assets.length>IMAGE_LAB_ARCHIVE_MAX_ASSETS||archive.assetCount!==archive.assets.length||
+         !Number.isSafeInteger(archive.totalBytes)||archive.totalBytes<0||archive.totalBytes>IMAGE_LAB_ARCHIVE_MAX_TOTAL_BYTES||
+         !isImageLabTimestamp(archive.createdAt)){
+        throw new Error('The Image Lab archive counts or metadata are outside the supported limits.');
+      }
+      if(!archive.integrity||archive.integrity.algorithm!=='SHA-256'||!/^[a-f0-9]{64}$/.test(archive.integrity.manifestSha256||'')){
+        throw new Error('The Image Lab archive has no valid integrity manifest.');
+      }
+      const manifest={
+        format:archive.format,
+        schemaVersion:archive.schemaVersion,
+        owner:archive.owner,
+        createdAt:archive.createdAt,
+        assetCount:archive.assetCount,
+        totalBytes:archive.totalBytes,
+        assets:archive.assets
+      };
+      const actualManifestHash=await imageLabSha256(new TextEncoder().encode(canonicalArchiveJson(manifest)));
+      if(actualManifestHash!==archive.integrity.manifestSha256)throw new Error('Image Lab archive integrity check failed. No images were imported.');
+      const expectedKeys=['id','title','mediaType','createdAt','updatedAt','metadata','provenance','size','sha256','dataBase64'];
+      const seenIds=new Set();
+      const decoded=[];
+      let totalBytes=0;
+      for(const asset of archive.assets){
+        if(!asset||typeof asset!=='object'||Array.isArray(asset)||
+           Object.keys(asset).some(key=>!expectedKeys.includes(key))||
+           expectedKeys.some(key=>!Object.prototype.hasOwnProperty.call(asset,key))){
+          throw new Error('The Image Lab archive contains an unsupported asset record.');
+        }
+        if(typeof asset.id!=='string'||asset.id.length<1||asset.id.length>180||/[\u0000-\u001f]/.test(asset.id)||
+           typeof asset.title!=='string'||asset.title.length>160||!IMAGE_LAB_MEDIA_TYPES.has(asset.mediaType)||
+           !isImageLabTimestamp(asset.createdAt)||!isImageLabTimestamp(asset.updatedAt)||
+           !Number.isSafeInteger(asset.size)||asset.size<1||asset.size>IMAGE_LAB_ARCHIVE_MAX_ITEM_BYTES||
+           !/^[a-f0-9]{64}$/.test(asset.sha256||'')||seenIds.has(asset.id)||!Array.isArray(asset.provenance)){
+          throw new Error('The Image Lab archive contains invalid or duplicate asset metadata.');
+        }
+        seenIds.add(asset.id);
+        const metadata=cloneImageLabJson(asset.metadata,{},'asset metadata');
+        const provenance=JSON.parse(JSON.stringify(asset.provenance));
+        const bytes=imageLabBase64ToBytes(asset.dataBase64);
+        if(bytes.byteLength!==asset.size)throw new Error('Image Lab asset "'+asset.title+'" has an incorrect byte count.');
+        totalBytes+=bytes.byteLength;
+        if(totalBytes>IMAGE_LAB_ARCHIVE_MAX_TOTAL_BYTES)throw new Error('The Image Lab archive exceeds the 80 MiB binary limit.');
+        const digest=await imageLabSha256(bytes);
+        if(digest!==asset.sha256)throw new Error('Image Lab asset "'+asset.title+'" failed its SHA-256 check. No images were imported.');
+        decoded.push({asset,metadata,provenance,blob:new Blob([bytes],{type:asset.mediaType})});
+      }
+      if(totalBytes!==archive.totalBytes)throw new Error('The Image Lab archive total byte count does not match its assets.');
+      const existing=await localTransaction('readonly',(store,set)=>{
+        const request=store.getAll();
+        request.onsuccess()=>set(request.result||[]);
+      });
+      const existingById=new Map((existing||[]).filter(item=>item&&typeof item.id==='string').map(item=>[item.id,item]));
+      const reserved=new Set(existingById.keys());
+      const additions=[];
+      const skipped=[];
+      let renamedCount=0;
+      const importedAt=new Date().toISOString();
+      for(const entry of decoded){
+        const asset=entry.asset;
+        const existingRecord=existingById.get(asset.id);
+        if(existingRecord){
+          const existingBlob=existingRecord.content?.blob;
+          if(existingRecord.sourceExperienceId==='texture-press'&&existingBlob instanceof Blob&&existingBlob.size===entry.blob.size){
+            const existingDigest=await imageLabSha256(new Uint8Array(await existingBlob.arrayBuffer()));
+            if(existingDigest===asset.sha256){skipped.push({id:asset.id,title:asset.title});continue;}
+          }
+        }
+        let id=asset.id;
+        if(reserved.has(id)){
+          id=createImageLabImportId();
+          while(reserved.has(id))id=createImageLabImportId();
+          renamedCount++;
+        }
+        reserved.add(id);
+        const record={
+          id,
+          sourceExperienceId:'texture-press',
+          type:asset.mediaType,
+          title:asset.title,
+          createdAt:asset.createdAt,
+          updatedAt:asset.updatedAt,
+          metadata:entry.metadata,
+          provenance:[...entry.provenance,{action:'image-lab-library-archive-import',experienceId:'texture-press',sourceArtifactId:asset.id,at:importedAt}],
+          content:{kind:'blob',blob:entry.blob,mediaType:asset.mediaType,size:entry.blob.size}
+        };
+        additions.push(record);
+      }
+      if(additions.length){
+        await localTransaction('readwrite',(store,set)=>{
+          let remaining=additions.length;
+          let added=0;
+          for(const record of additions){
+            const request=store.add(record);
+            request.onsuccess=()=>{added++;if(added===additions.length)set(added);};
+            request.onerror=()=>{try{request.transaction?.abort();}catch(_){};};
+          }
+        });
+      }
+      return {
+        importedCount:additions.length,
+        skippedCount:skipped.length,
+        renamedCount,
+        items:additions.map(item=>({id:item.id,title:item.title,mediaType:item.type,size:item.content.size}))
+      };
     }
   });
   const workshopApi=Object.freeze({
