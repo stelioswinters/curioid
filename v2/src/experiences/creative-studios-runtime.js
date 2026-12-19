@@ -517,7 +517,7 @@
       });
       const legacy=await legacyArtifactList('texture-press');
       const byId=new Map();
-      for(const item of [...legacy,...local]){
+      for(const item of [...local,...legacy]){
         if(item&&item.sourceExperienceId==='texture-press'&&typeof item.id==='string'&&!byId.has(item.id))byId.set(item.id,item);
       }
       const items=Array.from(byId.values());
@@ -529,6 +529,8 @@
         const blob=record?.content?.blob;
         const mediaType=String(record?.content?.mediaType||record?.mediaType||record?.type||'').toLowerCase();
         if(!record||record.sourceExperienceId!=='texture-press')continue;
+        const artifactId=String(record.id||'');
+        if(!artifactId||artifactId.length>180||/[\u0000-\u001f]/.test(artifactId))throw new Error('An Image Lab asset has an unsupported identifier. No archive was created.');
         if(!IMAGE_LAB_MEDIA_TYPES.has(mediaType)||!(blob instanceof Blob)||blob.size<1||blob.size>IMAGE_LAB_ARCHIVE_MAX_ITEM_BYTES){
           throw new Error('Image Lab asset "'+String(record.title||record.id).slice(0,100)+'" is missing, unsupported or larger than 25 MiB. No archive was created.');
         }
@@ -541,7 +543,7 @@
         catch{throw new Error('Image Lab asset "'+String(record.title||record.id).slice(0,100)+'" has invalid provenance.');}
         if(!Array.isArray(provenance))throw new Error('Image Lab asset provenance is invalid.');
         assets.push({
-          id:String(record.id),
+          id:artifactId,
           title:String(record.title||'Untitled image').slice(0,160),
           mediaType,
           createdAt:isImageLabTimestamp(record.createdAt)?record.createdAt:new Date().toISOString(),
