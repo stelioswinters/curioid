@@ -29,19 +29,26 @@ interface HighScoreRecord {
   flush(): Promise<void>;
 }
 
-function readLegacyHighScore(key: string | undefined): number {
-  if (!key || typeof window === 'undefined') return 0;
+interface LegacyHighScoreSource {
+  readonly raw: string | null;
+  readonly value: number;
+}
+
+function readLegacyHighScore(key: string | undefined): LegacyHighScoreSource {
+  if (!key || typeof window === 'undefined') return { raw: null, value: 0 };
   try {
     const raw = window.localStorage.getItem(key);
-    if (!raw || raw.length > 7 || !/^(?:0|[1-9]\d{0,6})$/.test(raw)) return 0;
+    if (raw === null || raw.length > 7 || !/^(?:0|[1-9]\\d{0,6})$/.test(raw)) return { raw, value: 0 };
     const score = Number(raw);
-    return Number.isSafeInteger(score) && score >= 0 && score <= 1_000_000 ? score : 0;
+    return { raw, value: Number.isSafeInteger(score) && score >= 0 && score <= 1_000_000 ? score : 0 };
   } catch {
-    return 0;
+    return { raw: null, value: 0 };
   }
 }
 
 function createHighScoreRecord(
+  view: HTMLElement,
+  bestOut: HTMLElement,
   storage: AppStorage,
   recordId: string,
   format: string,
@@ -51,6 +58,11 @@ function createHighScoreRecord(
   let record: StoredRecord | null = null;
   let readOnly = false;
   let queue: Promise<void> = Promise.resolve();
+  let legacySource: LegacyHighScoreSource = { raw: null, value: 0 };
+  const choiceRecordId = recordId + '-legacy-choice-v1';
+  const snapshotRecordId = recordId + '-legacy-snapshot-v1';
+  const choiceFormat = format + '-legacy-choice';
+  const snapshotFormat = format + '-legacy-snapshot';
   const makePayload = (best: number): JsonValue => ({ format, version: 1, best });
   const isValidPayload = (payload: unknown): payload is Record<string, unknown> => {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
@@ -59,38 +71,179 @@ function createHighScoreRecord(
     return data.format === format && data.version === 1 && typeof best === 'number' &&
       Number.isSafeInteger(best) && best >= 0 && best <= 1_000_000;
   };
+  const isChoicePayload = (payload: unknown): payload is Record<string, unknown> => {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+    const data = payload as Record<string, unknown>;
+    return data.format === choiceFormat && data.version === 1 &&
+      (data.decision === 'imported' || data.decision === 'fresh') &&
+      data.sourceKey === legacyKey && typeof data.sourceRaw === 'string' &&
+      typeof data.sourceBest === 'number' && Number.isSafeInteger(data.sourceBest) &&
+      data.sourceBest >= 0 && data.sourceBest <= 1_000_000 &&
+      typeof data.chosenAt === 'string' && Number.isFinite(Date.parse(data.chosenAt));
+  };
+  const isSnapshotPayload = (payload: unknown): payload is Record<string, unknown> => {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+    const data = payload as Record<string, unknown>;
+    return data.format === snapshotFormat && data.version === 1 &&
+      data.sourceKey === legacyKey && typeof data.sourceRaw === 'string' &&
+      typeof data.sourceBest === 'number' && data.destinationRecordId === recordId &&
+      typeof data.capturedAt === 'string' && Number.isFinite(Date.parse(data.capturedAt));
+  };
+  const persistSnapshot = async (source: LegacyHighScoreSource, previous: StoredRecord | null) => {
+    if (source.raw === null || !legacyKey) throw new Error('The previous score source could not be read. No changes were made.');
+    const existing = await storage.getRecord(snapshotRecordId);
+    if (existing) {
+      if (!isSnapshotPayload(existing.payload) || existing.payload.sourceRaw !== source.raw ||
+          existing.payload.sourceBest !== source.value) {
+        throw new Error('A different score recovery snapshot already exists. Export or review it before retrying.');
+      }
+      return;
+    }
+    const destinationBefore = previous ? {
+      storageKey: previous.storageKey,
+      ownerAppId: previous.ownerAppId,
+      namespace: previous.namespace,
+      schemaVersion: previous.schemaVersion,
+      updatedAt: previous.updatedAt,
+      payload: previous.payload,
+    } : null;
+    const snapshotPayload = {
+      format: snapshotFormat,
+      version: 1,
+      sourceKey: legacyKey,
+      sourceRaw: source.raw,
+      sourceBest: source.value,
+      destinationRecordId: recordId,
+      destinationBefore,
+      capturedAt: new Date().toISOString(),
+    } as JsonValue;
+    await storage.compareAndPut(snapshotRecordId, null, snapshotPayload);
+    const verified = await storage.getRecord(snapshotRecordId);
+    if (!verified || !isSnapshotPayload(verified.payload) ||
+        JSON.stringify(verified.payload) !== JSON.stringify(snapshotPayload)) {
+      throw new Error('The score recovery snapshot could not be verified. No score was imported.');
+    }
+  };
+  const persistChoice = async (decision: 'imported' | 'fresh', source: LegacyHighScoreSource) => {
+    const existing = await storage.getRecord(choiceRecordId);
+    if (existing) {
+      if (!isChoicePayload(existing.payload) || existing.payload.decision !== decision) {
+        throw new Error('A different score migration choice is already recorded.');
+      }
+      return;
+    }
+    const choicePayload = {
+      format: choiceFormat,
+      version: 1,
+      decision,
+      sourceKey: legacyKey || '',
+      sourceRaw: source.raw || '',
+      sourceBest: source.value,
+      snapshotRecordId,
+      chosenAt: new Date().toISOString(),
+    } as JsonValue;
+    await storage.compareAndPut(choiceRecordId, null, choicePayload);
+    const verified = await storage.getRecord(choiceRecordId);
+    if (!verified || !isChoicePayload(verified.payload) ||
+        JSON.stringify(verified.payload) !== JSON.stringify(choicePayload)) {
+      throw new Error('The score migration choice could not be verified. The original score remains unchanged.');
+    }
+  };
+  const showChoice = (legacyBest: number) => {
+    const prompt = document.createElement('div');
+    prompt.className = 'd98-classic-toolbar d98-score-migration';
+    prompt.dataset.doors98ScoreMigration = recordId;
+    prompt.setAttribute('role', 'group');
+    prompt.setAttribute('aria-label', 'Previous best score choice');
+    const status = document.createElement('span');
+    status.dataset.doors98ScoreMigrationStatus = '';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    status.textContent = 'PREVIOUS BEST ' + String(legacyBest) +
+      ' FOUND. IMPORT IT INTO THIS SAVE OR START FRESH. THE ORIGINAL SCORE WILL REMAIN UNCHANGED.';
+    const importButton = document.createElement('button');
+    importButton.type = 'button';
+    importButton.dataset.doors98ScoreImport = '';
+    importButton.textContent = 'IMPORT PREVIOUS BEST (' + String(legacyBest) + ')';
+    const freshButton = document.createElement('button');
+    freshButton.type = 'button';
+    freshButton.dataset.doors98ScoreFresh = '';
+    freshButton.textContent = 'START FRESH';
+    let busy = false;
+    const decide = async (decision: 'imported' | 'fresh') => {
+      if (busy || readOnly) return;
+      busy = true;
+      importButton.disabled = true;
+      freshButton.disabled = true;
+      status.textContent = decision === 'imported' ? 'CREATING RECOVERY SNAPSHOT…' : 'SAVING YOUR START-FRESH CHOICE…';
+      try {
+        const latestSource = readLegacyHighScore(legacyKey);
+        if (latestSource.raw !== legacySource.raw || latestSource.value !== legacySource.value) {
+          throw new Error('The previous score changed after this preview. Close and reopen the game to review it again.');
+        }
+        const latestRecord = await storage.getRecord(recordId);
+        if ((latestRecord?.updatedAt ?? null) !== (record?.updatedAt ?? null)) {
+          throw new Error('The current best score changed in another tab. Close and reopen the game before choosing.');
+        }
+        if (latestRecord && !isValidPayload(latestRecord.payload)) {
+          throw new Error('The current best score has an unknown format. It was left untouched.');
+        }
+        await persistSnapshot(latestSource, latestRecord);
+        if (decision === 'imported' && latestSource.value > (latestRecord?.payload.best as number || 0)) {
+          const saved = await storage.compareAndPut(recordId, latestRecord?.updatedAt ?? null, makePayload(latestSource.value));
+          if (!saved) throw new Error('The score changed during import. The recovery snapshot is preserved; reopen the game to retry.');
+          const verified = await storage.getRecord(recordId);
+          if (!verified || verified.updatedAt !== saved.updatedAt || !isValidPayload(verified.payload) ||
+              verified.payload.best !== latestSource.value) {
+            throw new Error('The imported score failed read-back verification. The original score remains preserved in its snapshot.');
+          }
+          record = verified;
+          value = verified.payload.best as number;
+          bestOut.textContent = String(value);
+        }
+        await persistChoice(decision, latestSource);
+        prompt.replaceChildren(status);
+        status.textContent = decision === 'imported'
+          ? 'PREVIOUS BEST IMPORTED AND VERIFIED. THE ORIGINAL SCORE AND RECOVERY SNAPSHOT REMAIN PRESERVED.'
+          : 'STARTING FRESH. THE PREVIOUS SCORE AND RECOVERY SNAPSHOT REMAIN PRESERVED.';
+      } catch (error) {
+        status.textContent = 'SCORE CHOICE NOT COMPLETED / ' +
+          String(error instanceof Error ? error.message : error).slice(0, 180);
+        importButton.disabled = false;
+        freshButton.disabled = false;
+        busy = false;
+      }
+    };
+    importButton.addEventListener('click', () => { void decide('imported'); });
+    freshButton.addEventListener('click', () => { void decide('fresh'); });
+    const help = view.querySelector('.d98-native-help');
+    if (help) view.insertBefore(prompt, help);
+    else view.append(prompt);
+    prompt.append(status, importButton, freshButton);
+  };
   const load = (async () => {
     try {
-      const legacyBest = readLegacyHighScore(legacyKey);
+      legacySource = readLegacyHighScore(legacyKey);
       record = await storage.getRecord(recordId);
-      if (!record && legacyBest > 0) {
-        record = await storage.compareAndPut(recordId, null, makePayload(legacyBest));
-        if (!record) {
-          readOnly = true;
-          return;
-        }
-      } else if (record) {
+      if (record) {
         if (!isValidPayload(record.payload)) {
           readOnly = true;
           return;
         }
-        const currentBest = record.payload.best as number;
-        if (legacyBest > currentBest) {
-          record = await storage.compareAndPut(recordId, record.updatedAt, makePayload(legacyBest));
-          if (!record) {
-            readOnly = true;
-            return;
-          }
+        const verified = await storage.getRecord(recordId);
+        if (!verified || verified.updatedAt !== record.updatedAt || !isValidPayload(verified.payload)) {
+          readOnly = true;
+          return;
         }
+        record = verified;
+        value = verified.payload.best as number;
       }
-      if (!record) return;
-      const verified = await storage.getRecord(recordId);
-      if (!verified || verified.updatedAt !== record.updatedAt || !isValidPayload(verified.payload)) {
-        readOnly = true;
+      const choice = await storage.getRecord(choiceRecordId);
+      if (choice) {
+        if (!isChoicePayload(choice.payload)) readOnly = true;
         return;
       }
-      record = verified;
-      value = verified.payload.best as number;
+      if (!readOnly && legacySource.raw !== null && legacySource.value > value) showChoice(legacySource.value);
     } catch {
       readOnly = true;
     }
@@ -248,7 +401,7 @@ function createTetrisGame(view: HTMLElement, storage: AppStorage): Doors98Arcade
   const startButton = requireElement<HTMLButtonElement>(view, '[data-tetris-start]');
   const pauseButton = requireElement<HTMLButtonElement>(view, '[data-tetris-pause]');
   const moveButtons = [...view.querySelectorAll<HTMLButtonElement>('[data-tetris-move]')];
-  const high = createHighScoreRecord(storage, 'native-tetris-best', 'curioid-doors98-tetris-best', 'curioid-doors98-tetris-best-v1');
+  const high = createHighScoreRecord(view, bestOut, storage, 'native-tetris-best', 'curioid-doors98-tetris-best', 'curioid-doors98-tetris-best-v1');
   const shapes: readonly (readonly Point[])[] = [
     [[0, 1], [1, 1], [2, 1], [3, 1]], [[1, 0], [2, 0], [1, 1], [2, 1]],
     [[1, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [0, 1], [1, 1], [2, 1]],
@@ -431,7 +584,7 @@ function createFlappyBellGame(view: HTMLElement, storage: AppStorage): Doors98Ar
   const bestOut = requireElement<HTMLElement>(view, '[data-flappy-best]');
   const status = requireElement<HTMLElement>(view, '[data-flappy-status]');
   const startButton = requireElement<HTMLButtonElement>(view, '[data-flappy-start]');
-  const high = createHighScoreRecord(storage, 'native-flappy-bell-best', 'curioid-doors98-flappy-best', 'curioid-doors98-flappy-best-v1');
+  const high = createHighScoreRecord(view, bestOut, storage, 'native-flappy-bell-best', 'curioid-doors98-flappy-best', 'curioid-doors98-flappy-best-v1');
   let frame = 0, playing = false, paused = false, opened = false, last = 0, score = 0, target = 10;
   let bird: BirdState = { y: 145, velocity: 0 };
   let pipes: PipeState[] = [];
@@ -948,7 +1101,7 @@ function createDoodleHopGame(view: HTMLElement, storage: AppStorage): Doors98Arc
   const startButton = requireElement<HTMLButtonElement>(view, '[data-hop-start]');
   const leftButton = requireElement<HTMLButtonElement>(view, '[data-hop-left]');
   const rightButton = requireElement<HTMLButtonElement>(view, '[data-hop-right]');
-  const high = createHighScoreRecord(storage, 'native-doodle-hop-best', 'curioid-doors98-hop-best', 'curioid-doors98-hop-best-v1');
+  const high = createHighScoreRecord(view, bestOut, storage, 'native-doodle-hop-best', 'curioid-doors98-hop-best', 'curioid-doors98-hop-best-v1');
   type Platform = { x: number; y: number; width: number; };
   type Player = { x: number; y: number; vx: number; vy: number; };
   let frame = 0, opened = false, playing = false, paused = false, last = 0;
@@ -1070,7 +1223,7 @@ function createBubblePopGame(view: HTMLElement, storage: AppStorage): Doors98Arc
   const newButton = requireElement<HTMLButtonElement>(view, '[data-bubble-new]');
   const size = 9, colorCount = 6;
   let board: number[] = [], score = 0, target = 500, opened = false, paused = false;
-  const high = createHighScoreRecord(storage, 'native-bubble-pop-best', 'curioid-doors98-bubble-best', 'curioid-doors98-bubble-best-v1');
+  const high = createHighScoreRecord(view, bestOut, storage, 'native-bubble-pop-best', 'curioid-doors98-bubble-best', 'curioid-doors98-bubble-best-v1');
   const render = () => {
     const fragment = document.createDocumentFragment();
     board.forEach((value, index) => {
