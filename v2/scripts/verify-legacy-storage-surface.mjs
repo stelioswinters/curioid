@@ -73,6 +73,68 @@ const observedDatabaseOpens = new Map();
 const excludedTemporaryDatabaseOpens = [];
 const unresolvedDatabaseArguments = [];
 const unclassifiedDatabaseOpens = [];
+const dynamicDatabaseOpenClassifications = [
+  {
+    file: 'hypnograft/indexeddb-store.mjs',
+    argument: 'databaseName',
+    expectedOccurrences: 1,
+    observedOccurrences: 0,
+    owner: 'HYPNOGRAFT workspace databases',
+    reason: 'The raw opener rejects every database name except the current and legacy HYPNOGRAFT constants before IndexedDB.open is called.',
+    verify(source) {
+      return source.includes('const HYPNOGRAFT_DATABASE_ALLOWLIST = new Set([HYPNOGRAFT_DB, HYPNOGRAFT_LEGACY_DB]);')
+        && source.includes('if (!HYPNOGRAFT_DATABASE_ALLOWLIST.has(databaseName))');
+    },
+  },
+  {
+    file: 'runtime/diagnostics/health-check.js',
+    argument: 'name',
+    expectedOccurrences: 4,
+    observedOccurrences: 0,
+    owner: 'temporary Health Check probes',
+    reason: 'Every dynamic name uses the private health-probe namespace and the disposable database is deleted during diagnostic cleanup.',
+    verify(source) {
+      const openCount = (source.match(/\bindexedDB\s*\.\s*open\s*\(\s*name\s*(?=,|\))/g) || []).length;
+      const generatedNames = (source.match(/const name\s*=\s*\x60\$\{HEALTH_PROBE_PREFIX\}/g) || []).length;
+      return source.includes("const HEALTH_PROBE_PREFIX = '__curioid_health_probe_';")
+        && openCount === 4
+        && generatedNames >= 3
+        && source.includes('indexedDB.deleteDatabase(name)');
+    },
+  },
+  {
+    file: 'runtime/projects/projects-core.js',
+    argument: 'name',
+    expectedOccurrences: 2,
+    observedOccurrences: 0,
+    owner: 'full-system backup database allowlist',
+    reason: 'The snapshot loop skips all discovered database names not present in OS_BACKUP_DATABASES before calling the snapshot opener.',
+    verify(source) {
+      const start = source.indexOf('async function osCollectSystemBackup');
+      const end = source.indexOf('async function osSaveVerifiedSystemSafetyBackupSnapshot', start);
+      const section = start >= 0 && end > start ? source.slice(start, end) : '';
+      return source.includes('const OS_BACKUP_DATABASES = new Set(')
+        && /if\s*\(!database\.name\s*\|\|\s*!OS_BACKUP_DATABASES\.has\(database\.name\)\)\s*continue;/.test(section)
+        && /osSnapshotDatabase\(database\.name,options\)/.test(section);
+    },
+  },
+  {
+    file: 'runtime/projects/projects-core.js',
+    argument: 'name',
+    expectedOccurrences: 1,
+    observedOccurrences: 0,
+    owner: 'read-only storage inventory',
+    reason: 'The inspector opens only names returned by a browser inventory filtered through the fixed CURIOID_STORAGE_DATABASES map.',
+    verify(source) {
+      const start = source.indexOf('async function curioidInspectLocalStorage');
+      const end = source.indexOf('async function curioidInspectBackupArtifacts', start);
+      const section = start >= 0 && end > start ? source.slice(start, end) : '';
+      return /const known=databases\.filter\(item=>item\?\.name&&Object\.prototype\.hasOwnProperty\.call\(CURIOID_STORAGE_DATABASES,item\.name\)\)/.test(section)
+        && /for \(const info of known\)/.test(section)
+        && /openExisting\(info\.name,info\.version\)/.test(section);
+    },
+  },
+];
 
 function normalizeTemplate(value) {
   return value.replace(/\$\{[^}]+\}/g, 'sampleid');
@@ -145,8 +207,72 @@ for (const file of [...files].sort()) {
   const databaseOpenPattern = /\b(?:(?:window|self|globalThis)\s*\.\s*)?indexedDB\s*\.\s*open\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(databaseOpenPattern)) {
     const databaseName = resolveKeyArgument(match[1], constants, parameterNames);
-    if (databaseName === null || databaseName.includes('$' + '{dynamic}')) {
-      unresolvedDatabaseArguments.push({ file: label, line: sourceLine(source, match.index), argument: match[1].trim().slice(0, 100) });
+    if (databaseName === null || databaseName.includes('    const normalizedDatabaseName = normalizeTemplate(databaseName).replace(/\$\{HEALTH_PROBE_PREFIX\}/g, '__curioid_health_probe_');
+    if (/^__curioid_health_probe_[a-z0-9._-]+$/i.test(normalizedDatabaseName)) {
+      excludedTemporaryDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), reason: 'Explicitly temporary IndexedDB health-check probe; created and deleted inside the same diagnostic.' });
+      continue;
+    }
+    const identity = label + ':' + normalizedDatabaseName;
+    observedDatabaseOpens.set(identity, { file: label, line: sourceLine(source, match.index), databaseName: normalizedDatabaseName });
+    if (!legacyDatabaseNames.has(normalizedDatabaseName) && !currentDatabaseNames.has(normalizedDatabaseName)) {
+      unclassifiedDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), databaseName: normalizedDatabaseName });
+    }
+  }
+  const callPattern = /\b(?:window\s*\.\s*)?localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*([^,\r\n)]+)/g;
+  for (const match of source.matchAll(callPattern)) {
+    const key = resolveKeyArgument(match[1], constants);
+    if (key === null) {
+      unresolvedArguments.push({ file: label, line: sourceLine(source, match.index), argument: match[1].trim().slice(0, 100) });
+      continue;
+    }
+    const identity = label + ':' + key;
+    observed.set(identity, { file: label, line: sourceLine(source, match.index), key });
+    if (!recognized(key)) uncovered.push({ file: label, line: sourceLine(source, match.index), key });
+  }
+}
+
+assert.deepEqual(uncovered, [], 'Legacy source contains persistent localStorage keys that are not in the exact-key inventory, a reviewed owner pattern, or the explicit non-portable exclusion list.');
+for (const rule of dynamicDatabaseOpenClassifications) {
+  assert.equal(
+    rule.observedOccurrences,
+    rule.expectedOccurrences,
+    'Dynamic IndexedDB owner contract changed for ' + rule.file + ' (' + rule.owner + '). Reconcile the opener and its allowlist before updating this expected count.',
+  );
+}
+assert.deepEqual(unresolvedDatabaseArguments, [], 'Legacy source contains an IndexedDB open argument without a verified owner and a bounded database-name guard.');
+assert.deepEqual(unclassifiedDatabaseOpens, [], 'Legacy source contains IndexedDB database names that are not classified in the legacy database descriptors. Add a source-backed descriptor or a clearly justified non-legacy exclusion.');
+console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
+  sourceFiles: files.size,
+  observedKeyUses: observed.size,
+  distinctKeys: new Set([...observed.values()].map(item => item.key)).size,
+  allowlistedExactKeys: exactKeys.size,
+  boundedDynamicFamilies: dynamicPatterns.length,
+  explicitNonPortableExclusions: [...excludedKeys.keys()],
+  explicitNonPortablePatterns: excludedPatterns.map(item => item.reason),
+  unresolvedComputedArguments: unresolvedArguments.length,
+  legacyDatabaseDescriptors: CURIOID_LEGACY_DATABASES.length,
+  currentOwnedIndexedDbNames: [...currentDatabaseNames],
+  observedIndexedDbOpenSites: observedDatabaseOpens.size,
+  distinctStaticIndexedDbNames: new Set([...observedDatabaseOpens.values()].map(item => item.databaseName)).size,
+  excludedTemporaryIndexedDbOpenSites: excludedTemporaryDatabaseOpens.length,
+  excludedTemporaryIndexedDbExamples: excludedTemporaryDatabaseOpens.slice(0, 8),
+  unresolvedIndexedDbOpenArguments: unresolvedDatabaseArguments.length,
+  guardedDynamicIndexedDbOpenSites: dynamicDatabaseOpenClassifications.map(({ file, owner, expectedOccurrences, observedOccurrences, reason }) => ({ file, owner, expectedOccurrences, observedOccurrences, reason })),
+  unresolvedIndexedDbOpenExamples: unresolvedDatabaseArguments.slice(0, 12),
+  descriptorsWithoutStaticOpen: CURIOID_LEGACY_DATABASES
+    .filter(item => ![...observedDatabaseOpens.values()].some(entry => entry.databaseName === item.databaseName))
+    .map(item => item.databaseName),
+}));
+ + '{dynamic}')) {
+      const argument = match[1].trim();
+      const dynamicRule = dynamicDatabaseOpenClassifications.find(rule =>
+        rule.file === label && rule.argument === argument && rule.verify(source)
+      );
+      if (dynamicRule) {
+        dynamicRule.observedOccurrences++;
+        continue;
+      }
+      unresolvedDatabaseArguments.push({ file: label, line: sourceLine(source, match.index), argument: argument.slice(0, 100) });
       continue;
     }
     const normalizedDatabaseName = normalizeTemplate(databaseName).replace(/\$\{HEALTH_PROBE_PREFIX\}/g, '__curioid_health_probe_');
