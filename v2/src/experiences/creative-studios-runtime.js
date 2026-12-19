@@ -950,9 +950,12 @@
         if(button.isConnected)button.disabled=!select.value;
       }
     };
+    const observer=new MutationObserver(onChange);
+    observer.observe(select,{childList:true});
     select.addEventListener('change',onChange);
     button.addEventListener('click',onClick);
     const cleanup=()=>{
+      observer.disconnect();
       select.removeEventListener('change',onChange);
       button.removeEventListener('click',onClick);
       button.remove();
