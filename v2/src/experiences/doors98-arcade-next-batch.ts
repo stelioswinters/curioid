@@ -84,9 +84,27 @@ function createHighScoreRecord(
   const isSnapshotPayload = (payload: unknown): payload is Record<string, unknown> => {
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
     const data = payload as Record<string, unknown>;
+    const previous = data.destinationBefore;
+    const previousIsValid = previous === null || (
+      Boolean(previous) && typeof previous === 'object' && !Array.isArray(previous) &&
+      (previous as Record<string, unknown>).storageKey === JSON.stringify(['dead-interface', 'dead-interface/desktop', recordId]) &&
+      (previous as Record<string, unknown>).ownerAppId === 'dead-interface' &&
+      (previous as Record<string, unknown>).namespace === 'dead-interface/desktop' &&
+      (previous as Record<string, unknown>).id === recordId &&
+      typeof (previous as Record<string, unknown>).schemaVersion === 'number' &&
+      Number.isSafeInteger((previous as Record<string, unknown>).schemaVersion) &&
+      Number((previous as Record<string, unknown>).schemaVersion) > 0 &&
+      typeof (previous as Record<string, unknown>).createdAt === 'string' &&
+      Number.isFinite(Date.parse(String((previous as Record<string, unknown>).createdAt))) &&
+      typeof (previous as Record<string, unknown>).updatedAt === 'string' &&
+      Number.isFinite(Date.parse(String((previous as Record<string, unknown>).updatedAt))) &&
+      Object.prototype.hasOwnProperty.call(previous, 'payload')
+    );
     return data.format === snapshotFormat && data.version === 1 &&
       data.sourceKey === legacyKey && typeof data.sourceRaw === 'string' &&
-      typeof data.sourceBest === 'number' && data.destinationRecordId === recordId &&
+      typeof data.sourceBest === 'number' && Number.isSafeInteger(data.sourceBest) &&
+      data.sourceBest >= 0 && data.sourceBest <= 1_000_000 &&
+      data.destinationRecordId === recordId && previousIsValid &&
       typeof data.capturedAt === 'string' && Number.isFinite(Date.parse(data.capturedAt));
   };
   const persistSnapshot = async (source: LegacyHighScoreSource, previous: StoredRecord | null) => {
