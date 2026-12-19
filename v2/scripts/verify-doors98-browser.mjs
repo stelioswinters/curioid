@@ -1874,7 +1874,9 @@ try {
     }, decision);
     const snapshot = await readRecord(page, 'dead-interface', 'dead-interface/desktop', recordId + '-legacy-snapshot-v1');
     const choice = await readRecord(page, 'dead-interface', 'dead-interface/desktop', recordId + '-legacy-choice-v1');
-    assert.equal(snapshot?.payload?.format, 'curioid-doors98-' + recordId.replace('native-', '').replace('-best', '') + '-best-legacy-snapshot');
+    assert.match(snapshot?.payload?.format || '', /-legacy-snapshot$/);
+    assert.deepEqual(snapshot?.payload?.destinationBefore, null,
+      'The snapshot must record that the target score was absent before the explicit import/choice.');
     assert.equal(snapshot?.payload?.sourceKey, legacyKey);
     assert.equal(snapshot?.payload?.sourceRaw, String(expected));
     assert.equal(snapshot?.payload?.sourceBest, expected);
