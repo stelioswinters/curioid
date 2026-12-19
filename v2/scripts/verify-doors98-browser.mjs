@@ -1967,46 +1967,6 @@ try {
   assert.equal(await bubbles.locator('[data-bubble-index]').count(), 81);
 
 
-  const matchThree = await enterDoorsGame('MATCH THREE', 'match-three', 'match-three');
-  assert.equal(await matchThree.locator('[data-match-gem]').count(), 49);
-  await matchThree.locator('[data-match-gem]').first().click();
-  assert.equal(await matchThree.locator('[data-match-gem].selected').count(), 1);
-  await matchThree.locator('[data-match-new]').click();
-  assert.equal(await matchThree.locator('[data-match-gem]').count(), 49);
-
-  const nightPatrol = await enterDoorsGame('NIGHT PATROL', 'space-invaders', 'space-invaders');
-  assert.equal(await nightPatrol.locator('[data-invader-canvas]').getAttribute('height'), '320');
-  await nightPatrol.locator('[data-invader-start]').click();
-  await nightPatrol.locator('[data-invader-fire]').click();
-  await nightPatrol.locator('[data-invader-left]').dispatchEvent('pointerdown');
-  await nightPatrol.locator('[data-invader-left]').dispatchEvent('pointerup');
-
-  const orbital = await enterDoorsGame('ORBITAL CLEANUP', 'asteroids-mini', 'asteroids-mini');
-  await orbital.locator('[data-asteroid-start]').click();
-  await orbital.locator('[data-asteroid-left]').dispatchEvent('pointerdown');
-  await orbital.locator('[data-asteroid-thrust]').dispatchEvent('pointerdown');
-  await orbital.locator('[data-asteroid-fire]').click();
-  await orbital.locator('[data-asteroid-left]').dispatchEvent('pointerup');
-  await orbital.locator('[data-asteroid-thrust]').dispatchEvent('pointerup');
-
-  const doodle = await enterDoorsGame('DOODLE HOP', 'doodle-hop', 'doodle-hop');
-  assert.equal(await doodle.locator('[data-hop-best]').textContent(), '87');
-  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-doors98-hop-best-v1')), '87');
-  await doodle.locator('[data-hop-start]').click();
-  await doodle.locator('[data-hop-left]').dispatchEvent('pointerdown');
-  await doodle.locator('[data-hop-right]').dispatchEvent('pointerdown');
-  await doodle.locator('[data-hop-left]').dispatchEvent('pointerup');
-  await doodle.locator('[data-hop-right]').dispatchEvent('pointerup');
-
-  const bubbles = await enterDoorsGame('BUBBLE POP', 'bubble-pop', 'bubble-pop');
-  assert.equal(await bubbles.locator('[data-bubble-best]').textContent(), '65');
-  assert.equal(await page.evaluate(() => localStorage.getItem('curioid-doors98-bubble-best-v1')), '65');
-  assert.equal(await bubbles.locator('[data-bubble-index]').count(), 81);
-  await bubbles.locator('[data-bubble-index]').first().click();
-  await bubbles.locator('[data-bubble-new]').click();
-  assert.equal(await bubbles.locator('[data-bubble-index]').count(), 81);
-
-
   const base64Tool = await enterDoorsGame('BASE64 LAB', 'base64-lab', 'base64-lab');
   await base64Tool.locator('[data-b64-input]').fill('CURIOID');
   await base64Tool.locator('[data-b64-action="encode"]').click();
