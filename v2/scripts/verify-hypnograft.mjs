@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openWorkspaceDatabase } from '../../hypnograft/indexeddb-store.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const v2Root = resolve(here, '..');
@@ -59,6 +60,14 @@ assert.doesNotMatch(storageKeys, /storage\.removeItem|storage\.clear/,
 
 assert.match(database, /HYPNOGRAFT_DB\s*=\s*'hypnograft\.workspace'/);
 assert.match(database, /HYPNOGRAFT_LEGACY_DB\s*=\s*'dreamforger\.workspace'/);
+assert.match(database, /const HYPNOGRAFT_DATABASE_ALLOWLIST = new Set\(\[HYPNOGRAFT_DB, HYPNOGRAFT_LEGACY_DB\]\)/);
+assert.match(database, /if \(!HYPNOGRAFT_DATABASE_ALLOWLIST\.has\(databaseName\)\)/);
+const unexpectedDatabaseOpens = [];
+await assert.rejects(
+  () => openWorkspaceDatabase({ open(name) { unexpectedDatabaseOpens.push(name); throw new Error('Unapproved IndexedDB open was attempted.'); } }, 'curioid-unlisted-database'),
+  /HYPNOGRAFT database allowlist/,
+);
+assert.deepEqual(unexpectedDatabaseOpens, [], 'HYPNOGRAFT must reject unlisted database names before calling IndexedDB.open.');
 assert.match(database, /previewLegacyWorkspaceMigration/);
 assert.match(database, /resumeLegacyWorkspaceMigration/);
 assert.match(database, /sourcePreserved:\s*true/);
