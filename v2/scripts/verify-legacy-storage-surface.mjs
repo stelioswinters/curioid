@@ -334,10 +334,10 @@ function classifyRawStorageArgument(argument) {
   const value = argument.trim();
   if (/^['"]/.test(value)) return 'string-literal';
   if (/^`/.test(value)) return value.includes('${') ? 'template-expression' : 'template-literal';
-  if (/^[A-Za-z_$][\\w$]*$/.test(value)) return 'identifier';
-  if (/^[A-Za-z_$][\\w$]*\\s*\\./.test(value)) return 'property-access-or-method';
-  if (/\\+/.test(value)) return 'concatenation';
-  if (/\\(/.test(value)) return 'call-or-complex-expression';
+  if (/^[A-Za-z_$][\w$]*$/.test(value)) return 'identifier';
+  if (/^[A-Za-z_$][\w$]*\s*\./.test(value)) return 'property-access-or-method';
+  if (/\+/.test(value)) return 'concatenation';
+  if (/\(/.test(value)) return 'call-or-complex-expression';
   return 'other-expression';
 }
 
@@ -369,7 +369,7 @@ function describeStorageHelperBoundary(boundary, sourceFile) {
     return parent.left.getText(sourceFile);
   }
   if (ts.isCallExpression(parent) && parent.arguments.some(argument => argument === boundary)) {
-    return 'callback:' + parent.expression.getText(sourceFile).replace(/\\s+/g, ' ').slice(0, 80);
+    return 'callback:' + parent.expression.getText(sourceFile).replace(/\s+/g, ' ').slice(0, 80);
   }
   return '<anonymous-function>';
 }
@@ -403,7 +403,7 @@ function collectLexicalLocalStorageArguments(sourceFile, checker) {
           argument: argument.getText(sourceFile).slice(0, 180),
           argumentForm: classifyLexicalStorageArgument(argument),
           helper: describeContainingStorageHelper(node, sourceFile),
-          callsite: node.getText(sourceFile).replace(/\\s+/g, ' ').slice(0, 240),
+          callsite: node.getText(sourceFile).replace(/\s+/g, ' ').slice(0, 240),
         });
       }
     }
@@ -466,7 +466,7 @@ collectFixtureCalls(diagnosticFixture);
 assert.equal(fixtureCalls.length, 2, 'Storage diagnostics must identify both named-function and arrow-function callsites.');
 assert.equal(describeContainingStorageHelper(fixtureCalls[0], diagnosticFixture), 'persistRecord');
 assert.equal(classifyLexicalStorageArgument(fixtureCalls[0].arguments[0]), 'identifier');
-assert.match(fixtureCalls[0].getText(diagnosticFixture), /localStorage\\.setItem\\(key, "value"\\)/);
+assert.match(fixtureCalls[0].getText(diagnosticFixture), /localStorage\.setItem\(key, "value"\)/);
 assert.equal(describeContainingStorageHelper(fixtureCalls[1], diagnosticFixture), 'clearRecord');
 assert.equal(classifyLexicalStorageArgument(fixtureCalls[1].arguments[0]), 'string-literal');
 
@@ -477,7 +477,7 @@ for (const file of [...files].sort()) {
   const constants = new Map();
   const parameterNames = collectParameterNames(source);
   const declarationCounts = new Map();
-  const declarationPattern = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(['"`])((?:\\.|[\s\S])*?)\2/g;
+  const declarationPattern = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(['"`])((?:\.|[\s\S])*?)\2/g;
   for (const match of source.matchAll(declarationPattern)) {
     constants.set(match[1], match[3]);
     declarationCounts.set(match[1], (declarationCounts.get(match[1]) || 0) + 1);
@@ -540,7 +540,7 @@ for (const file of [...files].sort()) {
         argument: argument.slice(0, 180),
         argumentForm: classifyRawStorageArgument(argument),
         helper: 'HTML inline-script fallback (not AST parsed)',
-        callsite: match[0].replace(/\\s+/g, ' ').slice(0, 240),
+        callsite: match[0].replace(/\s+/g, ' ').slice(0, 240),
       };
     }
     if (key === null) {
