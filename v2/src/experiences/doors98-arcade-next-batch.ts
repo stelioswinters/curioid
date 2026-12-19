@@ -103,7 +103,9 @@ function createHighScoreRecord(
       storageKey: previous.storageKey,
       ownerAppId: previous.ownerAppId,
       namespace: previous.namespace,
+      id: previous.id,
       schemaVersion: previous.schemaVersion,
+      createdAt: previous.createdAt,
       updatedAt: previous.updatedAt,
       payload: previous.payload,
     } : null;
