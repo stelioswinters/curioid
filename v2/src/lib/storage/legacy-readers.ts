@@ -214,6 +214,7 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'curioid_resonance_progress_v1',
   'stillwater_archive_v1',
   'until_0559_save_v2',
+  'curioid-last-corridor-progress-v2',
 ]);
 
 /**
@@ -277,6 +278,11 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS: readonly LegacyLocalStor
     ownerAppId: 'doors98',
     pattern: /^curioid-doors98-ide-source-only-[a-z0-9]{1,10}$/,
     note: 'Language Studio source-only draft keyed by the bounded filename extension; caller supplies the full key and no files or keys are enumerated.',
+  },
+  {
+    ownerAppId: 'doors98',
+    pattern: /^curioid-doors98-(?:wallpaper|accent|scale|clock-format|labels|confirm-actions|icon-scale|font-style|window-alpha|window-shadow|motion|compact-dock|high-contrast|large-text|texture|window-shape|titlebar|dock-scale|taskbar-tone|taskbar-size|expert-mode|sound-enabled|sound-volume)$/,
+    note: 'The exact 23 Doors98 settings slugs enumerated by persistSettingsBatch; no arbitrary setting name is accepted.',
   },
   {
     ownerAppId: 'curioid-core',

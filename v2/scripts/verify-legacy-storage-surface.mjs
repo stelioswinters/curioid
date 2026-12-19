@@ -167,7 +167,12 @@ const dynamicDatabaseOpenClassifications = [
 ];
 
 function normalizeTemplate(value) {
-  return value.replace(/\$\{[^}]+\}/g, 'sampleid');
+  return value.replace(/\$\{([^}]+)\}/g, (_match, expression) => {
+    const name = String(expression).replace(/\s+/g, '');
+    if (name === 'setting') return 'wallpaper';
+    if (name === 'record.key' || name === 'key') return 'sampleowner::personal-items::sampleid';
+    return 'sampleid';
+  });
 }
 
 function collectParameterNames(source) {
@@ -216,11 +221,21 @@ function resolveKeyArgument(argument, constants, parameterNames = new Set()) {
 }
 
 
+function describeDynamicStorageExpression(expression) {
+  if (ts.isIdentifier(expression)) return '${' + expression.text + '}';
+  if (ts.isPropertyAccessExpression(expression)
+    && ts.isIdentifier(expression.expression)
+    && ts.isIdentifier(expression.name)) {
+    return '${' + expression.expression.text + '.' + expression.name.text + '}';
+  }
+  return '${dynamic}';
+}
+
 function resolveLexicalStorageKey(argument, checker, resolving = new Set()) {
   if (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument)) return argument.text;
   if (ts.isTemplateExpression(argument)) {
     let value = argument.head.text;
-    for (const span of argument.templateSpans) value += '${dynamic}' + span.literal.text;
+    for (const span of argument.templateSpans) value += describeDynamicStorageExpression(span.expression) + span.literal.text;
     return value;
   }
   if (ts.isParenthesizedExpression(argument)) {
@@ -233,7 +248,7 @@ function resolveLexicalStorageKey(argument, checker, resolving = new Set()) {
     const left = resolveLexicalStorageKey(argument.left, checker, resolving);
     const right = resolveLexicalStorageKey(argument.right, checker, resolving);
     if (left !== null && right !== null) return left + right;
-    if (left !== null && !left.includes('${dynamic}')) return left + '${dynamic}';
+    if (left !== null) return left + describeDynamicStorageExpression(argument.right);
     return null;
   }
   if (!ts.isIdentifier(argument)) return null;
@@ -421,10 +436,24 @@ const computedArgumentOwnerContracts = [
     owner: 'Doors98 and shared operating-system binders',
     boundary: 'Generic safe read/write, list, restore, Personal Rooms, app-preference and icon-layout helpers. Exact caller-to-key reconciliation remains open.',
     verify(source) {
+      const settingNames = [
+        'wallpaper', 'accent', 'scale', 'clock-format', 'labels', 'confirm-actions',
+        'icon-scale', 'font-style', 'window-alpha', 'window-shadow', 'motion',
+        'compact-dock', 'high-contrast', 'large-text', 'texture', 'window-shape',
+        'titlebar', 'dock-scale', 'taskbar-tone', 'taskbar-size', 'expert-mode',
+        'sound-enabled', 'sound-volume',
+      ];
+      const settingsStart = source.indexOf('const settings=[');
+      const settingsEnd = source.indexOf('];const saved=await persistSettingsBatch(settings)', settingsStart);
+      const settingsDefinition = settingsStart >= 0 && settingsEnd > settingsStart
+        ? source.slice(settingsStart, settingsEnd)
+        : '';
       return source.includes('safeGet=(key')
         && source.includes('readDoors98StoredList=(key')
         && source.includes('mutateDoors98StoredList=async(key,mutator')
-        && source.includes('withDoors98SystemRestoreLock');
+        && source.includes('withDoors98SystemRestoreLock')
+        && source.includes('curioid-doors98-${setting}')
+        && settingNames.every(name => settingsDefinition.includes("['" + name + "',"));
     },
   },
   {
@@ -531,6 +560,10 @@ for (const contract of computedArgumentOwnerContracts) {
 for (const key of ["curioid-doors98-restore-points-v1","curioid-doors98-user-rooms-v1","curioid-doors98-sticky-v9","curioid.doors98.curioapp-trusted-publishers.v1","curioid-doors98-layout-free-v9","curioid-doors98-recycle-v1","curioid-doors98-files-v1"]) {
   assert.ok([...observed.values()].some(item => item.key === key),
     'A source-declared Doors98 storage key was not resolved through its lexical binding: ' + key);
+}
+for (const key of ["curioid-doors98-restore-points-v1","curioid-doors98-user-rooms-v1","curioid-doors98-sticky-v9","curioid.doors98.curioapp-trusted-publishers.v1","curioid-doors98-layout-free-v9","curioid-doors98-recycle-v1","curioid-doors98-files-v1","curioid-last-corridor-progress-v2"]) {
+  assert.ok([...observed.values()].some(item => item.key === key),
+    'A source-declared storage key was not resolved through its lexical binding: ' + key);
 }
 assert.deepEqual(uncovered, [], 'Legacy source contains persistent localStorage keys that are not in the exact-key inventory, a reviewed owner pattern, or the explicit non-portable exclusion list.');
 for (const rule of dynamicDatabaseOpenClassifications) {
