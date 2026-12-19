@@ -376,6 +376,11 @@ const VISITOR_TOOLBOX_WRITABLE_STORE_KEY_DOMAIN = Object.freeze([
   'curioid.toolbox.tasks.v1',
 ].sort());
 
+const CURIOID_LOCAL_PREFERENCE_KEY_DOMAIN = Object.freeze([
+  'curioid-shared-os-sounds-v1',
+  'curioid-user-desktop-v1:${experienceId}',
+].sort());
+
 function isDirectLocalStorageMethodCall(node, parameterReference) {
   if (!ts.isCallExpression(node) || node.arguments[0] !== parameterReference
     || !ts.isPropertyAccessExpression(node.expression)
@@ -407,6 +412,9 @@ function describeAllowedStorageParameterUse(node, sourceFile) {
   }
   if (ts.isElementAccessExpression(parent) && parent.argumentExpression === node) {
     return 'index:' + parent.expression.getText(sourceFile);
+  }
+  if (ts.isTemplateSpan(parent) && parent.expression === node) {
+    return 'template-interpolation';
   }
   return null;
 }
@@ -569,6 +577,17 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         },
       },
     );
+  }
+  if (path.endsWith('/runtime/projects/projects-core.js')) {
+    helperSpecs.push({
+      name: 'curioidMutateLocalPreference',
+      parameter: 'key',
+      expectedCallSites: 2,
+      expectedStorageReferences: 4,
+      keys: CURIOID_LOCAL_PREFERENCE_KEY_DOMAIN,
+      owner: 'CURIOID shared and per-experience preferences',
+      allowedParameterUses: { 'template-interpolation': 6 },
+    });
   }
   if (!helperSpecs.length) return empty;
 
@@ -1145,20 +1164,25 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/projects-core.js', expectedOccurrences: 47,
+    file: 'runtime/projects/projects-core.js', expectedOccurrences: 43,
     owner: 'CURIOID kernel and cross-experience storage services',
-    boundary: 'Includes owner/service/record-scoped local-service fallback keys and tombstones, app-package keys, global preferences, workflow state and the restore journal.',
-    verify(source) {
+    boundary: 'Includes owner/service/record-scoped local-service fallback keys and tombstones, app-package keys, global preferences, workflow state and the restore journal. The shared local-preference mutator has exactly two symbol-bound callers: one fixed shared-sound key and one experience-scoped desktop key governed by the existing bounded dynamic family.',
+    verify(source, allSources, helperProofsByFile) {
       const journalStart = source.indexOf('function kernelLocalImportJournalValidate(job, owner)');
       const journalEnd = source.indexOf('function kernelLocalImportJournalWrite', journalStart);
       const journalValidation = journalStart >= 0 && journalEnd > journalStart
         ? source.slice(journalStart, journalEnd)
         : '';
+      const proof = helperProofsByFile.get('runtime/projects/projects-core.js')?.get('curioidMutateLocalPreference');
       return source.includes("CURIOID_LOCAL_SERVICE_PREFIX = 'curioid-local-service-v1:'")
         && source.includes("CURIOID_LOCAL_SERVICE_TOMBSTONE_PREFIX = 'curioid-local-service-delete-v1:'")
         && source.includes('function kernelLocalRecordKey(owner, service, id)')
         && source.includes('CURIOID_LOCAL_SERVICE_IDS')
         && source.includes('curioidAppPackageDataKey')
+        && source.includes("const storageKey = 'curioid-shared-os-sounds-v1'")
+        && source.includes("const prefKey=`curioid-user-desktop-v1:${experienceId}`")
+        && proof?.callSites === 2 && proof.storageReferences === 4
+        && JSON.stringify(proof.keys) === JSON.stringify(CURIOID_LOCAL_PREFERENCE_KEY_DOMAIN)
         && journalValidation.includes("change.key.startsWith(ownerPrefix)")
         && journalValidation.includes('CURIOID_LOCAL_SERVICE_IDS.has(service)')
         && journalValidation.includes('kernelLocalRecordKey(owner, service, id) !== change.key')
@@ -1239,7 +1263,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 134, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 130, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
