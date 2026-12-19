@@ -605,6 +605,16 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         owner: 'Doors98 paired C: fallback recovery',
       },
       {
+        name: 'safeSetUnlocked',
+        parameter: 'key',
+        declarationKind: 'const-function',
+        expectedCallSites: 4,
+        expectedStorageReferences: 2,
+        keys: DOORS98_DRIVE_FALLBACK_KEY_DOMAIN,
+        owner: 'Doors98 C: and Key Return fallback writer',
+        allowedParameterUses: { 'method:doors98KnownRaw.set:0': 1 },
+      },
+      {
         name: 'readDoors98StoredList',
         parameter: 'key',
         declarationKind: 'const-function',
@@ -1140,9 +1150,9 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 22,
+    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 20,
     owner: 'Doors98 and shared operating-system binders',
-    boundary: 'Generic safe read/write, list, restore, Personal Rooms, broader app-preference and icon-layout helpers remain open. Favorites/Recent helpers have complete symbol-bound callers over two immutable keys; the C: and Key Return fallback helpers have complete caller sets over their two exact list keys, and paired-write freeze recovery is bounded to the C: files key. All non-storage parameter uses are separately counted and allowlisted.',
+    boundary: 'The safeSetUnlocked C: fallback writer is proven across four callers and two exact fallback keys. Generic safe read/write, list, restore, Personal Rooms, broader app-preference and icon-layout helpers remain open. Favorites/Recent helpers have complete symbol-bound callers over two immutable keys; the C: and Key Return fallback helpers have complete caller sets over their two exact list keys, and paired-write freeze recovery is bounded to the C: files key. All non-storage parameter uses are separately counted and allowlisted.',
     verify(source, allSources, helperProofsByFile) {
       const settingNames = [
         'wallpaper', 'accent', 'scale', 'clock-format', 'labels', 'confirm-actions',
@@ -1163,6 +1173,7 @@ const computedArgumentOwnerContracts = [
       const loadFallback = proofs?.get('loadDriveFallback');
       const writeFallback = proofs?.get('writeDriveFallback');
       const freezeFallback = proofs?.get('freezeDriveFallbackAfterPartialWrite');
+      const safeSetUnlocked = proofs?.get('safeSetUnlocked');
       return source.includes('safeGet=(key')
         && source.includes('readDoors98StoredList=(key')
         && source.includes('mutateDoors98StoredList=async(key,mutator')
@@ -1177,6 +1188,8 @@ const computedArgumentOwnerContracts = [
         && loadFallback?.callSites === 2 && loadFallback.storageReferences === 1
         && writeFallback?.callSites === 4 && writeFallback.storageReferences === 4
         && freezeFallback?.callSites === 1 && freezeFallback.storageReferences === 1
+        && safeSetUnlocked?.callSites === 4 && safeSetUnlocked.storageReferences === 2
+        && JSON.stringify(safeSetUnlocked.keys) === JSON.stringify(DOORS98_DRIVE_FALLBACK_KEY_DOMAIN)
         && proofs?.get('readDoors98StoredList')?.callSites === 16
         && proofs?.get('mutateDoors98StoredList')?.callSites === 14
         && JSON.stringify(proofs?.get('readDoors98StoredList')?.keys) === JSON.stringify(DOORS98_STORED_LIST_KEY_DOMAIN)
@@ -1392,7 +1405,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 117, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 115, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
