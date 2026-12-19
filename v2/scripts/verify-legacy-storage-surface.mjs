@@ -361,6 +361,17 @@ const DOORS98_CDRIVE_FILE_KEY_DOMAIN = Object.freeze([
   'curioid-doors98-files-v1',
 ]);
 
+const DOORS98_STORED_LIST_KEY_DOMAIN = Object.freeze([
+  'curioid-doors98-census-v1',
+  'curioid-doors98-frequency-locks-v1',
+  'curioid-doors98-lost-property-v1',
+  'curioid-doors98-oracle-v1',
+  'curioid-doors98-signal-post-v1',
+  'curioid-doors98-time-log-v1',
+  'curioid-doors98-weather-ledger-v1',
+  'curioid-doors98-world-clocks-v1',
+].sort());
+
 const VISITOR_TOOLBOX_STORE_KEY_DOMAIN = Object.freeze([
   'curioid.toolbox.bookmarks.v1',
   'curioid.toolbox.drafts.v1',
@@ -549,6 +560,32 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         expectedStorageReferences: 1,
         keys: DOORS98_CDRIVE_FILE_KEY_DOMAIN,
         owner: 'Doors98 paired C: fallback recovery',
+      },
+      {
+        name: 'readDoors98StoredList',
+        parameter: 'key',
+        expectedCallSites: 16,
+        expectedStorageReferences: 1,
+        keys: DOORS98_STORED_LIST_KEY_DOMAIN,
+        owner: 'Doors98 native program records',
+        allowedParameterUses: {
+          'call:parseDoors98StoredListRaw:1': 1,
+          'method:doors98KnownRaw.set:0': 1,
+          'template-interpolation': 1,
+        },
+      },
+      {
+        name: 'mutateDoors98StoredList',
+        parameter: 'key',
+        expectedCallSites: 14,
+        expectedStorageReferences: 4,
+        keys: DOORS98_STORED_LIST_KEY_DOMAIN,
+        owner: 'Doors98 native program records',
+        allowedParameterUses: {
+          'call:parseDoors98StoredListRaw:1': 1,
+          'method:doors98KnownRaw.set:0': 1,
+          'template-interpolation': 7,
+        },
       },
     );
   }
@@ -1058,7 +1095,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 27,
+    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 22,
     owner: 'Doors98 and shared operating-system binders',
     boundary: 'Generic safe read/write, list, restore, Personal Rooms, broader app-preference and icon-layout helpers remain open. Favorites/Recent helpers have complete symbol-bound callers over two immutable keys; the C: and Key Return fallback helpers have complete caller sets over their two exact list keys, and paired-write freeze recovery is bounded to the C: files key. All non-storage parameter uses are separately counted and allowlisted.',
     verify(source, allSources, helperProofsByFile) {
@@ -1095,6 +1132,10 @@ const computedArgumentOwnerContracts = [
         && loadFallback?.callSites === 2 && loadFallback.storageReferences === 1
         && writeFallback?.callSites === 4 && writeFallback.storageReferences === 4
         && freezeFallback?.callSites === 1 && freezeFallback.storageReferences === 1
+        && proofs?.get('readDoors98StoredList')?.callSites === 16
+        && proofs?.get('mutateDoors98StoredList')?.callSites === 14
+        && JSON.stringify(proofs?.get('readDoors98StoredList')?.keys) === JSON.stringify(DOORS98_STORED_LIST_KEY_DOMAIN)
+        && JSON.stringify(proofs?.get('mutateDoors98StoredList')?.keys) === JSON.stringify(DOORS98_STORED_LIST_KEY_DOMAIN)
         && [read,write,classify].every(proof => JSON.stringify(proof.keys) === JSON.stringify(DOORS98_APP_ID_KEY_DOMAIN))
         && [loadFallback,writeFallback].every(proof => JSON.stringify(proof.keys) === JSON.stringify(DOORS98_DRIVE_FALLBACK_KEY_DOMAIN))
         && JSON.stringify(freezeFallback.keys) === JSON.stringify(DOORS98_CDRIVE_FILE_KEY_DOMAIN)
