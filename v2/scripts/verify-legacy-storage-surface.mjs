@@ -213,8 +213,19 @@ for (const file of [...files].sort()) {
   sourceByFile.set(label, source);
   const constants = new Map();
   const parameterNames = collectParameterNames(source);
+  const declarationCounts = new Map();
   const declarationPattern = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(['"`])((?:\\.|[\s\S])*?)\2/g;
-  for (const match of source.matchAll(declarationPattern)) constants.set(match[1], match[3]);
+  for (const match of source.matchAll(declarationPattern)) {
+    constants.set(match[1], match[3]);
+    declarationCounts.set(match[1], (declarationCounts.get(match[1]) || 0) + 1);
+  }
+  // File-wide regex collection cannot prove JavaScript lexical scope. Never
+  // resolve a storage argument as a fixed literal when its name is a function
+  // parameter or has duplicate literal declarations in the same source file.
+  const ambiguousKeyNames = new Set(parameterNames);
+  for (const [name, count] of declarationCounts) {
+    if (count > 1) ambiguousKeyNames.add(name);
+  }
 
   const databaseOpenPattern = /\b(?:(?:window|self|globalThis)\s*\.\s*)?indexedDB\s*\.\s*open\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(databaseOpenPattern)) {
@@ -244,7 +255,7 @@ for (const file of [...files].sort()) {
   }
   const callPattern = /\b(?:window\s*\.\s*)?localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(callPattern)) {
-    const key = resolveKeyArgument(match[1], constants);
+    const key = resolveKeyArgument(match[1], constants, ambiguousKeyNames);
     if (key === null) {
       unresolvedArguments.push({ file: label, line: sourceLine(source, match.index), argument: match[1].trim().slice(0, 100) });
       continue;
@@ -276,7 +287,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'hypnograft/app.js', expectedOccurrences: 21,
+    file: 'hypnograft/app.js', expectedOccurrences: 27,
     owner: 'HYPNOGRAFT application shell',
     boundary: 'Archive, Studio and epoch namespaces are governed by the canonical storage-keys module.',
     verify(source, allSources) {
@@ -322,7 +333,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-tiny-games.js', expectedOccurrences: 5,
+    file: 'runtime/projects/categories/projects-category-tiny-games.js', expectedOccurrences: 13,
     owner: 'Tiny Games per-game best records',
     boundary: 'A shared key-parameter helper is used for game-owned records; writes are locked and read-back verified. Full call-site enumeration remains open.',
     verify(source) {
@@ -364,7 +375,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/projects-core.js', expectedOccurrences: 101,
+    file: 'runtime/projects/projects-core.js', expectedOccurrences: 109,
     owner: 'CURIOID kernel and cross-experience storage services',
     boundary: 'Includes owner/service/record-scoped local-service fallback keys and tombstones, app-package keys, global preferences, workflow state and the restore journal.',
     verify(source) {
@@ -376,7 +387,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/site-runtime-current.js', expectedOccurrences: 18,
+    file: 'runtime/site-runtime-current.js', expectedOccurrences: 19,
     owner: 'CURIOID site-level state and recovery',
     boundary: 'Site session, recents, memory preference, user collections, global audio/UI preferences and controlled recovery imports.',
     verify(source) {
@@ -391,7 +402,7 @@ const computedArgumentCounts = new Map();
 for (const item of unresolvedArguments) computedArgumentCounts.set(item.file, (computedArgumentCounts.get(item.file) || 0) + 1);
 const expectedComputedArgumentCounts = computedArgumentOwnerContracts.map(({file,expectedOccurrences})=>[file,expectedOccurrences]).sort(([a],[b])=>a.localeCompare(b));
 const observedComputedArgumentCounts = [...computedArgumentCounts].sort(([a],[b])=>a.localeCompare(b));
-assert.equal(unresolvedArguments.length, 321, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 344, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const contract of computedArgumentOwnerContracts) {
   const source = sourceByFile.get(contract.file);

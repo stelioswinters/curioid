@@ -5,7 +5,7 @@
 **Active rebuild:** `rebuild/curioid-2.0-foundation`
 
 
-**Current 2.1 state — 17 December 2026:** Working branch `rebuild/curioid-2.0-foundation`, PR #56 open and unmerged. Code head `4e84abb4` passed both full exact-head workflows 76/76. Canonical registry: 57 primary experiences, 56 dedicated routes, 15 nested modes; Doors98: 186/186 native launch paths, 0 pending. The older 11–14 December entries below are provenance history; use [the completion matrix](../COMPLETION-STATUS.md) for current remaining work and release boundaries. The 19 December computed localStorage owner-grouping batch is documented in [the owner inventory](computed-localstorage-owner-inventory.md); 321 expressions are pinned to 12 modules, with exact caller-to-key mapping still open.
+**Current 2.1 state — 17 December 2026:** Working branch `rebuild/curioid-2.0-foundation`, PR #56 open and unmerged. Code head `4e84abb4` passed both full exact-head workflows 76/76. Canonical registry: 57 primary experiences, 56 dedicated routes, 15 nested modes; Doors98: 186/186 native launch paths, 0 pending. The older 11–14 December entries below are provenance history; use [the completion matrix](../COMPLETION-STATUS.md) for current remaining work and release boundaries. The 19 December computed localStorage owner-grouping batch is documented in [the owner inventory](computed-localstorage-owner-inventory.md); 344 expressions are pinned to 12 modules after 23 scope-collision candidates were conservatively returned to the unresolved inventory, with exact caller-to-key mapping still open.
 
 ## Verified recovery
 
