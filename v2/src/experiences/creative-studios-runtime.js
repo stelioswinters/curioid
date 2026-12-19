@@ -890,6 +890,10 @@
     const cleanups=[];
     const api={parentWorkspace:studioId,toast,registerCleanup(cleanup){if(typeof cleanup==='function')cleanups.push(cleanup);}};
     const cleanup=pair[1](mountRoot,api);
+    if(studioId==='texture-press'){
+      const exportCleanup=bindImageLabOriginalExport(mountRoot);
+      if(typeof exportCleanup==='function')cleanups.push(exportCleanup);
+    }
     activeCleanup=()=>{
       if(typeof cleanup==='function')try{cleanup();}catch(_){}
       for(const fn of cleanups.splice(0).reverse())try{fn();}catch(_){}
@@ -897,6 +901,64 @@
     document.documentElement.dataset.creativeStudioState='ready';
     document.documentElement.dataset.creativeStudioId=studioId;
     return true;
+  }
+  function bindImageLabOriginalExport(mountRoot){
+    const shelf=mountRoot?.querySelector('[data-image-asset-shelf]');
+    const actions=shelf?.querySelector('.curioid-image-asset-actions');
+    const select=shelf?.querySelector('[data-image-asset-select]');
+    const report=shelf?.querySelector('[data-image-asset-report]');
+    if(!shelf||!actions||!select)return()=>{};
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='tool-button';
+    button.dataset.imageAssetDownload='';
+    button.textContent='Download original';
+    button.disabled=!select.value;
+    actions.append(button);
+    const note=document.createElement('p');
+    note.className='tool-small';
+    note.textContent='The Image Lab image library is stored in this browser and is not included in the standard CURIOID backup. Download originals before clearing site data or moving to another device; re-import them to restore.';
+    const body=shelf.querySelector('.curioid-image-asset-body');
+    if(body)body.append(note);
+    let busy=false;
+    const setStatus=message=>{if(report)report.textContent=String(message||'');};
+    const onChange=()=>{button.disabled=busy||!select.value;};
+    const onClick=async()=>{
+      const id=String(select.value||'');
+      if(!id||busy)return;
+      busy=true;button.disabled=true;
+      setStatus('Preparing the selected original image for download…');
+      try{
+        const artifact=await window.CurioidKernel?.getArtifact?.(id);
+        const blob=artifact?.content?.blob;
+        const mediaType=String(artifact?.content?.mediaType||artifact?.mediaType||artifact?.type||'').toLowerCase();
+        if(!artifact||artifact.sourceExperienceId!=='texture-press')throw new Error('The selected item is not owned by Image Lab.');
+        if(!(blob instanceof Blob)||blob.size<1||blob.size>25*1024*1024)throw new Error('The selected original image is missing or exceeds the 25 MiB export limit.');
+        const extensions={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif','image/bmp':'bmp','image/avif':'avif'};
+        const extension=extensions[mediaType];
+        if(!extension||blob.type&&blob.type.toLowerCase()!==mediaType)throw new Error('The selected image format is not supported for export.');
+        const rawName=String(artifact.title||'image').trim().slice(0,160);
+        const safeBase=rawName.replace(/\\.[a-z0-9]{2,5}$/i,'').replace(/[^a-z0-9._-]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,100)||'image';
+        const filename=safeBase+'.'+extension;
+        const downloaded=await downloadBlob(blob,filename);
+        if(!downloaded)throw new Error('The browser could not start the image download.');
+        setStatus('Downloaded '+filename+'. The saved original can be restored by importing it into Image Lab.');
+      }catch(error){
+        setStatus(error?.message||'The original image could not be exported.');
+      }finally{
+        busy=false;
+        if(button.isConnected)button.disabled=!select.value;
+      }
+    };
+    select.addEventListener('change',onChange);
+    button.addEventListener('click',onClick);
+    const cleanup=()=>{
+      select.removeEventListener('change',onChange);
+      button.removeEventListener('click',onClick);
+      button.remove();
+      note.remove();
+    };
+    return cleanup;
   }
   function dispose(){
     if(activeCleanup){try{activeCleanup();}catch(_){}activeCleanup=null;}
