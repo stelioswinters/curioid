@@ -109,6 +109,11 @@ const dynamicDatabaseOpenClassifications = [
     observedOccurrences: 0,
     owner: 'full-system backup database allowlist',
     reason: 'The snapshot loop skips all discovered database names not present in OS_BACKUP_DATABASES before calling the snapshot opener.',
+    matches(source, index) {
+      const start = source.indexOf('function osOpenBackupDatabase');
+      const end = source.indexOf('async function osSnapshotDatabase', start);
+      return start >= 0 && end > start && index >= start && index < end && this.verify(source);
+    },
     verify(source) {
       const start = source.indexOf('async function osCollectSystemBackup');
       const end = source.indexOf('async function osSaveVerifiedSystemSafetyBackupSnapshot', start);
@@ -125,6 +130,11 @@ const dynamicDatabaseOpenClassifications = [
     observedOccurrences: 0,
     owner: 'read-only storage inventory',
     reason: 'The inspector opens only names returned by a browser inventory filtered through the fixed CURIOID_STORAGE_DATABASES map.',
+    matches(source, index) {
+      const start = source.indexOf('async function curioidInspectLocalStorage');
+      const end = source.indexOf('async function curioidInspectBackupArtifacts', start);
+      return start >= 0 && end > start && index >= start && index < end && this.verify(source);
+    },
     verify(source) {
       const start = source.indexOf('async function curioidInspectLocalStorage');
       const end = source.indexOf('async function curioidInspectBackupArtifacts', start);
@@ -266,7 +276,7 @@ console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
  + '{dynamic}')) {
       const argument = match[1].trim();
       const dynamicRule = dynamicDatabaseOpenClassifications.find(rule =>
-        rule.file === label && rule.argument === argument && rule.verify(source)
+        rule.file === label && rule.argument === argument && (rule.matches ? rule.matches(source, match.index) : rule.verify(source))
       );
       if (dynamicRule) {
         dynamicRule.observedOccurrences++;
