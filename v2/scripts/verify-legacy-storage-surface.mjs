@@ -311,6 +311,16 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
+    file: 'runtime/projects/categories/projects-category-creative-tools.js', expectedOccurrences: 3,
+    owner: 'Creative Tools palette and saved Idea Seeds',
+    boundary: 'Color Alchemist palette state and saved Idea Seeds use separate fixed namespaces. Palette commits are guarded by the dedicated cross-tab lock, source re-read and read-back verification.',
+    verify(source) {
+      return source.includes("storageKey='curioid-color-alchemist-palette-v1'")
+        && source.includes("storageKey='curioid-idea-seeds-v1'")
+        && source.includes("locks.request('curioid:color-alchemist:palette:v1'");
+    },
+  },
+  {
     file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 110,
     owner: 'Doors98 and shared operating-system binders',
     boundary: 'Generic safe read/write, list, restore, Personal Rooms, app-preference and icon-layout helpers. Exact caller-to-key reconciliation remains open.',
@@ -340,6 +350,17 @@ const computedArgumentOwnerContracts = [
       return source.includes('function commitTinyGameBest(key, candidate')
         && source.includes('function readTinyGameBest(key')
         && source.includes("locks.request('curioid:tiny-games:best-scores:v1'");
+    },
+  },
+  {
+    file: 'runtime/projects/categories/projects-category-web-experiments.js', expectedOccurrences: 7,
+    owner: 'Web Experiments Dream Index and Kineta Hyperion champions',
+    boundary: 'Dream Index fragments and Kineta Hyperion champion records retain separate fixed namespaces; the shared storageKey name is treated as ambiguous until each call site is resolved.',
+    verify(source) {
+      return source.includes("storageKey='curioid-dream-index-fragments-v3'")
+        && source.includes("storageKey = 'kineta-hyperion-champions-v1'")
+        && source.includes('localStorage.getItem(storageKey)')
+        && source.includes('localStorage.setItem(storageKey,serialized)');
     },
   },
   {
@@ -402,7 +423,7 @@ const computedArgumentCounts = new Map();
 for (const item of unresolvedArguments) computedArgumentCounts.set(item.file, (computedArgumentCounts.get(item.file) || 0) + 1);
 const expectedComputedArgumentCounts = computedArgumentOwnerContracts.map(({file,expectedOccurrences})=>[file,expectedOccurrences]).sort(([a],[b])=>a.localeCompare(b));
 const observedComputedArgumentCounts = [...computedArgumentCounts].sort(([a],[b])=>a.localeCompare(b));
-assert.equal(unresolvedArguments.length, 344, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 354, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const contract of computedArgumentOwnerContracts) {
   const source = sourceByFile.get(contract.file);

@@ -29,7 +29,7 @@ At the time this index was assembled, 86 repository branches were enumerated. Th
 
 ### Computed localStorage owner-inventory checkpoint - 19 December 2026
 
-- The scope-conservative source scan found 344 computed or parameterized localStorage argument expressions across 12 already-known source modules. It now treats function parameters and duplicate literal declarations as ambiguous instead of resolving them through the file-wide constants map; this surfaced 23 additional calls. The per-module counts and source-boundary assertions are in `v2/scripts/verify-legacy-storage-surface.mjs`.
+- The scope-conservative source scan found 354 computed or parameterized localStorage argument expressions across 14 source modules. It treats function parameters and duplicate literal declarations as ambiguous instead of resolving them through the file-wide constants map; this surfaced 33 additional calls, including three Creative Tools and seven Web Experiments calls. The per-module counts and source-boundary assertions are in `v2/scripts/verify-legacy-storage-surface.mjs`.
 - Read [`v2/docs/migration/computed-localstorage-owner-inventory.md`](../v2/docs/migration/computed-localstorage-owner-inventory.md) before repeating this work. It records each module's owner domain and what still needs caller-to-key resolution.
 - Largest remaining call-site groups: `runtime/projects/categories/projects-category-operating-systems.js` (110) and `runtime/projects/projects-core.js` (109).
 - This is not a claim that all computed keys are resolved or migratable. OPFS, Blob/File and browser-bound handle inventories remain open. No visitor data was accessed or changed.
