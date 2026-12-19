@@ -31,6 +31,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22.23.4'
+      - name: Install foundation dependencies
+        working-directory: v2
+        run: npm ci --no-audit --no-fund
       - name: Validate source-derived catalogue contracts
         run: node v2/scripts/verify-registry.mjs
       - name: Verify legacy creative app SRI and runtime cache versions
@@ -42,9 +45,6 @@ jobs:
       - name: Validate storage ownership and backup contracts
         working-directory: v2
         run: npm run check:storage
-      - name: Install foundation dependencies
-        working-directory: v2
-        run: npm ci --no-audit --no-fund
       - name: Disable unrelated Microsoft apt feed on the ephemeral runner
         run: |
           while IFS= read -r source; do
