@@ -236,7 +236,6 @@ try {
     mimeType:'application/json',
     buffer:Buffer.from(libraryArchiveText,'utf8')
   });
-  await restoredImageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('skipped '+document.querySelectorAll('[data-image-asset-select] option').length.toString()),null,{timeout:30000}).catch(()=>{});
   await restoredImageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('skipped '+String(libraryArchive.assetCount)+' identical image(s)'),null,{timeout:30000});
   const afterDuplicateCount=await restoredImageLab.frame.locator('[data-image-asset-select] option').count();
   assert.equal(afterDuplicateCount,restoredAssetCount,'Importing the same archive twice must be idempotent.');
