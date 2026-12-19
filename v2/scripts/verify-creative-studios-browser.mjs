@@ -176,8 +176,84 @@ try {
   assert.deepEqual(await readFile(imageDownloadPath),
     Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC','base64'),
     'Image Lab export must preserve the exact original image bytes.');
-  assert.match((await assetReport.textContent())||'',/restored by importing it into Image Lab/,
-    'Image Lab must explain the per-file restore path when an original is exported.');
+  assert.match((await assetReport.textContent())||'',/complete library archives/,
+    'Image Lab must disclose the complete portable archive path.');
+  const archiveExportButton=imageLab.frame.locator('[data-image-library-export]');
+  const [libraryDownload]=await Promise.all([
+    imageLab.page.waitForEvent('download'),
+    archiveExportButton.click()
+  ]);
+  assert.match(libraryDownload.suggestedFilename(),/^curioid-image-lab-library-\d{4}-\d{2}-\d{2}\.json$/);
+  const libraryArchivePath=await libraryDownload.path();
+  assert.ok(libraryArchivePath,'Image Lab library archive did not download.');
+  const libraryArchiveText=await readFile(libraryArchivePath,'utf8');
+  const libraryArchive=JSON.parse(libraryArchiveText);
+  assert.equal(libraryArchive.format,'curioid-image-lab-library');
+  assert.equal(libraryArchive.schemaVersion,1);
+  assert.equal(libraryArchive.owner,'texture-press');
+  assert.equal(libraryArchive.assetCount,libraryArchive.assets.length);
+  assert.ok(libraryArchive.assetCount>=2,'The full archive should include the imported original and existing/derived local image records.');
+  assert.equal(libraryArchive.integrity.algorithm,'SHA-256');
+  assert.match(libraryArchive.integrity.manifestSha256,/^[a-f0-9]{64}$/);
+  for(const item of libraryArchive.assets){
+    assert.match(item.sha256,/^[a-f0-9]{64}$/);
+    assert.ok(item.size>0);
+    assert.ok(item.dataBase64.length>0);
+  }
+  const archivedOriginal=libraryArchive.assets.find(item=>item.title==='creative-studio-import.png');
+  assert.ok(archivedOriginal,'The Image Lab archive omitted the original imported image.');
+  assert.equal(archivedOriginal.size,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC','base64').length);
+
+  const restoreContext=await browser.newContext({viewport:{width:1365,height:900}});
+  const restoredImageLab=await openStudio(restoreContext,'texture-press');
+  await restoredImageLab.frame.locator('[data-image-asset-shelf] > summary').click();
+  const archiveInput=restoredImageLab.frame.locator('[data-image-library-archive-file]');
+  await archiveInput.setInputFiles({
+    name:libraryDownload.suggestedFilename(),
+    mimeType:'application/json',
+    buffer:Buffer.from(libraryArchiveText,'utf8')
+  });
+  const restoreReport=restoredImageLab.frame.locator('[data-image-asset-report]');
+  await restoredImageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.startsWith('Restored '),null,{timeout:30000});
+  const restoreMessage=(await restoreReport.textContent())||'';
+  assert.ok(restoreMessage.includes('Restored '+libraryArchive.assetCount+' Image Lab image(s)'));
+  assert.ok(restoreMessage.includes('skipped 0 identical image(s)'));
+  const restoredAssetCount=await restoredImageLab.frame.locator('[data-image-asset-select] option').count();
+  assert.equal(restoredAssetCount,libraryArchive.assetCount+1,'Every archive image must appear in the fresh local library.');
+  const restoredOriginal=await restoredImageLab.frame.evaluate(async id=>{
+    const item=await window.CurioidKernel.getArtifact(id);
+    return item?{title:item.title,owner:item.sourceExperienceId,mediaType:item.content?.mediaType,bytes:Array.from(new Uint8Array(await item.content.blob.arrayBuffer()))}:null;
+  },archivedOriginal.id);
+  assert.ok(restoredOriginal,'The original Image Lab Blob was not restored.');
+  assert.equal(restoredOriginal.title,'creative-studio-import.png');
+  assert.equal(restoredOriginal.owner,'texture-press');
+  assert.equal(restoredOriginal.mediaType,'image/png');
+  assert.deepEqual(Buffer.from(restoredOriginal.bytes),Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC','base64'),
+    'Image Lab archive restore must preserve the exact original bytes.');
+
+  await archiveInput.setInputFiles({
+    name:libraryDownload.suggestedFilename(),
+    mimeType:'application/json',
+    buffer:Buffer.from(libraryArchiveText,'utf8')
+  });
+  await restoredImageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('skipped '+document.querySelectorAll('[data-image-asset-select] option').length.toString()),null,{timeout:30000}).catch(()=>{});
+  await restoredImageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('skipped '+String(libraryArchive.assetCount)+' identical image(s)'),null,{timeout:30000});
+  const afterDuplicateCount=await restoredImageLab.frame.locator('[data-image-asset-select] option').count();
+  assert.equal(afterDuplicateCount,restoredAssetCount,'Importing the same archive twice must be idempotent.');
+
+  const tamperedArchive=JSON.parse(libraryArchiveText);
+  const firstEncoded=tamperedArchive.assets[0].dataBase64;
+  tamperedArchive.assets[0].dataBase64=(firstEncoded[0]==='A'?'B':'A')+firstEncoded.slice(1);
+  await archiveInput.setInputFiles({
+    name:'tampered-image-lab-library.json',
+    mimeType:'application/json',
+    buffer:Buffer.from(JSON.stringify(tamperedArchive),'utf8')
+  });
+  await restoredImageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('integrity check failed'),null,{timeout:30000});
+  const afterTamperCount=await restoredImageLab.frame.locator('[data-image-asset-select] option').count();
+  assert.equal(afterTamperCount,restoredAssetCount,'A tampered archive must not partially alter the Image Lab library.');
+  await restoredImageLab.page.close();
+  await restoreContext.close();
  await imageLab.page.close();
  await assetsContext.close();
 
