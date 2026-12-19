@@ -1138,7 +1138,8 @@
     const actions=shelf?.querySelector('.curioid-image-asset-actions');
     const select=shelf?.querySelector('[data-image-asset-select]');
     const report=shelf?.querySelector('[data-image-asset-report]');
-    if(!shelf||!actions||!select)return()=>{};
+    const body=shelf?.querySelector('.curioid-image-asset-body');
+    if(!shelf||!actions||!select||!body)return()=>{};
     const button=document.createElement('button');
     button.type='button';
     button.className='tool-button';
@@ -1146,18 +1147,45 @@
     button.textContent='Download original';
     button.disabled=!select.value;
     actions.append(button);
+    const archiveControls=document.createElement('div');
+    archiveControls.className='curioid-image-archive-actions';
+    const exportButton=document.createElement('button');
+    exportButton.type='button';
+    exportButton.className='tool-button primary';
+    exportButton.dataset.imageLibraryExport='';
+    exportButton.textContent='Export complete library';
+    const importButton=document.createElement('button');
+    importButton.type='button';
+    importButton.className='tool-button';
+    importButton.dataset.imageLibraryImport='';
+    importButton.textContent='Restore library archive';
+    const archiveInput=document.createElement('input');
+    archiveInput.type='file';
+    archiveInput.accept='.json,application/json';
+    archiveInput.hidden=true;
+    archiveInput.dataset.imageLibraryArchiveFile='';
+    archiveControls.append(exportButton,importButton,archiveInput);
+    body.insertBefore(archiveControls,body.querySelector('[data-image-asset-report]'));
     const note=document.createElement('p');
     note.className='tool-small';
-    note.textContent='The Image Lab image library is stored in this browser and is not included in the standard CURIOID backup. Download originals before clearing site data or moving to another device; re-import them to restore.';
-    const body=shelf.querySelector('.curioid-image-asset-body');
-    if(body)body.append(note);
+    note.textContent='Export creates a complete, portable Image Lab library archive, including original images, metadata and provenance. Archives are SHA-256 checked, limited to 2,000 images / 80 MiB total, and restore additively without replacing existing images. Keep a copy outside this browser before clearing site data or changing devices.';
+    const reportNote=body.querySelector('[data-image-asset-report]');
+    if(reportNote)body.insertBefore(note,reportNote);
+    else body.append(note);
     let busy=false;
     const setStatus=message=>{if(report)report.textContent=String(message||'');};
+    const setBusy=value=>{
+      busy=value;
+      button.disabled=busy||!select.value;
+      exportButton.disabled=busy;
+      importButton.disabled=busy;
+      archiveInput.disabled=busy;
+    };
     const onChange=()=>{button.disabled=busy||!select.value;};
     const onClick=async()=>{
       const id=String(select.value||'');
       if(!id||busy)return;
-      busy=true;button.disabled=true;
+      setBusy(true);
       setStatus('Preparing the selected original image for download…');
       try{
         const artifact=await window.CurioidKernel?.getArtifact?.(id);
@@ -1173,23 +1201,81 @@
         const filename=safeBase+'.'+extension;
         const downloaded=await downloadBlob(blob,filename);
         if(!downloaded)throw new Error('The browser could not start the image download.');
-        setStatus('Downloaded '+filename+'. The saved original can be restored by importing it into Image Lab.');
+        setStatus('Downloaded '+filename+'. The image is also included in complete library archives.');
       }catch(error){
         setStatus(error?.message||'The original image could not be exported.');
       }finally{
-        busy=false;
-        if(button.isConnected)button.disabled=!select.value;
+        setBusy(false);
+      }
+    };
+    const onExport=async()=>{
+      if(busy)return;
+      setBusy(true);
+      setStatus('Preparing and verifying the complete Image Lab library archive…');
+      try{
+        const archive=await window.CurioidKernel?.exportImageLabArchive?.();
+        if(!archive||!(archive.blob instanceof Blob)||!archive.filename)throw new Error('The complete Image Lab archive service is unavailable.');
+        if(!await downloadBlob(archive.blob,archive.filename))throw new Error('The browser could not start the library archive download.');
+        setStatus('Exported '+archive.assetCount+' original Image Lab image(s), '+(archive.totalBytes/1048576).toFixed(2)+' MiB. SHA-256 manifest verified. Keep this archive outside the browser.');
+      }catch(error){
+        setStatus(error?.message||'The Image Lab library archive could not be exported.');
+      }finally{
+        setBusy(false);
+      }
+    };
+    const onImportClick=()=>{
+      if(!busy)archiveInput.click();
+    };
+    const onArchiveFile=async()=>{
+      const file=archiveInput.files?.[0];
+      archiveInput.value='';
+      if(!file||busy)return;
+      if(file.size<2||file.size>128*1024*1024){
+        setStatus('Choose an Image Lab archive smaller than 128 MiB.');
+        return;
+      }
+      setBusy(true);
+      setStatus('Checking Image Lab archive integrity and validating every original image…');
+      try{
+        const archiveText=await file.text();
+        const result=await window.CurioidKernel?.importImageLabArchive?.(archiveText);
+        if(!result)throw new Error('The Image Lab archive restore service is unavailable.');
+        for(const item of result.items||[]){
+          if(!item||!item.id||[...select.options].some(option=>option.value===item.id))continue;
+          const option=document.createElement('option');
+          option.value=item.id;
+          const bytes=Number(item.size)||0;
+          const size=bytes>=1048576?(bytes/1048576).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1024))+' KB';
+          option.textContent=(item.title||'Untitled image')+' · '+(item.mediaType||'image')+' · '+size;
+          select.append(option);
+        }
+        if(result.items?.length){
+          select.value=result.items[0].id;
+          select.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+        setStatus('Restored '+result.importedCount+' Image Lab image(s); skipped '+result.skippedCount+' identical image(s); preserved '+result.renamedCount+' conflicting IDs without overwriting. Archive sources are unchanged.');
+      }catch(error){
+        setStatus(error?.message||'The Image Lab library archive could not be restored. No partial import was committed.');
+      }finally{
+        setBusy(false);
       }
     };
     const observer=new MutationObserver(onChange);
     observer.observe(select,{childList:true});
     select.addEventListener('change',onChange);
     button.addEventListener('click',onClick);
+    exportButton.addEventListener('click',onExport);
+    importButton.addEventListener('click',onImportClick);
+    archiveInput.addEventListener('change',onArchiveFile);
     const cleanup=()=>{
       observer.disconnect();
       select.removeEventListener('change',onChange);
       button.removeEventListener('click',onClick);
+      exportButton.removeEventListener('click',onExport);
+      importButton.removeEventListener('click',onImportClick);
+      archiveInput.removeEventListener('change',onArchiveFile);
       button.remove();
+      archiveControls.remove();
       note.remove();
     };
     return cleanup;
