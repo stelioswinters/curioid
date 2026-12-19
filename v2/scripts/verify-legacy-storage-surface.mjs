@@ -92,6 +92,7 @@ const legacyDatabaseNames = new Set(CURIOID_LEGACY_DATABASES.map(item => item.da
 const currentDatabaseNames = new Set(['curioid-v2-storage-v1']);
 const observedDatabaseOpens = new Map();
 const excludedTemporaryDatabaseOpens = [];
+let observedDuoQaProbeCalls = 0;
 const unresolvedDatabaseArguments = [];
 const unclassifiedDatabaseOpens = [];
 const dynamicDatabaseOpenClassifications = [
@@ -476,6 +477,18 @@ function classifyLexicalStorageArgument(argument) {
   return ts.SyntaxKind[argument.kind]?.toLowerCase().replace(/expression$/, '-expression') || 'other-expression';
 }
 
+function resolveVerifiedTemporaryHtmlStorageKey(label, source, argument) {
+  if (label !== 'duo.html' || argument.trim() !== 'key') return null;
+  const match = source.match(/function localEnvironmentChecks\(\)\s*\{([\s\S]*?)\n\s*\}/);
+  if (!match) return null;
+  const body = match[1];
+  if (!body.includes("const key='duo-qa-probe';")) return null;
+  const calls = [...body.matchAll(/\blocalStorage\s*\.\s*(getItem|setItem|removeItem)\s*\(\s*key\b/g)]
+    .map(item => item[1]);
+  if (calls.length !== 3 || calls.join(',') !== 'setItem,getItem,removeItem') return null;
+  return 'duo-qa-probe';
+}
+
 function classifyRawStorageArgument(argument) {
   const value = argument.trim();
   if (/^['"]/.test(value)) return 'string-literal';
@@ -692,10 +705,17 @@ for (const file of [...files].sort()) {
       // conservative treatment until inline-script extraction is implemented.
       const argument = match[2].trim();
       key = resolveKeyArgument(argument, constants, ambiguousKeyNames);
+      const verifiedTemporaryKey = key === null
+        ? resolveVerifiedTemporaryHtmlStorageKey(label, source, argument)
+        : null;
+      if (verifiedTemporaryKey) {
+        key = verifiedTemporaryKey;
+        observedDuoQaProbeCalls++;
+      }
       diagnostic = {
         argument: argument.slice(0, 180),
         argumentForm: classifyRawStorageArgument(argument),
-        helper: 'HTML inline-script fallback (not AST parsed)',
+        helper: verifiedTemporaryKey ? 'verified temporary DUO localEnvironmentChecks probe' : 'HTML inline-script fallback (not AST parsed)',
         callsite: match[0].replace(/\s+/g, ' ').slice(0, 240),
       };
     }
@@ -731,13 +751,19 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'duo.html', expectedOccurrences: 3,
+    file: 'duo.html', expectedOccurrences: 0,
     owner: 'DUO local QA probe',
-    boundary: 'The parameterized calls are the temporary duo-qa-probe write/read/remove in localEnvironmentChecks; the persistent profile has its own fixed key.',
+    boundary: 'The temporary duo-qa-probe is written, read and removed exactly once inside localEnvironmentChecks. It is an ephemeral diagnostic, explicitly excluded from user-data migration; the persistent profile has its own fixed key.',
     verify(source) {
+      const match = source.match(/function localEnvironmentChecks\(\)\s*\{([\s\S]*?)\n\s*\}/);
+      if (!match) return false;
+      const body = match[1];
+      const calls = [...body.matchAll(/\blocalStorage\s*\.\s*(getItem|setItem|removeItem)\s*\(\s*key\b/g)].map(item => item[1]);
       return source.includes("const STORE='curioid-duo-profile-v1'")
-        && source.includes("const key='duo-qa-probe'")
-        && source.includes('localStorage.removeItem(key)');
+        && body.includes("const key='duo-qa-probe';")
+        && calls.length === 3 && calls.join(',') === 'setItem,getItem,removeItem'
+        && body.includes("localStorage.getItem(key)==='1'")
+        && body.includes("localStorage.removeItem(key)");
     },
   },
   {
@@ -989,7 +1015,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 153, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 150, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
@@ -1018,6 +1044,7 @@ for (const rule of dynamicDatabaseOpenClassifications) {
     'Dynamic IndexedDB owner contract changed for ' + rule.file + ' (' + rule.owner + '). Reconcile the opener and its allowlist before updating this expected count.',
   );
 }
+assert.equal(observedDuoQaProbeCalls, 3, 'DUO localEnvironmentChecks must contain exactly three verified temporary probe operations.');
 assert.deepEqual(unresolvedDatabaseArguments, [], 'Legacy source contains an IndexedDB open argument without a verified owner and a bounded database-name guard.');
 assert.deepEqual(unclassifiedDatabaseOpens, [], 'Legacy source contains IndexedDB database names that are not classified in the legacy database descriptors. Add a source-backed descriptor or a clearly justified non-legacy exclusion.');
 console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
