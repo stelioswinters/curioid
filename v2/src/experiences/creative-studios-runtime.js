@@ -528,7 +528,7 @@
         const record=item.content?.blob instanceof Blob?item:await legacyArtifactGet(item.id,'texture-press');
         const blob=record?.content?.blob;
         const mediaType=String(record?.content?.mediaType||record?.mediaType||record?.type||'').toLowerCase();
-        if(!record||record.sourceExperienceId!=='texture-press')continue;
+        if(!record||record.sourceExperienceId!=='texture-press')throw new Error('An owner-listed Image Lab asset could not be read. No incomplete archive was created.');
         const artifactId=String(record.id||'');
         if(!artifactId||artifactId.length>180||/[\u0000-\u001f]/.test(artifactId))throw new Error('An Image Lab asset has an unsupported identifier. No archive was created.');
         if(!IMAGE_LAB_MEDIA_TYPES.has(mediaType)||!(blob instanceof Blob)||blob.size<1||blob.size>IMAGE_LAB_ARCHIVE_MAX_ITEM_BYTES){
