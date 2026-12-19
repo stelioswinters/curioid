@@ -9,36 +9,29 @@ This is the single current source of truth for what is complete and what remains
 
 ## Verified implementation and CI
 
-- **Last fully verified code head:** `2ca74516b73ff6fcca3b1e5c59bc9606f08b103d` (`2ca7451`).
-- Exact-head push workflow [50466196226](https://github.com/stelioswinters/curioid/actions/runs/50466196226) and PR workflow [50466199891](https://github.com/stelioswinters/curioid/actions/runs/50466199891) both passed **76/76** steps with zero failures on the same SHA.
-- The verified head includes owner-approved import/start-fresh migrations for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives save owners, Field Notes, Echonoise, UMBRA and now Moth Census. Legacy sources remain unchanged; blanket visitor migration is disabled.
-- The full pipeline passed registry/storage contracts, Astro type-check/build, combined legacy-route assembly, responsive capture, Doors98/Sandbox, UMBRA, Field Notes, DUO, Espen Pro, all imported games, creative studios, Digital Art, GLITCHYARD and the full app/browser matrix. It also passed real-browser IndexedDB/OPFS restore/restart paths, the Field Notes/Strange Archives axe and keyboard audit, and the 78-game DUO profile-continuity suite.
-- Moth Census now has an explicit owner-approved import-or-start-fresh flow for its legacy best-score key. The migration transform is deterministic, the owner-scoped rollback snapshot is verified, destination read-back is checked, and the original source key remains unchanged. Both exact-head workflows passed its dedicated Chromium migration/play journey.
-- The push run uploaded the combined static release artifact and four-viewport comparison. Combined artifact SHA-256: `8a1dd0972b0652cf92122ac64c786b1237aab5d8e0968c8ce63e2f1cf3ffd4df`; visual comparison SHA-256: `178362ea65e621f79fcdc305693ec0ac4f593cca4cd87c9e2e3d4e04d4dc7237`. These are temporary GitHub Actions artifacts, not a production deployment; visual human review remains open.
-- The 19 December storage-audit repair is included in this verified head: the current 2.1 IndexedDB database and temporary health-check databases are distinguished from legacy databases, and function parameters are not resolved against unrelated file-level constants. The storage and backup gate passed in both exact-head workflows.
-- PR #56 remains open and unmerged. The current `main` ref is an empty-tree checkpoint and must be reconciled with the protected recovery/deployment source before integration. No production, DNS, Cloudflare or visitor-data changes have been made.
+- **Last fully verified candidate code head:** `2d6d2022fdbe8cbb8992571e42e566544eb741e9` (`2d6d202`).
+- Exact-head push workflow [50475586708](https://github.com/stelioswinters/curioid/actions/runs/50475586708) and PR workflow [50475590462](https://github.com/stelioswinters/curioid/actions/runs/50475590462) both completed **76/76 steps with zero failures** on the same SHA.
+- The full pipeline passed registry and storage contracts, the permanent v2 storage-owner audit, the legacy source audit, Astro type-check/build, Aether/OPFS recovery, combined static route assembly, responsive capture, Doors98/Sandbox, all owner-specific migrations, the DUO 78-game profile-continuity suite, real-browser IndexedDB/OPFS restore and restart tests, accessibility checks, Image Lab archive/restore, GLITCHYARD and Espen Pro.
+- The v2 storage-owner audit scanned **172 source files**, identified **six direct storage-owner files**, and reported **zero unclassified accesses and zero missing expected owner APIs**. It is part of `npm run check:storage` and therefore a CI gate.
+- The legacy-source scan passed on 90 protected source files with 12 legacy IndexedDB descriptors, 69 observed distinct localStorage keys and 11 bounded dynamic key families. Eight computed IndexedDB arguments remain unresolved by static constant analysis and two descriptors lack a static open call; these are explicitly retained for owner-level review.
+- Image Lab's `curioid-creative-studios-v2` Blob database now has complete portable JSON archive/export and additive restore. The manifest and each asset are SHA-256 checked. All assets are validated before writes; identical records are skipped; conflicting IDs are remapped; existing records are never overwritten. Both exact-head Chromium workflows passed clean-profile restore, exact original-byte read-back, repeat-import idempotency and tampered-archive rejection without partial writes.
+- The six direct owner files are Sound Garden (current `curioid-frequency-garden-v2` save), Doors98 (four read-only arcade score keys), Creative Studios (Image Lab Blob store and workspace-mode preferences), Downloads bridge (browser-bound directory handle store), central IndexedDB records (`curioid-v2-storage-v1`) and OPFS assets (`curioid-v2-assets`). Their backup, export and reconnect boundaries are recorded in [the storage inventory](migration/legacy-storage-inventory.md).
+- Central backup covers structured records and OPFS assets. Image Lab's separate Blob database is preserved with its portable Image Lab library archive, not silently embedded in central backup. Downloads directory handles and permissions are browser/device-bound and must be reconnected/re-authorized after migration.
+- The push run uploaded combined static release artifact `curioid-2.0-combined-release-2d6d2022fdbe8cbb8992571e42e566544eb741e9` (8,209,967 bytes, SHA-256 `9a8b100f384cd1a588754ce9ca6545d64268c1c5d3ee21a06fb612a4bedd8e0c`) and a four-viewport visual comparison (4,642,404 bytes, SHA-256 `1f7ae26143365650ba9428e86f2e1c8a052849ceaf2735ff6ac7c69fffda74ca`). These are temporary GitHub Actions artifacts, not a production deployment; human visual review remains open.
+- PR #56 remains open and unmerged. The current `main` ref is `8f141263aebb0f1571b0f8c90673138dd288fad3`, whose tree is the canonical empty-tree SHA `4b825dc642cb6eb9a060e54bf8d69288fbee4904`. Reconcile the protected recovery/deployment source before integration. No production, DNS, Cloudflare or visitor-data changes have been made.
+
 ## Owner-specific migration implementation
 
-**Previously verified pilots**
-- Borrowed Gravity: exact-key owner-approved import/start-fresh, durable rollback snapshot, source re-read, destination verification and stale-source rejection.
-- Room Remembers: owner-approved import/start-fresh for `curioid-room-remembers-best`, same-owner rollback snapshot, stale-source rejection, original-key preservation and live best-score read-back.
-- One-Button Ritual: owner-approved import/start-fresh for `curioid-ritual-best-chain-v4`, same-owner rollback snapshot, stale-source rejection, original-key preservation, malformed/concurrent destination protection and live best-chain persistence.
-- Moth Census: owner-approved import/start-fresh for its legacy best-score key, deterministic payload transform, same-owner rollback snapshot and source-preserving destination read-back; the Chromium migration journey passes.
+**Implemented and exact-head CI verified on `2d6d202`**
+- Borrowed Gravity, Room Remembers and One-Button Ritual: owner-approved import/start-fresh, same-owner rollback snapshots, stale-source checks, destination read-back and original-source preservation.
+- Dream Index, Museum of Almost Real Things and all three Strange Archives save owners: explicit bounded owner transforms, choices and recovery snapshots.
+- Field Notes, Echonoise and UMBRA: explicit owner-approved import/start-fresh flows, with bounded transforms, source preservation and rollback evidence.
+- Moth Census: explicit owner-approved import/start-fresh for the legacy best-score key, deterministic transform, same-owner snapshot and verified destination read-back.
+- Doors98 arcade: four separate previous-score keys use explicit Import Previous Best or Start Fresh; durable decisions, complete recovery snapshots, destination read-back and unchanged original keys.
+- Image Lab: complete library archive/export and additive restore with SHA-256 integrity, exact-byte verification, idempotent imports and tamper rejection. The separate Blob database remains distinct from central record/OPFS backup.
+- Legacy sources remain preserved. Blanket visitor migration remains disabled, and no real visitor dataset exists or is required.
 
-**Implemented and exact-head CI verified on `2ca7451`**
-- Dream Index: explicit import/start-fresh for v3 current and v2 fallback notebooks, preserving merge rules and raw recovery.
-- Museum of Almost Real Things: explicit import/start-fresh for saved artifact favorites, deterministic owner transform, rollback snapshot and stale/malformed-source protection.
-- Strange Archives: three independent owner transforms for Atlas of Unclaimed Names, The Office of Missing Minutes and The Registry of Unreturned Doors. Each uses its own key, namespace, explicit choice and rollback snapshot.
-- Field Notes: explicit owner-approved import/start-fresh for `curioid-anomaly-state-v1`, with owner-specific transform, rollback evidence, source re-read and source preservation.
-- Echonoise: explicit owner-approved import/start-fresh for its eleven exact legacy keys, grouped into app-owned session, songbook, lexicon, arcade and preference records with rollback and source-preservation checks.
-- UMBRA: explicit owner-approved import/start-fresh for its legacy IndexedDB project and appearance/arcade preference keys, with separate owner plans, rollback evidence and malformed/stale-source handling.
-- Moth Census: explicit owner-approved import/start-fresh for the legacy best-score key, with a deterministic transform, same-owner rollback snapshot, source re-read, destination read-back and original-key preservation. The dedicated Chromium migration/play journey passed in both exact-head workflows on `2ca7451`.
 
-Moth Census's legacy best-score migration is complete. Doors98's four arcade score owners now also use explicit import-or-start-fresh choices, verified same-owner snapshots, durable choices, destination read-back and unchanged original keys. Image Lab has byte-verified per-file original export and re-import restoration; full archive/restore of its separate Blob database remains open. The exhaustive localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory remains open; only owner-specific bounded migrations with explicit consent and rollback evidence are permitted. Blanket visitor migration remains disabled, and no real visitor dataset exists or is required.
-
-- Doors98 Tetris, Flappy Bell, Doodle Hop and Bubble Pop require explicit Import Previous Best or Start Fresh. Each option records a same-owner recovery snapshot and durable choice, verifies destination read-back and preserves the original legacy key.
-- Image Lab supports per-file original download with exact filename and bytes. Re-import restores that file, but bulk archive/restore of `curioid-creative-studios-v2` is not implemented.
-- Current `main` is `8f141263aebb0f1571b0f8c90673138dd288fad3` with canonical empty tree `4b825dc642cb6eb9a060e54bf8d69288fbee4904`; PR #56 remains open and unmerged.
 
 ## Canonical inventory
 
@@ -87,11 +80,16 @@ A native launch-path/catalogue status does not by itself prove every capability 
 - Legacy history records without a supported action schema remain history metadata with replay marked unavailable; unsupported actions are not fabricated into moves.
 - Complete invitation, gameplay, reconnect and relay testing on two physical devices over an adverse network. Record browser versions, signaling/relay configuration, packet-loss/latency conditions and reconnect outcomes in the [release acceptance matrix](../../.github/docs/RELEASE-ACCEPTANCE-MATRIX.md).
 
-### 4. Finish storage-owner inventory and supported data migrations
-- Reconcile every app-owned localStorage key, dynamic IndexedDB database/store, OPFS path, Blob/File payload and browser file-handle boundary against the actual source owner modules.
-- For each supported owner, implement only a bounded, versioned transform with synthetic fixtures, destination read-back, source-preservation checks, interrupted-write recovery and rollback evidence.
-- Keep browser-bound handles, permission grants, active sessions and trust tokens as reconnect/re-authorize operations. They are not portable data.
-- Automatic blanket visitor migration remains disabled. No real visitor dataset is available or required for this new site.
+### 4. Close remaining storage-owner and recovery questions
+
+- The permanent v2 source-owner gate now scans 172 application source files for direct localStorage/sessionStorage, IndexedDB, OPFS and browser File System APIs. It classifies six direct owner files, reports zero unclassified direct accesses and zero missing expected owner APIs, and runs inside `check:storage`.
+- The legacy-source audit covers 90 protected source files and 12 legacy IndexedDB descriptors. Eight computed IndexedDB open arguments remain unresolved by static constant analysis and two descriptors have no static open call. Resolve these by source-backed dynamic owner review; do not infer database names or perform blanket migrations.
+- Image Lab's complete owner-scoped Blob library has a portable SHA-256 verified archive and additive restore. Test the owner workflow before clearing site data or moving profiles; this archive remains a separate export from the central structured-record/OPFS backup.
+- Downloads folder directory handles and permissions are intentionally nonportable. Verify reconnect and re-authorization on the target browser/device; never serialize them as if they were normal portable records.
+- Sound Garden's current save remains app-owned under `curioid-frequency-garden-v2` and has its app-level JSON export/recovery path. Creative Studio localStorage preferences store only active workspace mode, not project/image content.
+- For every future owner-specific transform, retain synthetic fixtures, destination read-back, source-preservation, interrupted-write recovery and rollback evidence. Blanket visitor migration remains disabled; no real visitor dataset is available or required.
+
+
 
 ### 5. Complete human, accessibility and device acceptance
 - Cross-app keyboard/focus, screen reader, zoom, contrast and reduced-motion review.

@@ -5,7 +5,7 @@
 **Purpose:** migration planning only. This file does not authorise a live profile scan or migration.
 
 
-**Live status - 19 December 2026:** This remains an inventory/preflight document, not blanket migration authorization. The current verified code head is `2ca74516b73ff6fcca3b1e5c59bc9606f08b103d` (`2ca7451`). Exact-head push workflow [50466196226](https://github.com/stelioswinters/curioid/actions/runs/50466196226) and PR workflow [50466199891](https://github.com/stelioswinters/curioid/actions/runs/50466199891) both passed 76/76 steps with zero failures on the same head. Owner-approved import/start-fresh flows are covered for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives owners, Field Notes, Echonoise, UMBRA, Moth Census and the four Doors98 arcade score owners. Doors98 writes and verifies a same-owner recovery snapshot before importing or starting fresh; original score keys remain unchanged. Image Lab now exposes a per-file original download and re-import path, verified byte-for-byte, but its custom Blob database is not included in the central backup bundle. The source scanner remains a bounded check, not an exhaustive inventory: reconcile every app-owned localStorage key, dynamic IndexedDB database/store, OPFS path, Blob/File payload and browser handle/permission boundary before claiming inventory completion. Add only bounded owner transforms with synthetic read-back, interruption, source-preservation and rollback tests. No real visitor data has been scanned or migrated. See [completion status](../COMPLETION-STATUS.md).
+**Live status - 19 December 2026:** The current verified candidate head is `2d6d2022fdbe8cbb8992571e42e566544eb741e9` (`2d6d202`). Exact-head push workflow [50475586708](https://github.com/stelioswinters/curioid/actions/runs/50475586708) and PR workflow [50475590462](https://github.com/stelioswinters/curioid/actions/runs/50475590462) both passed 76/76 steps with zero failures. The permanent v2 source-owner audit scans 172 source files, identifies six direct storage-owner files, and passes with zero unclassified accesses and zero missing expected owner APIs. Image Lab's `curioid-creative-studios-v2` library now has a complete portable JSON archive and additive restore, verified by manifest and per-image SHA-256, clean-profile restore, exact-byte check, repeat-import idempotency and tamper rejection without partial writes. The central record/OPFS backup remains distinct from this owner archive. Downloads directory handles and permissions are browser/device-bound and must be reconnected. The legacy source audit covers 90 files and 12 IndexedDB descriptors; eight computed database-open arguments and two descriptors without a static open call remain explicit owner-review items. This document is a migration inventory, not blanket migration authorization. No real visitor data has been scanned or migrated.
 
 ## Rules
 
@@ -17,21 +17,28 @@
 
 ## 19 December automated source-audit checkpoint
 
-- Verified on `2ca74516b73ff6fcca3b1e5c59bc9606f08b103d`; both exact-head workflows passed 76/76.
-- `v2/scripts/verify-legacy-storage-surface.mjs` scans documented legacy source roots for persistent localStorage access and static IndexedDB open calls. Known exact keys, reviewed dynamic key families and documented legacy database descriptors remain explicit.
-- The current core 2.1 database `curioid-v2-storage-v1` is tracked separately from legacy databases. Disposable health-check databases using the `__curioid_health_probe_` prefix are excluded with an explicit reason because the diagnostic creates and deletes them within the same check.
-- Function parameters are treated as dynamic arguments rather than resolved against unrelated constants elsewhere in a file. Unresolved computed names still require owner-level review.
-- Doors98 legacy arcade scores now have explicit per-game owner choice, a durable choice record and a verified same-owner snapshot that preserves any pre-existing destination record. Original legacy localStorage values remain unchanged.
-- The source review also identified Sound Garden's current same-owner save key, temporary download object URLs and the Image Lab custom Blob database. This is not a complete scan of all 2.1 source files or dynamic storage behavior; the full owner-by-owner inventory remains open.
+- Verified on `2d6d2022fdbe8cbb8992571e42e566544eb741e9`; both exact-head workflows passed 76/76.
+- The legacy-source scanner checks 90 protected source files, 181 allowlisted exact localStorage keys, 11 bounded dynamic key families and 12 legacy IndexedDB descriptors. It reports 69 distinct observed keys and 79 observed key uses. Eight computed IndexedDB open arguments remain unresolved by static constant analysis, and two descriptors have no static open call. These remain explicit owner-review items; no database names or migrations are inferred.
+- The current 2.1 scanner is a separate CI gate invoked by `npm run check:storage`. It scanned 172 v2 source files and found six direct storage-owner files, with zero unclassified direct accesses and zero missing expected owner APIs.
+- Direct owners and backup boundaries:
+  - `experiences/sound-garden.ts`: localStorage key `curioid-frequency-garden-v2`, current Sound Garden save; the app provides its JSON export/recovery action. Not part of central record/OPFS backup.
+  - `experiences/doors98-arcade-next-batch.ts`: four old score keys `curioid-doors98-tetris-best-v1`, `curioid-doors98-flappy-best-v1`, `curioid-doors98-hop-best-v1` and `curioid-doors98-bubble-best-v1`; read-only source values, explicit import/start-fresh choices, verified same-owner snapshots and unchanged originals.
+  - `experiences/creative-studios-runtime.js`: Image Lab database `curioid-creative-studios-v2`, legacy read-only fallback `curioid-kernel-v1), and active workspace-mode preferences. The full Image Lab library has a portable owner archive with SHA-256 integrity and additive restore. The private Blob DB is separate from the central backup.
+  - `lib/storage/downloads-bridge.ts`: `curioid-downloads-connection-v1`, containing a browser `FileSystemDirectoryHandle` and connection metadata only. File contents stay in the actual Downloads folder. Handle and permission grants are not portable and require reconnect/re-authorization on another profile or device.
+  - `lib/storage/driver.ts`: `curioid-v2-storage-v1`, owner/namespace-scoped structured records; included in central backup.
+  - `lib/storage/opfs-assets.ts`: `curioid-v2-assets`, content-addressed blobs by app owner and namespace; included in central backup.
+- Creative Studio localStorage stores only the selected workspace mode, not project or image content. Sound Garden's persistent save remains app-owned; export it through the app before clearing site data.
+- The v2 direct-source audit covers localStorage/sessionStorage, IndexedDB opens, OPFS roots, file-system pickers, permission calls, handle lookups, writes and deletes. New direct API sites must be assigned an owner and backup/migration boundary before CI passes.
 
 ## Current 2.1 owner database and backup boundary
 
-- `curioid-creative-studios-v2` (IndexedDB v1, `artifacts` store) is the current Image Lab/`texture-press` owner database for original Blob assets. It is not a legacy source database.
-- The central backup path covers `curioid-v2-storage-v1` records and the `curioid-v2-assets` OPFS store; it does not yet include `curioid-creative-studios-v2`.
-- A selected original can now be downloaded from Image Lab with its original filename and exact bytes; Chromium acceptance verifies the bytes. The existing Image Lab import flow is the restore route for that file.
-- A full multi-asset library archive/export and verified bulk restore remain open. Do not describe the Image Lab Blob database as included in central backup or clear browser data before exporting required originals.
-- Sound Garden's `curioid-frequency-garden-v2` is a current app-owned save key, not a cross-version legacy copy migration. Creative workspace-mode keys are preferences rather than user project content.
-- Temporary `URL.createObjectURL` use for downloads/previews is not itself persistent storage and is not an inventory substitute.
+- Central backup covers `curioid-v2-storage-v1` records and `curioid-v2-assets` OPFS blobs.
+- Image Lab's `curioid-creative-studios-v2` stores original Blobs in an owner-scoped IndexedDB object store. Complete JSON library export/restore is now available; the archive carries a SHA-256 manifest and per-image digest, validates all data before writes, skips identical assets, remaps conflicting IDs and does not overwrite existing images.
+- The Image Lab archive is a portable owner archive, not an implicit addition to the central record/OPFS backup. Keep an external copy when moving profiles or clearing browser data.
+- Downloads `curioid-downloads-connection-v1` is intentionally excluded from portable backup because it holds browser-bound directory handles and permission-dependent access. Reconnect and re-authorize on the destination profile/device.
+- Sound Garden's `curioid-frequency-garden-v2` is a current app-owned save with app-level JSON export/recovery; Creative Studio mode keys are preferences only.
+- Doors98 old score keys remain read-only migration sources. Import Previous Best / Start Fresh is explicit per game; original keys remain unchanged.
+- The legacy scan still has eight computed IndexedDB open arguments and two descriptors without static open calls to resolve through source-backed dynamic owner review. Do not treat unresolved arguments as evidence of a particular database.
 
 
 

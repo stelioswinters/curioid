@@ -1,8 +1,8 @@
 # CURIOID 2.1 release acceptance matrix
 
-**Candidate:** `2ca74516b73ff6fcca3b1e5c59bc9606f08b103d` on `rebuild/curioid-2.0-foundation`
+**Candidate:** `2d6d2022fdbe8cbb8992571e42e566544eb741e9` on `rebuild/curioid-2.0-foundation`
 **Review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56), still open/unmerged  
-**Automated acceptance:** [push 50466196226](https://github.com/stelioswinters/curioid/actions/runs/50466196226) and [PR 50466199891](https://github.com/stelioswinters/curioid/actions/runs/50466199891), both completed 76/76 with zero failures on the same exact code head.
+**Automated acceptance:** [push 50475586708](https://github.com/stelioswinters/curioid/actions/runs/50475586708) and [PR 50475590462](https://github.com/stelioswinters/curioid/actions/runs/50475590462) both passed 76/76 steps with zero failures on the same exact code head.
 
 This matrix separates automated repository acceptance from tests that require a human, owner-supplied media, physical devices or production access. CI success does not mark a manual gate complete.
 
@@ -10,12 +10,14 @@ This matrix separates automated repository acceptance from tests that require a 
 
 | Area | Exact automated coverage | Result |
 |---|---|---|
-| Foundation | Source-derived catalogue, storage-owner/backup contracts, legacy localStorage/IndexedDB source audit, type-check, static Astro build and route assembly | Passed in both exact-head workflows |
+| Foundation | Source-derived catalogue, central storage/backup contracts, legacy localStorage/IndexedDB audit, 172-file v2 storage-owner audit, type-check, static Astro build and route assembly | Passed in both exact-head workflows |
+| v2 storage ownership | 172 source files scanned; six direct owner files documented; zero unclassified direct accesses; zero missing expected owner APIs | Passed in both exact-head workflows |
+| Non-portable browser handles | Downloads connection DB stores directory handles and reconnection metadata only; permissions/handles excluded from portable backup | Source contract and central backup boundary passed; real target-device reconnect remains manual |
 | App journeys | Homepage modes, Doors98/Sandbox, Field Notes, UMBRA, DUO Side Room, 78 DUO games, imported games, creative studios, Digital Art, GLITCHYARD, Espen Pro and other current journeys | Passed in both exact-head workflows |
 | Responsive capture | Source and candidate screenshots at four viewport sizes | Capture and assertions passed; human visual review remains open |
 | Doors98 | 186/186 native catalogue launch paths, 0 pending; read-only C: selective import and Key Ring recovery | Passed |
 | Doors98 score migration | Four legacy score owners choose Import Previous Best or Start Fresh; durable choice, full same-owner recovery snapshot, destination read-back and unchanged source keys | Passed in both exact-head Chromium workflows |
-| Image Lab original assets | Owner-scoped per-file original download with original filename and byte-for-byte preservation; existing import path is the restore route | Passed; bulk custom-database backup/restore remains open |
+| Image Lab library backup | Complete owner-scoped Blob archive/export and additive restore; SHA-256 manifest and per-image verification, clean-profile restore, exact bytes, duplicate-import idempotency and tamper rejection without partial writes | Passed in both exact-head Chromium workflows |
 | Virtual PC policy | CD-ROM, floppy and hard-disk boot types; optional CD/floppy extra media; secondary disk; invalid media pairings; empty file and floppy-size rejection | Passed |
 | Virtual PC browser map | Native host/controller and isolated opaque-origin guest frame; CD-ROM boot + secondary HDD + extra floppy mapping; network disabled; pause/resume; synthetic snapshot, screenshot, keyboard and reset | Passed using FakeV86 test engine only; real guest boot remains manual |
 | DUO | 78 games; every action-producing snapshot-capable game; every saved-match-eligible game; per-eligible reload/resume fixtures with snapshot/action-count equality; legacy unsupported actions preserved as non-replayable history | Passed |
@@ -78,21 +80,12 @@ Mark any browser/device not physically tested as **not tested**, not passed. Kee
 
 ### Data migration, backup and rollback
 
-- Image Lab's owner-scoped Blob database `curioid-creative-studios-v2` is separate from the central record/OPFS backup. Per-original download and re-import are now available and byte-verified, but a complete library archive/restore test is still required before describing this database as centrally backed up.
+- Image Lab's complete custom Blob library archive/restore is now automated and passed in both full workflows. It remains a separate portable owner archive; the central record/OPFS backup does not silently absorb the private Blob DB.
+- Sound Garden's app-owned save key has an app-level JSON export/recovery path. Confirm users export their own save before clearing browser site data.
+- Downloads bridge browser directory handles and permission grants are device/profile-bound. Manual acceptance must reconnect and re-authorize on the destination browser; these values must remain excluded from portable backups.
+- The legacy source audit leaves eight computed IndexedDB open arguments unresolved by static constant analysis and two descriptors without a static open call. Resolve those owner boundaries from runtime/source evidence, not guesses.
 
-For each app-owned storage owner, run the following with synthetic fixture data only:
 
-1. Inventory source keys/databases/stores/files and record the owning app.
-2. Export a bounded raw source backup and hash it.
-3. Import into the destination namespace using the explicit versioned owner transform.
-4. Read destination records back and compare the normalized result with the expected fixture.
-5. Verify the source records and binary payload bytes are unchanged.
-6. Repeat after interruption at each write stage; recovery must be idempotent and avoid duplicates.
-7. Test malformed, oversized, truncated and unsupported formats; fail closed and retain the original source.
-8. Restore the backup and verify all IDs, references and file hashes.
-9. Record rollback result and any remaining unsupported data type.
-
-Browser file handles, permissions, active sessions, invite secrets and trust tokens are re-authorize/reconnect operations, not portable data. No visitor dataset exists or is needed for this new site.
 
 ### Security, static hosting and release
 
@@ -127,4 +120,4 @@ Issue or evidence link:
 
 ## Current release boundary
 
-PR #56 remains open and unmerged. The current `main` ref is `8f141263aebb0f1571b0f8c90673138dd288fad3` and points to the canonical empty tree; the protected recovery source and production hosting must be reconciled before any merge. No production, DNS, Cloudflare, cache or visitor-data changes are authorized by this matrix.
+PR #56 remains open and unmerged. The current `main` ref is `8f141263aebb0f1571b0f8c90673138dd288fad3` and points to the canonical empty tree. The protected recovery source and production hosting must be reconciled before any merge. No production, DNS, Cloudflare, cache or visitor-data changes are authorized by this matrix.
