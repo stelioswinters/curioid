@@ -74,11 +74,11 @@ const dynamicPatterns = CURIOID_LEGACY_LOCAL_STORAGE_KEY_PATTERNS.map(item => ({
 }));
 const excludedPatterns = [
   {
-    pattern: /^curioid:update-prompt:[a-z0-9._-]+:v2$/,
+    pattern: /^curioid:update-prompt:\/(?:[a-z0-9._-]+\/)*:v2$/,
     reason: 'Cross-tab update-prompt lease; ephemeral release coordination, not user-owned app data.',
   },
   {
-    pattern: /^curioid:active-release:[a-z0-9._-]+:v[12]$/,
+    pattern: /^curioid:active-release:\/(?:[a-z0-9._-]+\/)*:v[12]$/,
     reason: 'Active-release epoch marker; operational compatibility state, not visitor content.',
   },
 ];
@@ -187,6 +187,7 @@ const VERIFIED_TEMPLATE_SAMPLES = new Map([
   ['language.value', 'javascript'],
   // Disposable diagnostic database prefix; separately verified at its call site.
   ['HEALTH_PROBE_PREFIX', '__curioid_health_probe_'],
+  ['CURIOID_RELEASE_SCOPE', '/curioid/'],
 ]);
 const UNVERIFIED_DYNAMIC_TEMPLATE_VALUE = '!CURIOID_UNVERIFIED_DYNAMIC!';
 
@@ -359,6 +360,21 @@ assert.equal(
   recognized('curioid-local-service-v1:${record.key}'),
   true,
   'A validated source-owned local-service key must still match its exact bounded family.',
+);
+assert.equal(
+  recognized('curioid:update-prompt:${CURIOID_RELEASE_SCOPE}:v2'),
+  true,
+  'The source-derived release-scope update lease must remain a non-portable operational exclusion.',
+);
+assert.equal(
+  recognized('curioid:active-release:${CURIOID_RELEASE_SCOPE}:v1'),
+  true,
+  'The source-derived active-release epoch must remain a non-portable operational exclusion.',
+);
+assert.equal(
+  recognized('curioid:update-prompt:${untrustedPath}:v2'),
+  false,
+  'Unreviewed release paths must not be accepted as operational exclusions.',
 );
 
 for (const file of [...files].sort()) {
@@ -608,7 +624,10 @@ const computedArgumentOwnerContracts = [
       return source.includes('SITE_SESSION_KEY')
         && source.includes('SITE_MEMORY_PREFERENCE_KEY')
         && source.includes('USER_COLLECTIONS_STORAGE_KEY')
-        && source.includes('importSiteRecoveryCopy');
+        && source.includes('importSiteRecoveryCopy')
+        && source.includes("const CURIOID_RELEASE_SCOPE = new URL('.', window.location.href).pathname")
+        && source.includes('curioid:update-prompt:${CURIOID_RELEASE_SCOPE}:v2')
+        && source.includes('curioid:active-release:${CURIOID_RELEASE_SCOPE}:v2');
     },
   },
 ];
