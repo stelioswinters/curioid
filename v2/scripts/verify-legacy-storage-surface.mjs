@@ -381,6 +381,11 @@ const CURIOID_LOCAL_PREFERENCE_KEY_DOMAIN = Object.freeze([
   'curioid-user-desktop-v1:${experienceId}',
 ].sort());
 
+const SITE_SHORTCUT_KEY_DOMAIN = Object.freeze([
+  'curioid-site-favorites-v1',
+  'curioid-site-recents-v1',
+].sort());
+
 function isDirectLocalStorageMethodCall(node, parameterReference) {
   if (!ts.isCallExpression(node) || node.arguments[0] !== parameterReference
     || !ts.isPropertyAccessExpression(node.expression)
@@ -588,6 +593,33 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
       owner: 'CURIOID shared and per-experience preferences',
       allowedParameterUses: { 'template-interpolation': 6 },
     });
+  }
+  if (path.endsWith('/runtime/site-runtime-current.js')) {
+    helperSpecs.push(
+      {
+        name: 'storeSiteIds',
+        parameter: 'key',
+        expectedCallSites: 4,
+        expectedStorageReferences: 7,
+        keys: SITE_SHORTCUT_KEY_DOMAIN,
+        owner: 'Site favorites and recent shortcuts',
+        allowedParameterUses: {
+          'method:SITE_ID_STORAGE.get:0': 1,
+          'compare:EqualsEqualsEqualsToken:SITE_FAVORITES_KEY': 1,
+          'template-interpolation': 1,
+          'call:readSiteIds:0': 1,
+        },
+      },
+      {
+        name: 'readSiteIds',
+        parameter: 'key',
+        expectedCallSites: 7,
+        expectedStorageReferences: 1,
+        keys: SITE_SHORTCUT_KEY_DOMAIN,
+        owner: 'Site favorites and recent shortcuts',
+        allowedParameterUses: { 'method:SITE_ID_STORAGE.set:0': 3 },
+      },
+    );
   }
   if (!helperSpecs.length) return empty;
 
@@ -1191,17 +1223,27 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/site-runtime-current.js', expectedOccurrences: 18,
+    file: 'runtime/site-runtime-current.js', expectedOccurrences: 10,
     owner: 'CURIOID site-level state and recovery',
-    boundary: 'Site session, recents, memory preference, user collections, global audio/UI preferences and controlled recovery imports.',
-    verify(source) {
-      return source.includes('SITE_SESSION_KEY')
+    boundary: 'Site session, recents, memory preference, user collections, global audio/UI preferences and controlled recovery imports. The favorites/recent list reader and writer have complete symbol-bound caller sets over the two source-declared list namespaces; payload-derived recovery keys remain unresolved pending their validated import/export contract.',
+    verify(source, allSources, helperProofsByFile) {
+      const proofs = helperProofsByFile.get('runtime/site-runtime-current.js');
+      const read = proofs?.get('readSiteIds');
+      const write = proofs?.get('storeSiteIds');
+      return source.includes("const SITE_FAVORITES_KEY = 'curioid-site-favorites-v1'")
+        && source.includes("const SITE_RECENTS_KEY = 'curioid-site-recents-v1'")
+        && source.includes('function readSiteIds(key')
+        && source.includes('async function storeSiteIds(key')
+        && source.includes('SITE_SESSION_KEY')
         && source.includes('SITE_MEMORY_PREFERENCE_KEY')
         && source.includes('USER_COLLECTIONS_STORAGE_KEY')
         && source.includes('importSiteRecoveryCopy')
         && source.includes("const CURIOID_RELEASE_SCOPE = new URL('.', window.location.href).pathname")
         && source.includes('curioid:update-prompt:${CURIOID_RELEASE_SCOPE}:v2')
-        && source.includes('curioid:active-release:${CURIOID_RELEASE_SCOPE}:v2');
+        && source.includes('curioid:active-release:${CURIOID_RELEASE_SCOPE}:v2')
+        && write?.callSites === 4 && write.storageReferences === 7
+        && read?.callSites === 7 && read.storageReferences === 1
+        && [read,write].every(proof => JSON.stringify(proof.keys) === JSON.stringify(SITE_SHORTCUT_KEY_DOMAIN));
     },
   },
 ];
@@ -1263,7 +1305,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 130, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 122, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
