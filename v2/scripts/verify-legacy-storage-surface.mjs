@@ -336,6 +336,17 @@ const FOOD_FOUNDRY_THEME_KEY_DOMAIN = Object.freeze([
   'curioid-nourish-os-theme-v1',
 ]);
 
+const ECHONOISE_GUARDED_WRITE_KEY_DOMAIN = Object.freeze([
+  'curioid-echonoise-state-v1',
+  'curioid-echonoise-songbook-v1',
+  'curioid-echonoise-lexicon-studies-v1',
+].sort());
+
+const ECHONOISE_WRITE_KEY_DOMAIN = Object.freeze([
+  ...ECHONOISE_GUARDED_WRITE_KEY_DOMAIN,
+  'curioid-echonoise-imported-sound-palettes-v1',
+].sort());
+
 const ECHONOISE_PREFERENCE_KEY_DOMAIN = Object.freeze([
   'curioid-echonoise-audio-preference-set-v1',
   'curioid-echonoise-master-muted-v1',
@@ -823,6 +834,8 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
     helperSpecs.push(
       { name: 'safeGet', parameter: 'k', expectedCallSites: 4, expectedStorageReferences: 1, keys: ECHONOISE_PREFERENCE_KEY_DOMAIN, owner: 'Echonoise Studio', declarationKind: 'const-function' },
       { name: 'safeSet', parameter: 'k', expectedCallSites: 4, expectedStorageReferences: 2, keys: ECHONOISE_PREFERENCE_KEY_DOMAIN, owner: 'Echonoise Studio', declarationKind: 'const-function' },
+      { name: 'guardedLocalWrite', parameter: 'key', expectedCallSites: 3, expectedStorageReferences: 0, keys: ECHONOISE_GUARDED_WRITE_KEY_DOMAIN, owner: 'Echonoise Studio serialized store writer', allowedParameterUses: { 'call:guardedLocalWriteUnlocked:0': 1 } },
+      { name: 'guardedLocalWriteUnlocked', parameter: 'key', expectedCallSites: 4, expectedStorageReferences: 4, keys: ECHONOISE_WRITE_KEY_DOMAIN, owner: 'Echonoise Studio low-level verified writer' },
       { name: 'guardedLocalRestore', parameter: 'key', expectedCallSites: 1, expectedStorageReferences: 5, keys: ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN, owner: 'Echonoise Studio', declarationKind: 'const-function' },
     );
   }
@@ -1620,14 +1633,16 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/os/projects-os-echonoise.js', expectedOccurrences: 4,
+    file: 'runtime/projects/os/projects-os-echonoise.js', expectedOccurrences: 0,
     owner: 'Echonoise Studio',
-    boundary: 'Audio/theme safeGet and safeSet have four exact symbol-bound callers over four immutable preference keys; guardedLocalRestore has one exact caller using the immutable session key. Remaining guardedLocalWriteUnlocked calls are intentionally unresolved until their nested caller chain is proven.',
+    boundary: 'Audio/theme safeGet and safeSet have four exact symbol-bound callers over four immutable preference keys; guardedLocalRestore has one exact caller using the immutable session key. guardedLocalWrite forwards exactly three state/Songbook/Lexicon store keys to guardedLocalWriteUnlocked, whose four direct callers add the separately bounded imported sound-palette archive key. All low-level write operations are source-bound to the four exact Echonoise store keys.',
     verify(source, allSources, helperProofsByFile) {
       const proofs = helperProofsByFile.get('runtime/projects/os/projects-os-echonoise.js');
       const read = proofs?.get('safeGet');
       const write = proofs?.get('safeSet');
       const restore = proofs?.get('guardedLocalRestore');
+      const write = proofs?.get('guardedLocalWrite');
+      const writeUnlocked = proofs?.get('guardedLocalWriteUnlocked');
       return source.includes("KEY='curioid-echonoise-state-v1'")
         && source.includes("BOOK='curioid-echonoise-songbook-v1'")
         && source.includes("LEXICON_BOOK='curioid-echonoise-lexicon-studies-v1'")
@@ -1638,6 +1653,11 @@ const computedArgumentOwnerContracts = [
         && read?.callSites === 4 && read.storageReferences === 1
         && write?.callSites === 4 && write.storageReferences === 2
         && restore?.callSites === 1 && restore.storageReferences === 5
+        && write?.callSites === 3 && write.storageReferences === 0
+        && JSON.stringify(write.keys) === JSON.stringify(ECHONOISE_GUARDED_WRITE_KEY_DOMAIN)
+        && writeUnlocked?.callSites === 4 && writeUnlocked.storageReferences === 4
+        && JSON.stringify(writeUnlocked.keys) === JSON.stringify(ECHONOISE_WRITE_KEY_DOMAIN)
+        && source.includes("const paletteKey='curioid-echonoise-imported-sound-palettes-v1'")
         && JSON.stringify(read.keys) === JSON.stringify(ECHONOISE_PREFERENCE_KEY_DOMAIN)
         && JSON.stringify(write.keys) === JSON.stringify(ECHONOISE_PREFERENCE_KEY_DOMAIN)
         && JSON.stringify(restore.keys) === JSON.stringify(ECHONOISE_SESSION_ROLLBACK_KEY_DOMAIN);
@@ -1772,7 +1792,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 106, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 102, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
