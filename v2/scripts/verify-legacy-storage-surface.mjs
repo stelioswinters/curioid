@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import ts from 'typescript';
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative, resolve } from 'node:path';
 import {
@@ -36,6 +37,24 @@ for (const entry of await readdir(repositoryRoot, { withFileTypes: true })) {
     files.add(join(repositoryRoot, entry.name));
   }
 }
+
+// TypeScript's binder gives each identifier its real lexical declaration. This
+// avoids the previous file-wide-name heuristic, which could mistake a function
+// parameter or a shadowed declaration for an unrelated literal key.
+const javascriptFiles = [...files].filter(file => ['.js', '.mjs'].includes(extname(file).toLowerCase()));
+const lexicalProgram = ts.createProgram(javascriptFiles, {
+  allowJs: true,
+  checkJs: false,
+  noEmit: true,
+  noResolve: true,
+  skipLibCheck: true,
+  target: ts.ScriptTarget.Latest,
+  module: ts.ModuleKind.ESNext,
+});
+const lexicalChecker = lexicalProgram.getTypeChecker();
+const parsedSourceByPath = new Map(
+  lexicalProgram.getSourceFiles().map(sourceFile => [resolve(sourceFile.fileName), sourceFile]),
+);
 
 const exactKeys = new Set(CURIOID_LEGACY_LOCAL_STORAGE_KEYS);
 const excludedKeys = new Map([
@@ -196,6 +215,68 @@ function resolveKeyArgument(argument, constants, parameterNames = new Set()) {
   return null;
 }
 
+
+function resolveLexicalStorageKey(argument, checker, resolving = new Set()) {
+  if (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument)) return argument.text;
+  if (ts.isTemplateExpression(argument)) {
+    let value = argument.head.text;
+    for (const span of argument.templateSpans) value += '${dynamic}' + span.literal.text;
+    return value;
+  }
+  if (ts.isParenthesizedExpression(argument)) {
+    return resolveLexicalStorageKey(argument.expression, checker, resolving);
+  }
+  if (ts.isAsExpression(argument) || ts.isTypeAssertionExpression(argument) || ts.isSatisfiesExpression(argument)) {
+    return resolveLexicalStorageKey(argument.expression, checker, resolving);
+  }
+  if (ts.isBinaryExpression(argument) && argument.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = resolveLexicalStorageKey(argument.left, checker, resolving);
+    const right = resolveLexicalStorageKey(argument.right, checker, resolving);
+    if (left !== null && right !== null) return left + right;
+    if (left !== null && !left.includes('${dynamic}')) return left + '${dynamic}';
+    return null;
+  }
+  if (!ts.isIdentifier(argument)) return null;
+
+  const symbol = checker.getSymbolAtLocation(argument);
+  if (!symbol || resolving.has(symbol) || (symbol.flags & ts.SymbolFlags.Alias)) return null;
+  const declaration = symbol.valueDeclaration;
+  if (!declaration || !ts.isVariableDeclaration(declaration)
+    || !ts.isIdentifier(declaration.name) || !declaration.initializer) return null;
+  const declarationList = declaration.parent;
+  if (!ts.isVariableDeclarationList(declarationList)
+    || !(declarationList.flags & ts.NodeFlags.Const)) return null;
+
+  const nextResolving = new Set(resolving);
+  nextResolving.add(symbol);
+  return resolveLexicalStorageKey(declaration.initializer, checker, nextResolving);
+}
+
+function collectLexicalLocalStorageArguments(sourceFile, checker) {
+  const resolvedByCallStart = new Map();
+  const visit = node => {
+    if (ts.isCallExpression(node)
+      && ts.isPropertyAccessExpression(node.expression)
+      && ['getItem', 'setItem', 'removeItem'].includes(node.expression.name.text)) {
+      const receiver = node.expression.expression;
+      const isDirectStorage = ts.isIdentifier(receiver) && receiver.text === 'localStorage';
+      const isWindowStorage = ts.isPropertyAccessExpression(receiver)
+        && receiver.name.text === 'localStorage'
+        && ts.isIdentifier(receiver.expression)
+        && ['window', 'self', 'globalThis'].includes(receiver.expression.text);
+      if ((isDirectStorage || isWindowStorage) && node.arguments.length > 0) {
+        resolvedByCallStart.set(
+          node.getStart(sourceFile),
+          resolveLexicalStorageKey(node.arguments[0], checker),
+        );
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return resolvedByCallStart;
+}
+
 function sourceLine(source, index) {
   return source.slice(0, index).split('\n').length;
 }
@@ -227,6 +308,11 @@ for (const file of [...files].sort()) {
     if (count > 1) ambiguousKeyNames.add(name);
   }
 
+  const parsedSourceFile = parsedSourceByPath.get(resolve(file));
+  const lexicalLocalStorageArguments = parsedSourceFile
+    ? collectLexicalLocalStorageArguments(parsedSourceFile, lexicalChecker)
+    : null;
+
   const databaseOpenPattern = /\b(?:(?:window|self|globalThis)\s*\.\s*)?indexedDB\s*\.\s*open\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(databaseOpenPattern)) {
     const databaseName = resolveKeyArgument(match[1], constants, parameterNames);
@@ -255,7 +341,17 @@ for (const file of [...files].sort()) {
   }
   const callPattern = /\b(?:window\s*\.\s*)?localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(callPattern)) {
-    const key = resolveKeyArgument(match[1], constants, ambiguousKeyNames);
+    let key;
+    if (lexicalLocalStorageArguments) {
+      // Ignore regex matches that are comments or string contents; only AST
+      // call expressions are eligible for classification in JS/MJS sources.
+      if (!lexicalLocalStorageArguments.has(match.index)) continue;
+      key = lexicalLocalStorageArguments.get(match.index) ?? null;
+    } else {
+      // HTML has no standalone JavaScript source file here; keep its previous
+      // conservative treatment until inline-script extraction is implemented.
+      key = resolveKeyArgument(match[1], constants, ambiguousKeyNames);
+    }
     if (key === null) {
       unresolvedArguments.push({ file: label, line: sourceLine(source, match.index), argument: match[1].trim().slice(0, 100) });
       continue;
