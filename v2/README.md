@@ -2,18 +2,20 @@
 
 This is the CURIOID 2.1 static-site rebuild candidate, maintained on `rebuild/curioid-2.0-foundation` and reviewed in [PR #56](https://github.com/stelioswinters/curioid/pull/56). The root legacy source and protected recovery material remain separate until release authorization.
 
-## Current verified state — 17 December 2026
+## Current verified state - 19 December 2026
 
-- **Catalogue:** 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries. Sandbox is intentionally hosted inside Doors98.
+- **Catalogue:** 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Sandbox is intentionally hosted inside Doors98.
 - **Doors98:** 186/186 native catalogue launch paths, 0 pending, across 14 groups.
-- **Latest code head:** `34f8d601d2eeb31b2c85c5aed666b3de70b3e55e`.
-- **Full acceptance:** [push workflow 50091362863](https://github.com/stelioswinters/curioid/actions/runs/50091362863) and [PR workflow 50091380831](https://github.com/stelioswinters/curioid/actions/runs/50091380831) both passed 76/76 steps on that exact head. The run also uploaded the combined release candidate and visual comparison artifacts.
+- **Latest verified code head:** `28d73e26acd0fbfba69970320aabb7cb7cb9df21`.
+- **Full acceptance:** [push workflow 50462292818](https://github.com/stelioswinters/curioid/actions/runs/50462292818) and [PR workflow 50462297016](https://github.com/stelioswinters/curioid/actions/runs/50462297016) both passed 76/76 steps with zero failures on that exact head.
+- **Release artifacts:** The push run uploaded the combined static release and four-viewport visual comparison. They are temporary CI artifacts, not a live deployment. Combined release SHA-256: `24edc6a21b2923a4a60aa9ac842e3677d81888b88bfae32a7903a05f67ed4b0b`; visual comparison SHA-256: `f4a114cebe5b030a5426031a1850a51ce5266fd0f43b6be6be1a1d48cd294bfd`.
 - **Review/release:** PR #56 remains open and unmerged. The candidate is not production. The current `main` ref is an empty-tree checkpoint and must be reconciled with the protected recovery source before any merge.
-- **Still open:** Espen Pro final source parity; real-engine Virtual PC boot/device checks; DUO historical-format and two-device tests; complete owner-specific storage migration inventory; human/accessibility/physical-device review; independent security, backup/rollback, release artifact and explicit owner authorization.
+- **Virtual PC:** The 2.1 host/controller and opaque-origin guest frame are integrated. Automated browser checks use FakeV86; real guest OS boot still requires legally usable owner-supplied engine, firmware and boot media plus physical-device tests.
+- **Still open:** Exhaustive storage-owner inventory; full Espen Pro feature parity and real capture-device acceptance; DUO two-device/network testing; human game-balance and accessibility review; physical desktop/tablet/phone acceptance; independent security and backup/rollback review; production-source reconciliation and explicit release authorization.
 
 The canonical ordered checklist is [`docs/COMPLETION-STATUS.md`](docs/COMPLETION-STATUS.md). Do not equate catalogue route counts or passing automated workflows with 100% product/release completion. See the [release acceptance matrix](../.github/docs/RELEASE-ACCEPTANCE-MATRIX.md) for all remaining physical, human and owner-side checks.
 
-The migration notes below are implementation provenance. Older per-app counts and statements that exact-head CI is pending refer to earlier commits; this live status section and the completion matrix are authoritative.
+
 ## Current migration bridge
 
 - One registry supplies all six discovery categories, 57 primary experience IDs and 15 nested workspace modes.

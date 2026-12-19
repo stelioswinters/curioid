@@ -1,6 +1,6 @@
 # CURIOID 2.1 completion status
 
-**Updated:** 18 December 2026 (Europe/Athens)  
+**Updated:** 19 December 2026 (Europe/Athens)  
 **Repository:** [stelioswinters/curioid](https://github.com/stelioswinters/curioid)  
 **Working branch:** `rebuild/curioid-2.0-foundation`  
 **Review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56), open and unmerged
@@ -9,12 +9,13 @@ This is the single current source of truth for what is complete and what remains
 
 ## Verified implementation and CI
 
-- **Last fully verified code head:** `d004c5a2419cc9246d2b7b1c2a2d94c6dc12fec7` (`d004c5a`).
-- Exact-head push workflow [50397349033](https://github.com/stelioswinters/curioid/actions/runs/50397349033) and PR workflow [50397340317](https://github.com/stelioswinters/curioid/actions/runs/50397340317) both passed **76/76** steps with zero failures on the same SHA.
+- **Last fully verified code head:** `28d73e26acd0fbfba69970320aabb7cb7cb9df21` (`28d73e2`).
+- Exact-head push workflow [50462292818](https://github.com/stelioswinters/curioid/actions/runs/50462292818) and PR workflow [50462297016](https://github.com/stelioswinters/curioid/actions/runs/50462297016) both passed **76/76** steps with zero failures on the same SHA.
 - The verified head includes owner-approved import/start-fresh migrations for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives save owners, Field Notes, Echonoise, UMBRA and now Moth Census. Legacy sources remain unchanged; blanket visitor migration is disabled.
 - The full pipeline passed registry/storage contracts, Astro type-check/build, combined legacy-route assembly, responsive capture, Doors98/Sandbox, UMBRA, Field Notes, DUO, Espen Pro, all imported games, creative studios, Digital Art, GLITCHYARD and the full app/browser matrix. It also passed real-browser IndexedDB/OPFS restore/restart paths, the Field Notes/Strange Archives axe and keyboard audit, and the 78-game DUO profile-continuity suite.
 - Moth Census now has an explicit owner-approved import-or-start-fresh flow for its legacy best-score key. The migration transform is deterministic, the owner-scoped rollback snapshot is verified, destination read-back is checked, and the original source key remains unchanged. Both exact-head workflows passed its dedicated Chromium migration/play journey.
-- The push run uploaded the combined static release artifact and four-viewport comparison. These are GitHub Actions artifacts, not a production deployment; visual human review remains open.
+- The push run uploaded the combined static release artifact and four-viewport comparison. Combined artifact SHA-256: `24edc6a21b2923a4a60aa9ac842e3677d81888b88bfae32a7903a05f67ed4b0b`; visual comparison SHA-256: `f4a114cebe5b030a5426031a1850a51ce5266fd0f43b6be6be1a1d48cd294bfd`. These are temporary GitHub Actions artifacts, not a production deployment; visual human review remains open.
+- The 19 December storage-audit repair is included in this verified head: the current 2.1 IndexedDB database and temporary health-check databases are distinguished from legacy databases, and function parameters are not resolved against unrelated file-level constants. The storage and backup gate passed in both exact-head workflows.
 - PR #56 remains open and unmerged. The current `main` ref is an empty-tree checkpoint and must be reconciled with the protected recovery/deployment source before integration. No production, DNS, Cloudflare or visitor-data changes have been made.
 ## Owner-specific migration implementation
 
@@ -24,7 +25,7 @@ This is the single current source of truth for what is complete and what remains
 - One-Button Ritual: owner-approved import/start-fresh for `curioid-ritual-best-chain-v4`, same-owner rollback snapshot, stale-source rejection, original-key preservation, malformed/concurrent destination protection and live best-chain persistence.
 - Moth Census: owner-approved import/start-fresh for its legacy best-score key, deterministic payload transform, same-owner rollback snapshot and source-preserving destination read-back; the Chromium migration journey passes.
 
-**Implemented and exact-head CI verified on `d004c5a`**
+**Implemented and exact-head CI verified on `28d73e2`**
 - Dream Index: explicit import/start-fresh for v3 current and v2 fallback notebooks, preserving merge rules and raw recovery.
 - Museum of Almost Real Things: explicit import/start-fresh for saved artifact favorites, deterministic owner transform, rollback snapshot and stale/malformed-source protection.
 - Strange Archives: three independent owner transforms for Atlas of Unclaimed Names, The Office of Missing Minutes and The Registry of Unreturned Doors. Each uses its own key, namespace, explicit choice and rollback snapshot.
@@ -33,7 +34,7 @@ This is the single current source of truth for what is complete and what remains
 - UMBRA: explicit owner-approved import/start-fresh for its legacy IndexedDB project and appearance/arcade preference keys, with separate owner plans, rollback evidence and malformed/stale-source handling.
 - Moth Census: explicit owner-approved import/start-fresh for the legacy best-score key, with a deterministic transform, same-owner rollback snapshot, source re-read, destination read-back and original-key preservation. The dedicated Chromium migration/play journey passed in both exact-head workflows on `d004c5a`.
 
-Moth Census's legacy best-score migration is now complete and verified on `d004c5a`. The exhaustive localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory remains open; only owner-specific bounded migrations with explicit consent and rollback evidence are permitted. Blanket visitor migration remains disabled, and no real visitor dataset exists or is required.
+Moth Census's legacy best-score migration is now complete and verified on `28d73e2`. The exhaustive localStorage, dynamic IndexedDB, OPFS, Blob/File and browser-handle inventory remains open; only owner-specific bounded migrations with explicit consent and rollback evidence are permitted. Blanket visitor migration remains disabled, and no real visitor dataset exists or is required.
 
 ## Canonical inventory
 
@@ -58,6 +59,7 @@ A native launch-path/catalogue status does not by itself prove every capability 
 - Legacy C: selective import checks: bounded source fingerprints, same-size source-mutation rejection, verified destination backup, typed IndexedDB key identity, returned-key preservation, duplicate-safe re-import and source preservation.
 - Synthetic Virtual PC policy matrix covers CD-ROM, floppy and hard-disk boot selections, optional extra media, a secondary disk, network-disabled policy, empty input, mismatched/missing extra media and the 8 MiB floppy cap.
 - Virtual PC browser acceptance also checks a multi-device CD-ROM boot mapping (installer CD, secondary HDD and extra floppy), disabled network devices, the opaque-origin guest frame, pause/resume, synthetic snapshot save/restore, screenshot, keyboard command and reset. The engine is deliberately synthetic in CI; this is not a real guest-OS boot.
+- Doors98 Virtual PC 2.1 host/controller and opaque-origin guest frame are integrated into the native route. Build copies the isolated guest frame into the combined static release. CI uses FakeV86 for policy and browser-bridge checks only; it does not prove real guest OS boot.
 - Espen Pro project/media persistence and top-level editor browser journeys. The current project validator rejects linked clips with missing OPFS references, incompatible MIME types, unsafe filenames and zero-byte assets.
 - Sandbox placement loading is explicit: install/open/remove controls stay unavailable until the persisted placement record resolves; failed or invalid reads preserve the stored record and leave module controls read-only. The Field Notes browser helper waits for the placement read and final view instead of clicking a hidden/transitional control.
 - Both exact-head workflows passed all 76 steps on `cb78081`. The full suite includes the responsive four-viewport comparison and artifact upload. Automated visual capture is not human aesthetic approval, and CI does not replace physical-device, real-engine, security, human-playtesting or owner-side release checks.

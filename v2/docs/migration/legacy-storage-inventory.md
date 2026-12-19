@@ -5,7 +5,7 @@
 **Purpose:** migration planning only. This file does not authorise a live profile scan or migration.
 
 
-**Live status - 18 December 2026:** This remains an inventory/preflight document, not blanket migration authorization. The current verified code head is `d004c5a2419cc9246d2b7b1c2a2d94c6dc12fec7` (`d004c5a`). Exact-head push workflow [50397349033](https://github.com/stelioswinters/curioid/actions/runs/50397349033) and PR workflow [50397340317](https://github.com/stelioswinters/curioid/actions/runs/50397340317) both passed 76/76 steps with zero failures on the same SHA. Owner-approved import/start-fresh flows are implemented and covered for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives owners, Field Notes, Echonoise, UMBRA and Moth Census. The Moth Census transform is deterministic; its same-owner rollback snapshot and destination read-back are checked; original legacy keys remain unchanged. The inventory is not exhaustive: reconcile all app-owned localStorage keys, dynamic IndexedDB databases/stores, OPFS paths, Blob/File content and browser handles/permissions, then add only bounded owner transforms with synthetic read-back, interruption, source-preservation and rollback tests. No real visitor data has been scanned or migrated. See [completion status](../COMPLETION-STATUS.md).
+**Live status - 19 December 2026:** This remains an inventory/preflight document, not blanket migration authorization. The current verified code head is `28d73e26acd0fbfba69970320aabb7cb7cb9df21` (`28d73e2`). Exact-head push workflow [50462292818](https://github.com/stelioswinters/curioid/actions/runs/50462292818) and PR workflow [50462297016](https://github.com/stelioswinters/curioid/actions/runs/50462297016) both passed 76/76 steps with zero failures on the same SHA. Owner-approved import/start-fresh flows are implemented and covered for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives owners, Field Notes, Echonoise, UMBRA and Moth Census. The 19 December source-audit fix classifies the current 2.1 database and temporary diagnostic databases separately from legacy IndexedDB databases, and removes a parameter/constant false positive. This scanner is a bounded source check, not an exhaustive inventory: reconcile every app-owned localStorage key, dynamic IndexedDB database/store, OPFS path, Blob/File payload and browser handle/permission boundary before claiming storage inventory completion. Add only bounded owner transforms with synthetic read-back, interruption, source-preservation and rollback tests. No real visitor data has been scanned or migrated. See [completion status](../COMPLETION-STATUS.md).
 
 ## Rules
 
@@ -14,6 +14,14 @@
 - Keep FileSystemDirectoryHandle, FileSystemFileHandle, permission grants, active session tokens and other browser-bound values out of portable backups. Ask users to reconnect non-portable capabilities after restore.
 - Copy first, verify the destination by read-back, and leave the original intact. Do not switch an app's active write owner until a separate acceptance decision.
 - Record app-level keys in owner modules, not a single guessed prefix allowlist. Preserve historical non-prefixed AURA/HYPNOGRAFT/Sandbox keys explicitly.
+
+## 19 December automated source-audit checkpoint
+
+- Verified on `28d73e26acd0fbfba69970320aabb7cb7cb9df21`; both exact-head workflows passed 76/76.
+- `v2/scripts/verify-legacy-storage-surface.mjs` scans the legacy source roots for persistent localStorage access and static IndexedDB open calls. Known exact keys, reviewed dynamic key families and the documented legacy database descriptors remain explicit.
+- The current 2.1 database `curioid-v2-storage-v1` is tracked separately from legacy databases. Disposable health-check databases using the `__curioid_health_probe_` prefix are excluded with an explicit reason because the diagnostic creates and deletes them within the same check.
+- Function parameters are treated as dynamic arguments rather than resolved against unrelated constants elsewhere in a file. Unresolved computed names still require owner-level review.
+- This automated check does not prove exhaustive coverage of every 2.1 module, dynamic database/store, OPFS path, Blob/File payload or browser capability. The full owner-by-owner inventory remains open.
 
 ## Confirmed IndexedDB databases
 

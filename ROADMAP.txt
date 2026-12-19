@@ -1,18 +1,25 @@
 CURIOID 2.1 — FINISH PLAN
 ========================
 
-Updated: 18 December 2026
+Updated: 19 December 2026
 Repository: https://github.com/stelioswinters/curioid
 Working branch: `rebuild/curioid-2.0-foundation`
 Active pull request: https://github.com/stelioswinters/curioid/pull/56
 
 CURRENT IMPLEMENTATION CANDIDATE
 --------------------------------
-Verified code head: `d004c5a2419cc9246d2b7b1c2a2d94c6dc12fec7` (`d004c5a`), 18 December 2026. Exact-head push workflow [50397349033](https://github.com/stelioswinters/curioid/actions/runs/50397349033) and PR workflow [50397340317](https://github.com/stelioswinters/curioid/actions/runs/50397340317) both passed **76/76 steps**, with zero failures, on the same SHA. This includes the deterministic Moth Census legacy-score import/start-fresh fix and its Chromium migration journey. PR #56 remains open and unmerged.
+Verified code head: `28d73e26acd0fbfba69970320aabb7cb7cb9df21` (`28d73e2`), 19 December 2026. Exact-head push workflow [50462292818](https://github.com/stelioswinters/curioid/actions/runs/50462292818) and PR workflow [50462297016](https://github.com/stelioswinters/curioid/actions/runs/50462297016) both passed **76/76 steps**, with zero failures, on the same SHA.
 
-Canonical counts: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries; Doors98 has 186/186 native launch paths, 0 pending, across 14 groups. Both exact-head workflows passed 76/76 on `d004c5a`; they exercised the complete app/browser matrix, migration journeys, 78 DUO game-profile checks, storage recovery, responsive capture and combined static release assembly. The push run uploaded the combined static release artifact and four-viewport comparison. Virtual PC still needs a real v86 engine/firmware/guest-media boot and physical-device acceptance. DUO physical two-device invitation/relay/reconnect acceptance remains open. Human review, exhaustive storage inventory, independent security, rollback and release authorization are separate gates.
+Canonical counts: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes, 20 Games entries; Doors98 has 186/186 native launch paths, 0 pending, across 14 groups. DUO has 78 games and its save/profile-continuity suite passed. Both workflows passed the registry, storage, backup, Astro build, route assembly, browser journeys, IndexedDB/OPFS recovery, responsive capture, accessibility checks and combined-release checks recorded in the acceptance matrix.
+
+The 19 December storage-audit repair is included in this verified head. The legacy source scanner now distinguishes the 2.1-owned `curioid-v2-storage-v1` database and disposable health-check databases from legacy databases, and no longer resolves a function parameter against an unrelated file-level constant. The storage and backup gate passed in both workflows.
+
+The push run uploaded a combined static release artifact, `curioid-2.0-combined-release-28d73e26acd0fbfba69970320aabb7cb7cb9df21` (8,202,084 bytes, SHA-256 `24edc6a21b2923a4a60aa9ac842e3677d81888b88bfae32a7903a05f67ed4b0b`), and a four-viewport visual comparison artifact (4,642,652 bytes, SHA-256 `f4a114cebe5b030a5426031a1850a51ce5266fd0f43b6be6be1a1d48cd294bfd`). These are temporary GitHub Actions artifacts, not a production deployment.
+
+PR #56 remains open and unmerged. The candidate is not yet a 100% accepted production release. The native Virtual PC host and isolated guest frame are integrated, but real guest-OS boot still needs owner-supplied legally usable engine, firmware and boot media plus physical-device acceptance. DUO two-device network acceptance, full human/accessibility/device review, the exhaustive storage-owner inventory, independent security review, production-source reconciliation and owner-authorized cutover remain open.
 
 The single current completion matrix is [v2/docs/COMPLETION-STATUS.md](v2/docs/COMPLETION-STATUS.md). Detailed older implementation records remain in `.github/DEVELOPMENT-HANDOVER.md` and are historical unless reconfirmed there.
+
 PURPOSE
 -------
 This is the one working checklist for finishing CURIOID 2.1. It replaces

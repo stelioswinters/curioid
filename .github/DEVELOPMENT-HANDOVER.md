@@ -1,33 +1,33 @@
 # CURIOID 2.1 development handover
 
-## Current migration checkpoint — 18 December 2026
+## Current migration checkpoint - 19 December 2026
 
 - Working branch: `rebuild/curioid-2.0-foundation`.
 - PR [#56](https://github.com/stelioswinters/curioid/pull/56) is open and unmerged against `main`.
-- **Current fully verified code head:** `d004c5a2419cc9246d2b7b1c2a2d94c6dc12fec7` (`d004c5a`).
-- Exact-head push workflow [50397349033](https://github.com/stelioswinters/curioid/actions/runs/50397349033) and PR workflow [50397340317](https://github.com/stelioswinters/curioid/actions/runs/50397340317) both passed **76/76 steps**, with zero failed steps, on that identical SHA.
-- The full pipeline passed registry/storage contracts, type-check/build, static release assembly, four-viewport responsive capture, the app/browser matrix, IndexedDB/OPFS restore and restart, all 78 DUO game-profile checks, the accessibility/keyboard audit and the standalone app acceptance journeys.
-- The current push run uploaded the combined static release artifact and responsive screenshot comparison. These are CI artifacts, not a production deployment; human visual review remains open.
-- Moth Census now has an explicit owner-approved import/start-fresh flow for its legacy best-score key. The transform is deterministic, same-owner rollback evidence is saved and read-back verified, the destination is checked, and the original key remains unchanged. Its dedicated Chromium migration/play journey passed in both exact-head workflows.
+- **Current fully verified code head:** `28d73e26acd0fbfba69970320aabb7cb7cb9df21` (`28d73e2`).
+- Exact-head push workflow [50462292818](https://github.com/stelioswinters/curioid/actions/runs/50462292818) and PR workflow [50462297016](https://github.com/stelioswinters/curioid/actions/runs/50462297016) both passed **76/76 steps**, with zero failures, on the identical SHA.
+- Both runs passed storage ownership and backup contracts, Astro type-check/build, Aether/OPFS recovery, combined static route assembly, the homepage responsive journeys, all listed app/browser journeys, the DUO 78-game profile-continuity suite, real Chromium IndexedDB/OPFS restore and restart tests, accessibility checks, four-viewport capture and combined-release checks.
+- The storage source-audit regression was corrected in this batch. The current 2.1 database `curioid-v2-storage-v1` and temporary health-check databases are explicitly separated from the legacy database inventory. Function parameters are no longer resolved as unrelated file-level string constants. The storage gate passed in both exact-head workflows.
+- The push run produced combined static release artifact `curioid-2.0-combined-release-28d73e26acd0fbfba69970320aabb7cb7cb9df21`, 8,202,084 bytes, SHA-256 `24edc6a21b2923a4a60aa9ac842e3677d81888b88bfae32a7903a05f67ed4b0b`, and visual comparison artifact `curioid-2.0-visual-comparison-28d73e26acd0fbfba69970320aabb7cb7cb9df21`, 4,642,652 bytes, SHA-256 `f4a114cebe5b030a5426031a1850a51ce5266fd0f43b6be6be1a1d48cd294bfd`. Both are temporary GitHub Actions artifacts, not a production deployment.
+- Catalogue: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Doors98 is 186/186 native with 0 pending across 14 groups. DUO contains 78 games.
 - Owner-approved import/start-fresh flows are implemented and covered for Borrowed Gravity, Room Remembers, One-Button Ritual, Dream Index, Museum of Almost Real Things, all three Strange Archives save owners, Field Notes, Echonoise, UMBRA and Moth Census. Legacy sources remain preserved; blanket visitor migration is disabled.
-- Catalogue: 57 primary experiences, 56 dedicated 2.1 routes, 15 nested workspace modes and 20 Games entries. Doors98 is 186/186 native with 0 pending across 14 groups.
-- Virtual PC automated synthetic-engine and multi-device input-policy checks pass. Real guest OS boot still requires owner-supplied legally usable compatible engine, firmware and guest media plus physical-device acceptance.
-- DUO's complete 78-game eligible save/reload/resume matrix passes. Physical two-device invitation, gameplay, relay and adverse-network reconnect acceptance remains open.
-- The exhaustive storage inventory remains open for all localStorage owners, dynamic IndexedDB stores, OPFS, Blob/File payloads and browser-bound handles/permissions. No real visitor dataset exists or is required.
-- The full automated matrix does not prove complete human parity, subjective game balance, physical-device behavior, independent security review, production recovery or live deployment readiness.
+- Doors98 Virtual PC has a native 2.1 host controller and isolated opaque-origin guest frame, with local engine/media selection, bounded file checks, disabled guest networking and fingerprinted machine-state recovery. CI validates its synthetic FakeV86 policy and browser bridge only. Real guest OS boot still requires owner-supplied legally usable compatible engine, firmware and guest media plus physical-device acceptance.
+- DUO's automated 78-game save/reload/resume and profile-continuity matrix passes. Physical two-device invitation, gameplay, relay and adverse-network reconnect acceptance remains open.
+- The exhaustive storage inventory remains open for all localStorage owners, dynamic IndexedDB stores, OPFS paths, Blob/File payloads and browser-bound handles/permissions. The passing static source audit is a bounded check, not proof that every app storage owner has been reconciled. No real visitor dataset exists or is required.
+- The automated matrix does not prove complete human parity, subjective game balance, physical-device behavior, independent security review, production recovery or live deployment readiness.
 - The current `main` ref is an empty-tree checkpoint. Reconcile it with the protected recovery source before any integration; do not merge PR #56 blindly.
 - No main merge, production deployment, DNS/Cloudflare change or visitor-data operation has occurred.
 
-## Current unfinished work — use the canonical matrix
+## Current unfinished work - use the canonical matrix
 
 1. Complete the exhaustive storage-owner inventory and add only proven, owner-specific bounded migrations with synthetic recovery and rollback evidence.
 2. Obtain legally usable v86 engine, firmware and guest media; perform real guest boot, storage-device and physical-browser acceptance.
 3. Complete DUO two-device invitation, gameplay, relay, adverse-network reconnect and packet recovery tests.
 4. Complete cross-app accessibility, physical-device and human product/playtesting, including Food Foundry and Spark Palace balance.
 5. Close any demonstrated Espen Pro parity gaps; finish independent security, backup/restore/rollback, offline/update, final artifact/checksum and production-baseline verification.
-6. Obtain explicit owner authorization before merging or deploying.
+6. Reconcile the empty-tree `main` target with the protected recovery source and obtain explicit owner authorization before merging or deploying.
 
-The detailed checklist and exact evidence are maintained in [`v2/docs/COMPLETION-STATUS.md`](../v2/docs/COMPLETION-STATUS.md) and [`/.github/docs/RELEASE-ACCEPTANCE-MATRIX.md`](../.github/docs/RELEASE-ACCEPTANCE-MATRIX.md). Do not use any older progress count below as current.
+The detailed checklist and exact evidence are maintained in [`v2/docs/COMPLETION-STATUS.md`](../v2/docs/COMPLETION-STATUS.md) and [`RELEASE-ACCEPTANCE-MATRIX.md`](docs/RELEASE-ACCEPTANCE-MATRIX.md). Do not use any older progress count below as current.
 
 ## Historical implementation log — provenance only
 

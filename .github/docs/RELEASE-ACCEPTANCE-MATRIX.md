@@ -1,8 +1,8 @@
 # CURIOID 2.1 release acceptance matrix
 
-**Candidate:** `d004c5a2419cc9246d2b7b1c2a2d94c6dc12fec7` on `rebuild/curioid-2.0-foundation`  
+**Candidate:** `28d73e26acd0fbfba69970320aabb7cb7cb9df21` on `rebuild/curioid-2.0-foundation`  
 **Review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56), still open/unmerged  
-**Automated acceptance:** [push 50397349033](https://github.com/stelioswinters/curioid/actions/runs/50397349033) and [PR 50397340317](https://github.com/stelioswinters/curioid/actions/runs/50397340317), both 76/76 with zero failures on this exact code head.
+**Automated acceptance:** [push 50462292818](https://github.com/stelioswinters/curioid/actions/runs/50462292818) and [PR 50462297016](https://github.com/stelioswinters/curioid/actions/runs/50462297016), both 76/76 with zero failures on this exact code head.
 
 This matrix separates automated repository acceptance from tests that require a human, owner-supplied media, physical devices or production access. CI success does not mark a manual gate complete.
 
@@ -10,12 +10,12 @@ This matrix separates automated repository acceptance from tests that require a 
 
 | Area | Exact automated coverage | Result |
 |---|---|---|
-| Foundation | Source-derived catalogue, storage-owner/backup contracts, type-check, static Astro build, route assembly | Passed in both exact-head workflows |
+| Foundation | Source-derived catalogue, storage-owner/backup contracts, legacy localStorage/IndexedDB source audit, type-check, static Astro build and route assembly | Passed in both exact-head workflows |
 | App journeys | Homepage modes, Doors98/Sandbox, Field Notes, UMBRA, DUO Side Room, 78 DUO games, imported games, creative studios, Digital Art, GLITCHYARD, Espen Pro and other current journeys | Passed in both exact-head workflows |
 | Responsive capture | Source and candidate screenshots at four viewport sizes | Capture and assertions passed; human visual review remains open |
 | Doors98 | 186/186 native catalogue launch paths, 0 pending; read-only C: selective import and Key Ring recovery | Passed |
 | Virtual PC policy | CD-ROM, floppy and hard-disk boot types; optional CD/floppy extra media; secondary disk; invalid media pairings; empty file and floppy-size rejection | Passed |
-| Virtual PC browser map | CD-ROM boot + secondary HDD + extra floppy mapped to distinct guest devices; network disabled; opaque-origin sandbox; pause/resume; synthetic snapshot, screenshot, keyboard and reset | Passed using FakeV86 test engine only |
+| Virtual PC browser map | Native host/controller and isolated opaque-origin guest frame; CD-ROM boot + secondary HDD + extra floppy mapping; network disabled; pause/resume; synthetic snapshot, screenshot, keyboard and reset | Passed using FakeV86 test engine only; real guest boot remains manual |
 | DUO | 78 games; every action-producing snapshot-capable game; every saved-match-eligible game; per-eligible reload/resume fixtures with snapshot/action-count equality; legacy unsupported actions preserved as non-replayable history | Passed |
 | Espen Pro | Top-level editor, project storage, IndexedDB/OPFS persistence, linked-media integrity and editor browser journey | Passed |
 | Moth Census | Explicit owner-approved legacy best-score import/start-fresh; deterministic transform, same-owner rollback snapshot, destination read-back, original-key preservation, gameplay and reload journey | Passed in both exact-head workflows |
