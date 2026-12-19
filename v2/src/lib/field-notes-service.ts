@@ -306,7 +306,8 @@ export class FieldNotesService {
 
   snapshot():FieldNotesSnapshot {
     const available=this.initialized&&this.readOnlyReason===null&&!this.migrationPending;
-    return Object.freeze({available,...(this.readOnlyReason?{reason:this.readOnlyReason}:this.syncWarning?{reason:this.syncWarning}:{}),migrationPending:this.migrationPending,...(this.migrationMessage?{migrationMessage:this.migrationMessage}:{}),migrationImportBlocked:this.migrationImportBlocked,mode:this.state.mode,notes:Object.freeze(this.state.notes.map(enrich)),count:this.state.notes.filter(note=>note.status!=='archived').length});
+    const visibleNotes=this.migrationPending?[]:this.state.notes;
+    return Object.freeze({available,...(this.readOnlyReason?{reason:this.readOnlyReason}:this.syncWarning?{reason:this.syncWarning}:{}),migrationPending:this.migrationPending,...(this.migrationMessage?{migrationMessage:this.migrationMessage}:{}),migrationImportBlocked:this.migrationImportBlocked,mode:this.migrationPending?'off':this.state.mode,notes:Object.freeze(visibleNotes.map(enrich)),count:visibleNotes.filter(note=>note.status!=='archived').length});
   }
   subscribe(listener:(snapshot:FieldNotesSnapshot,change?:{type?:string;eventId?:string})=>void):()=>void {
     this.listeners.add(listener);return()=>this.listeners.delete(listener);
