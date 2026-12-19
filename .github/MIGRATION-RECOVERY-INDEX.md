@@ -3,7 +3,9 @@
 **Last surveyed:** 19 December 2026  
 **Repository:** stelioswinters/curioid  
 **Active working branch:** rebuild/curioid-2.0-foundation  
-**Active review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56)
+**Active review:** [PR #56](https://github.com/stelioswinters/curioid/pull/56)  
+**Latest verified application-code head:** `2015049255aa462b2756639bc142b0d5c087c796`  
+**Exact-head CI:** push [50485734208](https://github.com/stelioswinters/curioid/actions/runs/50485734208) and PR [50485730401](https://github.com/stelioswinters/curioid/actions/runs/50485730401), both 76/76 successful.
 
 This is the persistent recovery map for recent migration-related work across repository branches. It records exact branch tips, source/test/document locations, whether work is already in the active candidate, and what must not be copied again.
 
@@ -65,6 +67,7 @@ The migrations below are explicit owner-choice flows. They are not blanket brows
 - Chromium journey: v2/scripts/verify-field-notes-browser.mjs
 - Exact legacy source: curioid-anomaly-state-v1
 - Candidate tests cover consent, one owner-scoped rollback snapshot with the raw original value, import read-back, fresh start without an import receipt, malformed source, stale source after preview and the Room 00-59 discovery flow.
+- The active candidate persists provenance markers (`legacy-read-only-migration-v1`, `2.1-fresh`, and backward-compatible `2.0-existing`) through ordinary saves. Before the owner chooses, the shared Field Notes API exposes no notes and discovery mode `off`.
 - The specialist branch has alternate service/UI/test changes. It includes additional explicit mutation guards and different source marker/state handling. The active service is not the same blob, and its migration flow has its own recovery behavior. Compare these methods before taking any hunk: importLegacy, startFresh, setMode, file, refreshFromStore, and the migrationPending guards. Do not transplant the specialist service wholesale.
 
 ### UMBRA
@@ -112,7 +115,7 @@ The active branch's Doors98 work is much newer than the specialist branch's old 
 - Runtime route reference: v2/src/pages/apps/doors98/index.astro (virtualPcFrameSrc points to /curioid/doors98-v86-frame.html).
 - Host/controller: v2/src/experiences/doors98-v86.ts
 - Doors98 integration: v2/src/experiences/doors98.ts
-- Program catalogue: v2/src/data/doors98-programs.json (186 programs, 15 groups).
+- Program catalogue: v2/src/data/doors98-programs.json (186 native program entries).
 - Contract and policy tests: v2/scripts/verify-doors98.mjs
 - Browser acceptance: v2/scripts/verify-doors98-browser.mjs
 - Related storage bridge: v2/src/lib/storage/downloads-bridge.ts
@@ -152,6 +155,29 @@ The active candidate has since evolved the controller, page, catalogue, verifier
 - Current page source blob is identical to fix/aether-layout-import-20261214. No code transfer is required.
 - The Aether/OPFS recovery and attachment work is in the active candidate's main storage/build/test locations; see the storage inventory and completion status. Do not reopen the layout branch as unfinished.
 
+## 5.3. Additional completed 2.1 app ports and exact locations
+
+- Food Foundry: `v2/src/experiences/food-foundry-core.ts`, `food-foundry-discovery.ts`, `food-foundry-module.ts`, `food-foundry-expedition-engine.js`; data `v2/src/data/food-foundry-ingredients.json` and `food-foundry-recipes.json`; route `v2/src/pages/apps/food-foundry/index.astro`; build `v2/scripts/build-food-foundry.mjs`; checks `verify-food-foundry.mjs` and `verify-food-foundry-browser.mjs`. Earlier root sources: `runtime/projects/os/projects-os-food-foundry.js` and `projects-os-food-foundry-expedition-engine.js`.
+- DUO: legacy root `duo.html`, `apps/duo/`; active route `v2/src/pages/apps/duo/index.astro`, Side Room `v2/src/experiences/duo-side-room.ts`; checks `v2/scripts/verify-duo.mjs`, `verify-duo-browser.mjs`, `verify-duo-peer-network.mjs`, `verify-duo-side-room.mjs`, `verify-duo-side-room-browser.mjs`. 78 games.
+- Aether: active route `v2/src/pages/apps/aether/index.astro`, adapter `v2/src/scripts/aether-page.js`, storage `v2/src/lib/storage/opfs-assets.ts`; build `v2/scripts/build-aether.mjs`, checks `verify-aether.mjs`, `verify-aether-browser.mjs`. Legacy source `runtime/projects/os/projects-os-aether.js`.
+- Face Machine: `v2/src/experiences/face-machine.ts`, `face-machine-engine.js`, `face-machine-engine.d.ts`, route `v2/src/pages/apps/face-machine/index.astro`, build `v2/scripts/build-face-machine.mjs`, checks `verify-face-machine.mjs`, `verify-face-machine-browser.mjs`.
+- KINETA: `v2/src/experiences/kineta-hyperion.ts`, `kineta-hyperion-engine.js`, route `v2/src/pages/apps/kineta-hyperion/index.astro`, build and checks `v2/scripts/build-kineta-hyperion.mjs`, `verify-kineta-hyperion.mjs`, `verify-kineta-hyperion-browser.mjs`.
+- Weather Studio: `v2/src/experiences/weather-studio.ts`, route `v2/src/pages/apps/weather-studio/index.astro`, checks `v2/scripts/verify-weather-studio.mjs`, `verify-weather-studio-browser.mjs`.
+- Curioids: route `v2/src/pages/apps/curioids/index.astro`, adapter `v2/src/scripts/curioids-page.ts`, build `v2/scripts/build-curioids.mjs`, checks `verify-curioids.mjs`, `verify-curioids-browser.mjs`.
+
+### Earlier root branches and current 2.1 landing paths
+
+- `feat/umbra-standalone-lazy-20261209` (`6c5cbffc43b9240117090cd0ae812ef91516d881`) root source `runtime/projects/os/projects-os-umbra.js`; active landing: `v2/src/experiences/umbra.ts`, `v2/src/pages/apps/umbra/index.astro`, and `v2/scripts/verify-umbra.mjs` / `verify-umbra-browser.mjs`.
+- `feat/food-foundry-expedition-home-20261209` (`c5694c8e62528af3c02e9594d1a0cf9d1b396570`) is the earlier root Food Foundry line; use the v2 paths above, not whole root files.
+- `feature/duo-toybox-refresh-v0.1.614` (`f603bad2735bdc421e5e3a573d5f59aeca186757`) is the earlier root DUO line; use `v2/src/pages/apps/duo/index.astro` and the v2 tests above.
+- `fix/doors98-native-os-portal-20261208` (`a8734ee1cc10a4b92d08d955ca6bd2206ce6b2db`), `fix/doors98-layering-chambers-smoke-v0.1.614` (`08a67d45c8f6f9c1695a584209bec1141228ce68`) and `fix/final-audit-v0.1.622` (`d20f7305972ff26100b237c70293bf4bafee7a42`) are earlier root Doors98 tracks. Active paths: `v2/src/experiences/doors98.ts`, `doors98-v86.ts`, route `v2/src/pages/apps/doors98/index.astro`, browser check `v2/scripts/verify-doors98-browser.mjs`.
+- `fix/echonoise-healthcheck-source-audit-20261210` (`0ff80f130d161faf22581bb3b13cd4917213260e`) maps to `v2/src/experiences/echonoise.ts`, `v2/scripts/verify-echonoise.mjs` and `verify-echonoise-browser.mjs`.
+- `performance/extract-aether-binder-2026-11-30` (`9f123464f1b793af261a6d08d301835ac8651530`) maps to `v2/src/pages/apps/aether/index.astro`, `v2/src/scripts/aether-page.js` and `v2/scripts/verify-aether-browser.mjs`.
+- `perf-organic-mobile-layout` (`cf149316aa075e68733ac6aa3b40400ea593a0ec`) is an older root responsive branch; use current v2 route/browser suites, not root category bundles.
+- `audit/curioid-e2e-and-ai-kernel` and `audit/end-to-end-kernel-hardening-v1.424` are earlier root AI-kernel/security history, not missing 2.1 app ports.
+
+These are source-location pointers, not claims that physical-device or external-service gates are complete.
+
 ## 6. Other recovery and historical branches
 
 These branches are useful for historical recovery, not as the current 2.1 implementation base:
@@ -189,12 +215,11 @@ Do not turn this read inventory into automatic migration. Keep user-owned migrat
 
 ## 8. CI and acceptance checkpoints
 
-- Last previously verified full candidate checkpoint before the current storage-hardening work: 666d83583e88be6f6664baac352c5308a0a7b4bd. Both exact-head workflows passed 76/76:
-  - push: [50476679209](https://github.com/stelioswinters/curioid/actions/runs/50476679209)
-  - PR: [50476683390](https://github.com/stelioswinters/curioid/actions/runs/50476683390)
-- This session's storage inventory audit passed on a later build attempt: zero unresolved dynamic IndexedDB opens, with all eight dynamic open sites classified. Its full workflow was subsequently stopped at HYPNOGRAFT release integrity while the SRI/offline digests were being refreshed.
-- Latest run SHA and run IDs must be re-read from Actions before treating this section as complete. Do not cite a workflow for an earlier SHA as acceptance of a later branch tip.
-- The latest branch tip at index-writing time was 8dbad0b88db6cad5950d9c034fd7b070b2f19a87; its push and PR workflows were still running. The indexeddb offline SHA pin was the immediate release-gate fix being verified.
+- Latest fully verified application-code head: `2015049255aa462b2756639bc142b0d5c087c796`.
+- Exact-head push workflow [50485734208](https://github.com/stelioswinters/curioid/actions/runs/50485734208) and PR workflow [50485730401](https://github.com/stelioswinters/curioid/actions/runs/50485730401) both completed 76/76 steps with zero failures on the same SHA.
+- The prior Field Notes provenance checkpoint `b18d8972183faba8d8ce8a36b374635f5672f99f` also passed both full workflows. The latest head adds the stricter pending-choice privacy rule: the shared API returns no notes and mode `off` until owner consent.
+- The green matrix includes source-owner and legacy storage contracts, Astro type-check/build, all imported games, Doors98/Sandbox, owner-specific migrations, Field Notes/Strange Archives accessibility, IndexedDB/OPFS recovery and restart, DUO continuity, app browser journeys and four-viewport responsive capture.
+- The exact-head workflows verify application source at the recorded SHA. Any later documentation-only commit must receive its own exact-head workflow results before the whole branch tip can be called green.
 
 ## 9. Remaining genuine 100% gates
 
@@ -210,3 +235,96 @@ The branch audit is not proof of production readiness. Still required:
 9. Obtain explicit owner authorization before merge/deploy. Verify live site, routes, headers, assets, worker/cache/offline and critical journeys after an authorized cutover.
 
 No single overall completion percentage is claimed by this branch index. Route/catalogue counts and green CI do not replace the remaining manual, hardware, security, production-reconciliation and authorization gates.
+
+## Appendix A. Complete repository branch census
+
+Captured from GitHub on 19 December 2026. Each row is the branch tip SHA observed during this audit. These are source references, not release approvals. The migration-specific findings and active 2.1 landing paths are described above. A documentation-only commit advances the active branch after this snapshot; always fetch its live tip before resuming.
+
+| Branch | Tip SHA |
+|---|---|
+| `archive/curioid-complete-2026-12-08` | `6373409e0e4bf73a4e9078840776e1f676202da0` |
+| `audit/curioid-e2e-and-ai-kernel` | `c5bbc198a409328e38febdc7ab643a31aa4f9285` |
+| `audit/end-to-end-kernel-hardening-v1.424` | `ee883d6120c34f440b48a35365b690429bd0d9e8` |
+| `audit/live-v0.1.620-reconciliation` | `63c42daa1c59e815a4544d03e22c6ed6a6917dcb` |
+| `audit/site-layout-diagnostics-20261207` | `66623aeeb2a33ad848728f69b8bb03ab43580d96` |
+| `audit-v0.1.601-ci-metric-reconciliation` | `f340cdb5350b76eee55d87c0f4be3ea6f7fd963b` |
+| `audit-v0.1.601-duo-runtime-qa` | `bd3b34e144cdf69d0af5c1e4d269883a5c7505a8` |
+| `audit-v0.1.601-hash-report` | `a69d839e8047bb1d1df4db7ea4bb1ac24a919225` |
+| `autonomous/community-chat-and-hosting-hardening` | `73a3a3d915ca854c3d7e8a00b7a40136a7381751` |
+| `autonomous/community-chat-offline-state` | `af1b95ec1e2ca4dc2a28dbb0ca2d976fae048e20` |
+| `autonomous/release-v1.419-toolbox-20261129` | `847e79bff72a617ffbbbb8790a87691593250499` |
+| `backup/main-before-live-audit-2026-12-08` | `d3bdbf2eee3b5086c6a1f8919d343aa8d91832d2` |
+| `backup/pages-v0.1.592-before-v0.1.593` | `76d5b5190a39fe976e2a1dc2551769005a0ea55d` |
+| `chore/actions-node24-refresh-2026-11-30` | `d3c496b5bf1614d37dc4669a2c7beacb1dc1d7de` |
+| `ci/ai-inference-node24-2026-11-30` | `70297abded2ada6cae5c22c5df571cca60c24ec7` |
+| `curioid-v1.356-cleanup` | `6cbe9553cd30c959483996636cc100993e4ad168` |
+| `curioid-v1.356-package` | `ab21d575f238d452aaf017556239dc6134d51439` |
+| `diagnose/word-game-mount-failure` | `6261ace34d6362de3ffb33239d1b30eff7ee3093` |
+| `docs/cloudflare-delivery-runbook-refresh-2026-12-07` | `baf4b2d3d9f1effcde259c337304b27fd53d0319` |
+| `docs/final-roadmap-sync-offline-qemu-2026-11-30` | `5bfb579765a72b7ca1085ae5a75155829cdff9eb` |
+| `docs/handover-deployment-audit-2026-12-08` | `97d96b34eddade5a9124b1a1424012b06861525e` |
+| `docs/handover-pr45-a11y-batch-2026-12-08` | `47e365d221d90d06ee32e69cd2aaf4bc3fcb6259` |
+| `docs/recovery-handover-2026-12-07` | `25ba02cba2552a587c7cce8fa27bb1a462cf2958` |
+| `docs/roadmap-sync-native-smoke-2026-11-30` | `da474156ca05bc234d97eb7ae88a750a519884ce` |
+| `dreamforger/linux-flatpak-foundation` | `93248694ab9eb453fad47bd23bf157677a3ab264` |
+| `dreamforger/native-os-foundation-architecture` | `5417fef180ab7d7ee3c1b572856db83917fbcc08` |
+| `dreamforger/qemu-evaluation-disk-2026-11-30` | `a4a359d77e300215ebdf4d545f749e09701e1fb4` |
+| `dreamforger/qml-startup-smoke-2026-11-30` | `0b52d7179e8dc0f5af76c1a1ed8ae65cfbb66ec6` |
+| `feat/dreamforger-uefi-boot-smoke` | `2c1b89234a5b71c1297565cf9dfc7bf9c1cb635d` |
+| `feat/food-foundry-expedition-home-20261209` | `c5694c8e62528af3c02e9594d1a0cf9d1b396570` |
+| `feat/umbra-standalone-lazy-20261209` | `6c5cbffc43b9240117090cd0ae812ef91516d881` |
+| `feature/dreamforger-hybrid-desktop-files-v1408` | `6715ec61d8b386b0fbff4df738f14b463209b942` |
+| `feature/duo-toybox-refresh-v0.1.614` | `f603bad2735bdc421e5e3a573d5f59aeca186757` |
+| `feature/espen-pro-2.1-route-20261214` | `b16d5ef1510f2c6ff3432f3aa54cf4c022f43216` |
+| `fix/aether-layout-import-20261214` | `efebce7ab5eb263517e3a06632c17b1cb1e22c19` |
+| `fix/curioid-v0.1.602-os-launches` | `180f72133cfc56c146b171bd390549859908305c` |
+| `fix/doors98-layering-chambers-smoke-v0.1.614` | `08a67d45c8f6f9c1695a584209bec1141228ce68` |
+| `fix/doors98-native-os-portal-20261208` | `a8734ee1cc10a4b92d08d955ca6bd2206ce6b2db` |
+| `fix/doors98-popup-startup-v0.1.613` | `29b12774892ad12ecc1dbbf5a5000b6f7d1f4615` |
+| `fix/dots-boxes-browser-turn-order` | `4263e9797d0bf02c070c3c7be4e38e3b291f39e6` |
+| `fix/duo-board-game-quality-v0.1.612` | `b7529be82654573fceeac11139cb08749e8cf4f6` |
+| `fix/duo-breakthrough-nim-tictactoe-v0.1.611` | `48b138e8a2c299229c474fa0630ec918f257084b` |
+| `fix/duo-district-reflow-v0.1.606` | `c11c0736a23d13512824480f5cd40f8812c94f2b` |
+| `fix/duo-dots-boxes-responsive-v0.1.608` | `b8a952e09b8807ad6674b55611e03f2fa3597ab1` |
+| `fix/duo-gomoku-mobile-v0.1.607` | `43af5147cbc59da617fdd0b62adb96c3f9582343` |
+| `fix/duo-peer-identity-v0617` | `49ce69fca17fe2aaa4b2d4233eeff87d7f84d196` |
+| `fix/duo-release-blockers-v0615` | `7f979f9a41b9fe13826eecf2066f46f6d07b1d6f` |
+| `fix/duo-wall-race-guidance-v0.1.609` | `040300f53f1c0c36a7fb85d0df8a020da4479657` |
+| `fix/echonoise-healthcheck-source-audit-20261210` | `0ff80f130d161faf22581bb3b13cd4917213260e` |
+| `fix/echonoise-mobile-sequencer-audit-2026-11-30` | `082f6e1657fa39c9d10b95ec7972587ebacd6c0f` |
+| `fix/embedded-fit-cleanup-v0.1.607` | `bf8746b8e1670d582f16a22dabb6e13d907cfad4` |
+| `fix/final-audit-v0.1.622` | `d20f7305972ff26100b237c70293bf4bafee7a42` |
+| `fix/healthcheck-hardening-v0616` | `82f03b0a27d341c58be98e95b26567c811a7c8cd` |
+| `fix/hidden-file-picker-names-2026-11-30` | `0a499eb1e75949ad037c85e937dd7105ca145dc2` |
+| `fix/release-parity-and-shell-cache` | `d0bc47fe57b72c5d76d1e4b30eb8cd095f377f56` |
+| `fix/release-v0.1.601-controls-and-duo` | `6b100157285a7a7ec04d20dbf1bff1c289c8c73b` |
+| `fix/v0.1.593-ui-repair` | `aec038724e40ae8df84a3a3c5e219017a39c5ca6` |
+| `fix/v0.1.598-duo-version-sync` | `470aa6b878cf38cc29b75ada4dfa1a96ab18d998` |
+| `hotfix/curioid-v0.1.602` | `41ead646fc650123ea22fa6b269ae339e7806d30` |
+| `integrate/v1.411-native-foundation` | `741eab36698ca39444daf4df2dc0ecded9e3307e` |
+| `integration/curioid-final-2026-12-08` | `c512c369c3a2fea969e70a49593e8b55177a954e` |
+| `main` | `8f141263aebb0f1571b0f8c90673138dd288fad3` |
+| `maintenance/v0.1.592-release-verifier` | `bf3760d00e20e3bb3eb0c45784c7f75050e4e156` |
+| `perf-organic-mobile-layout` | `cf149316aa075e68733ac6aa3b40400ea593a0ec` |
+| `performance/extract-aether-binder-2026-11-30` | `9f123464f1b793af261a6d08d301835ac8651530` |
+| `performance/idle-load-optional-features-v1.422` | `1f544ec00374a4db4be2c6f39dfe8b9ff904a445` |
+| `performance/os-food-foundry-module-v1.423` | `540890ee64923387449965b3a8ddf669eb1e67e3` |
+| `qa/os-binder-lifecycle-v1.423` | `fca28b8c4d953b4d9f86b274195590b5a7840adb` |
+| `qol/toolbox-mobile-accessibility-v1.423` | `2fbad256658d2debd0c3a09ba58e234c5029757b` |
+| `rebuild/curioid-2.0-foundation` | `2015049255aa462b2756639bc142b0d5c087c796` |
+| `release/curioid-v0.1.592` | `f340cdb5350b76eee55d87c0f4be3ea6f7fd963b` |
+| `release/curioid-v0.1.593-asset-recovery` | `7f3531a47f01beac6490209bc66e6c5f108395ac` |
+| `release/v1.345` | `84f306faf19ad0b62a524d58b54cd9e1d0acf63c` |
+| `release/v1.407-dreamforger-identity-webgpu` | `8f54d29c8a2c52ece51623f7c7b3878b1759ad08` |
+| `roadmap/production-dreamforger-hub` | `2cf5b0fd37373f23c7044fd39a08ad5590c39986` |
+| `roadmap/v1.425-email-message-desk` | `bf5b8d47a3a8564e53f7970850b9d501de4b0adb` |
+| `wip/health-check-contract-sri-v0-1-597` | `0c3b1664271bac45bf4b9363f221360f4fe1e9e3` |
+| `wip/property-rush-v0.1.598` | `0e97a14077ec457666eeb9231f9bc2e84d3bf678` |
+| `wip/release-v0-1-597-featured-offline-recovery` | `17d5e2c1613baf4a9d13a181eb5d5fa091f1fd2b` |
+| `work/curioid-2.1-opfs-v86` | `d89687080c3c098a16a9d32228feaaa227ec1309` |
+| `work/curioid-echonoise-current` | `376923dec400de3eb6199cb9501fa33166be943e` |
+| `work/curioid-echonoise-migration` | `4aea2544ebbeaf5073dd0fe16377e06929febd49` |
+| `work/curioid-field-notes-migration` | `2ddce9db57e5a649e5fa92684812d72df36c30b4` |
+| `work/curioid-strange-archives-migration` | `b819e5bed39ab254d2f4ded1e90433a813d517d5` |
+| `work/curioid-umbra-migration` | `8dbf9af9cfd4c97951fa39468f1de1b57b4de3cc` |
+| `work/toolbox-responsive-refresh-20261129` | `9bf9219dbe80460189f5c772ba2071887378ead1` |
