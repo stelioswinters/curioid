@@ -59,9 +59,9 @@ for (const contract of [
 ]) {
   assert.ok(runtime.includes(contract), 'Image Lab archive safety contract is missing: ' + contract);
 }
-assert.ok(runtime.includes('data-image-library-export'));
-assert.ok(runtime.includes('data-image-library-import'));
-assert.ok(runtime.includes('data-image-library-archive-file'));
+assert.ok(runtime.includes('dataset.imageLibraryExport'));
+assert.ok(runtime.includes('dataset.imageLibraryImport'));
+assert.ok(runtime.includes('dataset.imageLibraryArchiveFile'));
 assert.match(runtime, /archive integrity check failed/);
 assert.match(runtime, /identical image/);
 
