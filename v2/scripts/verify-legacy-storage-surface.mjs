@@ -85,6 +85,7 @@ const excludedPatterns = [
 const observed = new Map();
 const unresolvedArguments = [];
 const sourceByFile = new Map();
+const verifiedHelperKeyProofsByFile = new Map();
 const uncovered = [];
 const legacyDatabaseNames = new Set(CURIOID_LEGACY_DATABASES.map(item => item.databaseName));
 // Current 2.1-owned database, intentionally separate from the legacy read-only inventory.
@@ -316,6 +317,93 @@ function resolveLexicalStorageKey(argument, checker, resolving = new Set()) {
   return resolveLexicalStorageKey(declaration.initializer, checker, nextResolving);
 }
 
+const TINY_GAME_BEST_KEY_DOMAIN = Object.freeze([
+  'curioid-pocket-universe-best-v2',
+  'curioid-ritual-best-chain-v4',
+  'curioid-borrowed-gravity-best',
+  'curioid-room-remembers-best',
+  'curioid-moth-census-best',
+].sort());
+
+function isDirectLocalStorageMethodCall(node, parameterReference) {
+  if (!ts.isCallExpression(node) || node.arguments[0] !== parameterReference
+    || !ts.isPropertyAccessExpression(node.expression)
+    || !['getItem', 'setItem', 'removeItem'].includes(node.expression.name.text)) return false;
+  const receiver = node.expression.expression;
+  return ts.isIdentifier(receiver) && receiver.text === 'localStorage';
+}
+
+function collectVerifiedTinyGameStorageKeyDomains(sourceFile, checker) {
+  const empty = { parameterKeyDomains: new Map(), helperProofs: new Map() };
+  if (!sourceFile.fileName.endsWith('/runtime/projects/categories/projects-category-tiny-games.js')) return empty;
+
+  const helperSpecs = [
+    { name: 'commitTinyGameBest', parameter: 'key', expectedStorageReferences: 4 },
+    { name: 'readTinyGameBest', parameter: 'key', expectedStorageReferences: 1 },
+  ];
+  const result = empty;
+  for (const spec of helperSpecs) {
+    const declarations = [];
+    const collectDeclarations = node => {
+      if (ts.isFunctionDeclaration(node) && node.name?.text === spec.name) declarations.push(node);
+      ts.forEachChild(node, collectDeclarations);
+    };
+    collectDeclarations(sourceFile);
+    assert.equal(declarations.length, 1, 'Tiny Games storage helper must have one statically declared owner: ' + spec.name);
+
+    const declaration = declarations[0];
+    const parameter = declaration.parameters.find(item => ts.isIdentifier(item.name) && item.name.text === spec.parameter);
+    assert.ok(parameter, 'Tiny Games storage helper key parameter is missing: ' + spec.name);
+    const functionSymbol = checker.getSymbolAtLocation(declaration.name);
+    const parameterSymbol = checker.getSymbolAtLocation(parameter.name);
+    assert.ok(functionSymbol && parameterSymbol, 'TypeScript must bind Tiny Games helper and key parameter symbols: ' + spec.name);
+
+    const callSites = [];
+    const invalidFunctionReferences = [];
+    const invalidParameterReferences = [];
+    let storageReferenceCount = 0;
+    const inspectReferences = node => {
+      if (ts.isIdentifier(node) && node !== declaration.name && node !== parameter.name) {
+        const symbol = checker.getSymbolAtLocation(node);
+        if (symbol === functionSymbol) {
+          const parent = node.parent;
+          if (ts.isCallExpression(parent) && parent.expression === node) callSites.push(parent);
+          else invalidFunctionReferences.push(node.getText(sourceFile));
+        }
+        if (symbol === parameterSymbol) {
+          const parent = node.parent;
+          if (isDirectLocalStorageMethodCall(parent, node)) storageReferenceCount++;
+          else invalidParameterReferences.push(node.getText(sourceFile));
+        }
+      }
+      ts.forEachChild(node, inspectReferences);
+    };
+    inspectReferences(sourceFile);
+
+    assert.deepEqual(invalidFunctionReferences, [], 'Tiny Games storage helper must not escape its statically enumerated callsites: ' + spec.name);
+    assert.deepEqual(invalidParameterReferences, [], 'Tiny Games key parameter may only be used as a direct localStorage key: ' + spec.name);
+    assert.equal(callSites.length, TINY_GAME_BEST_KEY_DOMAIN.length, 'Tiny Games helper caller set changed; review every caller before resolving its key parameter: ' + spec.name);
+    assert.equal(storageReferenceCount, spec.expectedStorageReferences, 'Tiny Games helper localStorage call count changed: ' + spec.name);
+
+    const callerKeys = callSites.map(call => {
+      assert.ok(call.arguments.length > 0 && !ts.isSpreadElement(call.arguments[0]), 'Tiny Games helper call must pass an explicit key argument: ' + spec.name);
+      return resolveLexicalStorageKey(call.arguments[0], checker);
+    });
+    assert.ok(callerKeys.every(key => typeof key === 'string' && key.length > 0),
+      'Every Tiny Games helper callsite must resolve to a literal or immutable const key: ' + spec.name);
+    assert.deepEqual([...new Set(callerKeys)].sort(), TINY_GAME_BEST_KEY_DOMAIN,
+      'Tiny Games helper key domain must exactly match the reviewed five-game key inventory: ' + spec.name);
+
+    result.parameterKeyDomains.set(parameterSymbol, [...TINY_GAME_BEST_KEY_DOMAIN]);
+    result.helperProofs.set(spec.name, {
+      keys: [...TINY_GAME_BEST_KEY_DOMAIN],
+      callSites: callSites.length,
+      storageReferences: storageReferenceCount,
+    });
+  }
+  return result;
+}
+
 function classifyLexicalStorageArgument(argument) {
   if (ts.isStringLiteral(argument)) return 'string-literal';
   if (ts.isNoSubstitutionTemplateLiteral(argument)) return 'template-literal';
@@ -384,7 +472,7 @@ function describeContainingStorageHelper(node, sourceFile) {
   return helpers.reverse().join(' > ') || '<module>';
 }
 
-function collectLexicalLocalStorageArguments(sourceFile, checker) {
+function collectLexicalLocalStorageArguments(sourceFile, checker, boundedParameterKeyDomains = new Map()) {
   const resolvedByCallStart = new Map();
   const visit = node => {
     if (ts.isCallExpression(node)
@@ -398,8 +486,14 @@ function collectLexicalLocalStorageArguments(sourceFile, checker) {
         && ['window', 'self', 'globalThis'].includes(receiver.expression.text);
       if ((isDirectStorage || isWindowStorage) && node.arguments.length > 0) {
         const argument = node.arguments[0];
+        const key = resolveLexicalStorageKey(argument, checker);
+        const parameterKeys = ts.isIdentifier(argument)
+          ? boundedParameterKeyDomains.get(checker.getSymbolAtLocation(argument))
+          : null;
+        const keys = parameterKeys ? [...parameterKeys] : key === null ? null : [key];
         resolvedByCallStart.set(node.getStart(sourceFile), {
-          key: resolveLexicalStorageKey(argument, checker),
+          key,
+          keys,
           argument: argument.getText(sourceFile).slice(0, 180),
           argumentForm: classifyLexicalStorageArgument(argument),
           helper: describeContainingStorageHelper(node, sourceFile),
@@ -491,9 +585,13 @@ for (const file of [...files].sort()) {
   }
 
   const parsedSourceFile = parsedSourceByPath.get(resolve(file));
+  const helperKeyDomains = parsedSourceFile
+    ? collectVerifiedTinyGameStorageKeyDomains(parsedSourceFile, lexicalChecker)
+    : { parameterKeyDomains: new Map(), helperProofs: new Map() };
   const lexicalLocalStorageArguments = parsedSourceFile
-    ? collectLexicalLocalStorageArguments(parsedSourceFile, lexicalChecker)
+    ? collectLexicalLocalStorageArguments(parsedSourceFile, lexicalChecker, helperKeyDomains.parameterKeyDomains)
     : null;
+  if (helperKeyDomains.helperProofs.size) verifiedHelperKeyProofsByFile.set(label, helperKeyDomains.helperProofs);
 
   const databaseOpenPattern = /\b(?:(?:window|self|globalThis)\s*\.\s*)?indexedDB\s*\.\s*open\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(databaseOpenPattern)) {
@@ -543,7 +641,8 @@ for (const file of [...files].sort()) {
         callsite: match[0].replace(/\s+/g, ' ').slice(0, 240),
       };
     }
-    if (key === null) {
+    const resolvedKeys = diagnostic.keys ?? (key === null ? null : [key]);
+    if (!resolvedKeys?.length) {
       unresolvedArguments.push({
         file: label,
         line: sourceLine(source, match.index),
@@ -555,9 +654,11 @@ for (const file of [...files].sort()) {
       });
       continue;
     }
-    const identity = label + ':' + key;
-    observed.set(identity, { file: label, line: sourceLine(source, match.index), key });
-    if (!recognized(key)) uncovered.push({ file: label, line: sourceLine(source, match.index), key });
+    for (const resolvedKey of resolvedKeys) {
+      const identity = label + ':' + resolvedKey;
+      observed.set(identity, { file: label, line: sourceLine(source, match.index), key: resolvedKey });
+      if (!recognized(resolvedKey)) uncovered.push({ file: label, line: sourceLine(source, match.index), key: resolvedKey });
+    }
   }
 }
 
@@ -652,13 +753,20 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-tiny-games.js', expectedOccurrences: 5,
+    file: 'runtime/projects/categories/projects-category-tiny-games.js', expectedOccurrences: 0,
     owner: 'Tiny Games per-game best records',
-    boundary: 'A shared key-parameter helper is used for game-owned records; writes are locked and read-back verified. Full call-site enumeration remains open.',
-    verify(source) {
+    boundary: 'Both shared score helpers have complete, symbol-bound caller sets. Every call passes one of five exact owner keys; all parameter uses are direct localStorage key arguments.',
+    verify(source, allSources, helperProofsByFile) {
+      const proofs = helperProofsByFile.get('runtime/projects/categories/projects-category-tiny-games.js');
+      const commit = proofs?.get('commitTinyGameBest');
+      const read = proofs?.get('readTinyGameBest');
       return source.includes('function commitTinyGameBest(key, candidate')
         && source.includes('function readTinyGameBest(key')
-        && source.includes("locks.request('curioid:tiny-games:best-scores:v1'");
+        && source.includes("locks.request('curioid:tiny-games:best-scores:v1'")
+        && commit?.callSites === 5 && commit.storageReferences === 4
+        && read?.callSites === 5 && read.storageReferences === 1
+        && JSON.stringify(commit.keys) === JSON.stringify(TINY_GAME_BEST_KEY_DOMAIN)
+        && JSON.stringify(read.keys) === JSON.stringify(TINY_GAME_BEST_KEY_DOMAIN);
     },
   },
   {
@@ -799,12 +907,13 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 173, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 168, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
+for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const contract of computedArgumentOwnerContracts) {
   const source = sourceByFile.get(contract.file);
   assert.ok(source, 'Computed localStorage owner module is missing: ' + contract.file);
-  assert.ok(contract.verify(source, sourceByFile), 'Computed localStorage owner boundary changed for ' + contract.file + ' (' + contract.owner + '). Review the source and inventory before changing this contract.');
+  assert.ok(contract.verify(source, sourceByFile, verifiedHelperKeyProofsByFile), 'Computed localStorage owner boundary changed for ' + contract.file + ' (' + contract.owner + '). Review the source and inventory before changing this contract.');
 }
 
 for (const key of ["curioid-doors98-restore-points-v1","curioid-doors98-user-rooms-v1","curioid-doors98-sticky-v9","curioid.doors98.curioapp-trusted-publishers.v1","curioid-doors98-layout-free-v9","curioid-doors98-recycle-v1","curioid-doors98-files-v1"]) {
