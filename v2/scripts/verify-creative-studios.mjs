@@ -46,6 +46,25 @@ assert.ok(runtime.includes('function createSpeechQueue(report = () => {}) {'),
 assert.ok(runtime.includes('CurioidSpeech:Object.freeze({createQueue:createSpeechQueue})'),
   'Standalone Creative Studios must export the local lifecycle-managed speech queue.');
 assert.ok(runtime.includes('CurioidProjects:projects'));
+for (const contract of [
+  'IMAGE_LAB_ARCHIVE_FORMAT',
+  'IMAGE_LAB_ARCHIVE_MAX_ASSETS=2000',
+  'IMAGE_LAB_ARCHIVE_MAX_TOTAL_BYTES=80*1024*1024',
+  'async exportImageLabArchive()',
+  'async importImageLabArchive(archiveText)',
+  'imageLabSha256',
+  'manifestSha256',
+  'store.add(record)',
+  'Restored '
+]) {
+  assert.ok(runtime.includes(contract), 'Image Lab archive safety contract is missing: ' + contract);
+}
+assert.ok(runtime.includes('data-image-library-export'));
+assert.ok(runtime.includes('data-image-library-import'));
+assert.ok(runtime.includes('data-image-library-archive-file'));
+assert.match(runtime, /archive integrity check failed/);
+assert.match(runtime, /identical image/);
+
 assert.match(runtime, /const palettes = \{/);
 assert.ok(runtime.includes('standaloneCategoryModes'));
 const imageHelpers = [
