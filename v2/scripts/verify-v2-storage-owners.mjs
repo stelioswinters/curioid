@@ -48,10 +48,10 @@ const expectedOwners = new Map([
     boundary: 'Read-only source only. Import Previous Best or Start Fresh is explicit per game; a same-owner snapshot and durable choice precede any new record write. Original keys remain unchanged.'
   }],
   ['experiences/creative-studios-runtime.js', {
-    apis: ['indexedDB.open'],
-    owner: 'texture-press',
-    storage: 'curioid-creative-studios-v2 and read-only curioid-kernel-v1 fallback',
-    boundary: 'Image Lab originals live in an owner-scoped Blob database. Complete portable archive/export and additive restore are SHA-256 verified. The private Blob database is not part of the central record/OPFS backup.'
+    apis: ['indexedDB.open', 'localStorage'],
+    owner: 'texture-press and creative workspace preferences',
+    storage: 'curioid-creative-studios-v2, read-only curioid-kernel-v1 fallback, and small active-mode preference keys',
+    boundary: 'Image Lab originals live in an owner-scoped Blob database. Complete portable archive/export and additive restore are SHA-256 verified. The private Blob database is not part of the central record/OPFS backup. localStorage is used only for the selected creative workspace mode, not project or image content.'
   }],
   ['lib/storage/downloads-bridge.ts', {
     apis: ['indexedDB.open', 'filesystem.picker', 'filesystem.permission', 'filesystem.handles', 'filesystem.write', 'filesystem.delete'],
