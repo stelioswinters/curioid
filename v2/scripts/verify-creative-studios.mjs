@@ -80,7 +80,7 @@ assert.match(runtime, /curioid-creative-studios-v2/);
 assert.match(runtime, /createObjectStore\('artifacts'/);
 assert.match(runtime, /palette-extractor|CurioidProjects/);
 assert.match(runtime, /function bindImageLabOriginalExport/);
-assert.match(runtime, /data-image-asset-download/);
+assert.match(runtime, /dataset\.imageAssetDownload/);
 assert.match(runtime, /is not included in the standard CURIOID backup/);
 assert.match(runtime, /sourceExperienceId!=='texture-press'/);
 assert.ok(!runtime.includes('\u2014'), 'Em dash found in studio runtime.');
