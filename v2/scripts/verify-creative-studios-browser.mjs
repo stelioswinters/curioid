@@ -207,7 +207,7 @@ try {
   const restoreContext=await browser.newContext({viewport:{width:1365,height:900}});
   const restoredImageLab=await openStudio(restoreContext,'texture-press');
   await restoredImageLab.frame.locator('[data-image-asset-shelf] > summary').click();
-  await restoredImageLab.frame.waitForFunction(()=>{const report=document.querySelector('[data-image-asset-report]')?.textContent||'';return report.includes('No Image Lab images yet')||report.includes('local Image Lab image');},{timeout:30000});
+  await restoredImageLab.frame.waitForFunction(()=>{const report=document.querySelector('[data-image-asset-report]')?.textContent||'';return report.includes('No Image Lab images yet')||report.includes('local Image Lab image');},null,{timeout:30000});
   const archiveInput=restoredImageLab.frame.locator('[data-image-library-archive-file]');
   await archiveInput.setInputFiles({
     name:libraryDownload.suggestedFilename(),
@@ -237,7 +237,7 @@ try {
     mimeType:'application/json',
     buffer:Buffer.from(libraryArchiveText,'utf8')
   });
-  await restoredImageLab.frame.waitForFunction(()=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('skipped '+String(libraryArchive.assetCount)+' identical image(s)'),null,{timeout:30000});
+  await restoredImageLab.frame.waitForFunction(expectedCount=>document.querySelector('[data-image-asset-report]')?.textContent?.includes('skipped '+String(expectedCount)+' identical image(s)'),libraryArchive.assetCount,{timeout:30000});
   const afterDuplicateCount=await restoredImageLab.frame.locator('[data-image-asset-select] option').count();
   assert.equal(afterDuplicateCount,restoredAssetCount,'Importing the same archive twice must be idempotent.');
 
