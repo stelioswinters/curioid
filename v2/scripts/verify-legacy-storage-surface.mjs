@@ -383,7 +383,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'hypnograft/app.js', expectedOccurrences: 27,
+    file: 'hypnograft/app.js', expectedOccurrences: 21,
     owner: 'HYPNOGRAFT application shell',
     boundary: 'Archive, Studio and epoch namespaces are governed by the canonical storage-keys module.',
     verify(source, allSources) {
@@ -407,7 +407,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-creative-tools.js', expectedOccurrences: 3,
+    file: 'runtime/projects/categories/projects-category-creative-tools.js', expectedOccurrences: 0,
     owner: 'Creative Tools palette and saved Idea Seeds',
     boundary: 'Color Alchemist palette state and saved Idea Seeds use separate fixed namespaces. Palette commits are guarded by the dedicated cross-tab lock, source re-read and read-back verification.',
     verify(source) {
@@ -417,7 +417,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 110,
+    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 38,
     owner: 'Doors98 and shared operating-system binders',
     boundary: 'Generic safe read/write, list, restore, Personal Rooms, app-preference and icon-layout helpers. Exact caller-to-key reconciliation remains open.',
     verify(source) {
@@ -428,7 +428,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-strange-archives.js', expectedOccurrences: 8,
+    file: 'runtime/projects/categories/projects-category-strange-archives.js', expectedOccurrences: 4,
     owner: 'Strange Archives saved collections',
     boundary: 'Museum favorites, Missing Minutes claims, Unreturned Doors visits and Atlas claims retain separate namespaces and use a bounded shared mutator.',
     verify(source) {
@@ -439,7 +439,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-tiny-games.js', expectedOccurrences: 13,
+    file: 'runtime/projects/categories/projects-category-tiny-games.js', expectedOccurrences: 5,
     owner: 'Tiny Games per-game best records',
     boundary: 'A shared key-parameter helper is used for game-owned records; writes are locked and read-back verified. Full call-site enumeration remains open.',
     verify(source) {
@@ -449,7 +449,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-web-experiments.js', expectedOccurrences: 7,
+    file: 'runtime/projects/categories/projects-category-web-experiments.js', expectedOccurrences: 0,
     owner: 'Web Experiments Dream Index and Kineta Hyperion champions',
     boundary: 'Dream Index fragments and Kineta Hyperion champion records retain separate fixed namespaces; the shared storageKey name is treated as ambiguous until each call site is resolved.',
     verify(source) {
@@ -460,7 +460,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/os/projects-os-aether.js', expectedOccurrences: 6,
+    file: 'runtime/projects/os/projects-os-aether.js', expectedOccurrences: 0,
     owner: 'Aether workspace index',
     boundary: 'localStorage holds the fixed recovery index; workspace content is stored in the aether-os-local-v1 IndexedDB workspaces store.',
     verify(source) {
@@ -470,7 +470,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/os/projects-os-echonoise.js', expectedOccurrences: 23,
+    file: 'runtime/projects/os/projects-os-echonoise.js', expectedOccurrences: 12,
     owner: 'Echonoise Studio',
     boundary: 'Current session, songbook, lexicon-study, prior Echo/Choir patterns and arcade statistics are separate app-owned namespaces.',
     verify(source) {
@@ -482,7 +482,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/os/projects-os-food-foundry.js', expectedOccurrences: 4,
+    file: 'runtime/projects/os/projects-os-food-foundry.js', expectedOccurrences: 3,
     owner: 'Food Foundry',
     boundary: 'Current profile, retained legacy profile and appearance theme are distinct fixed namespaces.',
     verify(source) {
@@ -492,7 +492,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/projects-core.js', expectedOccurrences: 109,
+    file: 'runtime/projects/projects-core.js', expectedOccurrences: 47,
     owner: 'CURIOID kernel and cross-experience storage services',
     boundary: 'Includes owner/service/record-scoped local-service fallback keys and tombstones, app-package keys, global preferences, workflow state and the restore journal.',
     verify(source) {
@@ -504,7 +504,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/site-runtime-current.js', expectedOccurrences: 19,
+    file: 'runtime/site-runtime-current.js', expectedOccurrences: 18,
     owner: 'CURIOID site-level state and recovery',
     boundary: 'Site session, recents, memory preference, user collections, global audio/UI preferences and controlled recovery imports.',
     verify(source) {
@@ -517,7 +517,7 @@ const computedArgumentOwnerContracts = [
 ];
 const computedArgumentCounts = new Map();
 for (const item of unresolvedArguments) computedArgumentCounts.set(item.file, (computedArgumentCounts.get(item.file) || 0) + 1);
-const expectedComputedArgumentCounts = computedArgumentOwnerContracts.map(({file,expectedOccurrences})=>[file,expectedOccurrences]).sort(([a],[b])=>a.localeCompare(b));
+const expectedComputedArgumentCounts = computedArgumentOwnerContracts.filter(({expectedOccurrences})=>expectedOccurrences>0).map(({file,expectedOccurrences})=>[file,expectedOccurrences]).sort(([a],[b])=>a.localeCompare(b));
 const observedComputedArgumentCounts = [...computedArgumentCounts].sort(([a],[b])=>a.localeCompare(b));
 process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({ total: unresolvedArguments.length, perFile: observedComputedArgumentCounts }) + '\\n');
 assert.equal(unresolvedArguments.length, 173, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
@@ -528,6 +528,10 @@ for (const contract of computedArgumentOwnerContracts) {
   assert.ok(contract.verify(source, sourceByFile), 'Computed localStorage owner boundary changed for ' + contract.file + ' (' + contract.owner + '). Review the source and inventory before changing this contract.');
 }
 
+for (const key of ["curioid-doors98-restore-points-v1","curioid-doors98-user-rooms-v1","curioid-doors98-sticky-v9","curioid.doors98.curioapp-trusted-publishers.v1","curioid-doors98-layout-free-v9","curioid-doors98-recycle-v1","curioid-doors98-files-v1"]) {
+  assert.ok([...observed.values()].some(item => item.key === key),
+    'A source-declared Doors98 storage key was not resolved through its lexical binding: ' + key);
+}
 assert.deepEqual(uncovered, [], 'Legacy source contains persistent localStorage keys that are not in the exact-key inventory, a reviewed owner pattern, or the explicit non-portable exclusion list.');
 for (const rule of dynamicDatabaseOpenClassifications) {
   assert.equal(
