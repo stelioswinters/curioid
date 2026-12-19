@@ -369,6 +369,13 @@ const VISITOR_TOOLBOX_STORE_KEY_DOMAIN = Object.freeze([
   'curioid.toolbox.tickets.v1',
 ].sort());
 
+const VISITOR_TOOLBOX_WRITABLE_STORE_KEY_DOMAIN = Object.freeze([
+  'curioid.toolbox.bookmarks.v1',
+  'curioid.toolbox.drafts.v1',
+  'curioid.toolbox.notes.v1',
+  'curioid.toolbox.tasks.v1',
+].sort());
+
 function isDirectLocalStorageMethodCall(node, parameterReference) {
   if (!ts.isCallExpression(node) || node.arguments[0] !== parameterReference
     || !ts.isPropertyAccessExpression(node.expression)
@@ -552,7 +559,7 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         parameter: 'key',
         expectedCallSites: 12,
         expectedStorageReferences: 4,
-        keys: VISITOR_TOOLBOX_STORE_KEY_DOMAIN,
+        keys: VISITOR_TOOLBOX_WRITABLE_STORE_KEY_DOMAIN,
         owner: 'Visitor Toolbox',
         allowedParameterUses: {
           'index:STORE_SNAPSHOTS': 4,
@@ -944,7 +951,8 @@ const computedArgumentOwnerContracts = [
         && ['curioid.toolbox.notes.v1', 'curioid.toolbox.tasks.v1', 'curioid.toolbox.tickets.v1', 'curioid.toolbox.drafts.v1', 'curioid.toolbox.bookmarks.v1'].every(key => source.includes(key))
         && read?.callSites === 5 && read.storageReferences === 1
         && write?.callSites === 12 && write.storageReferences === 4
-        && [read,write].every(proof => JSON.stringify(proof.keys) === JSON.stringify(VISITOR_TOOLBOX_STORE_KEY_DOMAIN));
+        && JSON.stringify(read.keys) === JSON.stringify(VISITOR_TOOLBOX_STORE_KEY_DOMAIN)
+        && JSON.stringify(write.keys) === JSON.stringify(VISITOR_TOOLBOX_WRITABLE_STORE_KEY_DOMAIN);
     },
   },
   {
