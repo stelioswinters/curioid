@@ -1,0 +1,170 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+<SiteLayout
+  title="Borrowed Gravity | CURIOID"
+  description="Collect five signal fragments, move gravity between floor and ceiling, evade the scanner and deliver your run."
+>
+  <main class="borrowed-page" data-experience-root aria-label="Borrowed Gravity">
+    <header class="borrowed-topbar">
+      <a class="borrowed-brand" href="/curioid/" aria-label="Return to CURIOID">CURIOID<span>.</span></a>
+      <a class="borrowed-original" href="/curioid/original.html#curioid=borrowed-gravity">Original edition ↗</a>
+    </header>
+
+    <section class="borrowed-intro">
+      <p class="borrowed-eyebrow">GAMES / GRAVITY COURIER</p>
+      <h1>Borrowed Gravity</h1>
+      <p>Five signal fragments. Two safe surfaces. One scanner that keeps moving. Change gravity to cross the chamber, recover from a hit and reach the door.</p>
+    </section>
+
+    <p class="borrowed-storage-status" data-borrowed-storage-status role="status" aria-live="polite">Preparing your local record...</p>
+
+    <section class="borrowed-migration" data-borrowed-migration hidden aria-labelledby="borrowed-migration-title" aria-live="polite">
+      <div>
+        <h2 id="borrowed-migration-title">Previous score found</h2>
+        <p data-borrowed-migration-message></p>
+      </div>
+      <div class="borrowed-migration-actions">
+        <button type="button" class="borrowed-migration-import" data-borrowed-migration-import>Import previous best</button>
+        <button type="button" data-borrowed-migration-fresh>Start fresh</button>
+      </div>
+    </section>
+
+    <section class="borrowed-recovery" data-borrowed-recovery hidden aria-live="polite">
+      <div>
+        <h2>Profile recovery</h2>
+        <p data-borrowed-recovery-message></p>
+      </div>
+      <button type="button" data-borrowed-recovery-download>Download recovery copy</button>
+    </section>
+
+    <div class="borrowed-layout">
+      <section class="borrowed-stage-panel" aria-label="Game area">
+        <div class="borrowed-stage-meta">
+          <span>CHAMBER 01 / SIGNAL DELIVERY</span>
+          <strong><span data-borrowed-score>0 / 5</span> FRAGMENTS</strong>
+        </div>
+        <div class="borrowed-canvas-wrap">
+          <canvas
+            data-borrowed-canvas
+            width="900"
+            height="500"
+            tabindex="0"
+            role="application"
+            aria-label="Borrowed Gravity game arena. Use the left and right arrow keys or A and D to move. Press Space to flip gravity."
+          ></canvas>
+          <span class="borrowed-canvas-hint" aria-hidden="true">A / D OR ← → MOVE · SPACE FLIPS GRAVITY</span>
+        </div>
+        <div class="borrowed-actions">
+          <button type="button" class="borrowed-primary" data-borrowed-action="start">Start / restart run</button>
+          <button type="button" data-borrowed-action="flip">Flip gravity</button>
+          <button type="button" data-borrowed-action="pause" aria-pressed="false">Pause run</button>
+        </div>
+        <div class="borrowed-touch-pad" aria-label="Touch movement controls">
+          <button type="button" data-borrowed-action="left" aria-label="Hold to move left">← Move left</button>
+          <button type="button" data-borrowed-action="right" aria-label="Hold to move right">Move right →</button>
+        </div>
+        <p class="borrowed-game-status" data-borrowed-status role="status" aria-live="polite">Find all five fragments, then reach the door.</p>
+      </section>
+
+      <aside class="borrowed-info-panel">
+        <div class="borrowed-panel-heading">
+          <span>RUN RECORD</span>
+          <h2>Delivery log</h2>
+          <p>Your best delivery is saved locally in your Borrowed Gravity workspace.</p>
+        </div>
+        <div class="borrowed-readout">
+          <span>BEST RUN</span>
+          <strong data-borrowed-best>0</strong>
+        </div>
+        <div class="borrowed-readout">
+          <span>GOAL</span>
+          <strong>5 fragments</strong>
+        </div>
+        <div class="borrowed-field-notes">
+          <span>FIELD NOTES</span>
+          <p>The chamber has two safe surfaces. The scanner crosses the middle of the room. When it catches you, your last collected fragment returns to its original position, so every run remains winnable.</p>
+          <p>Keyboard: A / D or arrow keys to move. Space flips gravity. Touch devices can hold the on-screen movement controls.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="borrowed-footer">
+      <span>CURIOID 2.1 / LOCAL ARCADE GAME</span>
+      <a href="/curioid/">Back to discovery ↗</a>
+    </footer>
+  </main>
+
+  <script is:inline src="/curioid/generated/borrowed-gravity.js"></script>
+
+  <style>
+    :global(html), :global(body) { margin: 0; min-height: 100%; background: #0b0d12; }
+    :global(body) { color: #f2f1e8; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    .borrowed-page { width: min(1240px, calc(100% - 32px)); min-height: 100vh; margin: 0 auto; padding: 18px 0 24px; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; }
+    .borrowed-topbar, .borrowed-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .borrowed-brand { color: #f4f3ea; text-decoration: none; font-size: 19px; font-weight: 950; letter-spacing: -.08em; }
+    .borrowed-brand span { color: #d6ff69; }
+    .borrowed-original, .borrowed-footer a { color: #a7aaa0; text-decoration: none; font-size: 11px; }
+    .borrowed-original:hover, .borrowed-footer a:hover { color: #d6ff69; }
+    .borrowed-intro { max-width: 780px; padding: 28px 0 8px; }
+    .borrowed-eyebrow { margin: 0; color: #d6ff69; font-size: 10px; font-weight: 850; letter-spacing: .18em; }
+    .borrowed-intro h1 { margin: 10px 0; font-size: clamp(42px, 7vw, 72px); line-height: .98; letter-spacing: -.075em; }
+    .borrowed-intro > p:last-child { max-width: 700px; margin: 0; color: #a8aaa4; font-size: 14px; line-height: 1.7; }
+    .borrowed-storage-status { margin: 0; color: #9da69a; font: 10px/1.5 ui-monospace, monospace; }
+    .borrowed-storage-status[data-tone="good"] { color: #a7d889; }
+    .borrowed-storage-status[data-tone="bad"] { color: #ffac9e; }
+    .borrowed-migration { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px; border: 1px solid rgba(214, 255, 105, .42); border-radius: 10px; background: rgba(214, 255, 105, .055); }
+    .borrowed-migration[hidden] { display: none; }
+    .borrowed-migration h2 { margin: 0 0 5px; color: #d6ff69; font-size: 14px; }
+    .borrowed-migration p { margin: 0; max-width: 760px; color: #b7c0ad; font-size: 11px; line-height: 1.6; }
+    .borrowed-migration-actions { display: flex; flex: none; flex-wrap: wrap; gap: 8px; }
+    .borrowed-migration-actions button { min-height: 38px; padding: 0 12px; border: 1px solid #536044; border-radius: 7px; background: #1a211e; color: #e6e9dc; font: 750 10px system-ui, sans-serif; cursor: pointer; }
+    .borrowed-migration-actions .borrowed-migration-import { border-color: #d6ff69; background: #d6ff69; color: #11150d; }
+    .borrowed-migration-actions button:disabled { opacity: .55; cursor: wait; }
+    .borrowed-recovery { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid rgba(200, 105, 90, .5); border-radius: 10px; background: rgba(200, 105, 90, .08); }
+    .borrowed-recovery[hidden] { display: none; }
+    .borrowed-recovery h2 { margin: 0 0 4px; color: #e3a095; font-size: 14px; }
+    .borrowed-recovery p { margin: 0; color: #c5a6a0; font-size: 11px; line-height: 1.45; }
+    .borrowed-recovery button { flex: none; min-height: 38px; padding: 0 12px; border: 1px solid rgba(214, 164, 88, .5); border-radius: 7px; background: #1a2028; color: #e6c18a; font: 700 10px ui-monospace, monospace; cursor: pointer; }
+    .borrowed-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, .75fr); gap: 16px; align-items: stretch; }
+    .borrowed-stage-panel, .borrowed-info-panel { min-width: 0; border: 1px solid #2a2e32; border-radius: 16px; background: #11151a; }
+    .borrowed-stage-panel { padding: 16px; }
+    .borrowed-stage-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 1px 2px 12px; color: #929b93; font: 9px ui-monospace, monospace; letter-spacing: .1em; }
+    .borrowed-stage-meta strong { color: #d6ff69; font-weight: 800; }
+    .borrowed-canvas-wrap { position: relative; overflow: hidden; border: 1px solid #303a39; border-radius: 12px; background: #10131a; aspect-ratio: 1.8; }
+    .borrowed-canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+    .borrowed-canvas-wrap canvas:focus-visible { outline: 3px solid #d6ff69; outline-offset: -4px; }
+    .borrowed-canvas-hint { position: absolute; right: 12px; bottom: 10px; color: #d1d2c2; font: 8px ui-monospace, monospace; letter-spacing: .08em; pointer-events: none; text-shadow: 0 1px 4px #000; }
+    .borrowed-actions, .borrowed-touch-pad { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .borrowed-actions button, .borrowed-touch-pad button { min-height: 40px; padding: 0 13px; border: 1px solid #414a42; border-radius: 8px; background: #1a211e; color: #e6e9dc; font: 750 11px system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+    .borrowed-actions button:hover, .borrowed-touch-pad button:hover { border-color: #d6ff69; color: #d6ff69; }
+    .borrowed-actions button:focus-visible, .borrowed-touch-pad button:focus-visible, .borrowed-recovery button:focus-visible, .borrowed-migration-actions button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    .borrowed-actions .borrowed-primary { background: #d6ff69; border-color: #d6ff69; color: #11150d; }
+    .borrowed-actions .borrowed-primary:hover { background: #e2ff9b; color: #11150d; }
+    .borrowed-touch-pad button { flex: 1 1 140px; min-height: 46px; }
+    .borrowed-game-status { min-height: 20px; margin: 12px 2px 0; color: #b9c2ad; font-size: 11px; line-height: 1.5; }
+    .borrowed-info-panel { padding: 22px; }
+    .borrowed-panel-heading { padding-bottom: 18px; border-bottom: 1px solid #2b3030; }
+    .borrowed-panel-heading > span, .borrowed-field-notes > span { color: #d6ff69; font-size: 9px; font-weight: 850; letter-spacing: .16em; }
+    .borrowed-panel-heading h2 { margin: 8px 0 5px; font-size: 24px; letter-spacing: -.05em; }
+    .borrowed-panel-heading p { margin: 0; color: #969e95; font-size: 11px; line-height: 1.6; }
+    .borrowed-readout { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0; border-bottom: 1px solid #2b3030; }
+    .borrowed-readout span { color: #a6ab9b; font-size: 9px; font-weight: 800; letter-spacing: .14em; }
+    .borrowed-readout strong { color: #d6ff69; font-size: 17px; font-variant-numeric: tabular-nums; }
+    .borrowed-field-notes { padding-top: 20px; }
+    .borrowed-field-notes p { color: #a0a69e; font-size: 11px; line-height: 1.65; }
+    .borrowed-footer { margin-top: auto; padding-top: 20px; color: #71796f; font-size: 9px; letter-spacing: .12em; }
+    @media (max-width: 850px) { .borrowed-layout { grid-template-columns: minmax(0, 1fr); } .borrowed-info-panel { padding: 18px; } }
+    @media (max-width: 560px) {
+      .borrowed-page { width: calc(100% - 20px); padding-top: 12px; }
+      .borrowed-intro { padding-top: 20px; }
+      .borrowed-stage-panel { padding: 10px; }
+      .borrowed-stage-meta { align-items: flex-start; font-size: 8px; }
+      .borrowed-canvas-wrap { aspect-ratio: 1.2; }
+      .borrowed-canvas-hint { right: 8px; bottom: 7px; font-size: 7px; }
+      .borrowed-recovery, .borrowed-migration { align-items: flex-start; flex-direction: column; }
+      .borrowed-footer { font-size: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+  </style>
+</SiteLayout>

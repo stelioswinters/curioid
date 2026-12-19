@@ -1,0 +1,191 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+
+<SiteLayout
+  title="Impossible Objects | CURIOID"
+  description="Thirty-six constructions that should not exist. Rotate each one until its perspective stops making sense."
+>
+  <main class="impossible-page" data-experience-root aria-label="Impossible Objects">
+    <header class="impossible-topbar">
+      <a class="impossible-brand" href="/curioid/" aria-label="Return to CURIOID">CURIOID<span>.</span></a>
+      <a class="impossible-original" href="/curioid/original.html#curioid=impossible-objects">Original edition ↗</a>
+    </header>
+
+    <section class="impossible-intro">
+      <p class="impossible-eyebrow">WEB EXPERIMENT / 05</p>
+      <h1>Impossible <span>Objects</span></h1>
+      <p>Thirty-six constructions that refuse to behave. Rotate the geometry, bend its perspective, and follow an edge until it returns somewhere unexpected.</p>
+    </section>
+
+    <div class="impossible-layout">
+      <section class="impossible-stage-panel" aria-label="Impossible construction canvas">
+        <div class="impossible-canvas-wrap">
+          <canvas
+            data-io-canvas
+            tabindex="0"
+            role="img"
+            aria-label="Interactive impossible geometry drawing. Drag to rotate."
+            aria-describedby="impossible-help"
+          ></canvas>
+          <div class="impossible-hud" aria-hidden="true">
+            <span>DRAG TO ROTATE</span>
+            <strong data-io-label>PENROSE TRIANGLE</strong>
+          </div>
+          <div class="impossible-view-tag" aria-hidden="true">A PERSPECTIVE STUDY</div>
+        </div>
+
+        <div class="impossible-actions" aria-label="Construction actions">
+          <button type="button" class="impossible-primary" data-io-action="view">↻ Change viewpoint</button>
+          <button type="button" data-io-action="next">＋ Next structure</button>
+          <button type="button" data-io-action="extreme">Go impossible</button>
+          <button type="button" data-io-action="random">Randomize scene</button>
+          <button type="button" data-io-action="export">↓ Save PNG</button>
+        </div>
+        <p id="impossible-help" class="impossible-help">Drag left or right to rotate the object. On a keyboard, focus the canvas and use the arrow keys. Press Home to reset the viewpoint.</p>
+        <p class="impossible-message" data-io-message role="status" aria-live="polite">Choose a construction, then drag to find the impossible angle.</p>
+      </section>
+
+      <aside class="impossible-control-panel" aria-label="Construction controls">
+        <div class="impossible-panel-heading">
+          <p class="impossible-eyebrow">CHANGE THE RULES</p>
+          <h2>Construction controls</h2>
+          <span>Each setting redraws the geometry locally.</span>
+        </div>
+
+        <label class="impossible-control">
+          <span><b>Structure</b></span>
+          <select data-io-shape aria-label="Choose a construction">
+            <option value="triangle" selected>Penrose triangle</option>
+            <option value="stairs">Returning staircase</option>
+            <option value="fork">Three-way fork</option>
+            <option value="cube">Impossible cube</option>
+            <option value="bridge">Bridge with no far side</option>
+            <option value="arch">Unfinished arch</option>
+            <option value="ladder">Looping ladder</option>
+            <option value="window">Window into itself</option>
+            <option value="pillar">Split pillar</option>
+            <option value="knot">Impossible knot</option>
+            <option value="helix">Staircase helix</option>
+            <option value="trident">Three-way trident</option>
+            <option value="frame">Broken perspective frame</option>
+            <option value="ring">Closed-end ring</option>
+            <option value="fold">Folded room</option>
+            <option value="hourglass">Inverted hourglass</option>
+            <option value="spiral">Unending spiral</option>
+            <option value="orbit">Orbiting platform</option>
+            <option value="nested">Nested room</option>
+            <option value="cantilever">Unsupported cantilever</option>
+            <option value="stairbridge">Staircase bridge</option>
+            <option value="levitate">Floating plinth</option>
+            <option value="tunnel">Tunnel with two exits</option>
+            <option value="openring">Open ring, closed path</option>
+            <option value="mobius">Möbius walkway</option>
+            <option value="infiniteframe">Frame with no inside</option>
+            <option value="splitbridge">Bridge crossing itself</option>
+            <option value="foldroom">Room folded through itself</option>
+            <option value="stairwell">Stairwell with two ground floors</option>
+            <option value="nesteddoors">Nested doorways</option>
+            <option value="suspendedcube">Suspended cube with a missing face</option>
+            <option value="torsion">Twisted load-bearing column</option>
+            <option value="impossiblegate">Gate that closes from both sides</option>
+            <option value="looparch">Arch returning to its keystone</option>
+            <option value="offsettower">Tower with a displaced centre</option>
+            <option value="crossing">Four-way crossing with three roads</option>
+          </select>
+        </label>
+
+        <label class="impossible-control">
+          <span><b>Perspective</b><output data-io-value="perspective">76%</output></span>
+          <input type="range" min="0" max="100" step="1" value="76" data-io-range="perspective" />
+          <small>Pull the vanishing angle away from the expected view.</small>
+        </label>
+        <label class="impossible-control">
+          <span><b>Edge thickness</b><output data-io-value="edge">12 px</output></span>
+          <input type="range" min="2" max="30" step="1" value="12" data-io-range="edge" />
+          <small>Change the weight of the object's visible edges.</small>
+        </label>
+        <label class="impossible-control">
+          <span><b>Reality warp</b><output data-io-value="warp">72%</output></span>
+          <input type="range" min="0" max="100" step="1" value="72" data-io-range="warp" />
+          <small>Increase skew, edge glow and visual distortion.</small>
+        </label>
+        <label class="impossible-control">
+          <span><b>Depth inversion</b><output data-io-value="depth">64%</output></span>
+          <input type="range" min="0" max="100" step="1" value="64" data-io-range="depth" />
+          <small>Stretch and compress the apparent depth.</small>
+        </label>
+        <label class="impossible-check">
+          <input type="checkbox" data-io-seams checked />
+          <span>Show construction seams</span>
+        </label>
+        <div class="impossible-panel-note">
+          <span>FIELD NOTES</span>
+          <p>Thirty-six constructions, from familiar paradoxes to structures with no sensible way in or out. Every drawing is generated on this page and can be saved as a PNG.</p>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="impossible-footer">
+      <span>CURIOID 2.0 / LOCAL CANVAS EXPERIMENT</span>
+      <a href="/curioid/">Back to discovery ↗</a>
+    </footer>
+  </main>
+
+  <style>
+    :global(html),:global(body){margin:0;min-height:100%;background:#0b0d12}
+    :global(body){color:#f2f1e8;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+    .impossible-page{width:min(1240px,calc(100% - 40px));min-height:100vh;margin:0 auto;padding:20px 0 18px;display:flex;flex-direction:column;box-sizing:border-box}
+    .impossible-topbar,.impossible-footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .impossible-brand{color:#f4f3ea;text-decoration:none;font-size:19px;font-weight:950;letter-spacing:-.08em}
+    .impossible-brand span{color:#d6ff69}
+    .impossible-original,.impossible-footer a{color:#a7aaa0;text-decoration:none;font-size:12px}
+    .impossible-original:hover,.impossible-footer a:hover{color:#d6ff69}
+    .impossible-intro{max-width:780px;padding:48px 0 30px}
+    .impossible-eyebrow{margin:0;color:#d6ff69;font-size:10px;font-weight:850;letter-spacing:.18em}
+    h1{margin:12px 0;font-size:clamp(44px,7vw,78px);line-height:.98;letter-spacing:-.08em}
+    h1 span{color:#d6ff69}
+    .impossible-intro>p:last-child{max-width:680px;margin:0;color:#a8aaa4;font-size:15px;line-height:1.75}
+    .impossible-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.75fr);gap:16px;align-items:stretch}
+    .impossible-stage-panel,.impossible-control-panel{border:1px solid #2a2e32;border-radius:17px;background:#11151a;min-width:0}
+    .impossible-stage-panel{padding:16px}
+    .impossible-canvas-wrap{position:relative;overflow:hidden;border:1px solid #303a39;border-radius:12px;background:#11131a;aspect-ratio:1.32;min-height:320px}
+    canvas[data-io-canvas]{display:block;width:100%;height:100%;touch-action:none;outline:none;cursor:grab}
+    canvas[data-io-canvas]:focus-visible{outline:3px solid #d6ff69;outline-offset:-4px}
+    .impossible-hud{position:absolute;top:14px;left:15px;right:15px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none;color:#c5cabb;font-size:9px;font-weight:800;letter-spacing:.12em;text-shadow:0 1px 5px #000}
+    .impossible-hud strong{color:#d6ff69;text-align:right;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .impossible-view-tag{position:absolute;bottom:15px;left:15px;color:#b8b5c2;font-size:8px;font-weight:800;letter-spacing:.15em;pointer-events:none}
+    .impossible-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .impossible-actions button{min-height:40px;padding:0 13px;border:1px solid #414a42;border-radius:8px;background:#1a211e;color:#e6e9dc;font:750 11px/1 system-ui,sans-serif;cursor:pointer}
+    .impossible-actions button:hover{border-color:#d6ff69;color:#d6ff69}
+    .impossible-actions button:focus-visible,.impossible-control select:focus-visible,.impossible-control input:focus-visible,.impossible-check input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+    .impossible-actions .impossible-primary{background:#d6ff69;border-color:#d6ff69;color:#11150d}
+    .impossible-actions .impossible-primary:hover{background:#e2ff9b;color:#11150d}
+    .impossible-help{color:#8e948d;font-size:11px;line-height:1.65;margin:12px 0 0}
+    .impossible-message{min-height:20px;margin:12px 0 0;color:#b9c2ad;font-size:12px;line-height:1.5}
+    .impossible-message[data-tone="good"]{color:#d6ff69}
+    .impossible-message[data-tone="bad"]{color:#ffac9e}
+    .impossible-control-panel{padding:22px}
+    .impossible-panel-heading{padding-bottom:20px;border-bottom:1px solid #2b3030}
+    .impossible-panel-heading h2{margin:8px 0 4px;font-size:24px;letter-spacing:-.05em}
+    .impossible-panel-heading>span{color:#969e95;font-size:11px}
+    .impossible-control{display:block;padding:18px 0;border-bottom:1px solid #2b3030}
+    .impossible-control>span{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .impossible-control b{font-size:12px}
+    .impossible-control output{color:#d6ff69;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+    .impossible-control input{display:block;width:100%;margin:16px 0 8px;accent-color:#d6ff69;cursor:pointer}
+    .impossible-control select{display:block;width:100%;min-height:40px;margin-top:10px;padding:0 10px;border:1px solid #414a42;border-radius:8px;background:#1a211e;color:#e6e9dc;font:600 12px system-ui,sans-serif}
+    .impossible-control small{color:#8e948d;font-size:10px;line-height:1.5}
+    .impossible-check{display:flex;align-items:center;gap:10px;padding:18px 0;border-bottom:1px solid #2b3030;color:#e6e9dc;font-size:12px;font-weight:700;cursor:pointer}
+    .impossible-check input{width:17px;height:17px;accent-color:#d6ff69}
+    .impossible-panel-note{padding:20px 0 0}
+    .impossible-panel-note>span{color:#d6ff69;font-size:9px;font-weight:850;letter-spacing:.16em}
+    .impossible-panel-note p{color:#a0a69e;font-size:11px;line-height:1.65}
+    .impossible-footer{margin-top:auto;padding-top:32px;color:#71796f;font-size:9px;letter-spacing:.12em}
+    @media(max-width:850px){.impossible-layout{grid-template-columns:minmax(0,1fr)}.impossible-control-panel{padding:18px}.impossible-panel-heading{padding-bottom:14px}.impossible-control{padding:13px 0}}
+    @media(max-width:560px){.impossible-page{width:calc(100% - 24px);padding-top:14px}.impossible-intro{padding:38px 0 22px}.impossible-canvas-wrap{min-height:270px;aspect-ratio:1.04}.impossible-stage-panel{padding:10px}.impossible-hud{top:10px;left:10px;right:10px;font-size:8px}.impossible-actions button{flex:1 1 calc(50% - 8px)}.impossible-footer{padding-top:24px;font-size:8px}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+  </style>
+
+  <script is:inline type="module" src="/curioid/generated/impossible-objects.js"></script>
+</SiteLayout>

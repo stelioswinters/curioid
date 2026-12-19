@@ -1,0 +1,43 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+const base = import.meta.env.BASE_URL;
+---
+<SiteLayout title="Spark Palace | CURIOID" description="A self-contained arcade of card, dice, wheel and cabinet games with its own local House Chips.">
+  <main class="palace-host">
+    <header class="palace-host-bar">
+      <a class="palace-host-brand" href={base} aria-label="Return to CURIOID home">CURIOID<span>.</span></a>
+      <div class="palace-host-heading">
+        <p>GAMES / ORIGINAL ARCADE, 2.1 HOST</p>
+        <h1>Spark Palace</h1>
+      </div>
+      <a class="palace-host-notes" href={base + 'apps/field-notes/'} target="_blank" rel="noopener noreferrer">FIELD NOTES ↗</a>
+      <a class="palace-host-open" href={base + 'apps/spark-palace/'} target="_blank" rel="noopener noreferrer">OPEN IN NEW TAB ↗</a>
+    </header>
+    <section class="palace-host-frame" aria-label="Spark Palace arcade">
+      <iframe id="spark-palace-game" title="Spark Palace arcade" data-game-url={base + 'games/spark-palace.html'} loading="eager" sandbox="allow-scripts allow-downloads" referrerpolicy="strict-origin" allow="autoplay; fullscreen" allowfullscreen></iframe>
+    </section>
+    <p class="palace-host-note" id="spark-palace-host-status" role="status" aria-live="polite">Connecting to your separate local House Chips ledger…</p>
+  </main>
+  <script is:inline src={base + 'runtime/services/curioid-anomaly-engine.js'} defer></script>
+  <script is:inline src={base + 'runtime/services/spark-wallet.js'} defer></script>
+  <script is:inline src={base + 'spark-palace-host.js'} defer></script>
+</SiteLayout>
+<style is:global>
+  html,body{margin:0;min-height:100%;background:#080b10;color:#e7eff8}
+  .palace-host{height:100svh;min-height:620px;display:flex;flex-direction:column;gap:8px;padding:10px;box-sizing:border-box;background:radial-gradient(ellipse at 70% 0%,rgba(116,84,48,.15),transparent 42%),#080b10}
+  .palace-host *{box-sizing:border-box}
+  .palace-host-bar{display:flex;align-items:center;gap:15px;min-height:48px;padding:0 4px;min-width:0}
+  .palace-host-brand{flex:0 0 auto;color:#f2f5f8;text-decoration:none;font-size:19px;font-weight:950;letter-spacing:-.08em}
+  .palace-host-brand span{color:#e8bc69}
+  .palace-host-heading{display:grid;gap:3px;min-width:0}
+  .palace-host-heading p{margin:0;color:#d7b97e;font:8px ui-monospace,monospace;letter-spacing:.15em}
+  .palace-host-heading h1{margin:0;color:#f3e7d0;font-size:13px;font-weight:800}
+  .palace-host-notes{margin-left:auto;flex:0 0 auto;padding:9px 11px;border:1px solid rgba(164,189,213,.2);border-radius:8px;color:#b8c5d5;text-decoration:none;font:9px ui-monospace,monospace}
+  .palace-host-open{margin-left:0;flex:0 0 auto;padding:9px 11px;border:1px solid rgba(232,188,105,.34);border-radius:8px;background:rgba(232,188,105,.08);color:#f2d89e;text-decoration:none;font:9px ui-monospace,monospace}
+  .palace-host-frame{flex:1;min-height:0;overflow:hidden;border:1px solid rgba(164,189,213,.2);border-radius:12px;background:#08090f;box-shadow:0 18px 50px rgba(0,0,0,.24)}
+  .palace-host-frame iframe{display:block;width:100%;height:100%;min-height:540px;border:0;background:#08090f}
+  .palace-host-note{flex:0 0 auto;min-height:12px;margin:0;padding:0 4px;color:#8294a8;font:9px/1.45 ui-monospace,monospace}
+  @media(max-width:680px){.palace-host{padding:5px;gap:6px;min-height:620px}.palace-host-bar{gap:9px;min-height:49px;flex-wrap:wrap}.palace-host-brand{font-size:16px}.palace-host-heading p{font-size:7px}.palace-host-heading h1{font-size:11px}.palace-host-open{padding:7px 8px;font-size:8px}.palace-host-notes{padding:7px 8px;font-size:8px}.palace-host-frame{border-radius:8px}.palace-host-frame iframe{min-height:540px}.palace-host-note{font-size:8px}}
+  @media(orientation:landscape) and (max-height:620px){.palace-host{height:100svh;min-height:0;gap:4px;padding:4px}.palace-host-bar{gap:8px;min-height:38px;flex-wrap:nowrap}.palace-host-frame{flex:1 1 auto;min-height:0}.palace-host-frame iframe{height:100%;min-height:0}.palace-host-note{font-size:7px;line-height:1.2}}
+  @media(prefers-reduced-motion:reduce){.palace-host{scroll-behavior:auto}.palace-host-open{transition:none}}
+</style>

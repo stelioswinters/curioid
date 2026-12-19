@@ -1,0 +1,140 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+const requestedMode = Astro.url.searchParams.get('mode') || 'frequency-garden';
+const initialMode = ['frequency-garden', 'listening-room', 'orbit-choir', 'tide-signal'].includes(requestedMode)
+  ? requestedMode
+  : 'frequency-garden';
+---
+<SiteLayout
+  title="Sound Garden | CURIOID 2.1"
+  description="Four locally synthesized instruments: Frequency Garden, The Listening Room, Orbit Choir and Tide Signal."
+>
+  <main class="sound-garden-page">
+    <header class="sg-topbar">
+      <a class="sg-brand" href="/curioid/" aria-label="Return to CURIOID homepage">CURIOID<span>.</span></a>
+      <nav aria-label="Sound Garden navigation">
+        <a href="/curioid/original.html#curioid=frequency-garden">Original edition</a>
+        <a href="/curioid/">Back to discovery</a>
+      </nav>
+    </header>
+    <section class="sg-intro">
+      <p class="sg-kicker">AUDIO &amp; MUSIC / AMBIENT LAB</p>
+      <h1>Sound Garden</h1>
+      <p>Four instruments, one quiet place. Grow frequencies, shape synthetic signals, tune a three-voice orbit or listen to a small radio drifting through its own weather.</p>
+    </section>
+    <section class="sg-app-shell" data-experience-root data-default-mode={initialMode} aria-label="Sound Garden instruments">
+      <div class="sg-app-topline">
+        <span>LOCAL SOUND / FOUR INSTRUMENTS</span>
+        <span class="sg-app-state" data-sg-app-status role="status" aria-live="polite">Opening Sound Garden...</span>
+      </div>
+      <nav class="sg-mode-tabs" data-sg-tabs role="tablist" aria-label="Sound Garden instruments"></nav>
+      <section class="sg-mode-panel" data-sg-panel id="sg-mode-panel" role="tabpanel"></section>
+      <noscript><p class="sg-noscript">Enable JavaScript to play the Sound Garden instruments. No audio or saved data is started without an explicit action.</p></noscript>
+    </section>
+    <footer class="sg-footer"><span>CURIOID 2.1 / SOUND GARDEN</span><span>Audio is synthesized locally. No microphone access or uploads.</span></footer>
+  </main>
+  <script>
+    import { ExperienceHost } from '../../../lib/app-host';
+    import { createSoundGardenModule, SOUND_GARDEN_MANIFEST } from '../../../experiences/sound-garden';
+
+    const root = document.querySelector<HTMLElement>('[data-experience-root]');
+    if (root) {
+      const host = new ExperienceHost();
+      void host.mount(
+        SOUND_GARDEN_MANIFEST,
+        root,
+        createSoundGardenModule(),
+        'standalone',
+        (href) => { window.location.assign(href); },
+      ).then((session) => {
+        let closing = false;
+        const onVisibilityChange = () => {
+          if (document.hidden) void session.pause();
+          else void session.resume();
+        };
+        const close = async () => {
+          if (closing) return;
+          closing = true;
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+          try { await session.save(); } finally { await session.dispose(); }
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        window.addEventListener('pagehide', () => { void close(); }, { once: true });
+      }).catch((error: unknown) => {
+        root.dataset.state = 'failed';
+        const status = root.querySelector<HTMLElement>('[data-sg-app-status]');
+        if (status) {
+          status.dataset.tone = 'warning';
+          status.textContent = 'Sound Garden could not open safely. Existing Frequency Garden data was not changed. '
+            + String(error instanceof Error ? error.message : error).slice(0, 180);
+        }
+        console.error('[CURIOID] Sound Garden could not mount:', error);
+      });
+    }
+  </script>
+  <style>
+    :global(html),:global(body){margin:0;min-height:100%;background:#080d10}
+    :global(body){color:#e8eeed;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+    .sound-garden-page{width:min(1180px,calc(100% - 28px));min-height:100vh;margin:0 auto;padding:16px 0 24px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box}
+    .sg-topbar,.sg-topbar nav,.sg-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .sg-brand{color:#f2f5ef;text-decoration:none;font-size:16px;font-weight:950;letter-spacing:.1em}
+    .sg-brand span{color:#d6ff69}
+    .sg-topbar nav{justify-content:flex-end}
+    .sg-topbar nav a{color:#9daead;text-decoration:none;font:10px ui-monospace,monospace}
+    .sg-topbar nav a:hover,.sg-topbar nav a:focus-visible{color:#d6ff69}
+    .sg-intro{display:grid;gap:8px;max-width:760px;padding:8px 2px 0}
+    .sg-kicker{margin:0;color:#9be7da;font:9px ui-monospace,monospace;letter-spacing:.17em}
+    .sg-intro h1{margin:0;color:#f2f5ef;font-size:clamp(34px,6vw,58px);line-height:1;letter-spacing:-.055em}
+    .sg-intro>p:last-child{max-width:660px;margin:0;color:#aab8b6;font-size:14px;line-height:1.65}
+    .sg-app-shell{--sg-line:rgba(185,221,214,.14);min-height:600px;padding:15px;border:1px solid var(--sg-line);border-radius:16px;background:radial-gradient(ellipse at 75% 0%,rgba(133,230,218,.08),transparent 42%),#0c1215;box-shadow:0 24px 70px rgba(0,0,0,.24);color:#dce7e4}
+    .sg-app-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;color:#86a19a;font:8px ui-monospace,monospace;letter-spacing:.11em}
+    .sg-app-state{color:#8da09e;letter-spacing:normal}
+    .sg-app-state[data-tone="good"]{color:#bce77b}
+    .sg-app-state[data-tone="warning"]{color:#ffc58c}
+    .sg-mode-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:13px}
+    .sg-mode-tabs button{display:flex;align-items:center;gap:10px;min-width:0;min-height:58px;padding:9px 11px;text-align:left;border:1px solid var(--sg-line);border-radius:9px;background:#111a1e;color:#aab8b6;cursor:pointer}
+    .sg-mode-tabs button[aria-selected="true"]{border-color:rgba(214,255,105,.55);background:rgba(214,255,105,.08);color:#e8eeed;box-shadow:inset 0 0 0 1px rgba(214,255,105,.08)}
+    .sg-tab-symbol{flex:0 0 auto;color:#85e6da;font-size:21px}
+    .sg-tab-copy{display:grid;gap:4px;min-width:0}
+    .sg-tab-copy small{color:#7e9992;font:7px ui-monospace,monospace;letter-spacing:.12em}
+    .sg-tab-copy strong{overflow-wrap:anywhere;font-size:11px;font-weight:750}
+    .sg-mode-panel{min-width:0}
+    .sg-mode-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;flex-wrap:wrap;margin:5px 2px 13px}
+    .sg-mode-heading>div{display:grid;gap:6px;max-width:760px}
+    .sg-mode-heading p{margin:0;color:#92cfc5;font:8px ui-monospace,monospace;letter-spacing:.13em}
+    .sg-mode-heading h2{margin:0;color:#f0f4ee;font-size:clamp(20px,3vw,27px);letter-spacing:-.03em}
+    .sg-mode-heading>div>span{color:#a0b0ad;font-size:12px;line-height:1.55}
+    .sg-local-pill{flex:0 0 auto;padding:7px 9px;border:1px solid rgba(133,230,218,.24);border-radius:99px;background:rgba(133,230,218,.06);color:#a6e8df;font:7px ui-monospace,monospace;letter-spacing:.09em}
+    .sg-instrument-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(250px,.6fr);gap:12px;align-items:start}
+    .sg-visual-card,.sg-control-card{min-width:0;padding:12px;border:1px solid var(--sg-line);border-radius:11px;background:rgba(18,28,32,.88)}
+    .sg-visual-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:1px 2px 9px;color:#9aafa9;font:8px ui-monospace,monospace;letter-spacing:.09em}
+    .sg-visual-head span:last-child{color:#d6ff69}
+    .sg-canvas{display:block;width:100%;height:clamp(300px,38vw,460px);border:1px solid rgba(166,205,196,.12);border-radius:8px;background:#10171a;touch-action:pan-y}
+    .sg-garden-canvas{cursor:crosshair;touch-action:manipulation}
+    .sg-helper{min-height:28px;margin:9px 2px 0;color:#839a95;font:9px/1.5 ui-monospace,monospace}
+    .sg-control-card{display:grid;gap:11px}
+    .sg-control-eyebrow{margin:0;color:#a5c7be;font:8px ui-monospace,monospace;letter-spacing:.15em}
+    .sg-field{display:grid;gap:6px;color:#b9c9c4;font-size:10px}
+    .sg-field output{color:#d6ff69;font:9px ui-monospace,monospace}
+    .sg-field input[type="range"]{width:100%;accent-color:#d6ff69}
+    .sg-field select,.sg-phrase-tool input{width:100%;min-width:0;min-height:38px;padding:8px 9px;border:1px solid rgba(185,221,214,.18);border-radius:6px;background:#0d1518;color:#e8eeed;font:10px ui-monospace,monospace}
+    .sg-control-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .sg-button{min-height:40px;padding:8px 10px;border:1px solid rgba(185,221,214,.2);border-radius:7px;background:#1a292d;color:#dce7e4;font:9px ui-monospace,monospace;cursor:pointer}
+    .sg-button-primary{border-color:rgba(214,255,105,.45);background:rgba(214,255,105,.12);color:#e8f4ca}
+    .sg-button-warning{border-color:rgba(255,179,114,.4);background:rgba(111,55,24,.25);color:#ffd2aa}
+    .sg-button:disabled{opacity:.55;cursor:not-allowed}
+    .sg-button:hover:not(:disabled),.sg-mode-tabs button:hover{border-color:rgba(214,255,105,.5)}
+    .sg-phrase-tool{display:grid;gap:7px;padding:10px;border:1px solid rgba(133,230,218,.17);border-radius:8px;background:rgba(133,230,218,.035)}
+    .sg-phrase-tool label{color:#a6e8df;font-size:10px;font-weight:700}
+    .sg-small{margin:0;color:#879d98;font:8px/1.5 ui-monospace,monospace}
+    .sg-storage-status{margin:0;padding:9px;border-left:2px solid rgba(133,230,218,.45);background:rgba(133,230,218,.04);color:#9db6af;font:8px/1.55 ui-monospace,monospace}
+    .sg-storage-status[data-tone="good"]{border-color:#bce77b;color:#c7e9a1}
+    .sg-storage-status[data-tone="warning"]{border-color:#edb27b;color:#ffd2aa}
+    .sg-noscript{padding:14px;color:#ffd2aa}
+    .sg-footer{margin-top:auto;padding:12px 3px 0;border-top:1px solid #263237;color:#788b85;font:8px ui-monospace,monospace}
+    .sg-mode-tabs button:focus-visible,.sg-button:focus-visible,.sg-field select:focus-visible,.sg-field input:focus-visible,.sg-canvas:focus-visible,.sg-phrase-tool input:focus-visible,.sg-topbar a:focus-visible{outline:3px solid #f4ffe0;outline-offset:3px}
+    @media(max-width:800px){.sg-instrument-grid{grid-template-columns:1fr}.sg-control-card{grid-template-columns:repeat(2,minmax(0,1fr))}.sg-control-card>.sg-control-eyebrow,.sg-control-card>.sg-control-actions,.sg-control-card>.sg-storage-status,.sg-control-card>.sg-phrase-tool{grid-column:1/-1}.sg-canvas{height:clamp(270px,54vw,390px)}}
+    @media(max-width:560px){.sound-garden-page{width:calc(100% - 14px);padding-top:8px;gap:13px}.sg-app-shell{padding:8px;border-radius:11px}.sg-mode-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.sg-mode-tabs button{min-height:54px;padding:7px}.sg-tab-copy strong{font-size:10px}.sg-control-card{grid-template-columns:1fr}.sg-control-card>.sg-control-eyebrow,.sg-control-card>.sg-control-actions,.sg-control-card>.sg-storage-status,.sg-control-card>.sg-phrase-tool{grid-column:1}.sg-control-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.sg-canvas{height:300px}.sg-app-topline{font-size:7px}.sg-footer{font-size:7px}}
+    @media(prefers-reduced-motion:reduce){.sg-app-shell *,.sg-app-shell *::before,.sg-app-shell *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}.sg-mode-tabs button{scroll-behavior:auto}}
+  </style>
+</SiteLayout>

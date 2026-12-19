@@ -1,0 +1,128 @@
+---
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+---
+<SiteLayout
+  title="Weather Studio | CURIOID 2.1"
+  description="Invent impossible climates in Velvet Weather and Pixel Weather, two local creative weather instruments."
+>
+  <main class="weather-studio-page">
+    <header class="ws-topbar">
+      <a class="ws-brand" href="/curioid/" aria-label="Return to CURIOID homepage">CURIOID<span>.</span></a>
+      <nav aria-label="Weather Studio navigation">
+        <a href="/curioid/original.html#curioid=velvet-weather">Original edition</a>
+        <a href="/curioid/">Back to discovery</a>
+      </nav>
+    </header>
+    <section class="ws-intro">
+      <p class="ws-kicker">DIGITAL ART / ATMOSPHERIC LAB</p>
+      <h1>Weather Studio</h1>
+      <p>Two ways to invent a climate. Shape a slow atmospheric landscape, or make a tiny pixel world with its own weather rules.</p>
+    </section>
+    <section class="ws-app-shell" data-experience-root data-default-mode="velvet-weather" aria-label="Weather Studio workspace">
+      <div class="ws-app-topline">
+        <span>LOCAL ATMOSPHERES / TWO INSTRUMENTS</span>
+        <span class="ws-app-state" data-ws-status role="status" aria-live="polite">Opening Weather Studio...</span>
+      </div>
+      <nav class="ws-mode-tabs" data-ws-tabs role="tablist" aria-label="Weather Studio modes"></nav>
+      <section class="ws-mode-panel" data-ws-panel id="ws-mode-panel" role="tabpanel"></section>
+      <noscript><p class="ws-noscript">Enable JavaScript to create local weather studies. No microphone, upload or account is required.</p></noscript>
+    </section>
+    <footer class="ws-footer"><span>CURIOID 2.1 / WEATHER STUDIO</span><span>All weather is fictional and rendered in this browser.</span></footer>
+  </main>
+  <script>
+    import { ExperienceHost } from '../../../lib/app-host';
+    import { createWeatherStudioModule, WEATHER_STUDIO_MANIFEST } from '../../../experiences/weather-studio';
+
+    const root = document.querySelector<HTMLElement>('[data-experience-root]');
+    if (root) {
+      const host = new ExperienceHost();
+      void host.mount(
+        WEATHER_STUDIO_MANIFEST,
+        root,
+        createWeatherStudioModule(),
+        'standalone',
+        (href) => { window.location.assign(href); },
+      ).then((session) => {
+        let closing = false;
+        const onVisibilityChange = () => {
+          if (document.hidden) void session.pause();
+          else void session.resume();
+        };
+        const close = async () => {
+          if (closing) return;
+          closing = true;
+          document.removeEventListener('visibilitychange', onVisibilityChange);
+          try { await session.save(); } finally { await session.dispose(); }
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        window.addEventListener('pagehide', () => { void close(); }, { once: true });
+      }).catch((error: unknown) => {
+        root.dataset.state = 'failed';
+        const status = root.querySelector<HTMLElement>('[data-ws-status]');
+        if (status) {
+          status.dataset.tone = 'warning';
+          status.textContent = 'Weather Studio could not open safely. '
+            + String(error instanceof Error ? error.message : error).slice(0, 180);
+        }
+        console.error('[CURIOID] Weather Studio could not mount:', error);
+      });
+    }
+  </script>
+  <style is:global>
+    :global(html),:global(body){margin:0;min-height:100%;background:#080d10}
+    :global(body){color:#e8eeed;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+    .weather-studio-page{width:min(1180px,calc(100% - 28px));min-height:100vh;margin:0 auto;padding:16px 0 24px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box}
+    .ws-topbar,.ws-topbar nav,.ws-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .ws-brand{color:#f2f5ef;text-decoration:none;font-size:16px;font-weight:950;letter-spacing:.1em}
+    .ws-brand span{color:#d6ff69}
+    .ws-topbar nav{justify-content:flex-end}
+    .ws-topbar nav a{color:#9daead;text-decoration:none;font:10px ui-monospace,monospace}
+    .ws-topbar nav a:hover,.ws-topbar nav a:focus-visible{color:#d6ff69}
+    .ws-intro{display:grid;gap:8px;max-width:760px;padding:8px 2px 0}
+    .ws-kicker{margin:0;color:#9be7da;font:9px ui-monospace,monospace;letter-spacing:.17em}
+    .ws-intro h1{margin:0;color:#f2f5ef;font-size:clamp(34px,6vw,58px);line-height:1;letter-spacing:-.055em}
+    .ws-intro>p:last-child{max-width:660px;margin:0;color:#aab8b6;font-size:14px;line-height:1.65}
+    .ws-app-shell{--ws-line:rgba(185,221,214,.14);min-height:600px;padding:15px;border:1px solid var(--ws-line);border-radius:16px;background:radial-gradient(ellipse at 75% 0%,rgba(133,230,218,.08),transparent 42%),#0c1215;box-shadow:0 24px 70px rgba(0,0,0,.24);color:#dce7e4;min-width:0}
+    .ws-app-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;color:#86a19a;font:8px ui-monospace,monospace;letter-spacing:.11em}
+    .ws-app-state{color:#8da09e;letter-spacing:normal}
+    .ws-app-state[data-tone="good"]{color:#bce77b}.ws-app-state[data-tone="warning"]{color:#ffc58c}
+    .ws-mode-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:13px}
+    .ws-tab{display:flex;align-items:center;gap:10px;min-width:0;min-height:60px;padding:10px 12px;text-align:left;border:1px solid var(--ws-line);border-radius:9px;background:#111a1e;color:#aab8b6;cursor:pointer}
+    .ws-tab[aria-selected="true"]{border-color:rgba(214,255,105,.55);background:rgba(214,255,105,.08);color:#e8eeed;box-shadow:inset 0 0 0 1px rgba(214,255,105,.08)}
+    .ws-tab-symbol{flex:0 0 auto;color:#85e6da;font-size:22px}
+    .ws-tab-copy{display:grid;gap:4px;min-width:0}.ws-tab-copy small{color:#7e9992;font:7px ui-monospace,monospace;letter-spacing:.12em}
+    .ws-tab-copy strong{overflow-wrap:anywhere;font-size:12px;font-weight:750}
+    .ws-mode-panel{min-width:0}
+    .ws-mode-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;flex-wrap:wrap;margin:5px 2px 13px}
+    .ws-mode-heading>div{display:grid;gap:6px;max-width:760px}
+    .ws-mode-heading p{margin:0;color:#92cfc5;font:8px ui-monospace,monospace;letter-spacing:.13em}
+    .ws-mode-heading h2{margin:0;color:#f0f4ee;font-size:clamp(20px,3vw,27px);letter-spacing:-.03em}
+    .ws-mode-heading>div>span{color:#a0b0ad;font-size:12px;line-height:1.55}
+    .ws-local-pill{flex:0 0 auto;padding:7px 9px;border:1px solid rgba(133,230,218,.24);border-radius:99px;background:rgba(133,230,218,.06);color:#a6e8df;font:7px ui-monospace,monospace;letter-spacing:.09em}
+    .ws-workspace-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(250px,.6fr);gap:12px;align-items:start}
+    .ws-visual-card,.ws-control-card{min-width:0;padding:12px;border:1px solid var(--ws-line);border-radius:11px;background:rgba(18,28,32,.88)}
+    .ws-visual-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:1px 2px 9px;color:#9aafa9;font:8px ui-monospace,monospace;letter-spacing:.09em}
+    .ws-visual-head span:last-child{color:#d6ff69}
+    .ws-canvas{display:block;width:100%;height:clamp(300px,38vw,460px);border:1px solid rgba(166,205,196,.12);border-radius:8px;background:#10171a;touch-action:pan-y}
+    .ws-pixel-canvas{image-rendering:pixelated}
+    .ws-helper{min-height:28px;margin:9px 2px 0;color:#839a95;font:9px/1.5 ui-monospace,monospace}
+    .ws-control-card{display:grid;gap:11px}.ws-control-eyebrow{margin:0;color:#a5c7be;font:8px ui-monospace,monospace;letter-spacing:.15em}
+    .ws-field{display:grid;gap:6px;color:#b9c9c4;font-size:10px}.ws-field output{color:#d6ff69;font:9px ui-monospace,monospace}
+    .ws-field input[type="range"]{width:100%;accent-color:#d6ff69}
+    .ws-field select{width:100%;min-width:0;min-height:38px;padding:8px 9px;border:1px solid rgba(185,221,214,.18);border-radius:6px;background:#0d1518;color:#e8eeed;font:10px ui-monospace,monospace}
+    .ws-control-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .ws-button{min-width:0;min-height:40px;padding:8px 10px;border:1px solid rgba(185,221,214,.2);border-radius:7px;background:#1a292d;color:#dce7e4;font:9px ui-monospace,monospace;cursor:pointer}
+    .ws-button-primary{border-color:rgba(214,255,105,.45);background:rgba(214,255,105,.12);color:#e8f4ca}
+    .ws-button-wide{grid-column:1/-1}.ws-button:hover,.ws-tab:hover{border-color:rgba(214,255,105,.5)}
+    .ws-button:focus-visible,.ws-tab:focus-visible,.ws-field select:focus-visible,.ws-field input:focus-visible,.ws-canvas:focus-visible{outline:3px solid #f4ffe0;outline-offset:3px}
+    .ws-status-note{margin:0;padding:9px;border-left:2px solid rgba(133,230,218,.45);background:rgba(133,230,218,.04);color:#9db6af;font:8px/1.55 ui-monospace,monospace}
+    .ws-forecast-readout{display:grid;gap:5px;margin-top:10px;padding:10px;border:1px solid rgba(133,230,218,.16);border-radius:8px;background:rgba(133,230,218,.035)}
+    .ws-forecast-readout strong{color:#d6ff69;font:9px ui-monospace,monospace;letter-spacing:.08em}
+    .ws-forecast-readout p{margin:0;color:#c0cfca;font-size:11px;line-height:1.5}
+    .ws-noscript{padding:14px;color:#ffd2aa}
+    .ws-footer{margin-top:auto;padding:12px 3px 0;border-top:1px solid #263237;color:#788b85;font:8px ui-monospace,monospace}
+    @media(max-width:800px){.ws-workspace-grid{grid-template-columns:1fr}.ws-control-card{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-control-card>.ws-control-eyebrow,.ws-control-card>.ws-control-actions,.ws-control-card>.ws-status-note{grid-column:1/-1}.ws-canvas{height:clamp(270px,54vw,390px)}}
+    @media(max-width:560px){.weather-studio-page{width:calc(100% - 14px);padding-top:8px;gap:13px}.ws-app-shell{padding:8px;border-radius:11px}.ws-tab{min-height:54px;padding:7px}.ws-tab-copy strong{font-size:10px}.ws-control-card{grid-template-columns:1fr}.ws-control-card>.ws-control-eyebrow,.ws-control-card>.ws-control-actions,.ws-control-card>.ws-status-note{grid-column:1}.ws-control-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-canvas{height:300px}.ws-app-topline,.ws-footer{font-size:7px}.ws-local-pill{font-size:6px}}
+    @media(prefers-reduced-motion:reduce){.ws-app-shell *,.ws-app-shell *::before,.ws-app-shell *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+  </style>
+</SiteLayout>
