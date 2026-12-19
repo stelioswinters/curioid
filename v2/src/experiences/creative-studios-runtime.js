@@ -636,7 +636,7 @@
       if(totalBytes!==archive.totalBytes)throw new Error('The Image Lab archive total byte count does not match its assets.');
       const existing=await localTransaction('readonly',(store,set)=>{
         const request=store.getAll();
-        request.onsuccess()=>set(request.result||[]);
+        request.onsuccess=()=>set(request.result||[]);
       });
       const existingById=new Map((existing||[]).filter(item=>item&&typeof item.id==='string').map(item=>[item.id,item]));
       const reserved=new Set(existingById.keys());
