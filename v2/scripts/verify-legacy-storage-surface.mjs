@@ -1641,7 +1641,7 @@ const computedArgumentOwnerContracts = [
       const read = proofs?.get('safeGet');
       const write = proofs?.get('safeSet');
       const restore = proofs?.get('guardedLocalRestore');
-      const write = proofs?.get('guardedLocalWrite');
+      const writeCoordinator = proofs?.get('guardedLocalWrite');
       const writeUnlocked = proofs?.get('guardedLocalWriteUnlocked');
       return source.includes("KEY='curioid-echonoise-state-v1'")
         && source.includes("BOOK='curioid-echonoise-songbook-v1'")
@@ -1653,8 +1653,8 @@ const computedArgumentOwnerContracts = [
         && read?.callSites === 4 && read.storageReferences === 1
         && write?.callSites === 4 && write.storageReferences === 2
         && restore?.callSites === 1 && restore.storageReferences === 5
-        && write?.callSites === 3 && write.storageReferences === 0
-        && JSON.stringify(write.keys) === JSON.stringify(ECHONOISE_GUARDED_WRITE_KEY_DOMAIN)
+        && writeCoordinator?.callSites === 3 && writeCoordinator.storageReferences === 0
+        && JSON.stringify(writeCoordinator.keys) === JSON.stringify(ECHONOISE_GUARDED_WRITE_KEY_DOMAIN)
         && writeUnlocked?.callSites === 4 && writeUnlocked.storageReferences === 4
         && JSON.stringify(writeUnlocked.keys) === JSON.stringify(ECHONOISE_WRITE_KEY_DOMAIN)
         && source.includes("const paletteKey='curioid-echonoise-imported-sound-palettes-v1'")
