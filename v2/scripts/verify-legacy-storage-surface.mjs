@@ -564,6 +564,7 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
       {
         name: 'readDoors98StoredList',
         parameter: 'key',
+        declarationKind: 'const-function',
         expectedCallSites: 16,
         expectedStorageReferences: 1,
         keys: DOORS98_STORED_LIST_KEY_DOMAIN,
@@ -577,6 +578,7 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
       {
         name: 'mutateDoors98StoredList',
         parameter: 'key',
+        declarationKind: 'const-function',
         expectedCallSites: 14,
         expectedStorageReferences: 4,
         keys: DOORS98_STORED_LIST_KEY_DOMAIN,
