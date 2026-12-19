@@ -188,7 +188,7 @@ const VERIFIED_TEMPLATE_SAMPLES = new Map([
   // Disposable diagnostic database prefix; separately verified at its call site.
   ['HEALTH_PROBE_PREFIX', '__curioid_health_probe_'],
 ]);
-const UNVERIFIED_DYNAMIC_TEMPLATE_VALUE = '__curioid_unverified_dynamic__';
+const UNVERIFIED_DYNAMIC_TEMPLATE_VALUE = '!CURIOID_UNVERIFIED_DYNAMIC!';
 
 function normalizeTemplate(value) {
   return value.replace(/\$\{([^}]+)\}/g, (_match, expression) => {
@@ -213,9 +213,14 @@ assert.equal(
   'Unknown template identifiers must fail closed instead of inheriting a generic slug.',
 );
 assert.equal(
-  normalizeTemplate('curioid-local-service-v1:${owner}::${service}::${record.key}'),
-  'curioid-local-service-v1:sampleowner::personal-items::sampleowner::personal-items::sampleid',
-  'Owner/service/record placeholders must be normalized only through their reviewed source forms.',
+  normalizeTemplate('curioid-local-service-v1:${record.key}'),
+  'curioid-local-service-v1:sampleowner::personal-items::sampleid',
+  'A validated local-service record key must retain its complete owner/service/record boundary.',
+);
+assert.equal(
+  normalizeTemplate('curioid-local-service-v1:${owner}::${service}::${id}'),
+  'curioid-local-service-v1:sampleowner::personal-items::sampleid',
+  'Validated owner, service and ID placeholders must retain their exact ordered fields.',
 );
 
 function collectParameterNames(source) {
@@ -345,6 +350,16 @@ function recognized(key) {
   return dynamicPatterns.some(({ pattern }) => pattern.test(sample))
     || excludedPatterns.some(({ pattern }) => pattern.test(sample));
 }
+assert.equal(
+  recognized('curioid-local-service-v1:${record.key}${unreviewedIdentifier}'),
+  false,
+  'An unknown suffix must not be accepted just because local-service IDs allow underscores.',
+);
+assert.equal(
+  recognized('curioid-local-service-v1:${record.key}'),
+  true,
+  'A validated source-owned local-service key must still match its exact bounded family.',
+);
 
 for (const file of [...files].sort()) {
   const source = await readFile(file, 'utf8');
