@@ -429,11 +429,54 @@ function describeAllowedStorageParameterUse(node, sourceFile) {
   if (ts.isElementAccessExpression(parent) && parent.argumentExpression === node) {
     return 'index:' + parent.expression.getText(sourceFile);
   }
-  if (ts.isTemplateSpan(parent) && parent.expression === node) {
-    return 'template-interpolation';
+
+  // A key can be used as the fallback value inside a template interpolation,
+  // for example `${rules.label || key}`. Walk only transparent OR/nullish
+  // fallback expressions so this does not whitelist arbitrary computations.
+  let expression = node;
+  let ancestor = parent;
+  while (ancestor) {
+    if (ts.isTemplateSpan(ancestor) && ancestor.expression === expression) {
+      return 'template-interpolation';
+    }
+    if (ts.isParenthesizedExpression(ancestor) && ancestor.expression === expression) {
+      expression = ancestor;
+      ancestor = ancestor.parent;
+      continue;
+    }
+    if (ts.isBinaryExpression(ancestor)
+      && (ancestor.operatorToken.kind === ts.SyntaxKind.BarBarToken
+        || ancestor.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken)
+      && (ancestor.left === expression || ancestor.right === expression)) {
+      expression = ancestor;
+      ancestor = ancestor.parent;
+      continue;
+    }
+    break;
   }
   return null;
 }
+
+const templateFallbackSource = ts.createSourceFile(
+  'storage-key-template-fallback-fixture.js',
+  'const message = `${rules.label || key}`;',
+  ts.ScriptTarget.Latest,
+  true,
+  ts.ScriptKind.JS,
+);
+let templateFallbackKey = null;
+const findTemplateFallbackKey = node => {
+  if (ts.isIdentifier(node) && node.text === 'key') templateFallbackKey = node;
+  ts.forEachChild(node, findTemplateFallbackKey);
+};
+findTemplateFallbackKey(templateFallbackSource);
+assert.ok(templateFallbackKey, 'The template fallback regression fixture must contain its key identifier.');
+assert.equal(
+  describeAllowedStorageParameterUse(templateFallbackKey, templateFallbackSource),
+  'template-interpolation',
+  'A key used as the fallback inside a template interpolation must be classified without permitting arbitrary expressions.',
+);
+
 
 function resolveVerifiedVisitorToolboxStoreProperty(argument, checker) {
   if (!ts.isPropertyAccessExpression(argument)
