@@ -217,7 +217,19 @@ for (const file of [...files].sort()) {
   const databaseOpenPattern = /\b(?:(?:window|self|globalThis)\s*\.\s*)?indexedDB\s*\.\s*open\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(databaseOpenPattern)) {
     const databaseName = resolveKeyArgument(match[1], constants, parameterNames);
-    if (databaseName === null || databaseName.includes('    const normalizedDatabaseName = normalizeTemplate(databaseName).replace(/\$\{HEALTH_PROBE_PREFIX\}/g, '__curioid_health_probe_');
+    if (databaseName === null || (typeof databaseName === 'string' && databaseName.includes('$' + '{dynamic}'))) {
+      const argument = match[1].trim();
+      const dynamicRule = dynamicDatabaseOpenClassifications.find(rule =>
+        rule.file === label && rule.argument === argument && (rule.matches ? rule.matches(source, match.index) : rule.verify(source))
+      );
+      if (dynamicRule) {
+        dynamicRule.observedOccurrences++;
+        continue;
+      }
+      unresolvedDatabaseArguments.push({ file: label, line: sourceLine(source, match.index), argument: argument.slice(0, 100) });
+      continue;
+    }
+    const normalizedDatabaseName = normalizeTemplate(databaseName).replace(/\$\{HEALTH_PROBE_PREFIX\}/g, '__curioid_health_probe_');
     if (/^__curioid_health_probe_[a-z0-9._-]+$/i.test(normalizedDatabaseName)) {
       excludedTemporaryDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), reason: 'Explicitly temporary IndexedDB health-check probe; created and deleted inside the same diagnostic.' });
       continue;
@@ -250,6 +262,14 @@ for (const rule of dynamicDatabaseOpenClassifications) {
   );
 }
 assert.deepEqual(unresolvedDatabaseArguments, [], 'Legacy source contains an IndexedDB open argument without a verified owner and a bounded database-name guard.');
+for (const rule of dynamicDatabaseOpenClassifications) {
+  assert.equal(
+    rule.observedOccurrences,
+    rule.expectedOccurrences,
+    'Dynamic IndexedDB owner contract changed for ' + rule.file + ' (' + rule.owner + '). Reconcile the opener and its allowlist before updating this expected count.',
+  );
+}
+assert.deepEqual(unresolvedDatabaseArguments, [], 'Legacy source contains an IndexedDB open argument without a verified owner and a bounded database-name guard.');
 assert.deepEqual(unclassifiedDatabaseOpens, [], 'Legacy source contains IndexedDB database names that are not classified in the legacy database descriptors. Add a source-backed descriptor or a clearly justified non-legacy exclusion.');
 console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
   sourceFiles: files.size,
@@ -267,6 +287,7 @@ console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
   excludedTemporaryIndexedDbOpenSites: excludedTemporaryDatabaseOpens.length,
   excludedTemporaryIndexedDbExamples: excludedTemporaryDatabaseOpens.slice(0, 8),
   unresolvedIndexedDbOpenArguments: unresolvedDatabaseArguments.length,
+  guardedDynamicIndexedDbOpenSites: dynamicDatabaseOpenClassifications.map(({ file, owner, expectedOccurrences, observedOccurrences, reason }) => ({ file, owner, expectedOccurrences, observedOccurrences, reason })),
   guardedDynamicIndexedDbOpenSites: dynamicDatabaseOpenClassifications.map(({ file, owner, expectedOccurrences, observedOccurrences, reason }) => ({ file, owner, expectedOccurrences, observedOccurrences, reason })),
   unresolvedIndexedDbOpenExamples: unresolvedDatabaseArguments.slice(0, 12),
   descriptorsWithoutStaticOpen: CURIOID_LEGACY_DATABASES
