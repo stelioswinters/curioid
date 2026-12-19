@@ -97,6 +97,9 @@ export const CURIOID_LEGACY_LOCAL_STORAGE_KEYS: readonly string[] = Object.freez
   'desktop-shell-v1',
   'desktop-window-session-v1',
   // Doors98 app records, companion state, editor history and game progress.
+  'curioid-doors98-expert-mode-v1',
+  'curioid-doors98-notes-v1',
+  'curioid-doors98-bella-mode-v2',
   'curioid-doors98-simon-best-v1',
   'curioid-doors98-reaction-best-v1',
   'curioid-doors98-bella-enabled-v1',
