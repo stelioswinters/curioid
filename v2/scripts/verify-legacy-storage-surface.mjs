@@ -262,14 +262,6 @@ for (const rule of dynamicDatabaseOpenClassifications) {
   );
 }
 assert.deepEqual(unresolvedDatabaseArguments, [], 'Legacy source contains an IndexedDB open argument without a verified owner and a bounded database-name guard.');
-for (const rule of dynamicDatabaseOpenClassifications) {
-  assert.equal(
-    rule.observedOccurrences,
-    rule.expectedOccurrences,
-    'Dynamic IndexedDB owner contract changed for ' + rule.file + ' (' + rule.owner + '). Reconcile the opener and its allowlist before updating this expected count.',
-  );
-}
-assert.deepEqual(unresolvedDatabaseArguments, [], 'Legacy source contains an IndexedDB open argument without a verified owner and a bounded database-name guard.');
 assert.deepEqual(unclassifiedDatabaseOpens, [], 'Legacy source contains IndexedDB database names that are not classified in the legacy database descriptors. Add a source-backed descriptor or a clearly justified non-legacy exclusion.');
 console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
   sourceFiles: files.size,
@@ -288,66 +280,6 @@ console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
   excludedTemporaryIndexedDbExamples: excludedTemporaryDatabaseOpens.slice(0, 8),
   unresolvedIndexedDbOpenArguments: unresolvedDatabaseArguments.length,
   guardedDynamicIndexedDbOpenSites: dynamicDatabaseOpenClassifications.map(({ file, owner, expectedOccurrences, observedOccurrences, reason }) => ({ file, owner, expectedOccurrences, observedOccurrences, reason })),
-  guardedDynamicIndexedDbOpenSites: dynamicDatabaseOpenClassifications.map(({ file, owner, expectedOccurrences, observedOccurrences, reason }) => ({ file, owner, expectedOccurrences, observedOccurrences, reason })),
-  unresolvedIndexedDbOpenExamples: unresolvedDatabaseArguments.slice(0, 12),
-  descriptorsWithoutStaticOpen: CURIOID_LEGACY_DATABASES
-    .filter(item => ![...observedDatabaseOpens.values()].some(entry => entry.databaseName === item.databaseName))
-    .map(item => item.databaseName),
-}));
- + '{dynamic}')) {
-      const argument = match[1].trim();
-      const dynamicRule = dynamicDatabaseOpenClassifications.find(rule =>
-        rule.file === label && rule.argument === argument && (rule.matches ? rule.matches(source, match.index) : rule.verify(source))
-      );
-      if (dynamicRule) {
-        dynamicRule.observedOccurrences++;
-        continue;
-      }
-      unresolvedDatabaseArguments.push({ file: label, line: sourceLine(source, match.index), argument: argument.slice(0, 100) });
-      continue;
-    }
-    const normalizedDatabaseName = normalizeTemplate(databaseName).replace(/\$\{HEALTH_PROBE_PREFIX\}/g, '__curioid_health_probe_');
-    if (/^__curioid_health_probe_[a-z0-9._-]+$/i.test(normalizedDatabaseName)) {
-      excludedTemporaryDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), reason: 'Explicitly temporary IndexedDB health-check probe; created and deleted inside the same diagnostic.' });
-      continue;
-    }
-    const identity = label + ':' + normalizedDatabaseName;
-    observedDatabaseOpens.set(identity, { file: label, line: sourceLine(source, match.index), databaseName: normalizedDatabaseName });
-    if (!legacyDatabaseNames.has(normalizedDatabaseName) && !currentDatabaseNames.has(normalizedDatabaseName)) {
-      unclassifiedDatabaseOpens.push({ file: label, line: sourceLine(source, match.index), databaseName: normalizedDatabaseName });
-    }
-  }
-  const callPattern = /\b(?:window\s*\.\s*)?localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*([^,\r\n)]+)/g;
-  for (const match of source.matchAll(callPattern)) {
-    const key = resolveKeyArgument(match[1], constants);
-    if (key === null) {
-      unresolvedArguments.push({ file: label, line: sourceLine(source, match.index), argument: match[1].trim().slice(0, 100) });
-      continue;
-    }
-    const identity = label + ':' + key;
-    observed.set(identity, { file: label, line: sourceLine(source, match.index), key });
-    if (!recognized(key)) uncovered.push({ file: label, line: sourceLine(source, match.index), key });
-  }
-}
-
-assert.deepEqual(uncovered, [], 'Legacy source contains persistent localStorage keys that are not in the exact-key inventory, a reviewed owner pattern, or the explicit non-portable exclusion list.');
-assert.deepEqual(unclassifiedDatabaseOpens, [], 'Legacy source contains IndexedDB database names that are not classified in the legacy database descriptors. Add a source-backed descriptor or a clearly justified non-legacy exclusion.');
-console.log('CURIOID legacy storage source audit passed:', JSON.stringify({
-  sourceFiles: files.size,
-  observedKeyUses: observed.size,
-  distinctKeys: new Set([...observed.values()].map(item => item.key)).size,
-  allowlistedExactKeys: exactKeys.size,
-  boundedDynamicFamilies: dynamicPatterns.length,
-  explicitNonPortableExclusions: [...excludedKeys.keys()],
-  explicitNonPortablePatterns: excludedPatterns.map(item => item.reason),
-  unresolvedComputedArguments: unresolvedArguments.length,
-  legacyDatabaseDescriptors: CURIOID_LEGACY_DATABASES.length,
-  currentOwnedIndexedDbNames: [...currentDatabaseNames],
-  observedIndexedDbOpenSites: observedDatabaseOpens.size,
-  distinctStaticIndexedDbNames: new Set([...observedDatabaseOpens.values()].map(item => item.databaseName)).size,
-  excludedTemporaryIndexedDbOpenSites: excludedTemporaryDatabaseOpens.length,
-  excludedTemporaryIndexedDbExamples: excludedTemporaryDatabaseOpens.slice(0, 8),
-  unresolvedIndexedDbOpenArguments: unresolvedDatabaseArguments.length,
   unresolvedIndexedDbOpenExamples: unresolvedDatabaseArguments.slice(0, 12),
   descriptorsWithoutStaticOpen: CURIOID_LEGACY_DATABASES
     .filter(item => ![...observedDatabaseOpens.values()].some(entry => entry.databaseName === item.databaseName))
