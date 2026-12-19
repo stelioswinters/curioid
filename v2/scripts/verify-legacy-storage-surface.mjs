@@ -502,6 +502,146 @@ function resolveVerifiedVisitorToolboxStoreProperty(argument, checker) {
   return property.initializer.text;
 }
 
+const DOORS98_ICON_LAYOUT_STORAGE_KEY_DOMAIN = Object.freeze([
+  'curioid-doors98-layout-free-v9',
+  'curioid-doors98-layout-free-v8',
+  'curioid-doors98-layout-grid-v7',
+]);
+
+function collectVerifiedDoors98IconLayoutLoopKeyDomains(sourceFile, checker) {
+  const result = { parameterKeyDomains: new Map(), loopProofs: new Map() };
+  const path = relative(repositoryRoot, sourceFile.fileName).replaceAll('\\\\', '/');
+  if (path !== 'runtime/projects/categories/projects-category-operating-systems.js') return result;
+
+  const walk = (node, visit) => {
+    visit(node);
+    ts.forEachChild(node, child => walk(child, visit));
+  };
+  const resolveConstString = (node, seen = new Set()) => {
+    if (ts.isStringLiteralLike(node)) return node.text;
+    if (ts.isParenthesizedExpression(node)) return resolveConstString(node.expression, seen);
+    if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node) || ts.isSatisfiesExpression(node)) {
+      return resolveConstString(node.expression, seen);
+    }
+    if (!ts.isIdentifier(node)) return null;
+    const symbol = checker.getSymbolAtLocation(node);
+    if (!symbol || seen.has(symbol)) return null;
+    const declaration = symbol.valueDeclaration;
+    if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer
+      || !ts.isVariableDeclarationList(declaration.parent)
+      || !(declaration.parent.flags & ts.NodeFlags.Const)) return null;
+    const nextSeen = new Set(seen);
+    nextSeen.add(symbol);
+    return resolveConstString(declaration.initializer, nextSeen);
+  };
+  const nearestFunctionName = node => {
+    for (let current = node.parent; current; current = current.parent) {
+      if (ts.isFunctionDeclaration(current) && current.name) return current.name.text;
+      if ((ts.isFunctionExpression(current) || ts.isArrowFunction(current))
+        && ts.isVariableDeclaration(current.parent) && ts.isIdentifier(current.parent.name)) {
+        return current.parent.name.text;
+      }
+    }
+    return '';
+  };
+
+  const declarations = [];
+  walk(sourceFile, node => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)
+      && node.name.text === 'iconLayoutStorageKeys') declarations.push(node);
+  });
+  assert.equal(declarations.length, 1, 'Doors98 must have one iconLayoutStorageKeys declaration.');
+  const arrayDeclaration = declarations[0];
+  assert.ok(ts.isVariableDeclarationList(arrayDeclaration.parent)
+    && (arrayDeclaration.parent.flags & ts.NodeFlags.Const),
+  'iconLayoutStorageKeys must remain an immutable const binding.');
+  assert.ok(ts.isArrayLiteralExpression(arrayDeclaration.initializer),
+    'iconLayoutStorageKeys must remain a literal array.');
+  const resolvedKeys = arrayDeclaration.initializer.elements.map(element => resolveConstString(element));
+  assert.deepEqual(resolvedKeys, [...DOORS98_ICON_LAYOUT_STORAGE_KEY_DOMAIN],
+    'The icon-layout array must resolve to exactly the three reviewed layout keys, in source order.');
+  const arraySymbol = checker.getSymbolAtLocation(arrayDeclaration.name);
+  assert.ok(arraySymbol, 'The icon-layout key array must have a bound TypeScript symbol.');
+
+  const loops = [];
+  const snapshotArrayUses = [];
+  walk(sourceFile, node => {
+    if (!ts.isIdentifier(node) || node === arrayDeclaration.name
+      || checker.getSymbolAtLocation(node) !== arraySymbol) return;
+    const parent = node.parent;
+    if (ts.isForOfStatement(parent) && parent.expression === node) {
+      loops.push(parent);
+      return;
+    }
+    const indexedArray = ts.isElementAccessExpression(parent) && parent.expression === node
+      && ts.isNumericLiteral(parent.argumentExpression) && parent.argumentExpression.text === '2';
+    const snapshotLookup = indexedArray && ts.isElementAccessExpression(parent.parent)
+      && parent.parent.argumentExpression === parent
+      && ts.isIdentifier(parent.parent.expression) && parent.parent.expression.text === 'snapshot';
+    if (snapshotLookup) {
+      snapshotArrayUses.push(parent.parent);
+      return;
+    }
+    throw new Error('iconLayoutStorageKeys has an unreviewed alias or use outside its two loops and grid-key snapshot lookup.');
+  });
+  assert.equal(loops.length, 2, 'iconLayoutStorageKeys must feed exactly two for-of loops.');
+  assert.equal(snapshotArrayUses.length, 1, 'The third icon-layout array use must remain snapshot[iconLayoutStorageKeys[2]].');
+  assert.equal(nearestFunctionName(snapshotArrayUses[0]), 'readIconLayoutStorage',
+    'The indexed grid-key lookup must remain in readIconLayoutStorage.');
+
+  const expectedLoops = new Map([
+    ['readIconLayoutStorage', {
+      proofName: 'iconLayoutStorageReadLoop',
+      parameterUses: { 'method:localStorage.getItem:0': 1, 'index:snapshot': 1 },
+    }],
+    ['saveIconLayout', {
+      proofName: 'iconLayoutStorageSaveLoop',
+      parameterUses: { 'method:localStorage.getItem:0': 1, 'index:iconLayoutStorageSnapshot': 1 },
+    }],
+  ]);
+  const seenFunctions = new Set();
+  for (const loop of loops) {
+    const functionName = nearestFunctionName(loop);
+    const spec = expectedLoops.get(functionName);
+    assert.ok(spec, 'The icon-layout key loops must remain inside readIconLayoutStorage and saveIconLayout.');
+    assert.ok(!seenFunctions.has(functionName), `Only one icon-layout loop is allowed in ${functionName}.`);
+    seenFunctions.add(functionName);
+    assert.ok(ts.isVariableDeclarationList(loop.initializer)
+      && (loop.initializer.flags & ts.NodeFlags.Const)
+      && loop.initializer.declarations.length === 1,
+    `The ${functionName} loop key must remain one const binding.`);
+    const keyDeclaration = loop.initializer.declarations[0];
+    assert.ok(ts.isIdentifier(keyDeclaration.name) && keyDeclaration.name.text === 'key',
+      `The ${functionName} loop must bind the reviewed key identifier.`);
+    const keySymbol = checker.getSymbolAtLocation(keyDeclaration.name);
+    assert.ok(keySymbol, `The ${functionName} loop key must have a bound TypeScript symbol.`);
+
+    const parameterUses = {};
+    let references = 0;
+    walk(sourceFile, node => {
+      if (!ts.isIdentifier(node) || node === keyDeclaration.name
+        || checker.getSymbolAtLocation(node) !== keySymbol) return;
+      references += 1;
+      const use = describeAllowedStorageParameterUse(node, sourceFile);
+      assert.ok(use, `Unexpected icon-layout loop-key use in ${functionName}: ${node.getText(sourceFile)}.`);
+      parameterUses[use] = (parameterUses[use] || 0) + 1;
+    });
+    assert.equal(references, 2, `The ${functionName} loop key must have exactly two reviewed references.`);
+    assert.deepEqual(parameterUses, spec.parameterUses,
+      `The ${functionName} loop key may only read its declared localStorage key and index its verified snapshot.`);
+    result.parameterKeyDomains.set(keySymbol, new Set(resolvedKeys));
+    result.loopProofs.set(spec.proofName, {
+      loopCount: 1,
+      storageReferences: parameterUses['method:localStorage.getItem:0'],
+      keys: resolvedKeys,
+      parameterUses,
+    });
+  }
+  assert.deepEqual([...seenFunctions].sort(), ['readIconLayoutStorage', 'saveIconLayout'],
+    'Both reviewed icon-layout loops must remain present exactly once.');
+  return result;
+}
+
 function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
   const empty = { parameterKeyDomains: new Map(), helperProofs: new Map() };
   const path = sourceFile.fileName.replaceAll('\\\\', '/');
@@ -801,6 +941,13 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
       callSites: callSites.length,
       storageReferences: storageReferenceCount,
     });
+  }
+  const iconLayoutLoopDomains = collectVerifiedDoors98IconLayoutLoopKeyDomains(sourceFile, checker);
+  for (const [symbol, keys] of iconLayoutLoopDomains.parameterKeyDomains) {
+    result.parameterKeyDomains.set(symbol, keys);
+  }
+  for (const [proofName, proof] of iconLayoutLoopDomains.loopProofs) {
+    result.helperProofs.set(proofName, proof);
   }
   return result;
 }
@@ -1150,7 +1297,7 @@ const computedArgumentOwnerContracts = [
     },
   },
   {
-    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 20,
+    file: 'runtime/projects/categories/projects-category-operating-systems.js', expectedOccurrences: 18,
     owner: 'Doors98 and shared operating-system binders',
     boundary: 'The safeSetUnlocked C: fallback writer is proven across four callers and two exact fallback keys. Generic safe read/write, list, restore, Personal Rooms, broader app-preference and icon-layout helpers remain open. Favorites/Recent helpers have complete symbol-bound callers over two immutable keys; the C: and Key Return fallback helpers have complete caller sets over their two exact list keys, and paired-write freeze recovery is bounded to the C: files key. All non-storage parameter uses are separately counted and allowlisted.',
     verify(source, allSources, helperProofsByFile) {
@@ -1197,7 +1344,15 @@ const computedArgumentOwnerContracts = [
         && [read,write,classify].every(proof => JSON.stringify(proof.keys) === JSON.stringify(DOORS98_APP_ID_KEY_DOMAIN))
         && [loadFallback,writeFallback].every(proof => JSON.stringify(proof.keys) === JSON.stringify(DOORS98_DRIVE_FALLBACK_KEY_DOMAIN))
         && JSON.stringify(freezeFallback.keys) === JSON.stringify(DOORS98_CDRIVE_FILE_KEY_DOMAIN)
-        && settingNames.every(name => settingsDefinition.includes("['" + name + "',"));
+        && settingNames.every(name => settingsDefinition.includes("['" + name + "',")) 
+        && proofs?.get('iconLayoutStorageReadLoop')?.loopCount === 1
+        && proofs?.get('iconLayoutStorageReadLoop')?.storageReferences === 1
+        && JSON.stringify(proofs?.get('iconLayoutStorageReadLoop')?.keys) === JSON.stringify(DOORS98_ICON_LAYOUT_STORAGE_KEY_DOMAIN)
+        && proofs?.get('iconLayoutStorageReadLoop')?.parameterUses?.['index:snapshot'] === 1
+        && proofs?.get('iconLayoutStorageSaveLoop')?.loopCount === 1
+        && proofs?.get('iconLayoutStorageSaveLoop')?.storageReferences === 1
+        && JSON.stringify(proofs?.get('iconLayoutStorageSaveLoop')?.keys) === JSON.stringify(DOORS98_ICON_LAYOUT_STORAGE_KEY_DOMAIN)
+        && proofs?.get('iconLayoutStorageSaveLoop')?.parameterUses?.['index:iconLayoutStorageSnapshot'] === 1;
     },
   },
   {
@@ -1405,7 +1560,7 @@ process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   perFile: observedComputedArgumentCounts,
   groups: unresolvedCallGroups,
 }) + '\\n');
-assert.equal(unresolvedArguments.length, 115, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
+assert.equal(unresolvedArguments.length, 113, 'The computed localStorage argument baseline changed. Review every added, removed or newly classifiable expression.');
 assert.deepEqual(observedComputedArgumentCounts, expectedComputedArgumentCounts, 'Computed localStorage expressions must remain inside the reviewed owner modules and per-file counts.');
 for (const key of TINY_GAME_BEST_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Tiny Games best-score key must be explicitly inventoried: ' + key);
 for (const key of STRANGE_ARCHIVE_COLLECTION_KEY_DOMAIN) assert.ok(exactKeys.has(key), 'Strange Archives collection key must be explicitly inventoried: ' + key);
