@@ -33,6 +33,51 @@ This is an owner-module inventory, not proof that every dynamic value has been r
 
 **Total:** 354 expressions across 14 modules (18, 3, 27, 4, 3, 110, 8, 13, 7, 6, 23, 4, 109, 19). The verifier fails when the total, per-module count or any source-boundary assertion changes, so new computed calls cannot silently fall outside this inventory. Ambiguous names now remain unresolved rather than inheriting an unrelated file-level literal.
 
+## Largest-owner call-site trace - 19 December 2026
+
+### Doors98/shared operating-system module: 110 expressions
+
+The scope-conservative argument-name split is now source-backed:
+
+| Argument name | Calls | Source evidence and treatment |
+|---|---:|---|
+| `key` | 85 | Generic helper parameter used by `safeGet`, `safeSet`, `safeSetUnlocked`, stored-list read/mutate helpers, C: fallback loading and per-program ID-list helpers. The helper is deliberately generic; the next proof is each call site's exact key or reviewed bounded family. |
+| `restoreKey` | 8 | Fixed `curioid-doors98-restore-points-v1` restore-point list. It must remain distinct from the in-progress system-restore journal. |
+| `userRoomsKey` | 7 | Fixed `curioid-doors98-user-rooms-v1` Personal Rooms directory. |
+| `stickyKey` | 5 | Fixed `curioid-doors98-sticky-v9` Sticky Notes board. |
+| `publisherTrustKey` | 2 | `curioid.doors98.curioapp-trusted-publishers.v1`, a security capability. Exclude from ordinary app-data migration; trust must be explicitly re-established. |
+| `iconLayoutKey` | 2 | Fixed current `curioid-doors98-layout-free-v9` layout key, with the separate retained `v8` compatibility key. |
+| `recycleKey` | 1 | Fixed `curioid-doors98-recycle-v1` Recycle Bin namespace, paired with the C: files key. |
+| **Total** | **110** | **85 generic argument calls and 25 named-key calls.** |
+
+The six named variables are declared with literal source values in the OS module, but the file-wide regex resolver cannot prove lexical binding. They remain conservatively unresolved until the scanner can bind the call to its actual declaration. The 85 generic-key calls still need caller-to-key reconciliation. This split is a work map, not a claim that 110 different keys exist.
+
+### CURIOID kernel module: 109 expressions
+
+| Argument form | Calls | Owner boundary |
+|---|---:|---|
+| `key` | 42 | Shared kernel preference and owner/service/record helper arguments. Resolve by the nearest function binding and its validated service/owner parameters. |
+| `tombstoneKey` | 28 | Local-service deletion/visibility/quarantine markers, paired to the exact fallback record and revision. |
+| `fallbackKey` | 16 | Local-service fallback mirror records under the dedicated prefix. |
+| `storageKey` | 5 | Sound preferences and app-package operation snapshots; exact local variable/call-site binding required. |
+| `change.tombstoneKey` | 5 | Import/restore marker changes; only clear the marker when the recorded expected bytes/revision match. |
+| `CURIOID_LOCAL_SERVICE_PREFIX + key` | 3 | Exact local-service mirror namespace; the key is validated before use. |
+| `CURIOID_LOCAL_SERVICE_TOMBSTONE_PREFIX + record.key` | 2 | Exact matching deletion/visibility marker for the validated local record. |
+| `preferenceKey` | 2 | Per-experience workspace-mode preference. |
+| `kernelLocalImportJournalStorageKey(owner)` | 1 | Owner-scoped local import journal. |
+| `CURIOID_WORKFLOW_STORAGE` | 1 | Fixed workflow-library namespace. |
+| `CURIOID_WORKFLOW_HISTORY_STORAGE` | 1 | Fixed workflow-history namespace. |
+| `SMART_HANDOFF_HISTORY_KEY` | 1 | Fixed Smart Handoff history namespace. |
+| `curioidAppPackageDataKey(id)` | 1 | Validated app-package data namespace. |
+| `dataKey` | 1 | App-package data snapshot key already derived by the package-key builder. |
+| **Total** | **109** | **Shared owner/service, tombstone, fallback, workflow, preference and package helpers.** |
+
+The six local-service IDs remain constrained by `CURIOID_LOCAL_SERVICE_IDS`; owner, service and record identity are not interchangeable. The current source also validates record shape and uses tombstones as revision/visibility fences. This grouping must not be used to import deletion markers or permissions as ordinary app records.
+
+### Scope correction still needed
+
+The verifier currently errs on the safe side: it marks every storage identifier that appears as a parameter anywhere in a file, or has duplicate literal declarations, as unresolved. That prevents false resolutions but also leaves source-literal variables such as the six named Doors98 keys above unresolved. The next code task is a lexical binding-aware resolver (using the existing TypeScript parser dependency) so an identifier is resolved only to its declaration in the call's actual scope. Keep unbound parameters, reassigned variables, dynamic expressions and unknown aliases unresolved. Do not relax the current guard with a file-wide name exception.
+
 ## What this batch closes
 
 - All 354 expressions are accounted for by their source module and owner domain; 33 previously hidden behind file-wide name collisions are now conservatively unresolved.
@@ -43,8 +88,9 @@ This is an owner-module inventory, not proof that every dynamic value has been r
 
 ## Still open before storage inventory can be called complete
 
-1. Trace each parameterized Doors98/shared-OS helper to its call sites and record the exact key, bounded family or explicit non-portable exclusion. This module accounts for 110 expressions.
-2. Trace the 109 kernel expressions to their owner-specific call sites. Prove each dynamic local-service, tombstone, package, restore and recovery key against the corresponding source validator and namespace.
+1. Replace the conservative file-wide ambiguity set with a lexical binding-aware resolver. First prove the six named Doors98 literal keys and the bounded current/legacy aliases without granting exceptions by identifier name.
+2. Trace the 85 generic Doors98 `key` argument calls to their call sites and record the exact key, bounded family or explicit non-portable exclusion. Keep publisher trust explicitly excluded.
+3. Trace the 109 kernel expressions by the argument groups above. Prove local-service, tombstone, fallback, package, workflow, preference and recovery key builders against their validators and exact owner IDs.
 3. Finish the smaller call-site maps for site runtime, Echonoise, HYPNOGRAFT, Tiny Games and the remaining modules. Do not widen a pattern merely to make a scan pass.
 4. Reconcile all 11 dynamic localStorage key families against live call sites and exact owner IDs.
 5. Complete separate inventories for IndexedDB stores/schema versions, OPFS paths, Blob/File references and browser-bound file/directory handles. The existing dynamic IndexedDB open classifications are complete and must not be repeated.

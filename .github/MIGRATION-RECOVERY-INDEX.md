@@ -31,7 +31,7 @@ At the time this index was assembled, 86 repository branches were enumerated. Th
 
 - The scope-conservative source scan found 354 computed or parameterized localStorage argument expressions across 14 source modules. It treats function parameters and duplicate literal declarations as ambiguous instead of resolving them through the file-wide constants map; this surfaced 33 additional calls, including three Creative Tools and seven Web Experiments calls. The per-module counts and source-boundary assertions are in `v2/scripts/verify-legacy-storage-surface.mjs`.
 - Read [`v2/docs/migration/computed-localstorage-owner-inventory.md`](../v2/docs/migration/computed-localstorage-owner-inventory.md) before repeating this work. It records each module's owner domain and what still needs caller-to-key resolution.
-- Largest remaining call-site groups: `runtime/projects/categories/projects-category-operating-systems.js` (110) and `runtime/projects/projects-core.js` (109).
+- Largest remaining call-site groups: `runtime/projects/categories/projects-category-operating-systems.js` (110) and `runtime/projects/projects-core.js` (109). Doors98 splits into 85 generic `key` helper arguments and 25 named arguments; `publisherTrustKey` is a non-portable security capability. The kernel splits into 42 generic `key`, 28 `tombstoneKey`, 16 `fallbackKey`, and the remaining 23 preference/workflow/package/journal forms. See the computed owner inventory before repeating this trace.
 - This is not a claim that all computed keys are resolved or migratable. OPFS, Blob/File and browser-bound handle inventories remain open. No visitor data was accessed or changed.
 - Dynamic IndexedDB open sites are already classified; do not repeat that audit.
 

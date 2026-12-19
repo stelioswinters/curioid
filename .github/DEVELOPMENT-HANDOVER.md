@@ -25,7 +25,7 @@
 
 - Audited source snapshot before this documentation/verifier commit: `d6992f5e672ebf16200206acb964e8d3bde9c6e1`.
 - The scope-conservative legacy scanner reports 354 computed or parameterized localStorage argument expressions. All are now pinned to 14 owner modules with exact per-file expected counts and source-boundary assertions in `v2/scripts/verify-legacy-storage-surface.mjs`.
-- The [computed localStorage owner inventory](../v2/docs/migration/computed-localstorage-owner-inventory.md) records module owners and the remaining caller-to-key proof. The two largest groups are the shared operating-system binders (110) and projects-core (109).
+- The [computed localStorage owner inventory](../v2/docs/migration/computed-localstorage-owner-inventory.md) now records module owners plus helper-level grouping for the two largest modules: Doors98 has 85 generic `key` argument calls and 25 named arguments (six are exact source literals or a security exclusion); projects-core has 109 calls grouped across `key`, tombstone, fallback, workflow, preference and app-package helpers. The next code task is lexical binding-aware resolution, not name-based allowlist relaxation.
 - This batch classifies source modules; it does not assert that every dynamic key is fully mapped, does not add migration code and does not authorize visitor-data access. Exact key/caller, OPFS, Blob/File and filesystem-handle inventory remains open.
 - No visitor data, local records, main, production hosting or live site was touched.
 
