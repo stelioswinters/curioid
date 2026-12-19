@@ -54,6 +54,10 @@ try{
  await openFieldNotes(page);
  await page.waitForFunction(()=>document.querySelector('[data-field-notes-migration]')?.hidden===false);
  assert.equal(await page.locator('[data-field-notes-count]').textContent(),'IMPORT PENDING');
+ const pendingSnapshot=await page.evaluate(()=>window.CurioidAnomalies?.snapshot());
+ assert.equal(pendingSnapshot?.migrationPending,true);
+ assert.equal(pendingSnapshot?.notes.length,0,'Unapproved legacy notes must not be exposed through the shared Field Notes API.');
+ assert.equal(pendingSnapshot?.mode,'off','Discovery mode must stay off until the owner chooses how to handle the legacy notebook.');
  const initialRaw=await page.evaluate(key=>localStorage.getItem(key),oldKeys[0]);
  const initial=JSON.parse(initialRaw);
  assert.equal(initial.mode,'subtle');assert.equal(initial.notes[0].eventId,'registry:unclaimed-receipt:001');
