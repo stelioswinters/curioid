@@ -404,6 +404,30 @@ function describeAllowedStorageParameterUse(node, sourceFile) {
   return null;
 }
 
+function resolveVerifiedVisitorToolboxStoreProperty(argument, checker) {
+  if (!ts.isPropertyAccessExpression(argument)
+    || !ts.isIdentifier(argument.expression)
+    || argument.expression.text !== 'STORE') return null;
+  const storeSymbol = checker.getSymbolAtLocation(argument.expression);
+  const declarations = (storeSymbol?.declarations || []).filter(ts.isVariableDeclaration);
+  if (declarations.length !== 1) return null;
+  const initializer = declarations[0].initializer;
+  if (!initializer || !ts.isCallExpression(initializer)
+    || !ts.isPropertyAccessExpression(initializer.expression)
+    || !ts.isIdentifier(initializer.expression.expression)
+    || initializer.expression.expression.text !== 'Object'
+    || initializer.expression.name.text !== 'freeze'
+    || initializer.arguments.length !== 1
+    || !ts.isObjectLiteralExpression(initializer.arguments[0])) return null;
+  const property = initializer.arguments[0].properties.find(item =>
+    ts.isPropertyAssignment(item)
+    && (ts.isIdentifier(item.name) || ts.isStringLiteral(item.name))
+    && item.name.text === argument.name.text
+  );
+  if (!property || !ts.isPropertyAssignment(property) || !ts.isStringLiteral(property.initializer)) return null;
+  return property.initializer.text;
+}
+
 function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
   const empty = { parameterKeyDomains: new Map(), helperProofs: new Map() };
   const path = sourceFile.fileName.replaceAll('\\\\', '/');
@@ -611,7 +635,8 @@ function collectVerifiedStorageHelperKeyDomains(sourceFile, checker) {
         const forwardedDomain = result.parameterKeyDomains.get(checker.getSymbolAtLocation(argument));
         if (forwardedDomain) return [...forwardedDomain];
       }
-      const key = resolveLexicalStorageKey(argument, checker);
+      const key = resolveVerifiedVisitorToolboxStoreProperty(argument, checker)
+        ?? resolveLexicalStorageKey(argument, checker);
       return typeof key === 'string' && key.length > 0 ? [key] : null;
     });
     assert.ok(callerKeys.every(keys => Array.isArray(keys) && keys.length > 0 && keys.every(key => typeof key === 'string' && key.length > 0)),
