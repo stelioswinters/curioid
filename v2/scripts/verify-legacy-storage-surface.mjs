@@ -316,6 +316,74 @@ function resolveLexicalStorageKey(argument, checker, resolving = new Set()) {
   return resolveLexicalStorageKey(declaration.initializer, checker, nextResolving);
 }
 
+function classifyLexicalStorageArgument(argument) {
+  if (ts.isStringLiteral(argument)) return 'string-literal';
+  if (ts.isNoSubstitutionTemplateLiteral(argument)) return 'template-literal';
+  if (ts.isTemplateExpression(argument)) return 'template-expression';
+  if (ts.isIdentifier(argument)) return 'identifier';
+  if (ts.isPropertyAccessExpression(argument)) return 'property-access';
+  if (ts.isElementAccessExpression(argument)) return 'element-access';
+  if (ts.isBinaryExpression(argument) && argument.operatorToken.kind === ts.SyntaxKind.PlusToken) return 'concatenation';
+  if (ts.isCallExpression(argument)) return 'call-expression';
+  if (ts.isConditionalExpression(argument)) return 'conditional-expression';
+  if (ts.isParenthesizedExpression(argument)) return classifyLexicalStorageArgument(argument.expression);
+  return ts.SyntaxKind[argument.kind]?.toLowerCase().replace(/expression$/, '-expression') || 'other-expression';
+}
+
+function classifyRawStorageArgument(argument) {
+  const value = argument.trim();
+  if (/^['"]/.test(value)) return 'string-literal';
+  if (/^`/.test(value)) return value.includes('${') ? 'template-expression' : 'template-literal';
+  if (/^[A-Za-z_$][\\w$]*$/.test(value)) return 'identifier';
+  if (/^[A-Za-z_$][\\w$]*\\s*\\./.test(value)) return 'property-access-or-method';
+  if (/\\+/.test(value)) return 'concatenation';
+  if (/\\(/.test(value)) return 'call-or-complex-expression';
+  return 'other-expression';
+}
+
+function isStorageHelperBoundary(node) {
+  return ts.isFunctionDeclaration(node)
+    || ts.isFunctionExpression(node)
+    || ts.isArrowFunction(node)
+    || ts.isMethodDeclaration(node)
+    || ts.isGetAccessorDeclaration(node)
+    || ts.isSetAccessorDeclaration(node)
+    || ts.isConstructorDeclaration(node);
+}
+
+function describeStorageHelperBoundary(boundary, sourceFile) {
+  if (boundary.name) return boundary.name.getText(sourceFile);
+  const parent = boundary.parent;
+  if (ts.isVariableDeclaration(parent) && parent.initializer === boundary) {
+    return parent.name.getText(sourceFile);
+  }
+  if (ts.isPropertyAssignment(parent) && parent.initializer === boundary) {
+    return parent.name.getText(sourceFile);
+  }
+  if (ts.isPropertyDeclaration(parent) && parent.initializer === boundary) {
+    return parent.name.getText(sourceFile);
+  }
+  if (ts.isBinaryExpression(parent)
+    && parent.right === boundary
+    && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+    return parent.left.getText(sourceFile);
+  }
+  if (ts.isCallExpression(parent) && parent.arguments.some(argument => argument === boundary)) {
+    return 'callback:' + parent.expression.getText(sourceFile).replace(/\\s+/g, ' ').slice(0, 80);
+  }
+  return '<anonymous-function>';
+}
+
+function describeContainingStorageHelper(node, sourceFile) {
+  const helpers = [];
+  for (let current = node.parent; current; current = current.parent) {
+    if (isStorageHelperBoundary(current)) {
+      helpers.push(describeStorageHelperBoundary(current, sourceFile));
+    }
+  }
+  return helpers.reverse().join(' > ') || '<module>';
+}
+
 function collectLexicalLocalStorageArguments(sourceFile, checker) {
   const resolvedByCallStart = new Map();
   const visit = node => {
@@ -329,10 +397,14 @@ function collectLexicalLocalStorageArguments(sourceFile, checker) {
         && ts.isIdentifier(receiver.expression)
         && ['window', 'self', 'globalThis'].includes(receiver.expression.text);
       if ((isDirectStorage || isWindowStorage) && node.arguments.length > 0) {
-        resolvedByCallStart.set(
-          node.getStart(sourceFile),
-          resolveLexicalStorageKey(node.arguments[0], checker),
-        );
+        const argument = node.arguments[0];
+        resolvedByCallStart.set(node.getStart(sourceFile), {
+          key: resolveLexicalStorageKey(argument, checker),
+          argument: argument.getText(sourceFile).slice(0, 180),
+          argumentForm: classifyLexicalStorageArgument(argument),
+          helper: describeContainingStorageHelper(node, sourceFile),
+          callsite: node.getText(sourceFile).replace(/\\s+/g, ' ').slice(0, 240),
+        });
       }
     }
     ts.forEachChild(node, visit);
@@ -376,6 +448,27 @@ assert.equal(
   false,
   'Unreviewed release paths must not be accepted as operational exclusions.',
 );
+
+const diagnosticFixture = ts.createSourceFile(
+  'storage-diagnostic-fixture.js',
+  'function persistRecord(key) { localStorage.setItem(key, "value"); } const clearRecord = () => localStorage.removeItem("value");',
+  ts.ScriptTarget.Latest,
+  true,
+  ts.ScriptKind.JS,
+);
+const fixtureCalls = [];
+const collectFixtureCalls = node => {
+  if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
+    && ['getItem', 'setItem', 'removeItem'].includes(node.expression.name.text)) fixtureCalls.push(node);
+  ts.forEachChild(node, collectFixtureCalls);
+};
+collectFixtureCalls(diagnosticFixture);
+assert.equal(fixtureCalls.length, 2, 'Storage diagnostics must identify both named-function and arrow-function callsites.');
+assert.equal(describeContainingStorageHelper(fixtureCalls[0], diagnosticFixture), 'persistRecord');
+assert.equal(classifyLexicalStorageArgument(fixtureCalls[0].arguments[0]), 'identifier');
+assert.match(fixtureCalls[0].getText(diagnosticFixture), /localStorage\\.setItem\\(key, "value"\\)/);
+assert.equal(describeContainingStorageHelper(fixtureCalls[1], diagnosticFixture), 'clearRecord');
+assert.equal(classifyLexicalStorageArgument(fixtureCalls[1].arguments[0]), 'string-literal');
 
 for (const file of [...files].sort()) {
   const source = await readFile(file, 'utf8');
@@ -431,18 +524,35 @@ for (const file of [...files].sort()) {
   const callPattern = /\b(?:window\s*\.\s*)?localStorage\s*\.\s*(getItem|setItem|removeItem)\s*\(\s*([^,\r\n)]+)/g;
   for (const match of source.matchAll(callPattern)) {
     let key;
+    let diagnostic;
     if (lexicalLocalStorageArguments) {
       // Ignore regex matches that are comments or string contents; only AST
       // call expressions are eligible for classification in JS/MJS sources.
       if (!lexicalLocalStorageArguments.has(match.index)) continue;
-      key = lexicalLocalStorageArguments.get(match.index) ?? null;
+      diagnostic = lexicalLocalStorageArguments.get(match.index);
+      key = diagnostic.key;
     } else {
       // HTML has no standalone JavaScript source file here; keep its previous
       // conservative treatment until inline-script extraction is implemented.
-      key = resolveKeyArgument(match[2], constants, ambiguousKeyNames);
+      const argument = match[2].trim();
+      key = resolveKeyArgument(argument, constants, ambiguousKeyNames);
+      diagnostic = {
+        argument: argument.slice(0, 180),
+        argumentForm: classifyRawStorageArgument(argument),
+        helper: 'HTML inline-script fallback (not AST parsed)',
+        callsite: match[0].replace(/\\s+/g, ' ').slice(0, 240),
+      };
     }
     if (key === null) {
-      unresolvedArguments.push({ file: label, line: sourceLine(source, match.index), method: match[1], argument: match[2].trim().slice(0, 180) });
+      unresolvedArguments.push({
+        file: label,
+        line: sourceLine(source, match.index),
+        method: match[1],
+        argument: diagnostic.argument,
+        argumentForm: diagnostic.argumentForm,
+        helper: diagnostic.helper,
+        callsite: diagnostic.callsite,
+      });
       continue;
     }
     const identity = label + ':' + key;
@@ -637,18 +747,34 @@ const expectedComputedArgumentCounts = computedArgumentOwnerContracts.filter(({e
 const observedComputedArgumentCounts = [...computedArgumentCounts].sort(([a],[b])=>a.localeCompare(b));
 const unresolvedCallGroupMap = new Map();
 for (const item of unresolvedArguments) {
-  const identity = JSON.stringify([item.file, item.method, item.argument]);
+  const identity = JSON.stringify([item.file, item.method, item.argumentForm, item.helper, item.argument]);
   let group = unresolvedCallGroupMap.get(identity);
   if (!group) {
-    group = { file: item.file, method: item.method, argument: item.argument, lines: [] };
+    group = {
+      file: item.file,
+      method: item.method,
+      argumentForm: item.argumentForm,
+      helper: item.helper,
+      argument: item.argument,
+      lines: [],
+      callSites: [],
+    };
     unresolvedCallGroupMap.set(identity, group);
   }
   group.lines.push(item.line);
+  group.callSites.push({ line: item.line, expression: item.callsite });
 }
 const unresolvedCallGroups = [...unresolvedCallGroupMap.values()]
-  .map(group => ({ ...group, count: group.lines.length, lines: [...group.lines].sort((a, b) => a - b) }))
+  .map(group => ({
+    ...group,
+    count: group.lines.length,
+    lines: [...group.lines].sort((a, b) => a - b),
+    callSites: [...group.callSites].sort((a, b) => a.line - b.line || a.expression.localeCompare(b.expression)),
+  }))
   .sort((a, b) => a.file.localeCompare(b.file)
+    || a.helper.localeCompare(b.helper)
     || a.method.localeCompare(b.method)
+    || a.argumentForm.localeCompare(b.argumentForm)
     || b.count - a.count
     || a.argument.localeCompare(b.argument));
 assert.equal(
@@ -663,6 +789,10 @@ for (const group of unresolvedCallGroups) {
     'Unresolved localStorage diagnostic line count differs from its call count: ' + group.file);
   assert.ok(group.lines.every(line => Number.isInteger(line) && line > 0),
     'Unresolved localStorage diagnostic contains an invalid source line: ' + group.file);
+  assert.ok(group.argumentForm && group.helper && group.callSites.length === group.count,
+    'Every unresolved localStorage group must include argument form, helper and exact callsite diagnostics: ' + group.file);
+  assert.ok(group.callSites.every(site => Number.isInteger(site.line) && site.expression.length > 0),
+    'Unresolved localStorage diagnostic contains an invalid callsite: ' + group.file);
 }
 process.stdout.write('LEXICAL_STORAGE_DIAGNOSTIC ' + JSON.stringify({
   total: unresolvedArguments.length,
