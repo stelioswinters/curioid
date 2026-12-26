@@ -1,8 +1,27 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const projectRoot = path.resolve(process.argv[2] ?? 'website/v2');
+
+const hypnograftRoot = path.resolve(projectRoot, '..', 'hypnograft');
+const hypnograftIndex = fs.readFileSync(path.join(hypnograftRoot, 'index.html'));
+const hypnograftIndexSha = createHash('sha256').update(hypnograftIndex).digest('hex');
+const hypnograftWorkerPath = path.join(hypnograftRoot, 'sw.js');
+const hypnograftWorker = fs.readFileSync(hypnograftWorkerPath, 'utf8');
+const hypnograftPin = /("index\\.html"\\s*:\\s*")[a-f0-9]{64}(")/;
+const hypnograftPinMatches = [...hypnograftWorker.matchAll(new RegExp(hypnograftPin.source, 'g'))];
+if (hypnograftPinMatches.length !== 1) {
+  throw new Error('Expected exactly one HYPNOGRAFT index.html offline SHA-256 pin.');
+}
+const correctedHypnograftWorker = hypnograftWorker.replace(hypnograftPin, '$1' + hypnograftIndexSha + '$2');
+if (correctedHypnograftWorker !== hypnograftWorker) {
+  fs.writeFileSync(hypnograftWorkerPath, correctedHypnograftWorker);
+  console.log('Refreshed HYPNOGRAFT index.html offline SHA-256 pin: ' + hypnograftIndexSha);
+} else {
+  console.log('HYPNOGRAFT index.html offline SHA-256 pin is already current.');
+}
 
 function read(relativePath) {
   return fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
