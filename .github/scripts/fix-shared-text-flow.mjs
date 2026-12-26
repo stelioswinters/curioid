@@ -98,6 +98,43 @@ for (const file of cssFiles) {
 assert.ok([...changedCss.keys()].some((file) => path.basename(file) === 'curioid-ui-foundation.css'), 'Foundation stylesheet was not changed.');
 assert.ok([...changedCss.keys()].some((file) => path.basename(file) === 'curioid-page-content-fit.css'), 'Page-fit stylesheet was not changed.');
 
+// Narrow the second shared text-flow rule in the Astro site and the
+// common copy styles used by Creative Workspaces and Visitor Toolbox.
+const responsiveSource = path.join(sourceRoot, 'v2/src/styles/tokens-responsive.css');
+let responsiveTextCss = await readFile(responsiveSource, 'utf8');
+const beforeResponsive = responsiveTextCss;
+responsiveTextCss = responsiveTextCss
+  .replaceAll('overflow-wrap:anywhere;word-break:normal;', 'overflow-wrap:break-word;word-break:normal;')
+  .replaceAll('overflow-wrap:anywhere;word-break:normal;text-wrap:pretty;', 'overflow-wrap:break-word;word-break:normal;text-wrap:pretty;');
+if (!responsiveTextCss.includes(':where(.filename,.url,.path,.identifier){overflow-wrap:anywhere;}')) {
+  responsiveTextCss += String.fromCharCode(10) + ':where(.filename,.url,.path,.identifier){overflow-wrap:anywhere;word-break:normal;}' + String.fromCharCode(10);
+}
+if (responsiveTextCss !== beforeResponsive) await writeFile(responsiveSource, responsiveTextCss, 'utf8');
+
+const catalogueSource = path.join(sourceRoot, 'v2/src/styles/tokens-catalogue.css');
+let catalogueCss = await readFile(catalogueSource, 'utf8');
+catalogueCss = catalogueCss.replace(
+  '.basic-continue-card>strong { min-width:0; overflow-wrap:anywhere;',
+  '.basic-continue-card>strong { min-width:0; overflow-wrap:break-word;',
+);
+if (catalogueCss !== await readFile(catalogueSource, 'utf8')) await writeFile(catalogueSource, catalogueCss, 'utf8');
+
+const glitchyardSource = path.join(sourceRoot, 'v2/src/styles/glitchyard.css');
+let glitchyardCss = await readFile(glitchyardSource, 'utf8');
+glitchyardCss = glitchyardCss
+  .replace('.dt-unit-help p{margin:6px 0 0;max-width:100%;overflow-wrap:anywhere}', '.dt-unit-help p{margin:6px 0 0;max-width:100%;overflow-wrap:break-word}')
+  .replace('.glitchyard-app .dt-recipe-step-label{flex:1;min-width:0;color:#dfe7eb;font-size:10px;overflow-wrap:anywhere}', '.glitchyard-app .dt-recipe-step-label{flex:1;min-width:0;color:#dfe7eb;font-size:10px;overflow-wrap:break-word}')
+  .replace('.glitchyard-app .dt-recipe-step-meta{color:#9eabb8;font:9px/1.45 ui-monospace,monospace;overflow-wrap:anywhere}', '.glitchyard-app .dt-recipe-step-meta{color:#9eabb8;font:9px/1.45 ui-monospace,monospace;overflow-wrap:break-word}');
+if (glitchyardCss !== await readFile(glitchyardSource, 'utf8')) await writeFile(glitchyardSource, glitchyardCss, 'utf8');
+
+const toolboxFiles = files.filter((file) => path.basename(file) === 'visitor-toolbox.css');
+for (const file of toolboxFiles) {
+  const before = await readFile(file, 'utf8');
+  const after = before
+    .replaceAll('overflow-wrap:anywhere', 'overflow-wrap:break-word');
+  if (after !== before) await writeFile(file, after, 'utf8');
+}
+
 const sourceFiles = files.filter((file) => /\.(?:js|mjs|cjs)$/.test(file));
 let pinFiles = 0;
 for (const file of sourceFiles) {
