@@ -56,7 +56,7 @@ jobs:
             npx playwright install --with-deps chromium &&
             node ../../.github/scripts/capture-app-thumbnails.mjs &&
             npx astro check &&
-            node -e "const fs=require('node:fs'); const path=require('node:path'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); const dir='src/data/experiences'; const ids=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')).map(x=>x.id)); const absent=ids.filter(id=>!fs.existsSync(path.join('dist/app-thumbnails',id+'.webp'))); if(absent.length) throw new Error('Missing app screenshots: '+absent.join(', ')); console.log('Production output verified: '+required.length+' critical paths and '+ids.length+' app screenshots.');" &&
+            node -e "const fs=require('node:fs'); const path=require('node:path'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/app-thumbnails/manifest.json','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); const dir='src/data/experiences'; const ids=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')).map(x=>x.id)); const absent=ids.filter(id=>!fs.existsSync(path.join('dist/app-thumbnails',id+'.webp'))); if(absent.length) throw new Error('Missing app screenshots: '+absent.join(', ')); console.log('Production output verified: '+required.length+' critical paths and '+ids.length+' app screenshots.');" &&
             node ../../.github/scripts/verify-curioid-release.mjs .
 
       - name: Install Chromium and run browser acceptance
@@ -102,7 +102,8 @@ jobs:
           set -Eeuo pipefail
           tmp_file="$(mktemp)"
           header_file="$(mktemp)"
-          trap 'rm -f "$tmp_file" "$header_file"' EXIT
+          manifest_file="$(mktemp)"
+          trap 'rm -f "$tmp_file" "$header_file" "$manifest_file"' EXIT
           browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
           candidates=("https://stelioswinters.com/curioid/" "https://stelioswinters.github.io/curioid/")
           [[ -z "${PAGE_URL:-}" ]] || candidates=("${PAGE_URL/http:/https:}" "${candidates[@]}")
@@ -164,6 +165,7 @@ jobs:
             "generated/doors98.js"
             "generated/umbra-page.js"
             "generated/echonoise-page.js"
+            "app-thumbnails/manifest.json"
             "app-thumbnails/duo.webp"
             "app-thumbnails/doors98.webp"
             "app-thumbnails/sandbox-os.webp"
@@ -173,6 +175,22 @@ jobs:
             echo "Asset probe: /${asset} -> HTTP ${status:-request-failed}"
             [[ "$status" == "200" ]] || { echo "::error::Live asset failed: /${asset}"; exit 1; }
           done
+
+          manifest_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 -A "$browser_ua" --output "$manifest_file" --write-out '%{http_code}' "${site_base}app-thumbnails/manifest.json" || true)"
+          [[ "$manifest_status" == "200" ]] || { echo "::error::Live app thumbnail manifest failed: HTTP ${manifest_status:-request-failed}"; exit 1; }
+          jq -e 'length == 58' "$manifest_file" > /dev/null || { echo "::error::Expected 58 app routes in the live manifest."; exit 1; }
+          mapfile -t app_ids < <(jq -r '.[].id' "$manifest_file")
+          mapfile -t app_routes < <(jq -r '.[].route' "$manifest_file")
+          [[ "${#app_ids[@]}" -eq 58 && "${#app_routes[@]}" -eq 58 ]] || { echo "::error::Incomplete live app route manifest."; exit 1; }
+          for index in "${!app_ids[@]}"; do
+            route="${app_routes[$index]}"
+            route_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" --output /dev/null --write-out '%{http_code}' "${site_base}${route}" || true)"
+            echo "Live app route: /${route} -> HTTP ${route_status:-request-failed}"
+            [[ "$route_status" == "200" ]] || { echo "::error::Live app route failed: /${route}"; exit 1; }
+            thumbnail_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" --output /dev/null --write-out '%{http_code}' "${site_base}app-thumbnails/${app_ids[$index]}.webp" || true)"
+            [[ "$thumbnail_status" == "200" ]] || { echo "::error::Live app thumbnail failed: ${app_ids[$index]}.webp"; exit 1; }
+          done
+          echo "Verified all ${#app_ids[@]} live app routes and their real screenshots."
 
           for route in "apps/dark-looper/" "apps/sound-garden/"; do
             url="${site_base}${route}?curioid_release=${GITHUB_SHA}"
