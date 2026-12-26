@@ -4,7 +4,7 @@ import { mkdir, writeFile, appendFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
-const baseUrl = (process.argv[2] || 'https://stelioswinters.com/curioid/').replace(/\/?$/, '/');
+let baseUrl = (process.argv[2] || 'https://stelioswinters.com/curioid/').replace(/\/?$/, '/');
 const out = path.resolve(process.env.AUDIT_OUTPUT_DIR || 'qa-live-app-entry');
 await mkdir(out, { recursive: true });
 function msg(e) { return String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 500); }
@@ -80,8 +80,20 @@ async function interact(page) {
 const results = [], setupFailures = [];
 let browser;
 try {
-  const mr = await fetch(new URL('app-thumbnails/manifest.json', baseUrl), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
-  if (!mr.ok) throw new Error('Live app manifest returned HTTP ' + mr.status);
+  let mr = null;
+  const candidates = [baseUrl];
+  if (new URL(baseUrl).hostname === 'stelioswinters.com') candidates.push('https://stelioswinters.github.io/curioid/');
+  const probeResults = [];
+  for (const candidate of candidates) {
+    const response = await fetch(new URL('app-thumbnails/manifest.json', candidate), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
+    probeResults.push(candidate + ' -> HTTP ' + response.status);
+    if (response.ok) {
+      baseUrl = candidate.replace(/\/?$/, '/');
+      mr = response;
+      break;
+    }
+  }
+  if (!mr) throw new Error('Could not access a public app manifest: ' + probeResults.join('; '));
   const manifest = await mr.json();
   if (!Array.isArray(manifest) || manifest.length !== 58) throw new Error('Expected 58 app entries; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));
   if (new Set(manifest.map(function (a) { return a.id; })).size !== manifest.length) throw new Error('Duplicate app IDs in live manifest');
