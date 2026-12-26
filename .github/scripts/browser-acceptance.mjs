@@ -192,7 +192,7 @@ try {
     if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '0') {
       recordFailure('The featured carousel previous control did not return to its first group.');
     }
-    for (let turn = 0; turn < 6; turn += 1) await featuredNext.click();
+    for (let turn = 0; turn < 5; turn += 1) await featuredNext.click();
     if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '5' || !(await featuredNext.isDisabled())) {
       recordFailure('The featured carousel did not stop correctly at its final group.');
     }
