@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path';
+import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
 const require = createRequire(path.join(process.cwd(), 'package.json'));
@@ -17,6 +18,14 @@ try {
     reducedMotion: 'reduce',
   });
   const page = await context.newPage();
+  const visualQaDirectory = path.join(process.cwd(), 'qa-visuals');
+  await mkdir(visualQaDirectory, { recursive: true });
+  const saveVisual = (name) => page.screenshot({
+    path: path.join(visualQaDirectory, name),
+    fullPage: true,
+    animations: 'disabled',
+  });
+
   page.setDefaultTimeout(8000);
   page.on('pageerror', (error) => recordFailure('Unhandled page error at ' + page.url() + ': ' + error.message));
   page.on('console', (message) => {
@@ -139,6 +148,8 @@ try {
   }
 
   await visit('', 'What would you like to do?');
+  await page.waitForTimeout(250);
+  await saveVisual('homepage-desktop.png');
   // Guard the restored v0.3.629 homepage hierarchy while retaining newer controls.
   for (const [selector, label] of [
     ['.sidebar-categories', 'Always-visible category navigation'],
@@ -217,6 +228,10 @@ try {
   }
   const modeToggle = page.locator('#homepage-settings-mode-toggle');
   const settings = page.locator('#homepage-settings');
+  if (await settings.getAttribute('open') === null) await settings.locator('summary').click();
+  await page.waitForTimeout(150);
+  await saveVisual('settings-desktop.png');
+
   const homepageThumbs = await page.locator('img.app-screenshot').count();
   if (homepageThumbs < 58) {
     recordFailure('Homepage is missing real app screenshots: found ' + homepageThumbs + ' image cards, expected at least 58.');
@@ -228,7 +243,7 @@ try {
   if (await modeToggle.count() !== 1) {
     recordFailure('Basic/Expert settings switch is missing from the homepage.');
   } else {
-    await settings.locator('summary').click();
+    if (await settings.getAttribute('open') === null) await settings.locator('summary').click();
     const settingsCopy = await settings.locator('.settings-panel').innerText();
     const settingsTypography = await settings.locator('.settings-panel-copy').evaluate((element) => ({
       fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
@@ -259,6 +274,9 @@ try {
   if (!focusedTag || focusedTag === 'body') recordFailure('Keyboard Tab did not move focus to an interactive element.');
 
   await page.setViewportSize({ width: 320, height: 740 });
+  if (await settings.getAttribute('open') !== null) await settings.locator('summary').click();
+  await page.waitForTimeout(200);
+  await saveVisual('homepage-mobile-320.png');
   await page.waitForTimeout(450);
   const homeOverflowReport = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
