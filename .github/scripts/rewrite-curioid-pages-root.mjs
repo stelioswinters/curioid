@@ -8,7 +8,7 @@ const textExtensions = new Set([
   '.html', '.htm', '.js', '.mjs', '.cjs', '.css', '.json', '.webmanifest',
   '.xml', '.txt', '.svg', '.map', '.md',
 ]);
-const rootPrefix = /(?<![A-Za-z0-9._~%+-])\\/curioid(?=\\/|[?#"'\x60\\\\\\s)]|$)/g;
+const rootPrefix = new RegExp('(?<![A-Za-z0-9._~%+-])/curioid(?=/|[^A-Za-z0-9._~%+-]|$)', 'g');
 let rewrittenFiles = 0;
 let rewrittenReferences = 0;
 const htmlFiles = [];
@@ -36,7 +36,7 @@ async function walk(directory, relative = '') {
       rewrittenReferences += references;
     }
     textFiles.push({ absolute, relative: rel });
-    if (/\\.html?$/i.test(entry.name)) htmlFiles.push({ absolute, relative: rel });
+    if (/\.html?$/i.test(entry.name)) htmlFiles.push({ absolute, relative: rel });
   }
 }
 
@@ -46,13 +46,13 @@ await walk(dist);
 let refreshedIntegrity = 0;
 for (const page of htmlFiles) {
   const original = await readFile(page.absolute, 'utf8');
-  const updated = await replaceAsync(original, /<(?:script|link|img|audio|video|source)\\b[^>]*>/gi, async (tag) => {
-    const integrityMatch = tag.match(/\\bintegrity\\s*=\\s*(["'])(.*?)\\1/i);
+  const updated = await replaceAsync(original, /<(?:script|link|img|audio|video|source)\b[^>]*>/gi, async (tag) => {
+    const integrityMatch = tag.match(/\bintegrity\s*=\s*(["'])(.*?)\1/i);
     if (!integrityMatch) return tag;
-    const urlMatch = tag.match(/\\b(?:src|href)\\s*=\\s*(["'])(.*?)\\1/i);
+    const urlMatch = tag.match(/\b(?:src|href)\s*=\s*(["'])(.*?)\1/i);
     if (!urlMatch) return tag;
     const rawUrl = urlMatch[2].trim();
-    if (!rawUrl || /^(?:[a-z][a-z\\d+.-]*:|\\/\\/|data:|blob:)/i.test(rawUrl)) return tag;
+    if (!rawUrl || /^(?:[a-z][a-z\d+.-]*:|\/\/|data:|blob:)/i.test(rawUrl)) return tag;
     let pathname;
     try {
       const pageDirectory = path.posix.dirname('/' + page.relative) + '/';
@@ -63,7 +63,7 @@ for (const page of htmlFiles) {
     try {
       if (!(await stat(assetPath)).isFile()) return tag;
       const bytes = await readFile(assetPath);
-      const algorithms = integrityMatch[2].trim().split(/\\s+/).map((token) => token.split('-', 1)[0]);
+      const algorithms = integrityMatch[2].trim().split(/\s+/).map((token) => token.split('-', 1)[0]);
       const uniqueAlgorithms = [...new Set(algorithms.filter((algorithm) => ['sha256', 'sha384', 'sha512'].includes(algorithm)))];
       if (!uniqueAlgorithms.length) return tag;
       const nextIntegrity = uniqueAlgorithms.map((algorithm) => algorithm + '-' + createHash(algorithm).update(bytes).digest('base64')).join(' ');
@@ -79,10 +79,10 @@ for (const page of htmlFiles) {
 const hashes = new Set();
 for (const page of htmlFiles) {
   const html = await readFile(page.absolute, 'utf8');
-  for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)) {
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     const attributes = match[1] || '';
-    if (/\\bsrc\\s*=/i.test(attributes)) continue;
-    const typeMatch = attributes.match(/\\btype\\s*=\\s*(["'])(.*?)\\1/i);
+    if (/\bsrc\s*=/i.test(attributes)) continue;
+    const typeMatch = attributes.match(/\btype\s*=\s*(["'])(.*?)\1/i);
     const type = typeMatch ? typeMatch[2].trim().toLowerCase() : '';
     if (type && !['module', 'text/javascript', 'application/javascript', 'text/ecmascript', 'application/ecmascript'].includes(type)) continue;
     hashes.add("'sha256-" + createHash('sha256').update(match[2], 'utf8').digest('base64') + "'");
@@ -90,33 +90,33 @@ for (const page of htmlFiles) {
 }
 
 const headersPath = path.join(dist, '_headers');
-const lines = (await readFile(headersPath, 'utf8')).split(/\\r?\\n/);
-const rootIndex = lines.findIndex((line) => line.trim() === '/*' && !/^\\s/.test(line));
+const lines = (await readFile(headersPath, 'utf8')).split(/\r?\n/);
+const rootIndex = lines.findIndex((line) => line.trim() === '/*' && !/^\s/.test(line));
 if (rootIndex < 0) throw new Error('Global /* security header rule is missing from Pages _headers.');
 let cspIndex = -1;
-for (let index = rootIndex + 1; index < lines.length && /^\\s/.test(lines[index]); index += 1) {
-  if (/^\\s*Content-Security-Policy\\s*:/i.test(lines[index])) { cspIndex = index; break; }
+for (let index = rootIndex + 1; index < lines.length && /^\s/.test(lines[index]); index += 1) {
+  if (/^\s*Content-Security-Policy\s*:/i.test(lines[index])) { cspIndex = index; break; }
 }
 if (cspIndex < 0) throw new Error('Global Content-Security-Policy header is missing from Pages _headers.');
-const cspPrefix = lines[cspIndex].match(/^\\s*Content-Security-Policy\\s*:\\s*/i)?.[0] || '';
+const cspPrefix = lines[cspIndex].match(/^\s*Content-Security-Policy\s*:\s*/i)?.[0] || '';
 let csp = lines[cspIndex].slice(cspPrefix.length);
-const scriptSource = csp.match(/(?:^|;)\\s*script-src\\s+([^;]*)/i);
+const scriptSource = csp.match(/(?:^|;)\s*script-src\s+([^;]*)/i);
 if (!scriptSource) throw new Error('The Content-Security-Policy has no script-src directive.');
-const preservedSources = scriptSource[1].trim().split(/\\s+/).filter((source) => !/^'sha(?:256|384|512)-/i.test(source));
+const preservedSources = scriptSource[1].trim().split(/\s+/).filter((source) => !/^'sha(?:256|384|512)-/i.test(source));
 const nextScriptSource = [...new Set([...preservedSources, ...hashes])].join(' ');
 csp = csp.replace(scriptSource[0], scriptSource[0].replace(scriptSource[1], nextScriptSource));
 lines[cspIndex] = cspPrefix + csp;
-await writeFile(headersPath, lines.join('\\n'), 'utf8');
+await writeFile(headersPath, lines.join('\n'), 'utf8');
 
 // Redirect bookmarks from the former nested route to the new root-based route tree.
 const redirectsPath = path.join(dist, '_redirects');
 let redirects = '';
 try { redirects = await readFile(redirectsPath, 'utf8'); } catch {}
-const rules = redirects.split(/\\r?\\n/).filter((line) => line.trim());
+const rules = redirects.split(/\r?\n/).filter((line) => line.trim());
 for (const rule of ['/curioid / 301', '/curioid/* /:splat 301']) {
   if (!rules.includes(rule)) rules.push(rule);
 }
-await writeFile(redirectsPath, rules.join('\\n') + '\\n', 'utf8');
+await writeFile(redirectsPath, rules.join('\n') + '\n', 'utf8');
 
 // Assert that no root-relative reference still contains the duplicated prefix.
 const stale = [];
