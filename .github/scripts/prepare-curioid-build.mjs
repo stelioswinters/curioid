@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+
+const projectRoot = path.resolve(process.argv[2] ?? 'website/v2');
+
+function read(relativePath) {
+  return fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
+}
+
+function write(relativePath, content) {
+  fs.writeFileSync(path.join(projectRoot, relativePath), content);
+}
+
+function replaceExactly(relativePath, before, after, label) {
+  const current = read(relativePath);
+  const count = current.split(before).length - 1;
+  if (count === 0) {
+    if (current.includes(after)) {
+      console.log('Already patched: ' + label);
+      return;
+    }
+    throw new Error('Expected source pattern was not found for ' + label + ' in ' + relativePath);
+  }
+  if (count !== 1) {
+    throw new Error('Expected exactly one source pattern for ' + label + ', found ' + count);
+  }
+  write(relativePath, current.replace(before, after));
+  console.log('Patched: ' + label);
+}
+
+replaceExactly(
+  'scripts/build-umbra.mjs',
+  "const cleanupMarker='    return()=>{umbraAppSDK.dispose();unregisterUmbraAdapter();uaDispose();disposed=true;';",
+  "const cleanupMarker='    return()=>{umbraAppSDK.dispose();unregisterUmbraAdapter?.();uaDispose();disposed=true;';",
+  'UMBRA optional adapter cleanup marker'
+);
+
+replaceExactly(
+  'src/components/AudioUseGuide.astro',
+  "const { note = 'Playback starts only when you choose. Begin at a comfortable volume; headphones are optional. No microphone or upload is needed for this experience.' } = Astro.props;\n---",
+  "---\nconst { note = 'Playback starts only when you choose. Begin at a comfortable volume; headphones are optional. No microphone or upload is needed for this experience.' } = Astro.props;\n---",
+  'Audio Use Guide Astro frontmatter'
+);
+
+replaceExactly(
+  'src/experiences/doors98-arcade-batch.ts',
+  'function createArcadeBatchGame(root: HTMLElement, storage: AppStorage): Record<Doors98ArcadeBatchId, Doors98ArcadeGame> {',
+  'function createArcadeBatchGame(root: HTMLElement, storage: AppStorage): Record<Doors98ArcadeBatchId, () => Doors98ArcadeGame> {',
+  'Doors98 arcade lazy factory return type'
+);
+
+replaceExactly(
+  'src/experiences/doors98-arcade-next-batch.ts',
+  'function createGames(root: HTMLElement, storage: AppStorage): Record<Doors98ArcadeNextBatchId, Doors98ArcadeClassicsGame> {',
+  'function createGames(root: HTMLElement, storage: AppStorage): Record<Doors98ArcadeNextBatchId, () => Doors98ArcadeClassicsGame> {',
+  'Doors98 arcade-next lazy factory return type'
+);
+
+const workbenchPath = 'src/pages/workbench.astro';
+for (const [before, after, label] of [
+  ["document.querySelector('[data-workbench-search]')", "document.querySelector<HTMLInputElement>('[data-workbench-search]')", 'Workbench search input type'],
+  ["Array.from(document.querySelectorAll('[data-workbench-card]'))", "Array.from(document.querySelectorAll<HTMLElement>('[data-workbench-card]'))", 'Workbench card element types'],
+  ["Array.from(document.querySelectorAll('[data-workbench-family]'))", "Array.from(document.querySelectorAll<HTMLElement>('[data-workbench-family]'))", 'Workbench family element types'],
+  ["document.querySelector('[data-workbench-status]')", "document.querySelector<HTMLElement>('[data-workbench-status]')", 'Workbench status element type'],
+  ["document.querySelector('[data-workbench-empty]')", "document.querySelector<HTMLElement>('[data-workbench-empty]')", 'Workbench empty-state element type'],
+  ["family.querySelector('[data-workbench-card]:not([hidden])')", "family.querySelector<HTMLElement>('[data-workbench-card]:not([hidden])')", 'Workbench visible-card query type'],
+]) {
+  replaceExactly(workbenchPath, before, after, label);
+}
+
+replaceExactly(
+  'src/scripts/aether-vault-transfer.ts',
+  "    const bytes = decodeBase64(item.data, item.size);\n    const blob = new Blob([bytes], { type: item.mime || 'application/octet-stream' });\n    bytes.fill(0);",
+  "    const bytes = decodeBase64(item.data, item.size);\n    const blobBuffer = new ArrayBuffer(bytes.byteLength);\n    new Uint8Array(blobBuffer).set(bytes);\n    const blob = new Blob([blobBuffer], { type: item.mime || 'application/octet-stream' });\n    bytes.fill(0);",
+  'Aether binary BlobPart ArrayBuffer compatibility'
+);
+
+const tsconfigPath = path.join(projectRoot, 'tsconfig.json');
+const tsconfig = JSON.parse(fs.readFileSync(tsconfigPath, 'utf8'));
+tsconfig.compilerOptions ??= {};
+const types = new Set(Array.isArray(tsconfig.compilerOptions.types) ? tsconfig.compilerOptions.types : []);
+types.add('astro/client');
+types.add('node');
+tsconfig.compilerOptions.types = [...types];
+fs.writeFileSync(tsconfigPath, JSON.stringify(tsconfig, null, 2) + '\n');
+
+console.log('CURIOID build source preparation completed.');
