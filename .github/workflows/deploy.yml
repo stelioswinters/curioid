@@ -51,7 +51,8 @@ jobs:
             npm audit --audit-level=low &&
             npm run build &&
             npx astro check &&
-            node -e "const fs=require('node:fs'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); console.log('Production output smoke check passed for '+required.length+' routes/assets.');"
+            node -e "const fs=require('node:fs'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); console.log('Production output smoke check passed for '+required.length+' routes/assets.');" &&
+            node ../../.github/scripts/verify-curioid-release.mjs .
 
   deploy:
     needs: build
@@ -139,5 +140,18 @@ jobs:
             status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" --output /dev/null --write-out '%{http_code}' "${site_base}${asset}" || true)"
             echo "Asset probe: /${asset} -> HTTP ${status:-request-failed}"
             [[ "$status" == "200" ]] || { echo "::error::Live asset failed: /${asset}"; exit 1; }
+          done
+
+          for route in "apps/dark-looper/" "apps/sound-garden/"; do
+            url="${site_base}${route}?curioid_release=${GITHUB_SHA}"
+            status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --dump-header "$header_file" --output "$tmp_file" --write-out '%{http_code}' "$url" || true)"
+            echo "Cache-busted version probe: /${route} -> HTTP ${status:-request-failed}"
+            sed -n '1,12p' "$header_file" || true
+            [[ "$status" == "200" ]] || { echo "::error::Version probe failed for /${route}"; exit 1; }
+            grep -q 'CURIOID v0.3.651' "$tmp_file" || { echo "::error::Current release marker missing from /${route}"; exit 1; }
+            if grep -q 'CURIOID v0.3.642' "$tmp_file"; then
+              echo "::error::Stale release marker still served by /${route}"
+              exit 1
+            fi
           done
           echo "Live website smoke tests passed at ${site_base}"
