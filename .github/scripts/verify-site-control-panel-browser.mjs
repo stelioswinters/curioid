@@ -206,6 +206,52 @@ try {
   assert(failures.length === 0, 'Same-origin failed requests: ' + failures.join(' | '));
   await context.close();
 
+  const failureContext = await browser.newContext({
+    viewport: { width: 1365, height: 900 },
+    reducedMotion: 'reduce',
+    serviceWorkers: 'block',
+  });
+  const failurePage = await failureContext.newPage();
+  failurePage.setDefaultTimeout(7000);
+  await failurePage.route(/\/runtime\/diagnostics\/health-check\.js(?:\?|$)/, route => route.fulfill({
+    status: 503,
+    contentType: 'text/javascript; charset=utf-8',
+    headers: { 'Cache-Control': 'no-store' },
+    body: '/* deliberate Health Check load failure canary */',
+  }));
+  console.log('PANEL TEST: verify diagnostics failure fallback');
+  const failureDialog = await openExpertPanel(failurePage);
+  await failureDialog.locator('[data-control-jump="site-control-diagnostics"]').click({timeout:15000});
+  assert(await failurePage.locator('script[src*="runtime/diagnostics/health-check.js"]').count() === 0, 'Failure-path test must begin with the lazy Health Check module unloaded.');
+  await failureDialog.locator('[data-health-run]').click({timeout:15000});
+  await failurePage.waitForFunction(() => {
+    const state = document.querySelector('[data-health-state]');
+    const status = document.querySelector('[data-health-status]');
+    return (state?.textContent || '').toUpperCase().includes('UNAVAILABLE')
+      && /health check module|diagnostics could not start|could not load/i.test(status?.textContent || '');
+  }, null, { timeout: 12000 });
+  const fallbackLink = failurePage.locator('[data-health-download]');
+  const fallbackInfo = await fallbackLink.evaluate(anchor => ({
+    visible: !anchor.hidden && getComputedStyle(anchor).display !== 'none',
+    href: anchor.getAttribute('href') || '',
+    download: anchor.getAttribute('download') || '',
+    label: anchor.getAttribute('aria-label') || anchor.textContent || '',
+  }));
+  assert(fallbackInfo.visible && fallbackInfo.href.startsWith('blob:') && /\.txt$/i.test(fallbackInfo.download),
+    'A failed Health Check load must expose a downloadable local TXT fallback report: ' + JSON.stringify(fallbackInfo));
+  const fallbackText = await failurePage.evaluate(async () => {
+    const anchor = document.querySelector('[data-health-download]');
+    if (!anchor?.href?.startsWith('blob:')) return '';
+    const response = await fetch(anchor.href);
+    return response.ok ? response.text() : '';
+  });
+  assert(fallbackText.includes('CURIOID HEALTH CHECK MODULE FAILURE')
+    && fallbackText.includes('FULL TECHNICAL DETAILS')
+    && fallbackText.includes('PRIVACY'),
+    'The fallback report must include the load error, technical evidence and privacy note.');
+  console.log('PANEL TEST: failed module request retained a visible error and downloadable fallback report.');
+  await failureContext.close();
+
   const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
   const mobile = await mobileContext.newPage();
   console.log('PANEL TEST: mobile setup');
