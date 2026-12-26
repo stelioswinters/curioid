@@ -201,7 +201,6 @@ function renderIntentSearch(){
   if(!intentInput||!intentResults||!intentGrid||!appShell)return;
   const query=normalize(intentInput.value);
   intentResults.replaceChildren();
-  intentInput.setAttribute('aria-expanded',String(Boolean(query)));
   appShell.classList.toggle('is-intent-search',Boolean(query));
   intentGrid.hidden=Boolean(query);
   if(!query){intentResults.hidden=true;return;}
