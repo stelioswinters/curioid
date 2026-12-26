@@ -1,0 +1,34 @@
+name: Export CURIOID source for assisted maintenance
+
+on:
+  push:
+    paths:
+      - ".github/workflows/export-source.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Validate and extract source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          unzip -tq CURIOID.zip
+          mkdir -p website
+          unzip -q CURIOID.zip -d website
+          test -f website/v2/package.json
+          test -f website/v2/src/pages/index.astro
+      - name: Upload extracted website source
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-source-extracted
+          path: website/v2/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
