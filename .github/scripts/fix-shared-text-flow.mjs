@@ -205,7 +205,8 @@ for (const file of htmlFiles) {
     const hrefMatch = tag.match(/\bhref=(["'])([^"']+\.css(?:\?[^"']*)?)\1/i);
     const integrityMatch = tag.match(/\bintegrity=(["'])(sha(?:256|384|512))-[^"']+\1/i);
     if (!hrefMatch || !integrityMatch) return tag;
-    const href = hrefMatch[2].split('?')[0];
+    const hrefWithQuery = hrefMatch[2];
+    const href = hrefWithQuery.split('?')[0];
     const relativeHref = href.startsWith('/curioid/')
       ? href.slice('/curioid/'.length)
       : href.startsWith('/')
@@ -218,7 +219,10 @@ for (const file of htmlFiles) {
     if (!bytes) return tag;
     const algorithm = integrityMatch[2];
     const nextIntegrity = sri(algorithm, bytes);
-    const updatedTag = tag.replace(integrityMatch[0], 'integrity="' + nextIntegrity + '"');
+    const nextFileHash = createHash('sha256').update(bytes).digest('hex');
+    const nextHref = hrefWithQuery.replace(/([?&]v=sha256-)[a-f0-9]{64}/i, (_match, prefix) => prefix + nextFileHash);
+    let updatedTag = tag.replace(hrefMatch[0], 'href=' + hrefMatch[1] + nextHref + hrefMatch[1]);
+    updatedTag = updatedTag.replace(integrityMatch[0], 'integrity="' + nextIntegrity + '"');
     if (updatedTag !== tag) integrityUpdates += 1;
     return updatedTag;
   });
