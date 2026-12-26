@@ -59,7 +59,7 @@ await writeFile(baseStylesPath, baseStyles
   .replace('.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(22deg); }', '.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(12deg); }'), 'utf8');
 
 await replaceOnce(indexPath,
-  '  </div>\\n</SiteLayout>',
+  '  </div>\n</SiteLayout>',
   `  </div>
   <script is:inline>
     (() => {
