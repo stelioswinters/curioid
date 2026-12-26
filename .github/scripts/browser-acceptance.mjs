@@ -84,10 +84,22 @@ try {
   await visit('', 'Try one thing, then follow it.');
   const modeToggle = page.locator('#homepage-settings-mode-toggle');
   const settings = page.locator('#homepage-settings');
+  const homepageThumbs = await page.locator('img.app-screenshot').count();
+  if (homepageThumbs < 58) {
+    recordFailure('Homepage is missing real app screenshots: found ' + homepageThumbs + ' image cards, expected at least 58.');
+  }
+  const thumbnailSources = await page.locator('img.app-screenshot').evaluateAll((images) => images.map((image) => image.getAttribute('src') || ''));
+  if (thumbnailSources.some((source) => !source.includes('/app-thumbnails/') || !source.endsWith('.webp'))) {
+    recordFailure('One or more app cards are still using placeholder artwork instead of real screenshots.');
+  }
   if (await modeToggle.count() !== 1) {
     recordFailure('Basic/Expert settings switch is missing from the homepage.');
   } else {
     await settings.locator('summary').click();
+    const settingsCopy = await settings.locator('.settings-panel').innerText();
+    for (const requiredCopy of ['Choose how much detail you see.', 'This setting is saved in this browser.', 'Reduce animation and movement across CURIOID.', 'Tone down bright colours and hover effects.', 'Export important projects before clearing site data']) {
+      if (!settingsCopy.includes(requiredCopy)) recordFailure('Updated settings copy is missing: ' + requiredCopy);
+    }
     await modeToggle.click();
     if (await modeToggle.getAttribute('aria-checked') !== 'true') recordFailure('Expert mode did not switch on.');
     if (await page.locator('.app-shell').getAttribute('data-homepage-mode') !== 'advanced') recordFailure('Expert mode did not update the page state.');
