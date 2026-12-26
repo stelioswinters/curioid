@@ -149,6 +149,35 @@ try {
 
   await visit('', 'What would you like to do?');
   await page.waitForTimeout(250);
+  const featuredLayoutMetrics = await page.locator('#featured-track').evaluate((track) => {
+    const viewport = track.parentElement;
+    const groups = [...track.querySelectorAll('.featured-turn')];
+    const cards = groups[0] ? [...groups[0].querySelectorAll('.featured-card')] : [];
+    const rect = (element) => {
+      const box = element?.getBoundingClientRect();
+      return box ? { x: Math.round(box.x), width: Math.round(box.width), height: Math.round(box.height) } : null;
+    };
+    const trackStyle = getComputedStyle(track);
+    const groupStyle = groups[0] ? getComputedStyle(groups[0]) : null;
+    return {
+      viewport: rect(viewport),
+      track: rect(track),
+      trackWidth: trackStyle.width,
+      trackInlineWidth: track.style.width,
+      trackWidthVariable: track.style.getPropertyValue('--featured-track-width'),
+      turnWidthVariable: track.style.getPropertyValue('--featured-turn-width'),
+      trackTransform: trackStyle.transform,
+      firstGroup: rect(groups[0]),
+      firstGroupFlexBasis: groupStyle?.flexBasis,
+      firstGroupWidth: groupStyle?.width,
+      firstGridColumns: groups[0] ? getComputedStyle(groups[0].querySelector('.featured-turn-cards')).gridTemplateColumns : null,
+      firstCards: cards.map(rect),
+      groups: groups.length,
+      totalCards: track.querySelectorAll('.featured-card').length,
+      viewportOverflow: getComputedStyle(viewport).overflow,
+    };
+  });
+  console.log('FEATURED CAROUSEL LAYOUT ' + JSON.stringify(featuredLayoutMetrics));
   await saveVisual('homepage-desktop.png');
   // Guard the restored v0.3.629 homepage hierarchy while retaining newer controls.
   for (const [selector, label] of [
