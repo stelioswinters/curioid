@@ -42,6 +42,44 @@ try {
       recordFailure('Expected page content "' + expectedText + '" missing at ' + url);
     }
     await page.waitForTimeout(100);
+    await runAccessibilityAudit(route || 'homepage');
+  }
+
+  const accessibilityFindings = [];
+  let axeLoaded = false;
+  async function runAccessibilityAudit(routeLabel) {
+    try {
+      if (!axeLoaded) {
+        await page.addScriptTag({ url: new URL('axe.min.js', baseUrl).toString() });
+        axeLoaded = true;
+      }
+      const result = await page.evaluate(async () => {
+        if (!window.axe?.run) throw new Error('axe-core did not initialize.');
+        return window.axe.run(document, {
+          runOnly: {
+            type: 'tag',
+            values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+          },
+        });
+      });
+      for (const violation of result.violations) {
+        accessibilityFindings.push({
+          route: routeLabel,
+          id: violation.id,
+          impact: violation.impact || 'unknown',
+          description: violation.help,
+          helpUrl: violation.helpUrl,
+          count: violation.nodes.length,
+          nodes: violation.nodes.slice(0, 3).map((node) => ({
+            target: node.target,
+            summary: node.failureSummary?.slice(0, 450) || '',
+          })),
+        });
+      }
+      console.log('A11y audit ' + routeLabel + ': ' + result.violations.length + ' violation rules, ' + result.passes.length + ' passes, ' + result.incomplete.length + ' manual-review items.');
+    } catch (error) {
+      recordFailure('Accessibility audit could not complete on ' + routeLabel + ': ' + error.message);
+    }
   }
 
   await visit('', 'Try one thing, then follow it.');
@@ -232,6 +270,15 @@ try {
   }
 
   console.log('Browser acceptance passed: homepage, Basic/Expert mode, keyboard focus, 320px layout, offline interaction, oversized Workbench search, Escape recovery, and ' + routes.length + ' core app routes.');
+  if (accessibilityFindings.length) {
+    console.log('WCAG 2.1 A/AA findings: ' + accessibilityFindings.length + ' route/rule instances.');
+    for (const finding of accessibilityFindings) {
+      console.log('A11Y ' + finding.impact.toUpperCase() + ' [' + finding.route + '] ' + finding.id + ': ' + finding.description + ' (' + finding.count + ' nodes)');
+      for (const node of finding.nodes) console.log('  target=' + JSON.stringify(node.target) + ' ' + node.summary.replace(/\\s+/g, ' '));
+    }
+  } else {
+    console.log('WCAG 2.1 A/AA audit: no violations detected on tested pages.');
+  }
   if (diagnostics.length) {
     console.log('Non-fatal console diagnostics: ' + diagnostics.length + ' (first ' + Math.min(10, diagnostics.length) + ' shown).');
     diagnostics.slice(0, 10).forEach((item) => console.log('DIAGNOSTIC: ' + item));
