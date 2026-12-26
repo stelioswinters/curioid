@@ -225,6 +225,8 @@ health = one(health,
 // intentionally bypasses the service worker cache and stale CDN/browser copies.
 
 function applyDiagnosticReliabilityPatch() {
+  health = one(health, '  const MAX_ROUTE_CONCURRENCY = 6;', '  const MAX_ROUTE_CONCURRENCY = 4;', 'bounded route probe concurrency');
+  health = one(health, '  const ROUTE_TIMEOUT_MS = 9000;', '  const ROUTE_TIMEOUT_MS = 12000;', 'independent route timeout budget');
   const oldHeader = `      await run('Homepage response headers', () => {
         headerResponse = await fetch(deployment.href, { method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { Range: 'bytes=0-0' } });
         if (headerResponse.body?.getReader) await readResponsePrefix(headerResponse, 1);
