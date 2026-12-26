@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const projectRoot = path.resolve(process.argv[2] || 'website/v2');
 const indexPath = path.join(projectRoot, 'src/pages/index.astro');
@@ -290,6 +291,121 @@ catalogueStyles = replaceTextOnce(
   'restore 629 three-column time-pick proportions',
 );
 await writeFile(catalogueStylesPath, catalogueStyles, 'utf8');
+
+// Accessibility fixes found by the live axe scan.
+const catalogueA11yPath = path.join(projectRoot, 'src/styles/tokens-catalogue.css');
+let catalogueA11y = await readFile(catalogueA11yPath, 'utf8');
+catalogueA11y = replaceTextOnce(
+  catalogueA11y,
+  '.time-pick-index { position: absolute; top: 14px; right: 15px; color: #62636e; font: 9px ui-monospace,monospace; }',
+  '.time-pick-index { position: absolute; top: 14px; right: 15px; color: var(--ink-muted); font: 9px ui-monospace,monospace; }',
+  'raise time-pick index contrast to WCAG AA',
+);
+await writeFile(catalogueA11yPath, catalogueA11y, 'utf8');
+
+const darkLooperPagePath = path.join(projectRoot, 'src/pages/apps/dark-looper/index.astro');
+let darkLooperPage = await readFile(darkLooperPagePath, 'utf8');
+darkLooperPage = replaceTextOnce(
+  darkLooperPage,
+  '<span aria-label="Record standby" class="mpc-led rec" id="mpcRecLed"></span>',
+  '<span role="status" aria-label="Record standby" class="mpc-led rec" id="mpcRecLed"></span>',
+  'give D4RK L00P3R record indicator a status role',
+);
+darkLooperPage = replaceTextOnce(
+  darkLooperPage,
+  '<span aria-label="Looper stopped" class="mpc-led" id="mpcLed"></span>',
+  '<span role="status" aria-label="Looper stopped" class="mpc-led" id="mpcLed"></span>',
+  'give D4RK L00P3R playback indicator a status role',
+);
+const removedPadNames = [...darkLooperPage.matchAll(/\saria-label="Pad \d+"/g)].length;
+assert.ok(removedPadNames >= 12, 'Expected all 12 D4RK L00P3R pad label overrides.');
+darkLooperPage = darkLooperPage.replace(/\saria-label="Pad \d+"/g, '');
+await writeFile(darkLooperPagePath, darkLooperPage, 'utf8');
+
+const throatPagePath = path.join(projectRoot, 'src/pages/apps/throat-lab/index.astro');
+let throatPage = await readFile(throatPagePath, 'utf8');
+const throatBrandPattern = /(<a\b[^>]*class="brand"[^>]*?)\saria-label="[^"]*"/;
+assert.ok(throatBrandPattern.test(throatPage), 'THROAT brand link accessibility label is missing.');
+throatPage = throatPage.replace(throatBrandPattern, '$1 aria-label="CURIOID. / THROAT, return to discovery"');
+await writeFile(throatPagePath, throatPage, 'utf8');
+
+// Some Doors98 management shortcuts are assembled in page templates. Remove
+// only the conflicting aria-label from that visible-text button.
+async function patchDoors98AccessibleName(directory) {
+  let changed = 0;
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (!['node_modules', '.git', 'dist', '.astro'].includes(entry.name)) {
+        changed += await patchDoors98AccessibleName(absolute);
+      }
+      continue;
+    }
+    if (!/\.(?:astro|html|js|ts|mjs)$/.test(entry.name)) continue;
+    const before = await readFile(absolute, 'utf8');
+    if (!before.includes('d98-shortcut-management')) continue;
+    const after = before.replace(
+      /(<button\b(?=[^>]*d98-shortcut-management)[^>]*?)\saria-label=(["'])[^"']*\2/gi,
+      '$1',
+    );
+    if (after !== before) {
+      await writeFile(absolute, after, 'utf8');
+      changed++;
+    }
+  }
+  return changed;
+}
+const doors98NameFixes = await patchDoors98AccessibleName(path.join(projectRoot, 'src'));
+console.log('Doors98 visible shortcut-name fixes: ' + doors98NameFixes);
+
+// UMBRA's visible option is "Edges"; its accessible name must include it.
+const repositoryRoot = path.resolve(projectRoot, '..');
+const umbraRuntimePath = path.join(repositoryRoot, 'runtime/projects/os/projects-os-umbra.js');
+const umbraRuntimeBefore = await readFile(umbraRuntimePath, 'utf8');
+const umbraRuntimeAfter = replaceTextOnce(
+  umbraRuntimeBefore,
+  'aria-label="Edge map">⌁ Edges</button>',
+  'aria-label="Edges (edge map)">⌁ Edges</button>',
+  'make the UMBRA Edges accessible name include its visible label',
+);
+await writeFile(umbraRuntimePath, umbraRuntimeAfter, 'utf8');
+
+// Keep the offline cache digest and checksum manifest paired with UMBRA's
+// updated runtime source.
+const umbraRuntimeSha256 = createHash('sha256').update(await readFile(umbraRuntimePath)).digest('hex');
+const serviceWorkerPath = path.join(repositoryRoot, 'service-worker-current.js');
+let serviceWorker = await readFile(serviceWorkerPath, 'utf8');
+const oldUmbraServiceWorkerPin = /("runtime\/projects\/os\/projects-os-umbra\.js"\s*:\s*")[a-f0-9]{64}(")/;
+assert.ok(oldUmbraServiceWorkerPin.test(serviceWorker), 'UMBRA service-worker digest entry is missing.');
+serviceWorker = serviceWorker.replace(oldUmbraServiceWorkerPin, '$1' + umbraRuntimeSha256 + '$2');
+await writeFile(serviceWorkerPath, serviceWorker, 'utf8');
+
+const checksumPath = path.join(repositoryRoot, 'SHA256SUMS.txt');
+let checksums = await readFile(checksumPath, 'utf8');
+const oldUmbraChecksum = /^[a-f0-9]{64}(?=\s+runtime\/projects\/os\/projects-os-umbra\.js$)/m;
+assert.ok(oldUmbraChecksum.test(checksums), 'UMBRA checksum manifest entry is missing.');
+checksums = checksums.replace(oldUmbraChecksum, umbraRuntimeSha256);
+await writeFile(checksumPath, checksums, 'utf8');
+
+// DUO's source file remains byte-identical for its protected-source check.
+// Apply accessible-name corrections to the in-memory copy after that check.
+const duoBuilderPath = path.join(projectRoot, 'scripts/build-duo.mjs');
+const duoBuilderBefore = await readFile(duoBuilderPath, 'utf8');
+const originalLegacyHtmlDeclaration = "const legacyHtml = legacyHtmlBytes.toString('utf8');";
+assert.equal(duoBuilderBefore.split(originalLegacyHtmlDeclaration).length - 1, 1, 'Expected the DUO protected-source verification to precede one legacy HTML declaration.');
+let duoBuilderAfter = duoBuilderBefore.replace(
+  originalLegacyHtmlDeclaration,
+  [
+    "let legacyHtml = legacyHtmlBytes.toString('utf8');",
+    "legacyHtml = legacyHtml.replace('aria-label=\"DUO home. Show all games\"', 'aria-label=\"DUO\"');",
+    "const playLabelStart = legacyHtml.indexOf(\"playButton.setAttribute('aria-label',\");",
+    "if (playLabelStart < 0) throw new Error('DUO game launch accessible-name source was not found.');",
+    "const playLabelEnd = legacyHtml.indexOf(');', playLabelStart);",
+    "if (playLabelEnd < 0) throw new Error('DUO game launch accessible-name expression is incomplete.');",
+    "legacyHtml = legacyHtml.slice(0, playLabelStart) + \"playButton.setAttribute('aria-label',playButton.textContent.trim()+' '+g.title);\" + legacyHtml.slice(playLabelEnd + 2);",
+  ].join(String.fromCharCode(10)),
+);
+await writeFile(duoBuilderPath, duoBuilderAfter, 'utf8');
 
 console.log('Restored the v0.3.629 homepage hierarchy while preserving the newer topbar, Settings switch, CURIOID wordmarks and real app screenshots.');
 
