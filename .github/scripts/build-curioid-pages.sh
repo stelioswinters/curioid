@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-cd "$ROOT"
-
-SOURCE_ARCHIVE="CURIOID.zip"
+ROOT="$(pwd)"
+SOURCE_ARCHIVE="$ROOT/CURIOID.zip"
 SITE_ROOT="$ROOT/website/v2"
-DIST="$SITE_ROOT/dist"
 
 command -v node >/dev/null 2>&1 || { echo "Node.js is required." >&2; exit 1; }
-node -e 'const [major, minor, patch] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && (minor < 23 || (minor === 23 && patch < 5)))) { throw new Error("CURIOID requires Node.js >=22.23.5; found " + process.versions.node); }'
+node -e 'const [major, minor, patch] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && (minor < 23 || (minor === 23 && patch < 5)))) throw new Error("CURIOID requires Node.js >=22.23.5; found " + process.versions.node);'
 test -f "$SOURCE_ARCHIVE" || { echo "CURIOID.zip is missing." >&2; exit 1; }
 unzip -tq "$SOURCE_ARCHIVE"
 rm -rf "$ROOT/website"
@@ -35,30 +32,38 @@ node .github/scripts/apply-live-polish.mjs "$SITE_ROOT"
 node --check .github/scripts/apply-site-control-panel-overlay.mjs
 node .github/scripts/apply-site-control-panel-overlay.mjs "$SITE_ROOT"
 node --check .github/scripts/enhance-health-check.mjs
-node .github/scripts/security-policy.mjs
-node .github/scripts/export-edge-security-policy.mjs dist
+node .github/scripts/enhance-health-check.mjs "$SITE_ROOT"
+
+cd "$SITE_ROOT"
+npm install --save-dev @types/node@^22
+npm audit --audit-level=low
+npm run build
+npx playwright install --with-deps chromium
+node ../../.github/scripts/capture-app-thumbnails.mjs
+node --check ../../.github/scripts/refine-homepage-output.mjs
+node ../../.github/scripts/refine-homepage-output.mjs dist
+node --check ../../.github/scripts/export-edge-security-policy.mjs
+node ../../.github/scripts/export-edge-security-policy.mjs dist
 node ../../.github/scripts/fix-curioid-canonical.mjs dist
 npx astro check
 node ../../.github/scripts/verify-curioid-release.mjs .
 node ../../.github/scripts/fix-doors98-build-chunk-base.mjs dist
 node ../../.github/scripts/fix-app-entry-runtime.mjs dist
 
-required_output=(
-  "dist/index.html"
-  "dist/_headers"
-  "dist/edge-security-policy.json"
-  "dist/service-worker-current.js"
-  "dist/manifest.webmanifest"
-  "dist/homepage-refinement.js"
-  "dist/homepage-refinement.css"
-  "dist/app-thumbnails/manifest.json"
-  "dist/apps/stillwater/index.html"
-  "dist/games/stillwater.html"
-  "dist/apps/doors98/index.html"
-  "dist/apps/duo/index.html"
-  "dist/workbench/index.html"
-)
-for file in "${required_output[@]}"; do
+for file in \
+  dist/index.html \
+  dist/_headers \
+  dist/edge-security-policy.json \
+  dist/service-worker-current.js \
+  dist/manifest.webmanifest \
+  dist/homepage-refinement.js \
+  dist/homepage-refinement.css \
+  dist/app-thumbnails/manifest.json \
+  dist/apps/stillwater/index.html \
+  dist/games/stillwater.html \
+  dist/apps/doors98/index.html \
+  dist/apps/duo/index.html \
+  dist/workbench/index.html; do
   test -s "$file" || { echo "Missing or empty production output: $file" >&2; exit 1; }
 done
 
@@ -86,9 +91,8 @@ kill "$preview_pid" 2>/dev/null || true
 wait "$preview_pid" 2>/dev/null || true
 trap - EXIT
 
-# Pages serves at the hostname root. Keep the existing /curioid base intact so
-# all app links, thumbnails, service-worker scope and static asset URLs remain
-# identical to the primary site, but nest the built files below /curioid/.
+# Keep the existing /curioid base intact so app links, thumbnails, service-worker
+# scope and static asset URLs remain identical to the primary site.
 SNAPSHOT="$(mktemp -d)"
 cp -a dist/. "$SNAPSHOT/"
 rm -rf dist
@@ -122,8 +126,6 @@ cat > dist/index.html <<'HTML'
 </html>
 HTML
 
-# A Pages deployment must expose the same exact path tree that the current
-# CURIOID base URL expects, including the newly integrated Stillwater route.
 test -s dist/curioid/index.html
 test -s dist/curioid/apps/stillwater/index.html
 test -s dist/curioid/games/stillwater.html
