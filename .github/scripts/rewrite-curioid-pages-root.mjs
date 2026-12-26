@@ -75,18 +75,55 @@ for (const page of htmlFiles) {
   if (updated !== original) await writeFile(page.absolute, updated, 'utf8');
 }
 
-// Inline scripts change when their base URLs change, so regenerate exact CSP hashes.
+// Inline scripts change when their base URLs change, so regenerate exact CSP hashes
+// for both the response header and each page's independent meta CSP policy.
 const hashes = new Set();
+const pageHashes = new Map();
+let refreshedMetaPolicies = 0;
 for (const page of htmlFiles) {
-  const html = await readFile(page.absolute, 'utf8');
+  let html = await readFile(page.absolute, 'utf8');
+  const currentPageHashes = new Set();
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     const attributes = match[1] || '';
     if (/\bsrc\s*=/i.test(attributes)) continue;
     const typeMatch = attributes.match(/\btype\s*=\s*(["'])(.*?)\1/i);
     const type = typeMatch ? typeMatch[2].trim().toLowerCase() : '';
     if (type && !['module', 'text/javascript', 'application/javascript', 'text/ecmascript', 'application/ecmascript'].includes(type)) continue;
-    hashes.add("'sha256-" + createHash('sha256').update(match[2], 'utf8').digest('base64') + "'");
+    const hash = "'sha256-" + createHash('sha256').update(match[2], 'utf8').digest('base64') + "'";
+    currentPageHashes.add(hash);
+    hashes.add(hash);
   }
+  pageHashes.set(page.relative, currentPageHashes);
+
+  const updated = html.replace(/<meta\b[^>]*>/gi, (tag) => {
+    const httpEquiv = tag.match(/\bhttp-equiv\s*=\s*(["'])(.*?)\1/i);
+    if (!httpEquiv || httpEquiv[2].trim().toLowerCase() !== 'content-security-policy') return tag;
+    const contentMatch = tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
+    if (!contentMatch) return tag;
+
+    const decodeEntities = (value) => value
+      .replace(/&#x27;|&#39;|&apos;/gi, "'")
+      .replace(/&quot;/gi, '"')
+      .replace(/&amp;/gi, '&');
+    const policy = decodeEntities(contentMatch[2]);
+    const scriptSource = policy.match(/(?:^|;)\s*script-src\s+([^;]*)/i);
+    if (!scriptSource) return tag;
+    const preservedSources = scriptSource[1].trim().split(/\s+/)
+      .filter((source) => !/^'sha(?:256|384|512)-/i.test(source));
+    const nextScriptSource = [...new Set([...preservedSources, ...currentPageHashes])].join(' ');
+    const nextPolicy = policy.replace(scriptSource[0], scriptSource[0].replace(scriptSource[1], nextScriptSource));
+    if (nextPolicy === policy) return tag;
+
+    const quote = contentMatch[1];
+    const encodedPolicy = nextPolicy
+      .replace(/&/g, '&amp;')
+      .replace(quote === '"' ? /"/g : /'/g, quote === '"' ? '&quot;' : '&#39;');
+    const nextTag = tag.replace(contentMatch[0], 'content=' + quote + encodedPolicy + quote);
+    refreshedMetaPolicies += 1;
+    return nextTag;
+  });
+
+  if (updated !== html) await writeFile(page.absolute, updated, 'utf8');
 }
 
 const headersPath = path.join(dist, '_headers');
@@ -127,7 +164,7 @@ for (const file of textFiles) {
 }
 if (stale.length) throw new Error('Old root-relative /curioid paths remain in: ' + stale.slice(0, 12).join(', '));
 
-console.log('Pages root rewrite complete: ' + rewrittenReferences + ' references across ' + rewrittenFiles + ' files; refreshed ' + refreshedIntegrity + ' SRI entries; regenerated ' + hashes.size + ' inline-script CSP hashes; added legacy redirects.');
+console.log('Pages root rewrite complete: ' + rewrittenReferences + ' references across ' + rewrittenFiles + ' files; refreshed ' + refreshedIntegrity + ' SRI entries; regenerated ' + hashes.size + ' response-header CSP hashes; refreshed ' + refreshedMetaPolicies + ' page meta CSP policies; added legacy redirects.');
 
 async function replaceAsync(source, pattern, replacer) {
   const matches = [...source.matchAll(pattern)];
