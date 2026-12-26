@@ -334,6 +334,17 @@ if (homepage !== homepageBefore) await writeFile(indexPath, homepage, 'utf8');
 
 let homepageJs = await readFile(homepageJsPath, 'utf8');
 const homepageJsBefore = homepageJs;
+const carouselRenderAfter = [
+  'track.dataset.activeTurn = String(activeTurn);',
+  "track.style.setProperty('--featured-turn-count', String(groups.length));",
+  "track.style.transform = 'translateX(-' + ((activeTurn / groups.length) * 100) + '%)';",
+].join(String.fromCharCode(10));
+homepageJs = replaceTextOnce(
+  homepageJs,
+  'track.dataset.activeTurn = String(activeTurn);',
+  carouselRenderAfter,
+  'move the carousel by its actual number of groups',
+);
 homepageJs = replaceTextOnce(homepageJs,
   "setQuickGuideVisible(window.localStorage.getItem(quickGuideStorageKey) !== 'dismissed', false);",
   'setQuickGuideVisible(false, false);',
