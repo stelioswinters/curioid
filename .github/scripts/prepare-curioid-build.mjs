@@ -296,8 +296,8 @@ replaceExactly(
 
 const featuredTrackStyles = [
   '/* Responsive featured carousel: one full-width group per turn. */',
-  '.featured-track { width: calc(var(--featured-turn-count, 4) * 100%); }',
-  '.featured-turn { flex: 0 0 calc(100% / var(--featured-turn-count, 4)); width: calc(100% / var(--featured-turn-count, 4)); }',
+  '.featured-track { width: var(--featured-track-width, 400%); }',
+  '.featured-turn { flex: 0 0 var(--featured-turn-width, 25%); width: var(--featured-turn-width, 25%); }',
   '.featured-turn-cards { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }',
   '.featured-card-art { aspect-ratio: 16 / 9; min-height: 180px; }',
   '.featured-card-copy { min-height: 82px; padding: 12px 14px; }',
