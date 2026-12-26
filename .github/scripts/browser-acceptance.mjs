@@ -48,6 +48,7 @@ try {
     await modeToggle.click();
     if (await modeToggle.getAttribute('aria-checked') !== 'true') recordFailure('Expert mode did not switch on.');
     if (await page.locator('.app-shell').getAttribute('data-homepage-mode') !== 'advanced') recordFailure('Expert mode did not update the page state.');
+    if (await settings.getAttribute('open') === null) await settings.locator('summary').click();
     await modeToggle.click();
     if (await modeToggle.getAttribute('aria-checked') !== 'false') recordFailure('Basic mode did not switch back on.');
   }
