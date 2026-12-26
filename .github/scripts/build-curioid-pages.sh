@@ -119,7 +119,8 @@ node -e 'const fs=require("node:fs"); const rows=JSON.parse(fs.readFileSync("dis
 node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); const body=h.split("https://stelioswinters.com/curioid/").join(""); if (!h.includes("CURIOID") || body.includes("/curioid/")) throw new Error("Homepage still contains nested /curioid URLs."); if (!h.includes("https://stelioswinters.com/curioid/")) throw new Error("Primary-site canonical URL was not preserved.");'
 node -e 'const fs=require("node:fs"); const r=fs.readFileSync("dist/_redirects","utf8"); if (!r.includes("/curioid/* /:splat 301")) throw new Error("Legacy route redirects are missing.");'
 
-node ../../.github/scripts/static-preview-server.mjs dist 4321 > /tmp/curioid-pages-preview.log 2>&1 &
+node --check ../../.github/scripts/static-preview-server.mjs
+node ../../.github/scripts/static-preview-server.mjs dist 4321 / > /tmp/curioid-pages-preview.log 2>&1 &
 preview_pid=$!
 trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
 ready=0
