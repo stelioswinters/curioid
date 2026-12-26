@@ -451,9 +451,21 @@ function applyAdvancedDiagnostics() {
         const healthSha384 = await digest('sha384', healthAsset.bytes);
         const panelDeclaredSri = (panelScript.integrity || '').trim().split(/\\s+/);
         const healthDeclaredSri = (healthScript.integrity || '').trim().split(/\\s+/);
-        const embeddedHealthSri = panelAsset.bytes
-          ? new TextDecoder().decode(panelAsset.bytes).match(/script\.integrity\s*=\s*['"](sha(?:256|384)-[A-Za-z0-9+/]+={0,2})['"]/i)?.[1] || ''
-          : '';
+        const panelText = new TextDecoder().decode(panelAsset.bytes);
+        const integrityMarker = 'script.integrity';
+        const integrityOffset = panelText.indexOf(integrityMarker);
+        let embeddedHealthSri = '';
+        if (integrityOffset >= 0) {
+          const equalsOffset = panelText.indexOf('=', integrityOffset + integrityMarker.length);
+          const singleQuote = panelText.indexOf("'", equalsOffset + 1);
+          const doubleQuote = panelText.indexOf('"', equalsOffset + 1);
+          const quoteOffset = singleQuote < 0 ? doubleQuote : doubleQuote < 0 ? singleQuote : Math.min(singleQuote, doubleQuote);
+          if (equalsOffset >= 0 && quoteOffset > equalsOffset) {
+            const quote = panelText[quoteOffset];
+            const endOffset = panelText.indexOf(quote, quoteOffset + 1);
+            if (endOffset > quoteOffset) embeddedHealthSri = panelText.slice(quoteOffset + 1, endOffset);
+          }
+        }
         const version = healthUrl.searchParams.get('v') || '';
         const problems = [];
         const observations = [];
