@@ -58,6 +58,8 @@ jobs:
         run: |
           node --check .github/scripts/enhance-health-check.mjs
           node .github/scripts/enhance-health-check.mjs website/v2
+          node --check .github/scripts/verify-diagnostics-integrity.mjs
+          node .github/scripts/verify-diagnostics-integrity.mjs website/v2
           node --check website/v2/public/runtime/diagnostics/health-check.js
           node --check website/v2/public/site-control-panel.js
           node --check website/v2/public/service-worker-current.js
@@ -73,6 +75,7 @@ jobs:
             npm install --save-dev @types/node@^22 &&
             npm audit --audit-level=low &&
             npm run build &&
+            node ../../.github/scripts/verify-diagnostics-integrity.mjs dist &&
             npx playwright install --with-deps chromium &&
             node ../../.github/scripts/capture-app-thumbnails.mjs &&
             node --check ../../.github/scripts/refine-homepage-output.mjs &&
