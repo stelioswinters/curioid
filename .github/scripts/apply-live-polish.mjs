@@ -277,6 +277,16 @@ homepageJs = replaceOnce(homepageJs,
   'keep the quick guide closed when local storage is unavailable');
 if (homepageJs !== homepageJsBefore) await writeFile(homepageJsPath, homepageJs, 'utf8');
 
+const catalogueStylesPath = path.join(projectRoot, 'src/styles/tokens-catalogue.css');
+let catalogueStyles = await readFile(catalogueStylesPath, 'utf8');
+catalogueStyles = replaceOnce(
+  catalogueStyles,
+  '.time-picks-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }' + String.fromCharCode(10) + '.time-pick { min-height: 145px; }',
+  '.time-picks-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }' + String.fromCharCode(10) + '.time-pick { min-height: 156px; }',
+  'restore 629 three-column time-pick proportions',
+);
+await writeFile(catalogueStylesPath, catalogueStyles, 'utf8');
+
 console.log('Restored the v0.3.629 homepage hierarchy while preserving the newer topbar, Settings switch, CURIOID wordmarks and real app screenshots.');
 
 console.log('Applied settings copy, cleaner gear icon, and mobile main-column layout fix.');
