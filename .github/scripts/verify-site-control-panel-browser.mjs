@@ -31,7 +31,7 @@ async function openExpertPanel(page) {
   return page.locator('#siteControlCenter');
 }
 try {
-  const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'allow' });
   const page = await context.newPage();
   page.setDefaultTimeout(7000);
   page.on('pageerror', error => errors.push(String(error?.message || error).slice(0, 400)));
@@ -52,6 +52,11 @@ try {
   });
   console.log('PANEL TEST: desktop setup');
   const dialog = await openExpertPanel(page);
+  await page.waitForFunction(async () => {
+    if (!('serviceWorker' in navigator)) return true;
+    const registration = await navigator.serviceWorker.getRegistration(new URL('.', location.href).pathname);
+    return Boolean(registration?.active);
+  }, null, { timeout: 20000 });
   console.log('PANEL TEST: desktop dialog opened');
   assert(await dialog.locator('[data-control-jump]').count() === 11, 'Expected exactly 11 Control Panel navigation sections.');
   assert(await dialog.locator('.site-control-section:visible').count() === 1, 'Panel should open with Overview only.');
@@ -76,18 +81,27 @@ try {
     const button = document.querySelector('[data-health-run]');
     return !!state && !!button && !button.disabled && !/RUNNING|LOADING/i.test(state.textContent || '');
   }, null, { timeout: 150000 });
-  const report = await page.evaluate(() => ({
-    rows: document.querySelectorAll('[data-health-results] li').length,
-    downloadVisible: !!document.querySelector('[data-health-download]') && !document.querySelector('[data-health-download]').hidden,
-    state: document.querySelector('[data-health-state]')?.textContent || '',
-    routeSummary: window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY || null,
-  }));
+  const report = await page.evaluate(() => {
+    const health = window.__CURIOID_HEALTH_V2_LAST_REPORT || null;
+    const checks = health?.checks || [];
+    return {
+      rows: document.querySelectorAll('[data-health-results] li').length,
+      downloadVisible: !!document.querySelector('[data-health-download]') && !document.querySelector('[data-health-download]').hidden,
+      state: document.querySelector('[data-health-state]')?.textContent || '',
+      routeSummary: window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY || null,
+      summary: health?.summary || null,
+      failedChecks: checks.filter(item => !item.ok && !item.warning).slice(0, 20).map(item => ({label:item.label,detail:item.detail})),
+      warningChecks: checks.filter(item => !item.ok && item.warning).slice(0, 12).map(item => ({label:item.label,detail:item.detail})),
+    };
+  });
   assert(report.rows >= 300, 'Full diagnostics returned too few result rows: ' + report.rows);
   assert(report.downloadVisible, 'The completed Health Check did not offer a TXT report.');
   assert(report.routeSummary && report.routeSummary.expected === 58, 'Full diagnostics did not verify all 58 catalogue routes.');
   assert(report.routeSummary.routeResponsesOk === 58, 'Health Check found failed app routes: ' + JSON.stringify(report.routeSummary.failures || []));
   assert(report.routeSummary.thumbnailResponsesOk === 58, 'Health Check found missing app thumbnails: ' + JSON.stringify(report.routeSummary.failures || []));
-  console.log('Health Check browser run: ' + report.rows + ' result rows; ' + report.state + '; ' +
+  console.log('Health Check browser run: ' + report.rows + ' result rows; ' + report.state + '; summary=' +
+    JSON.stringify(report.summary) + '; failed=' + JSON.stringify(report.failedChecks) +
+    '; warnings=' + JSON.stringify(report.warningChecks) + '; ' +
     report.routeSummary.routeResponsesOk + '/' + report.routeSummary.expected + ' app routes and ' +
     report.routeSummary.thumbnailResponsesOk + '/' + report.routeSummary.expected + ' thumbnails passed; TXT report available.');
 
