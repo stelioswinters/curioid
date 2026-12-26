@@ -160,7 +160,7 @@ const doors98Path = 'src/experiences/doors98.ts';
 replaceExactly(
   doors98Path,
   "throw new Error('Doors98 desktop is missing a required control.');",
-  "throw new Error('Doors98 desktop is missing a required control or view. Native views: expected ' + (60 + DOORS98_SYSTEM_BATCH_IDS.length + DOORS98_WORKBENCH_NEXT_IDS.length + DOORS98_ROOMS_BATCH_IDS.length + DOORS98_PRODUCTIVITY_IDS.length + DOORS98_ODDITIES_IDS.length + DOORS98_MEDIA_IDS.length + DOORS98_FINAL_BATCH_IDS.length) + ', found ' + nativeProgramViews.length + '; programs: expected ' + doors98ProgramsData.programs.length + ', found ' + programItems.length + '.');",
+  "throw new Error('Doors98 desktop is missing a required control or view. Native views: expected ' + (59 + DOORS98_SYSTEM_BATCH_IDS.length + DOORS98_WORKBENCH_NEXT_IDS.length + DOORS98_ROOMS_BATCH_IDS.length + DOORS98_PRODUCTIVITY_IDS.length + DOORS98_ODDITIES_IDS.length + DOORS98_MEDIA_IDS.length + DOORS98_FINAL_BATCH_IDS.length) + ', found ' + nativeProgramViews.length + '; programs: expected ' + doors98ProgramsData.programs.length + ', found ' + programItems.length + '.');",
   'Doors98 mount diagnostic'
 );
 
