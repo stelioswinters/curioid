@@ -252,6 +252,41 @@ function applyDiagnosticReliabilityPatch() {
       }, 'Security');`;
   health = rx(health, /      await run\('Homepage response headers',[\s\S]*?\n      \}, 'Security'\);/, newHeader, "resilient homepage header probe");
 
+  const oldDisposableDatabase = String.raw\`      await run('IndexedDB disposable transaction', async () => {
+        if (!indexedDB) return { ok: false, warning: true, detail: 'IndexedDB is unavailable.' };
+        const db = await openDatabase(dbName, 'probe');
+        try {
+          const writeOk = await idbRequest(db.transaction('probe', 'readwrite').objectStore('probe').put('ok', 'sample'));
+          const read = await idbRequest(db.transaction('probe', 'readonly').objectStore('probe').get('sample'));
+          return { ok: read === 'ok', detail: 'A disposable IndexedDB record was written and read; the temporary database is deleted after the test.' };
+        } finally { db.close(); await deleteDatabase(dbName); }
+      }, 'Storage');\`;
+  const newDisposableDatabase = String.raw\`      await run('IndexedDB disposable transaction', async () => {
+        if (!indexedDB) return { ok: false, warning: true, detail: 'IndexedDB is unavailable.' };
+        const db = await openDatabase(dbName, 'probe');
+        try {
+          const writeTx = db.transaction('probe', 'readwrite');
+          const writeDone = new Promise((resolve, reject) => {
+            writeTx.oncomplete = () => resolve(true);
+            writeTx.onabort = () => reject(writeTx.error || new Error('IndexedDB write transaction aborted.'));
+            writeTx.onerror = () => reject(writeTx.error || new Error('IndexedDB write transaction failed.'));
+          });
+          const writeKey = await idbRequest(writeTx.objectStore('probe').put('ok', 'sample'));
+          await writeDone;
+
+          const readTx = db.transaction('probe', 'readonly');
+          const readDone = new Promise((resolve, reject) => {
+            readTx.oncomplete = () => resolve(true);
+            readTx.onabort = () => reject(readTx.error || new Error('IndexedDB read transaction aborted.'));
+            readTx.onerror = () => reject(readTx.error || new Error('IndexedDB read transaction failed.'));
+          });
+          const read = await idbRequest(readTx.objectStore('probe').get('sample'));
+          await readDone;
+          return { ok: writeKey === 'sample' && read === 'ok', detail: 'A disposable IndexedDB record was written, committed, read and fully closed before the temporary database was deleted.' };
+        } finally { db.close(); await deleteDatabase(dbName); }
+      }, 'Storage');\`;
+  health = one(health, oldDisposableDatabase, newDisposableDatabase, 'wait for disposable IndexedDB transactions before database deletion');
+
   const oldRoute = `            const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), ROUTE_TIMEOUT_MS);
             try {
@@ -388,7 +423,7 @@ function applyAdvancedDiagnostics() {
           return { ok:false, warning:false, detail:'A diagnostic loader resolves outside the active same-origin deployment path. Panel=' + safePath(panelUrl.href) + '; Health Check=' + safePath(healthUrl.href) + '.' };
         }
         const readAsset = async (url, label) => {
-          const response = await healthTimeout(fetch(url.href, { cache:'no-store', credentials:'same-origin', redirect:'follow' }), ROUTE_TIMEOUT_MS, label);
+          const response = await fetch(url.href, { cache:'no-store', credentials:'same-origin', redirect:'follow', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });
           if (!response.ok) throw new Error(label + ' returned HTTP ' + response.status);
           const finalUrl = new URL(response.url);
           if (finalUrl.origin !== location.origin || !finalUrl.pathname.startsWith(deployment.pathname)) throw new Error(label + ' redirected outside the active deployment path.');
