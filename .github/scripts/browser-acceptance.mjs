@@ -99,7 +99,22 @@ try {
           },
         });
       });
+      const strictAccessibilityRoutes = new Set([
+        'homepage',
+        'apps/dark-looper/',
+        'apps/doors98/',
+        'apps/duo/',
+        'apps/umbra/',
+        'apps/throat-lab/',
+      ]);
       for (const violation of result.violations) {
+        const blockingA11y = violation.id === 'aria-prohibited-attr'
+          || violation.id === 'label-content-name-mismatch'
+          || (routeLabel === 'homepage' && violation.id === 'color-contrast');
+        if (strictAccessibilityRoutes.has(routeLabel) && blockingA11y) {
+          recordFailure('Blocking accessibility regression [' + routeLabel + '] ' + violation.id + ': ' + violation.help);
+        }
+
         accessibilityFindings.push({
           route: routeLabel,
           id: violation.id,
