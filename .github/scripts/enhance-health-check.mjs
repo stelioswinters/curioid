@@ -195,7 +195,7 @@ fs.writeFileSync(panelPath, panel);
 const homepagePath = path.join(root, 'src/pages/index.astro');
 let homepage = fs.readFileSync(homepagePath, 'utf8');
 const panelSri = 'sha384-' + createHash('sha384').update(Buffer.from(panel)).digest('base64');
-const panelSriPattern = /(site-control-panel\\.js[^>]*integrity=")sha384-[^"]+(")/;
+const panelSriPattern = /(site-control-panel\.js[^>]*integrity=")sha384-[^"]+(")/;
 if (!panelSriPattern.test(homepage)) throw new Error('Homepage Site Control Panel integrity attribute was not found.');
 homepage = homepage.replace(panelSriPattern, '$1' + panelSri + '$2');
 fs.writeFileSync(homepagePath, homepage);
