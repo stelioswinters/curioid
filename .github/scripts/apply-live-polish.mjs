@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const projectRoot = path.resolve(process.argv[2] || 'website/v2');
 const indexPath = path.join(projectRoot, 'src/pages/index.astro');
+const homepageJsPath = path.join(projectRoot, 'public/homepage.js');
 const responsivePath = path.join(projectRoot, 'src/styles/tokens-responsive.css');
 const baseStylesPath = path.join(projectRoot, 'src/styles/tokens-base.css');
 
