@@ -7,10 +7,13 @@ const baseUrl = (process.argv[2] || 'http://127.0.0.1:4321/curioid/').replace(/\
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const errors = [];
+let homepageLoaded = false;
 function assert(condition, message) { if (!condition) throw new Error(message); }
 async function openExpertPanel(page) {
   console.log('PANEL TEST: navigate homepage');
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  const homepageResponse = await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  assert(homepageResponse?.ok(), 'Homepage navigation failed: HTTP ' + (homepageResponse?.status() ?? 'no response'));
+  homepageLoaded = true;
   console.log('PANEL TEST: open Settings');
   await page.locator('#homepage-settings > summary').click({timeout:15000});
   const entry = page.locator('#open-site-control');
@@ -49,10 +52,24 @@ try {
       // speculation or a superseding document navigation. The real homepage
       // document is loaded and asserted independently at test start; keep all
       // other same-origin request failures visible.
-      const abortedHomepageRequest = failure === 'net::ERR_ABORTED' &&
-        request.method() === 'GET' && url.pathname === new URL(baseUrl).pathname;
-      if (boundedAppProbe || abortedHomepageRequest) return;
-      failures.push('request failed (' + failure + '): ' + request.url());
+      const expectedHome = new URL(baseUrl);
+      const normalizePath = value => value.replace(/\\/+$/, '') || '/';
+      // Only suppress a cancelled duplicate homepage GET after the primary
+      // homepage document has already loaded successfully. This keeps the
+      // initial navigation and all other same-origin failures actionable.
+      const abortedDuplicateHomepage = homepageLoaded &&
+        failure.includes('net::ERR_ABORTED') &&
+        request.method() === 'GET' &&
+        url.origin === expectedHome.origin &&
+        normalizePath(url.pathname) === normalizePath(expectedHome.pathname);
+      if (boundedAppProbe) return;
+      if (abortedDuplicateHomepage) {
+        console.log('PANEL TEST: ignored superseded homepage GET (' + request.resourceType() + '): ' + request.url());
+        return;
+      }
+      failures.push('request failed (' + failure + '; method=' + request.method() +
+        '; type=' + request.resourceType() + '; navigation=' + request.isNavigationRequest() +
+        '): ' + request.url());
     } catch {}
   });
   console.log('PANEL TEST: desktop setup');
