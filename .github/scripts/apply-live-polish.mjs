@@ -404,18 +404,28 @@ for (const checksumPath of checksumCandidates) {
 const duoBuilderPath = path.join(projectRoot, 'scripts/build-duo.mjs');
 const duoBuilderBefore = await readFile(duoBuilderPath, 'utf8');
 const originalLegacyHtmlDeclaration = "const legacyHtml = legacyHtmlBytes.toString('utf8');";
-assert.equal(duoBuilderBefore.split(originalLegacyHtmlDeclaration).length - 1, 1, 'Expected the DUO protected-source verification to precede one legacy HTML declaration.');
+assert.equal(duoBuilderBefore.split(originalLegacyHtmlDeclaration).length - 1, 1, 'Expected one DUO legacy HTML declaration.');
 let duoBuilderAfter = duoBuilderBefore.replace(
   originalLegacyHtmlDeclaration,
-  [
-    "let legacyHtml = legacyHtmlBytes.toString('utf8');",
-    "legacyHtml = legacyHtml.replace('aria-label=\"DUO home. Show all games\"', 'aria-label=\"DUO\"');",
-    "const playLabelStart = legacyHtml.indexOf(\"playButton.setAttribute('aria-label',\");",
-    "if (playLabelStart < 0) throw new Error('DUO game launch accessible-name source was not found.');",
-    "const playLabelEnd = legacyHtml.indexOf(');', playLabelStart);",
-    "if (playLabelEnd < 0) throw new Error('DUO game launch accessible-name expression is incomplete.');",
-    "legacyHtml = legacyHtml.slice(0, playLabelStart) + \"playButton.setAttribute('aria-label',playButton.textContent.trim()+' '+g.title);\" + legacyHtml.slice(playLabelEnd + 2);",
-  ].join(String.fromCharCode(10)),
+  "let legacyHtml = legacyHtmlBytes.toString('utf8');",
+);
+const duoOriginalCspCheck = "assert.ok(cspMatch[1].includes('sha256-' + oldScriptHash), 'The original DUO inline script no longer matches its CSP hash.');";
+assert.ok(duoBuilderAfter.includes(duoOriginalCspCheck), 'DUO original CSP verification point is missing.');
+const duoAccessibleNamePatch = [
+  "legacyHtml = legacyHtml.replace('aria-label=\"DUO home. Show all games\"', 'aria-label=\"DUO\"');",
+  "const playLabelStart = legacyHtml.indexOf(\"playButton.setAttribute('aria-label',\");",
+  "if (playLabelStart < 0) throw new Error('DUO game launch accessible-name source was not found.');",
+  "const playLabelEnd = legacyHtml.indexOf(');', playLabelStart);",
+  "if (playLabelEnd < 0) throw new Error('DUO game launch accessible-name expression is incomplete.');",
+  "legacyHtml = legacyHtml.slice(0, playLabelStart) + \"playButton.setAttribute('aria-label',playButton.textContent.trim()+' '+g.title);\" + legacyHtml.slice(playLabelEnd + 2);",
+  "const revisedInline = [...legacyHtml.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)].find(match => !/\\bsrc\\s*=/.test(match[1]) && match[2].length > 0);",
+  "if (!revisedInline) throw new Error('DUO accessible-name patch could not re-identify its inline script.');",
+  "const revisedScriptHash = createHash('sha256').update(revisedInline[2]).digest('base64');",
+  "legacyHtml = legacyHtml.replace('sha256-' + oldScriptHash, 'sha256-' + revisedScriptHash);",
+].join(String.fromCharCode(10));
+duoBuilderAfter = duoBuilderAfter.replace(
+  duoOriginalCspCheck,
+  duoOriginalCspCheck + String.fromCharCode(10) + duoAccessibleNamePatch,
 );
 await writeFile(duoBuilderPath, duoBuilderAfter, 'utf8');
 
