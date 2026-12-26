@@ -25,6 +25,13 @@ health = one(health,
   'configured canonical origin in local preview'
 );
 
+// Keep HSTS strict in production while treating the local HTTP preview as a transport exception.
+health = one(health,
+  "      await run('HTTPS transport policy', () => ({ ok: location.protocol === 'https:' && Boolean(headerValue('strict-transport-security')), warning: !headerValue('strict-transport-security'), detail: \`Page protocol \${location.protocol}; HSTS \${headerValue('strict-transport-security') || 'not exposed'}.\` }), 'Security');",
+  "      await run('HTTPS transport policy', () => {\n        const hsts = headerValue('strict-transport-security');\n        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);\n        const ok = Boolean(hsts) && (location.protocol === 'https:' || localPreview);\n        const detail = localPreview\n          ? 'HSTS policy is present (' + (hsts || 'not exposed') + '); localhost uses HTTP only for the local browser preview.'\n          : 'Page protocol ' + location.protocol + '; HSTS ' + (hsts || 'not exposed') + '.';\n        return { ok, warning: !hsts, detail };\n      }, 'Security');",
+  'treat localhost HSTS transport as a preview exception'
+);
+
 // Group the visible UI by diagnostic category; the report JSON retains all technical detail.
 health = one(health,
   '    let reportUrl = null;\n    let runPromise = null;',
