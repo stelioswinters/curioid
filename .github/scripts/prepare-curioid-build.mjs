@@ -46,7 +46,7 @@ function syncVisibleReleaseLabels() {
         visit(absolute);
         continue;
       }
-      if (!/\\.(?:astro|ts|js)$/.test(entry.name)) continue;
+      if (!/\.(?:astro|ts|js)$/.test(entry.name)) continue;
       const source = fs.readFileSync(absolute, 'utf8');
       const count = source.split(previousLabel).length - 1;
       if (!count) continue;
@@ -68,7 +68,7 @@ function syncVisibleReleaseLabels() {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const absolute = path.join(directory, entry.name);
       if (entry.isDirectory()) verify(absolute);
-      else if (/\\.(?:astro|ts|js)$/.test(entry.name) && fs.readFileSync(absolute, 'utf8').includes(previousLabel)) stale.push(path.relative(sourceRoot, absolute));
+      else if (/\.(?:astro|ts|js)$/.test(entry.name) && fs.readFileSync(absolute, 'utf8').includes(previousLabel)) stale.push(path.relative(sourceRoot, absolute));
     }
   }
   verify(sourceRoot);
