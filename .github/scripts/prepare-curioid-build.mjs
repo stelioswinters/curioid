@@ -150,6 +150,21 @@ for (const [before, after, label] of [
 }
 
 replaceExactly(
+  'src/experiences/doors98.ts',
+  'nativeProgramViews.length !== 77 + DOORS98_SYSTEM_BATCH_IDS.length',
+  'nativeProgramViews.length !== 60 + DOORS98_SYSTEM_BATCH_IDS.length',
+  'Doors98 built-in native program view count'
+);
+
+const doors98Path = 'src/experiences/doors98.ts';
+replaceExactly(
+  doors98Path,
+  "throw new Error('Doors98 desktop is missing a required control.');",
+  "throw new Error('Doors98 desktop is missing a required control or view. Native views: expected ' + (60 + DOORS98_SYSTEM_BATCH_IDS.length + DOORS98_WORKBENCH_NEXT_IDS.length + DOORS98_ROOMS_BATCH_IDS.length + DOORS98_PRODUCTIVITY_IDS.length + DOORS98_ODDITIES_IDS.length + DOORS98_MEDIA_IDS.length + DOORS98_FINAL_BATCH_IDS.length) + ', found ' + nativeProgramViews.length + '; programs: expected ' + doors98ProgramsData.programs.length + ', found ' + programItems.length + '.');",
+  'Doors98 mount diagnostic'
+);
+
+replaceExactly(
   'src/scripts/aether-vault-transfer.ts',
   "    const bytes = decodeBase64(item.data, item.size);\n    const blob = new Blob([bytes], { type: item.mime || 'application/octet-stream' });\n    bytes.fill(0);",
   "    const bytes = decodeBase64(item.data, item.size);\n    const blobBuffer = new ArrayBuffer(bytes.byteLength);\n    new Uint8Array(blobBuffer).set(bytes);\n    const blob = new Blob([blobBuffer], { type: item.mime || 'application/octet-stream' });\n    bytes.fill(0);",
