@@ -9,11 +9,14 @@ const failures = [];
 const errors = [];
 function assert(condition, message) { if (!condition) throw new Error(message); }
 async function openExpertPanel(page) {
+  console.log('PANEL TEST: navigate homepage');
   await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.locator('#homepage-settings > summary').click();
+  console.log('PANEL TEST: open Settings');
+  await page.locator('#homepage-settings > summary').click({timeout:15000});
   const entry = page.locator('#open-site-control');
   assert(await entry.isHidden(), 'Site Control Panel entry is visible in Basic mode.');
-  await page.locator('#homepage-settings-mode-toggle').click();
+  console.log('PANEL TEST: switch Basic to Expert');
+  await page.locator('#homepage-settings-mode-toggle').click({timeout:15000});
   await page.waitForFunction(() => document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'true' && document.querySelector('#open-site-control')?.hidden === false, null, { timeout: 6000 });
   // The Settings disclosure can close as the mode changes. Reopen it before
   // checking and using its Expert-only entry, just as a visitor would.
@@ -22,7 +25,8 @@ async function openExpertPanel(page) {
     await settings.locator('summary').click();
   }
   await entry.waitFor({ state: 'visible', timeout: 5000 });
-  await entry.click();
+  console.log('PANEL TEST: open Site Control Panel');
+  await entry.click({timeout:15000});
   await page.locator('#siteControlCenter[open]').waitFor({ state: 'visible', timeout: 5000 });
   return page.locator('#siteControlCenter');
 }
@@ -34,20 +38,26 @@ try {
   page.on('requestfailed', request => {
     try { if (new URL(request.url()).origin === new URL(baseUrl).origin) failures.push('request failed: ' + request.url()); } catch {}
   });
+  console.log('PANEL TEST: desktop setup');
   const dialog = await openExpertPanel(page);
+  console.log('PANEL TEST: desktop dialog opened');
   assert(await dialog.locator('[data-control-jump]').count() === 11, 'Expected exactly 11 Control Panel navigation sections.');
   assert(await dialog.locator('.site-control-section:visible').count() === 1, 'Panel should open with Overview only.');
 
   const search = dialog.locator('[data-control-search]');
+  console.log('PANEL TEST: Quick Find storage');
   await search.fill('storage');
   assert(await dialog.locator('[data-control-jump]:visible').count() > 0, 'Quick Find failed to filter the section navigation.');
   assert(await dialog.locator('.site-control-section:visible').count() > 0, 'Quick Find failed to reveal matching section content.');
-  await dialog.locator('[data-control-search-clear]').click();
-  await dialog.locator('[data-control-jump="site-control-diagnostics"]').click();
+  console.log('PANEL TEST: clear Quick Find');
+  await dialog.locator('[data-control-search-clear]').click({timeout:15000});
+  console.log('PANEL TEST: navigate Diagnostics');
+  await dialog.locator('[data-control-jump="site-control-diagnostics"]').click({timeout:15000});
   assert(await dialog.locator('#site-control-diagnostics').isVisible(), 'Diagnostics section did not open.');
   assert(await page.locator('script[src*="runtime/diagnostics/health-check.js"]').count() === 0, 'Health Check must remain lazy until Run full diagnostics is pressed.');
 
-  await dialog.locator('[data-health-run]').click();
+  console.log('PANEL TEST: run full Diagnostics');
+  await dialog.locator('[data-health-run]').click({timeout:15000});
   await page.waitForFunction(() => !!window.CurioidHealthCheck, null, { timeout: 20000 });
   await page.waitForFunction(() => {
     const state = document.querySelector('[data-health-state]');
@@ -63,9 +73,11 @@ try {
   assert(report.downloadVisible, 'The completed Health Check did not offer a TXT report.');
   console.log('Health Check browser run: ' + report.rows + ' result rows; ' + report.state + '; TXT report available.');
 
-  await dialog.locator('[data-control-close]').click();
+  console.log('PANEL TEST: close desktop dialog');
+  await dialog.locator('[data-control-close]').click({timeout:15000});
   await page.waitForFunction(() => !document.querySelector('#siteControlCenter')?.open, null, { timeout: 5000 });
-  await page.locator('#homepage-settings-mode-toggle').click();
+  console.log('PANEL TEST: switch Expert back to Basic');
+  await page.locator('#homepage-settings-mode-toggle').click({timeout:15000});
   await page.waitForFunction(() => document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'false' && document.querySelector('#open-site-control')?.hidden === true, null, { timeout: 6000 });
   assert(await page.locator('[data-advanced-section]:visible').count() === 0, 'Advanced homepage surfaces remained visible after switching back to Basic.');
   assert(errors.length === 0, 'Browser page errors: ' + errors.join(' | '));
@@ -74,7 +86,9 @@ try {
 
   const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
   const mobile = await mobileContext.newPage();
+  console.log('PANEL TEST: mobile setup');
   const mobileDialog = await openExpertPanel(mobile);
+  console.log('PANEL TEST: mobile dialog opened');
   const metrics = await mobile.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,
@@ -82,7 +96,8 @@ try {
   }));
   assert(metrics.document <= metrics.viewport + 1, 'Mobile homepage has horizontal overflow: ' + JSON.stringify(metrics));
   assert(metrics.dialog <= metrics.viewport - 8, 'Mobile Control Panel exceeds the viewport: ' + JSON.stringify(metrics));
-  await mobileDialog.locator('[data-control-close]').click();
+  console.log('PANEL TEST: close mobile dialog');
+  await mobileDialog.locator('[data-control-close]').click({timeout:15000});
   await mobileContext.close();
   console.log('Site Control Panel browser acceptance passed: Basic/Expert gating, 11 sections, Overview-first, Quick Find, lazy diagnostics, report download, Basic reset and 390px mobile layout.');
 } catch (error) {
