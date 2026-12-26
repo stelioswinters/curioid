@@ -36,7 +36,19 @@ try {
   page.setDefaultTimeout(7000);
   page.on('pageerror', error => errors.push(String(error?.message || error).slice(0, 400)));
   page.on('requestfailed', request => {
-    try { if (new URL(request.url()).origin === new URL(baseUrl).origin) failures.push('request failed: ' + request.url()); } catch {}
+    try {
+      const url = new URL(request.url());
+      if (url.origin !== new URL(baseUrl).origin) return;
+      // The full Health Check deliberately fetches only the first 64 KB of
+      // each same-origin app route, then cancels the remaining response body.
+      // Chromium reports those intentional Range-stream cancellations as
+      // requestfailed even when the HTTP response itself is healthy. The
+      // route and thumbnail outcome is verified from the Health Check report.
+      const headers = request.headers();
+      const boundedAppProbe = headers.range === 'bytes=0-65535' && url.pathname.includes('/apps/');
+      if (boundedAppProbe) return;
+      failures.push('request failed (' + (request.failure()?.errorText || 'unknown') + '): ' + request.url());
+    } catch {}
   });
   console.log('PANEL TEST: desktop setup');
   const dialog = await openExpertPanel(page);
@@ -68,10 +80,16 @@ try {
     rows: document.querySelectorAll('[data-health-results] li').length,
     downloadVisible: !!document.querySelector('[data-health-download]') && !document.querySelector('[data-health-download]').hidden,
     state: document.querySelector('[data-health-state]')?.textContent || '',
+    routeSummary: window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY || null,
   }));
   assert(report.rows >= 300, 'Full diagnostics returned too few result rows: ' + report.rows);
   assert(report.downloadVisible, 'The completed Health Check did not offer a TXT report.');
-  console.log('Health Check browser run: ' + report.rows + ' result rows; ' + report.state + '; TXT report available.');
+  assert(report.routeSummary && report.routeSummary.expected === 58, 'Full diagnostics did not verify all 58 catalogue routes.');
+  assert(report.routeSummary.routeResponsesOk === 58, 'Health Check found failed app routes: ' + JSON.stringify(report.routeSummary.failures || []));
+  assert(report.routeSummary.thumbnailResponsesOk === 58, 'Health Check found missing app thumbnails: ' + JSON.stringify(report.routeSummary.failures || []));
+  console.log('Health Check browser run: ' + report.rows + ' result rows; ' + report.state + '; ' +
+    report.routeSummary.routeResponsesOk + '/' + report.routeSummary.expected + ' app routes and ' +
+    report.routeSummary.thumbnailResponsesOk + '/' + report.routeSummary.expected + ' thumbnails passed; TXT report available.');
 
   console.log('PANEL TEST: close desktop dialog');
   await dialog.locator('[data-control-close]').click({timeout:15000});
