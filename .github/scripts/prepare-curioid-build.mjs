@@ -295,16 +295,21 @@ replaceExactly(
 );
 
 const featuredTrackStyles = [
-  '/* Responsive featured carousel: one full-width group per turn. */',
-  '.featured-track { width: var(--featured-track-width, 400%); }',
-  '.featured-turn { flex: 0 0 var(--featured-turn-width, 25%); width: var(--featured-turn-width, 25%); }',
+  '/* Six full-width featured groups; state is driven by the data attribute, not inline styles. */',
+  '.featured-track { width: 600%; }',
+  '.featured-turn { flex: 0 0 16.6666667%; width: 16.6666667%; min-width: 0; }',
+  '.featured-track[data-active-turn="1"] { transform: translateX(-16.6666667%); }',
+  '.featured-track[data-active-turn="2"] { transform: translateX(-33.3333333%); }',
+  '.featured-track[data-active-turn="3"] { transform: translateX(-50%); }',
+  '.featured-track[data-active-turn="4"] { transform: translateX(-66.6666667%); }',
+  '.featured-track[data-active-turn="5"] { transform: translateX(-83.3333333%); }',
   '.featured-turn-cards { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }',
   '.featured-card-art { aspect-ratio: 16 / 9; min-height: 180px; }',
   '.featured-card-copy { min-height: 82px; padding: 12px 14px; }',
   '.featured-card-copy h3 { font-size: 15px; line-height: 1.3; }',
   '.featured-card-copy p { font-size: 9px; letter-spacing: .12em; }',
   '.featured-controls button { width: 40px; height: 40px; border-radius: 50%; font-size: 22px; }',
-].join('\n');
+].join('\\n');
 const heroCssPath = 'src/styles/tokens-hero.css';
 let heroCss = read(heroCssPath);
 const featuredTrackMarker = '/* CURIOID CSP-safe featured carousel state. */';
