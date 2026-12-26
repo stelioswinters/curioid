@@ -147,4 +147,32 @@ function patchEchoNoiseMobile() {
 
 patchSandboxPreviewCsp();
 patchHypnograft();
+
+
+function disableInvalidCrossDocumentViewTransitions() {
+  const astroDirectory = path.join(distRoot, '_astro');
+  if (!fs.existsSync(astroDirectory)) throw new Error('Astro asset directory is missing: ' + astroDirectory);
+  const cssFiles = fs.readdirSync(astroDirectory)
+    .filter(name => name.endsWith('.css'))
+    .map(name => path.join(astroDirectory, name));
+  const optInPattern = /@view-transition\\s*\\{\\s*navigation\\s*:\\s*auto\\s*;?\\s*\\}/g;
+  let replaced = 0;
+  let filesChanged = 0;
+  for (const cssPath of cssFiles) {
+    const css = fs.readFileSync(cssPath, 'utf8');
+    const count = (css.match(optInPattern) || []).length;
+    if (!count) continue;
+    const updated = css.replace(optInPattern, '@view-transition{navigation:none}');
+    fs.writeFileSync(cssPath, updated, 'utf8');
+    replaced += count;
+    filesChanged++;
+  }
+  if (!replaced) {
+    const alreadyDisabled = cssFiles.some(cssPath => /@view-transition\\s*\\{\\s*navigation\\s*:\\s*none\\s*;?\\s*\\}/.test(fs.readFileSync(cssPath, 'utf8')));
+    if (!alreadyDisabled) throw new Error('Expected the unsupported cross-document View Transition opt-in in the shared Astro CSS.');
+  }
+  console.log('Disabled ' + (replaced || 'already-disabled') + ' cross-document View Transition opt-in(s) across ' + filesChanged + ' shared stylesheet(s); in-page animations remain unchanged.');
+}
+
 patchEchoNoiseMobile();
+disableInvalidCrossDocumentViewTransitions();
