@@ -18,6 +18,19 @@ const oldGear = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.25a3
 const newGear = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m9.35 2.9-.48 1.78a7.85 7.85 0 0 0-1.55.9l-1.78-.55-1.8 3.12 1.3 1.33a8.15 8.15 0 0 0 0 1.8l-1.3 1.33 1.8 3.12 1.78-.55c.47.37.99.67 1.55.9l.48 1.78h5.3l.48-1.78c.56-.23 1.08-.53 1.55-.9l1.78.55 1.8-3.12-1.3-1.33a8.15 8.15 0 0 0 0-1.8l1.3-1.33-1.8-3.12-1.78.55a7.85 7.85 0 0 0-1.55-.9l-.48-1.78h-5.3Z"/></svg>';
 
 await replaceOnce(indexPath,
+  '<div class="app-shell" data-homepage-mode="basic">',
+  `<style is:inline>
+    @media (max-width: 850px) {
+      :root { --sidebar-width: 0px !important; }
+      html body .app-shell { display: block !important; width: 100% !important; max-width: 100% !important; }
+      html body .app-shell > .sidebar { position: static !important; float: none !important; width: 100% !important; inset: auto !important; }
+      html body .app-shell > .main-column { display: block !important; position: relative !important; inset: auto !important; left: 0 !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; margin-inline: 0 !important; padding: 0 !important; transform: none !important; translate: none !important; }
+    }
+  </style>
+  <div class="app-shell" data-homepage-mode="basic">`,
+  'explicit mobile sidebar/main-column layout');
+
+await replaceOnce(indexPath,
   '<summary class="settings-cog" aria-label="Settings" title="Settings" aria-controls="homepage-settings-panel">\n            ' + oldGear,
   '<summary class="settings-cog" aria-label="Open settings" title="Settings" aria-controls="homepage-settings-panel">\n            ' + newGear,
   'clean settings gear icon');
