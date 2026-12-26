@@ -93,12 +93,40 @@ try {
         left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width),
         marginLeft: style.marginLeft,
         marginLeftPriority: style.getPropertyPriority('margin-left'),
+        sidebarVariable: style.getPropertyValue('--sidebar-width').trim(),
         inlineStyle: element.getAttribute('style'),
         position: style.position,
         display: style.display,
         gridTemplateColumns: style.gridTemplateColumns,
       };
     };
+    const mainNode = document.querySelector('.main-column');
+    const matchingRules = [];
+    function inspectRules(rules, mediaStack = []) {
+      for (const rule of rules) {
+        if (rule.cssRules) {
+          const label = rule.conditionText || rule.name || rule.constructor?.name || 'group';
+          const active = rule.conditionText ? matchMedia(rule.conditionText).matches : true;
+          inspectRules(rule.cssRules, [...mediaStack, { label, active }]);
+          continue;
+        }
+        if (!rule.selectorText || !rule.style || !rule.selectorText.includes('main-column')) continue;
+        let matches = false;
+        try { matches = Boolean(mainNode?.matches(rule.selectorText)); } catch {}
+        if (matches) {
+          matchingRules.push({
+            selector: rule.selectorText,
+            marginLeft: rule.style.getPropertyValue('margin-left'),
+            important: rule.style.getPropertyPriority('margin-left'),
+            media: mediaStack,
+            source: rule.parentStyleSheet?.href ?? 'inline stylesheet',
+          });
+        }
+      }
+    }
+    for (const sheet of document.styleSheets) {
+      try { inspectRules(sheet.cssRules); } catch {}
+    }
     return {
       innerWidth: window.innerWidth,
       visualViewportWidth: Math.round(window.visualViewport?.width ?? 0),
@@ -111,6 +139,9 @@ try {
       appShell: rect('.app-shell'),
       sidebar: rect('.sidebar'),
       mainColumn: rect('.main-column'),
+      appShellDirectChild: Boolean(mainNode?.parentElement?.classList.contains('app-shell')),
+      matchingRules,
+      stylesheets: Array.from(document.styleSheets).map((sheet) => sheet.href || 'inline'),
       topbar: rect('.topbar'),
       settingsMenu: rect('.settings-menu'),
       settingsPanel: rect('.settings-panel'),
