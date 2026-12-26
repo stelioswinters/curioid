@@ -99,18 +99,18 @@ await replaceOnce(workbenchPath,
   'replace Workbench category glyph with app screenshot');
 
 await replaceOnce(workbenchPath,
+  '.workbench-app-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:start;gap:12px;min-width:0;padding:14px;border:1px solid #30383b;border-radius:10px;background:#141a1d}',
   '.workbench-app-card{display:grid;grid-template-columns:148px minmax(0,1fr) auto;align-items:start;gap:16px;min-width:0;padding:16px;border:1px solid #30383b;border-radius:12px;background:#141a1d}',
-  '.workbench-app-card{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:start;gap:12px;min-width:0;padding:14px;border:1px solid #30383b;border-radius:10px;background:#141a1d}',
   'size Workbench cards for screenshot previews');
 
 await replaceOnce(workbenchPath,
+  '.workbench-app-symbol{display:grid;place-items:center;width:42px;height:42px;border:1px solid #48533e;border-radius:9px;background:#1b241c;color:#d8ff64;font-size:21px}',
   '.workbench-app-preview{width:148px;aspect-ratio:16/10;overflow:hidden;border:1px solid #384340;border-radius:9px;background:#0d1212}.workbench-app-preview img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}',
-  '.workbench-app-preview{width:104px;aspect-ratio:16/10;overflow:hidden;border:1px solid #384340;border-radius:8px;background:#0d1212}.workbench-app-preview img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}',
   'style real Workbench screenshot previews');
 
 await replaceOnce(workbenchPath,
+  '.workbench-app-card{grid-template-columns:38px minmax(0,1fr)}.workbench-app-symbol{width:38px;height:38px}.workbench-open{grid-column:2;justify-self:start}',
   '.workbench-app-card{grid-template-columns:116px minmax(0,1fr)}.workbench-app-preview{width:116px}.workbench-open{grid-column:2;justify-self:start}',
-  '.workbench-app-card{grid-template-columns:88px minmax(0,1fr)}.workbench-app-preview{width:88px}.workbench-open{grid-column:2;justify-self:start}',
   'make Workbench screenshot cards responsive');
 
 // Restore the original v0.3.629 homepage hierarchy while retaining the
