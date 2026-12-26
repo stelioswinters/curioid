@@ -149,6 +149,25 @@ for (const [before, after, label] of [
   replaceExactly(workbenchPath, before, after, label);
 }
 
+const mobileLayoutCss = `/* CURIOID mobile layout correction: main content must follow the zero-width mobile sidebar. */
+@media (max-width: 850px) {
+  :root { --sidebar-width: 0px !important; }
+  html body .app-shell > .main-column {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+`;
+write('src/styles/mobile-layout-fix.css', mobileLayoutCss);
+replaceExactly(
+  'src/layouts/SiteLayout.astro',
+  "import '../styles/tokens.css';",
+  "import '../styles/tokens.css';\\nimport '../styles/mobile-layout-fix.css';",
+  'Load mobile main-column correction after shared tokens'
+);
+
 replaceExactly(
   'src/experiences/doors98.ts',
   'nativeProgramViews.length !== 77 + DOORS98_SYSTEM_BATCH_IDS.length',
