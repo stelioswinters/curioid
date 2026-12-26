@@ -31,8 +31,22 @@ async function inspect(page) {
       const src = img.currentSrc || img.src;
       return src && new URL(src, location.href).origin === location.origin && (!img.complete || img.naturalWidth === 0);
     }).map(function (img) { return img.currentSrc || img.src; }).slice(0, 10);
+    const viewportWidth = document.documentElement.clientWidth;
+    const overflowElements = Array.from(document.querySelectorAll('body *')).filter(visible).map(function (el) {
+      const rect = el.getBoundingClientRect();
+      if (rect.right <= viewportWidth + 1 || rect.width < 1) return null;
+      let parent = el.parentElement;
+      while (parent && parent !== document.body) {
+        const overflowX = getComputedStyle(parent).overflowX;
+        if (['auto', 'scroll', 'hidden', 'clip'].includes(overflowX)) return null;
+        parent = parent.parentElement;
+      }
+      const className = typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '';
+      return {tag:el.tagName.toLowerCase(),id:el.id || '',className:String(className).slice(0,120),
+        left:Math.round(rect.left),right:Math.round(rect.right),width:Math.round(rect.width)};
+    }).filter(Boolean).sort(function(a,b){return b.right-a.right;}).slice(0,12);
     return { title: document.title, url: location.href, viewportWidth: document.documentElement.clientWidth, documentWidth: document.documentElement.scrollWidth,
-      horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth), bodyChars: body.length, bodyPreview: body.slice(0, 2000),
+      horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - viewportWidth), overflowElements:overflowElements, bodyChars: body.length, bodyPreview: body.slice(0, 2000),
       heading: headings.length ? headings[0].innerText.trim().slice(0, 150) : null,
       controls: controls.length, canvases: canvases.length, frames: frames.length, svgs: svgs.length,
       labels: labels, brokenLocalImages: broken };
@@ -40,7 +54,7 @@ async function inspect(page) {
 }
 async function interactInLaunchedApp(page) {
   const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|focus game|resume|grow|add bloom|new|mix|record|render|new project|new game)\b/i;
-  const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export)\b/i;
+  const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export|restore|backup|import)\b/i;
   const buttons = page.locator('button:visible:not([disabled]):not([type=submit]),[role=button]:visible:not([aria-disabled=true])');
   let chosen=null,label='';
   for(let i=0,n=Math.min(await buttons.count(),100);i<n;i++){
@@ -91,7 +105,7 @@ async function interactInLaunchedApp(page) {
 async function interact(page, popupScreenshotPath) {
   const before = await inspect(page);
   const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|focus game|resume|grow|add bloom|new project|new game)\b/i;
-  const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export)\b/i;
+  const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export|restore|backup|import)\b/i;
   const nativeButtons = page.locator('button:visible:not([disabled]):not([type="submit"])');
   const roleButtons = page.locator('[role="button"]:visible:not([aria-disabled="true"])');
   const buttons = (await nativeButtons.count()) ? nativeButtons : roleButtons;
@@ -211,7 +225,7 @@ try {
     page.setDefaultTimeout(7000);
     const pageErrors = [], localFailures = [], consoleErrors = [], requestFailures = [], nonLocalFailures = [];
     page.on('pageerror', function (e) { pageErrors.push(msg(e)); });
-    page.on('console', function (m) { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 300)); });
+    page.on('console', function (m) { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 2500)); });
     page.on('requestfailed', function (request) {
       const failure = request.failure();
       const entry = {url:request.url(),type:request.resourceType(),error:failure ? failure.errorText : 'request failed'};
@@ -248,9 +262,35 @@ try {
         item.duoGameCards = await page.locator('.game-card').count();
         if (item.duoGameCards !== 78) throw new Error('DUO should render all 78 games; rendered ' + item.duoGameCards);
       }
+      if (app.id === 'hypnograft') {
+        await page.waitForFunction(() => {
+          const frame = document.querySelector('#hypnograft-frame');
+          const doc = frame && frame.contentDocument;
+          return !!(frame && frame.src && doc && doc.readyState === 'complete' &&
+            ((doc.body && doc.body.innerText.trim().length > 180) ||
+             doc.querySelectorAll('button,input,textarea,select').length > 10));
+        }, null, {timeout:15000});
+        item.hypnograftFrame = await page.locator('#hypnograft-frame').evaluate(frame => ({
+          src:frame.src, title:frame.contentDocument.title,
+          bodyChars:(frame.contentDocument.body && frame.contentDocument.body.innerText.trim().length) || 0,
+          controls:frame.contentDocument.querySelectorAll('button,input,textarea,select').length
+        }));
+      }
+      if (app.id === 'sandbox-os') {
+        await page.locator('[data-sandbox-render]').click({timeout:5000});
+        const preview = page.frameLocator('iframe[data-sandbox-preview]');
+        await preview.locator('#sandbox-preview-root h1').filter({hasText:'A room with a window'}).waitFor({state:'visible',timeout:10000});
+        item.sandboxPreview = {
+          heading:await preview.locator('#sandbox-preview-root h1').innerText(),
+          bodyChars:(await preview.locator('body').innerText()).length,
+          sandboxAttribute:await page.locator('iframe[data-sandbox-preview]').getAttribute('sandbox')
+        };
+      }
       item.interaction = await interact(page, path.join(screenshotDir, app.id + '-launched-app.png'));
       if (!item.interaction.ok) throw new Error('First safe interaction failed: ' + (item.interaction.error || item.interaction.label || item.interaction.method));
       if (pageErrors.length) throw new Error('Uncaught JavaScript error: ' + pageErrors[0]);
+      const cspViolations = consoleErrors.filter(function(x){return /content security policy|violates the following/i.test(x);});
+      if (cspViolations.length) throw new Error('Content Security Policy violation: ' + cspViolations[0]);
       if (localFailures.length) throw new Error('Missing local resource: ' + JSON.stringify(localFailures[0]));
       const sameOriginRequestFailures = requestFailures.filter(function(x){return x.sameOrigin;});
       if (sameOriginRequestFailures.length) throw new Error('Same-origin request failed: ' + JSON.stringify(sameOriginRequestFailures[0]));
@@ -279,6 +319,7 @@ try {
         await mobilePage.screenshot({path:item.screenshots.mobile,fullPage:false,animations:'disabled'});
         if(mobile.bodyChars<10&&mobile.canvases===0&&mobile.frames===0)throw new Error('App entry is blank at 390px mobile viewport.');
         if(mobile.brokenLocalImages.length)throw new Error('Broken visible mobile images: '+mobile.brokenLocalImages.join(', '));
+        if(mobile.horizontalOverflow>1)throw new Error('Mobile page overflows viewport by '+mobile.horizontalOverflow+'px: '+JSON.stringify(mobile.overflowElements.slice(0,5)));
       } finally {
         await mobileContext.close();
       }
