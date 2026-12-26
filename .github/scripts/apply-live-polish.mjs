@@ -228,7 +228,7 @@ if (guideStart >= 0) {
 const restoredDiscovery = [
   '<section class="discovery-section" id="discover" aria-labelledby="discover-title">',
   '  <div class="section-kicker">START WITH YOUR INTENT</div>',
-  '  <div class="discovery-heading"><div><h2 id="discover-title">What would you like to do?</h2><p>Choose a direction or search for something specific.</p></div><div class="intent-search"><label class="sr-only" for="intent-app-search">Search apps by what you want to do</label><input id="intent-app-search" type="search" placeholder="I want to…" autocomplete="off" spellcheck="false" aria-controls="intent-search-results" aria-expanded="false"/></div></div>',
+  '  <div class="discovery-heading"><div><h2 id="discover-title">What would you like to do?</h2><p>Choose a direction or search for something specific.</p></div><div class="intent-search"><label class="sr-only" for="intent-app-search">Search apps by what you want to do</label><input id="intent-app-search" type="search" placeholder="I want to…" autocomplete="off" spellcheck="false" aria-controls="intent-search-results"/></div></div>',
   '  <div class="intent-search-results" id="intent-search-results" hidden aria-label="Matching apps" aria-live="polite"></div>',
   '  <div class="intent-grid" role="group" aria-label="Choose what you would like to do">',
   '    <button type="button" class="intent-card" data-intent-categories="games" data-tone="play"><span class="intent-symbol" aria-hidden="true">▣</span><strong>PLAY</strong><small>Games, quick challenges, puzzles and strategy matches.</small><span>GAMES <b>{categoryCount("games").toString().padStart(2,"0")}</b></span></button>',
