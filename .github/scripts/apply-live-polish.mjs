@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 const projectRoot = path.resolve(process.argv[2] || 'website/v2');
@@ -37,6 +37,23 @@ const copy = [
 ];
 for (const [before, after] of copy) {
   await replaceOnce(indexPath, before, after, `homepage copy: ${before.slice(0, 52)}`);
+}
+
+// Keep app-card descriptions consistent: every sentence ends with punctuation.
+const experienceDataDirectory = path.join(projectRoot, 'src/data/experiences');
+for (const filename of (await readdir(experienceDataDirectory)).filter((name) => name.endsWith('.json'))) {
+  const filePath = path.join(experienceDataDirectory, filename);
+  const records = JSON.parse(await readFile(filePath, 'utf8'));
+  let changed = false;
+  for (const record of records) {
+    if (typeof record.description !== 'string') continue;
+    const description = record.description.trim();
+    if (description && !/[.!?…]$/u.test(description)) {
+      record.description = description + '.';
+      changed = true;
+    }
+  }
+  if (changed) await writeFile(filePath, JSON.stringify(records, null, 2) + '\\n', 'utf8');
 }
 
 const responsive = await readFile(responsivePath, 'utf8');
@@ -90,6 +107,7 @@ assert.ok(!homepageJs.includes('syncMainColumnForViewport'), 'mobile layout runt
 const mobileLayoutRuntime = `
 /* Keep the compact navigation stack aligned with the viewport on mobile. */
 (() => {
+  /** @type {HTMLElement | null} */
   const main = document.querySelector('.main-column');
   if (!main || typeof window.matchMedia !== 'function') return;
   const mobile = window.matchMedia('(max-width: 850px)');
