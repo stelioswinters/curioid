@@ -63,6 +63,23 @@ async function interactInLaunchedApp(page) {
     await page.waitForTimeout(200);
     return {method:'launched-app-fill',ok:true};
   }
+  const links=page.locator('a[href]:visible');
+  for(let i=0,n=Math.min(await links.count(),60);i<n;i++){
+    const link=links.nth(i);
+    const label=((await link.innerText().catch(function(){return '';}))||
+      (await link.getAttribute('aria-label').catch(function(){return '';}))||
+      (await link.getAttribute('title').catch(function(){return '';}))).trim().replace(/\s+/g,' ');
+    if(!label||unsafe.test(label)||!preferred.test(label))continue;
+    const before=await inspect(page);
+    const href=await link.getAttribute('href');
+    await link.click({timeout:3000});
+    await page.waitForTimeout(400);
+    const after=await inspect(page);
+    return {method:'launched-app-link',label:label.slice(0,90),href:href,
+      bodyChanged:after.bodyPreview!==before.bodyPreview,urlChanged:page.url()!==before.url,
+      controls:after.controls,bodyChars:after.bodyChars,
+      ok:after.bodyChars>=10||after.canvases>0||after.frames>0};
+  }
   const canvas=page.locator('canvas:visible').first();
   if(await canvas.count()){
     const bounds=await canvas.boundingBox();
@@ -246,14 +263,25 @@ try {
         actionChangedControls: !!item.interaction.controlsChanged, actionChangedUrl: !!item.interaction.urlChanged };
       item.screenshots.after = path.join(screenshotDir, app.id + '-after.png');
       await page.screenshot({path:item.screenshots.after,fullPage:false,animations:'disabled'});
-      await page.setViewportSize({width:390,height:844});
-      await page.waitForTimeout(120);
-      const mobile = await inspect(page);
-      item.mobile = {bodyChars:mobile.bodyChars,controls:mobile.controls,canvases:mobile.canvases,frames:mobile.frames,
-        viewportWidth:mobile.viewportWidth,documentWidth:mobile.documentWidth,horizontalOverflow:mobile.horizontalOverflow};
-      item.screenshots.mobile = path.join(screenshotDir, app.id + '-mobile.png');
-      await page.screenshot({path:item.screenshots.mobile,fullPage:false,animations:'disabled'});
-      if (mobile.bodyChars < 10 && mobile.canvases === 0 && mobile.frames === 0) throw new Error('App became blank at 390px mobile viewport.');
+      const mobileContext = await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce',serviceWorkers:'block'});
+      try {
+        const mobilePage = await mobileContext.newPage();
+        mobilePage.setDefaultTimeout(7000);
+        const mobileResponse = await mobilePage.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+        if(!mobileResponse||!mobileResponse.ok())throw new Error('Mobile route returned HTTP '+(mobileResponse?mobileResponse.status():'no response'));
+        await mobilePage.waitForTimeout(app.id==='duo'?1400:450);
+        if(app.id==='duo')await mobilePage.locator('#catalog .game-card,.game-card').first().waitFor({state:'visible',timeout:12000});
+        const mobile = await inspect(mobilePage);
+        item.mobile = {bodyChars:mobile.bodyChars,controls:mobile.controls,canvases:mobile.canvases,frames:mobile.frames,
+          viewportWidth:mobile.viewportWidth,documentWidth:mobile.documentWidth,horizontalOverflow:mobile.horizontalOverflow,
+          brokenLocalImages:mobile.brokenLocalImages};
+        item.screenshots.mobile = path.join(screenshotDir, app.id + '-mobile.png');
+        await mobilePage.screenshot({path:item.screenshots.mobile,fullPage:false,animations:'disabled'});
+        if(mobile.bodyChars<10&&mobile.canvases===0&&mobile.frames===0)throw new Error('App entry is blank at 390px mobile viewport.');
+        if(mobile.brokenLocalImages.length)throw new Error('Broken visible mobile images: '+mobile.brokenLocalImages.join(', '));
+      } finally {
+        await mobileContext.close();
+      }
       item.ok = true;
     } catch (e) {
       item.failure = msg(e);
