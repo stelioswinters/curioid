@@ -45,9 +45,11 @@ try {
       // requestfailed even when the HTTP response itself is healthy. The
       // route and thumbnail outcome is verified from the Health Check report.
       const headers = request.headers();
+      const failure = request.failure()?.errorText || 'unknown';
       const boundedAppProbe = headers.range === 'bytes=0-65535' && url.pathname.includes('/apps/');
-      if (boundedAppProbe) return;
-      failures.push('request failed (' + (request.failure()?.errorText || 'unknown') + '): ' + request.url());
+      const supersededDocumentNavigation = request.resourceType() === 'document' && failure === 'net::ERR_ABORTED';
+      if (boundedAppProbe || supersededDocumentNavigation) return;
+      failures.push('request failed (' + failure + '): ' + request.url());
     } catch {}
   });
   console.log('PANEL TEST: desktop setup');
@@ -103,6 +105,7 @@ try {
   assert(report.visibleGroups >= 10 && report.visibleGroups <= 30, 'Health Check results were not grouped into a compact category list: ' + report.visibleGroups);
   assert(report.controlKinds === 6 && report.controlDetails >= 200, 'Grouped button/link/input/select/textarea inventory is incomplete: ' + report.controlKinds + ' groups, ' + report.controlDetails + ' controls.');
   assert(report.capabilityGroups === 4, 'Browser capability groups are missing: ' + report.capabilityGroups);
+  assert(report.summary && report.summary.failures === 0, 'Full diagnostics reported real issues: ' + JSON.stringify(report.failedChecks));
   assert(report.downloadVisible, 'The completed Health Check did not offer a TXT report.');
   assert(report.routeSummary && report.routeSummary.expected === 58, 'Full diagnostics did not verify all 58 catalogue routes.');
   assert(report.routeSummary.routeResponsesOk === 58, 'Health Check found failed app routes: ' + JSON.stringify(report.routeSummary.failures || []));

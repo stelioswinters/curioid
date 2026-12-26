@@ -90,6 +90,12 @@ homepage = homepage.replace(/<a class="featured-card\b[^>]*>[\s\S]*?<\/a>/g, (ca
   return updated;
 });
 assert.equal(featuredCardsUpdated, 18, 'Expected 18 featured descriptions to move below their thumbnails.');
+let catalogueHeadingsUpgraded = 0;
+homepage = homepage.replace(/(<div class="catalogue-card-copy"[^>]*>[\s\S]*?)<h5>([\s\S]*?)<\/h5>/g, (match, before, heading) => {
+  catalogueHeadingsUpgraded++;
+  return before + '<h4>' + heading + '</h4>';
+});
+assert.ok(catalogueHeadingsUpgraded >= 50, 'Expected the catalogue card headings to be promoted to h4; updated ' + catalogueHeadingsUpgraded + '.');
 homepage = homepage.replace(/<p class="section-note">Three larger previews per turn[\s\S]*?<\/p>/, '');
 
 // Daily Spark belongs deeper inside Workbench, not in the discovery homepage.
