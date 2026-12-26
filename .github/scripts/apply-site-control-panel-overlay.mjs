@@ -13,6 +13,7 @@ function decodeAsset(name) {
     'control-panel.css.gz.b64': 'control-panel.css.gz.b64.part-',
     'site-control-panel.js.gz.b64': 'site-control-panel.js.gz.b64.part-',
     'service-worker-current.js.gz.b64': 'service-worker-current.js.gz.b64.part-',
+    'control-panel-dialog.astro.gz.b64': 'control-panel-dialog.astro.gz.b64.part-',
   };
   const prefix = prefixes[name];
   let chunks;
