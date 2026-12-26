@@ -423,6 +423,7 @@ let duoBuilderAfter = duoBuilderBefore.replace(
 const duoOriginalCspCheck = "assert.ok(cspMatch[1].includes('sha256-' + oldScriptHash), 'The original DUO inline script no longer matches its CSP hash.');";
 assert.ok(duoBuilderAfter.includes(duoOriginalCspCheck), 'DUO original CSP verification point is missing.');
 const duoAccessibleNamePatch = [
+  "legacyHtml = legacyHtml.replace('<span class=\"brand-mark\" aria-hidden=\"true\">D</span><span class=\"brand-name\">DUO</span>', '<span class=\"brand-mark\" aria-hidden=\"true\">D</span> <span class=\"brand-name\">DUO</span>');",
   "legacyHtml = legacyHtml.replace('aria-label=\"DUO home. Show all games\"', 'aria-label=\"D DUO\"');",
   "const playLabelStart = legacyHtml.indexOf(\"playButton.setAttribute('aria-label',\");",
   "if (playLabelStart < 0) throw new Error('DUO game launch accessible-name source was not found.');",
