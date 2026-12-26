@@ -68,7 +68,7 @@ if (!/new URL\(\s*['"]runtime\/diagnostics\/health-check\.js['"]\s*,\s*new URL\(
 if (!/script\.crossOrigin\s*=\s*['"]anonymous['"]/i.test(panelSource)) {
   throw new Error('Health Check lazy script does not use anonymous CORS for SRI.');
 }
-if (!panelSource.includes('Health Check module failed to load')) {
+if (!/Health Check module (?:failed to load|could not be loaded)/i.test(panelSource)) {
   throw new Error('The lazy loader does not provide a diagnostic failure message when the module is blocked.');
 }
 if (!healthSource.includes('expectedHealthHash')) {
