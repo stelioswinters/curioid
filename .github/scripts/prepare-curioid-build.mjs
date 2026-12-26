@@ -31,6 +31,52 @@ function write(relativePath, content) {
   fs.writeFileSync(path.join(projectRoot, relativePath), content);
 }
 
+function syncVisibleReleaseLabels() {
+  const packageJson = JSON.parse(read('package.json'));
+  const currentLabel = 'CURIOID v' + packageJson.version;
+  const previousLabel = 'CURIOID v0.3.642';
+  const sourceRoot = path.join(projectRoot, 'src');
+  let updatedFiles = 0;
+  let updatedLabels = 0;
+
+  function visit(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const absolute = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        visit(absolute);
+        continue;
+      }
+      if (!/\\.(?:astro|ts|js)$/.test(entry.name)) continue;
+      const source = fs.readFileSync(absolute, 'utf8');
+      const count = source.split(previousLabel).length - 1;
+      if (!count) continue;
+      fs.writeFileSync(absolute, source.split(previousLabel).join(currentLabel));
+      updatedFiles++;
+      updatedLabels += count;
+    }
+  }
+
+  visit(sourceRoot);
+  if (!updatedLabels) {
+    console.log('Visible app release labels already match ' + currentLabel + '.');
+  } else {
+    console.log('Updated ' + updatedLabels + ' visible app release labels across ' + updatedFiles + ' files to ' + currentLabel + '.');
+  }
+
+  const stale = [];
+  function verify(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const absolute = path.join(directory, entry.name);
+      if (entry.isDirectory()) verify(absolute);
+      else if (/\\.(?:astro|ts|js)$/.test(entry.name) && fs.readFileSync(absolute, 'utf8').includes(previousLabel)) stale.push(path.relative(sourceRoot, absolute));
+    }
+  }
+  verify(sourceRoot);
+  if (stale.length) throw new Error('Stale visible app release labels remain: ' + stale.join(', '));
+}
+
+syncVisibleReleaseLabels();
+
 function replaceExactly(relativePath, before, after, label) {
   const current = read(relativePath);
   const count = current.split(before).length - 1;
