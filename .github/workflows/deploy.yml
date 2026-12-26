@@ -60,6 +60,7 @@ jobs:
             npm install --save-dev @types/node@^22 &&
             npm audit --audit-level=low &&
             npm run build &&
+            node ../../.github/scripts/fix-doors98-build-chunk-base.mjs dist &&
             npx playwright install --with-deps chromium &&
             node ../../.github/scripts/capture-app-thumbnails.mjs &&
             node --check ../../.github/scripts/refine-homepage-output.mjs &&
