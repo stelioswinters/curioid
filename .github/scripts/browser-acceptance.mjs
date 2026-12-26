@@ -178,6 +178,14 @@ try {
     };
   });
   console.log('FEATURED CAROUSEL LAYOUT ' + JSON.stringify(featuredLayoutMetrics));
+  if (!featuredLayoutMetrics.viewport || !featuredLayoutMetrics.firstGroup
+    || Math.abs(featuredLayoutMetrics.firstGroup.width - featuredLayoutMetrics.viewport.width) > 8) {
+    recordFailure('Each featured carousel group must occupy one full carousel viewport: ' + JSON.stringify(featuredLayoutMetrics));
+  }
+  if (featuredLayoutMetrics.firstCards.length !== 3
+    || featuredLayoutMetrics.firstCards.some((card) => !card || card.width < featuredLayoutMetrics.viewport.width / 4)) {
+    recordFailure('Featured carousel cards must display as three spacious cards per group: ' + JSON.stringify(featuredLayoutMetrics));
+  }
   await saveVisual('homepage-desktop.png');
   // Guard the restored v0.3.629 homepage hierarchy while retaining newer controls.
   for (const [selector, label] of [
