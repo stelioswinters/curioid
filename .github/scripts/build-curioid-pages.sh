@@ -38,7 +38,7 @@ cd "$SITE_ROOT"
 npm install --save-dev @types/node@^22
 npm audit --audit-level=low
 npm run build
-npx playwright install --with-deps chromium
+npx playwright install chromium
 node ../../.github/scripts/capture-app-thumbnails.mjs
 node --check ../../.github/scripts/refine-homepage-output.mjs
 node ../../.github/scripts/refine-homepage-output.mjs dist
