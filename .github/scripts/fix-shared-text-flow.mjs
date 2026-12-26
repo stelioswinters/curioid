@@ -55,7 +55,7 @@ for (const file of cssFiles) {
         '}',
       ].join(String.fromCharCode(10));
       updated = updated.replace(universal, replacement);
-      assert.ok(!universal.test(updated), 'Universal character wrapping still exists in ' + file);
+      assert.ok(!/:where\(body\s*\*\)\s*\{\s*overflow-wrap\s*:\s*anywhere/i.test(updated), 'Universal character wrapping still exists in ' + file);
     }
   }
 
@@ -78,14 +78,9 @@ for (const file of cssFiles) {
     });
     assert.ok(converted > 0, 'Shared text selector was not narrowed in ' + file);
 
-    updated = updated.replace(
-      ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere;}',
-      ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:break-word;}',
-    );
-    updated = updated.replace(
-      ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere}',
-      ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:break-word}',
-    );
+    updated = updated
+      .replace(':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere;}', ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:break-word;}')
+      .replace(':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere}', ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:break-word}');
     if (!updated.includes(':where(.filename,.url,.path,.identifier)')) {
       updated += String.fromCharCode(10) + ':where(.filename,.url,.path,.identifier){min-width:0;overflow-wrap:anywhere;word-break:normal;}' + String.fromCharCode(10);
     }
@@ -117,22 +112,24 @@ for (const file of sourceFiles) {
   }
 }
 
-const htmlFiles = files.filter((file) => /\\.html?$/.test(file));
+const htmlFiles = files.filter((file) => /\.html?$/i.test(file));
 let integrityUpdates = 0;
 for (const file of htmlFiles) {
   let html = await readFile(file, 'utf8');
   const before = html;
-  html = html.replace(/<link\\b[^>]*>/gi, (tag) => {
-    const hrefMatch = tag.match(/\\bhref=(["'])([^"']+\\.css(?:\\?[^"']*)?)\\1/i);
-    const integrityMatch = tag.match(/\\bintegrity=(["'])(sha(?:256|384|512))-[^"']+\\1/i);
+  html = html.replace(/<link\b[^>]*>/gi, (tag) => {
+    const hrefMatch = tag.match(/\bhref=(["'])([^"']+\.css(?:\?[^"']*)?)\1/i);
+    const integrityMatch = tag.match(/\bintegrity=(["'])(sha(?:256|384|512))-[^"']+\1/i);
     if (!hrefMatch || !integrityMatch) return tag;
     const href = hrefMatch[2].split('?')[0];
-    const relativeHref = href.replace(/^\\/curioid\\//, '').replace(/^\\//, '');
-    const target = href.startsWith('/curioid/')
-      ? path.resolve(sourceRoot, relativeHref)
+    const relativeHref = href.startsWith('/curioid/')
+      ? href.slice('/curioid/'.length)
       : href.startsWith('/')
-        ? path.resolve(sourceRoot, relativeHref)
-        : path.resolve(path.dirname(file), href);
+        ? href.slice(1)
+        : href;
+    const target = href.startsWith('/')
+      ? path.resolve(sourceRoot, relativeHref)
+      : path.resolve(path.dirname(file), relativeHref);
     const bytes = changedCss.get(path.resolve(target));
     if (!bytes) return tag;
     const algorithm = integrityMatch[2];
