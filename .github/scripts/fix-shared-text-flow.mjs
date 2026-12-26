@@ -95,13 +95,13 @@ for (const file of cssFiles) {
     const oldBytes = await readFile(file);
     oldBlobPins.set(gitBlobSha(oldBytes), gitBlobSha(Buffer.from(updated, 'utf8')));
     await writeFile(file, updated, 'utf8');
-    changedCss.set(name, await readFile(file));
+    changedCss.set(path.resolve(file), await readFile(file));
     console.log('Corrected shared text wrapping: ' + path.relative(sourceRoot, file));
   }
 }
 
-assert.ok(changedCss.has('curioid-ui-foundation.css'), 'Foundation stylesheet was not changed.');
-assert.ok(changedCss.has('curioid-page-content-fit.css'), 'Page-fit stylesheet was not changed.');
+assert.ok([...changedCss.keys()].some((file) => path.basename(file) === 'curioid-ui-foundation.css'), 'Foundation stylesheet was not changed.');
+assert.ok([...changedCss.keys()].some((file) => path.basename(file) === 'curioid-page-content-fit.css'), 'Page-fit stylesheet was not changed.');
 
 const sourceFiles = files.filter((file) => /\.(?:js|mjs|cjs)$/.test(file));
 let pinFiles = 0;
@@ -117,19 +117,27 @@ for (const file of sourceFiles) {
   }
 }
 
-const htmlFiles = files.filter((file) => /\.html?$/.test(file));
+const htmlFiles = files.filter((file) => /\\.html?$/.test(file));
 let integrityUpdates = 0;
 for (const file of htmlFiles) {
   let html = await readFile(file, 'utf8');
   const before = html;
-  html = html.replace(/<link\b[^>]*>/gi, (tag) => {
-    const assetName = Object.keys(changedCss).find((name) => tag.includes(name));
-    if (!assetName) return tag;
-    const algorithmMatch = tag.match(/\bintegrity=(["'])(sha(?:256|384|512))-[^"']+\1/i);
-    if (!algorithmMatch) return tag;
-    const algorithm = algorithmMatch[2];
-    const nextIntegrity = sri(algorithm, changedCss.get(assetName));
-    const updatedTag = tag.replace(algorithmMatch[0], 'integrity="' + nextIntegrity + '"');
+  html = html.replace(/<link\\b[^>]*>/gi, (tag) => {
+    const hrefMatch = tag.match(/\\bhref=(["'])([^"']+\\.css(?:\\?[^"']*)?)\\1/i);
+    const integrityMatch = tag.match(/\\bintegrity=(["'])(sha(?:256|384|512))-[^"']+\\1/i);
+    if (!hrefMatch || !integrityMatch) return tag;
+    const href = hrefMatch[2].split('?')[0];
+    const relativeHref = href.replace(/^\\/curioid\\//, '').replace(/^\\//, '');
+    const target = href.startsWith('/curioid/')
+      ? path.resolve(sourceRoot, relativeHref)
+      : href.startsWith('/')
+        ? path.resolve(sourceRoot, relativeHref)
+        : path.resolve(path.dirname(file), href);
+    const bytes = changedCss.get(path.resolve(target));
+    if (!bytes) return tag;
+    const algorithm = integrityMatch[2];
+    const nextIntegrity = sri(algorithm, bytes);
+    const updatedTag = tag.replace(integrityMatch[0], 'integrity="' + nextIntegrity + '"');
     if (updatedTag !== tag) integrityUpdates += 1;
     return updatedTag;
   });
