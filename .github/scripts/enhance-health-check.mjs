@@ -189,6 +189,18 @@ if (!oldHealthSriMatch) throw new Error('Control Panel Health Check SRI assignme
 panel = panel.replace(oldHealthSriMatch[0], "script.integrity = '" + newHealthSri + "'");
 fs.writeFileSync(panelPath, panel);
 
+// The overlay applies the first panel SRI before this enhancement mutates the
+// panel bundle. Refresh the homepage pin to the exact final bytes, or browsers
+// correctly block the complete Expert Control Panel before it can open.
+const homepagePath = path.join(root, 'src/pages/index.astro');
+let homepage = fs.readFileSync(homepagePath, 'utf8');
+const panelSri = 'sha384-' + createHash('sha384').update(Buffer.from(panel)).digest('base64');
+const panelSriPattern = /(site-control-panel\\.js[^>]*integrity=")sha384-[^"]+(")/;
+if (!panelSriPattern.test(homepage)) throw new Error('Homepage Site Control Panel integrity attribute was not found.');
+homepage = homepage.replace(panelSriPattern, '$1' + panelSri + '$2');
+fs.writeFileSync(homepagePath, homepage);
+if (!homepage.includes('integrity="' + panelSri + '"')) throw new Error('Homepage Site Control Panel SRI refresh failed.');
+
 const groupedCss = `\n/* Dense, expandable Health Check category results. */\n.site-control-health-results>.health-result-group{display:block;grid-template-columns:none;padding:0;background:#171922;border:1px solid #343744;border-radius:7px;overflow:hidden}\n.site-control-health-results>.health-result-group>details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;color:var(--ink);cursor:pointer;font:750 9px ui-monospace,monospace;list-style-position:inside}\n.site-control-health-results>.health-result-group>details>summary b{color:var(--ink)}\n.site-control-health-results .health-result-counts{color:var(--ink-faint);font:650 8px ui-monospace,monospace;text-align:right}\n.site-control-health-results .health-result-items{display:grid;gap:5px;margin:0;padding:0 9px 9px;list-style:none}\n.site-control-health-results .health-result-items>li{display:grid}\n@media(max-width:600px){.site-control-health-results>.health-result-group>details>summary{align-items:flex-start;flex-direction:column;gap:4px}.site-control-health-results .health-result-items>li{grid-template-columns:minmax(0,1fr)}}\n`;
 let css = fs.readFileSync(cssPath, 'utf8');
 if (!css.includes('health-result-group')) fs.writeFileSync(cssPath, css + groupedCss);
