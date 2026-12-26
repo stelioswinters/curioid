@@ -68,12 +68,41 @@ for file in \
 done
 
 cp node_modules/axe-core/axe.min.js dist/axe.min.js
+
+# The source archive deliberately keeps /curioid as the primary site's base.
+# Publish a Pages-specific root URL tree without changing the source or primary site.
+node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
+node ../../.github/scripts/export-edge-security-policy.mjs dist
+
+for file in \
+  dist/index.html \
+  dist/_headers \
+  dist/_redirects \
+  dist/edge-security-policy.json \
+  dist/service-worker-current.js \
+  dist/manifest.webmanifest \
+  dist/homepage-refinement.js \
+  dist/homepage-refinement.css \
+  dist/app-thumbnails/manifest.json \
+  dist/apps/stillwater/index.html \
+  dist/games/stillwater.html \
+  dist/app-thumbnails/stillwater.webp \
+  dist/apps/doors98/index.html \
+  dist/apps/duo/index.html \
+  dist/workbench/index.html; do
+  test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
+done
+
+node -e 'const fs=require("node:fs"); const rows=JSON.parse(fs.readFileSync("dist/app-thumbnails/manifest.json","utf8")); if (!rows.some(x=>x.id==="stillwater" && /apps\\/stillwater\\//.test(x.route||""))) throw new Error("Stillwater is missing or has an invalid root-based route."); console.log("Pages root output ready: " + rows.length + " app entries, including Stillwater.");'
+node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); if (!h.includes("CURIOID") || /(?:href|src)=[\\"\x27]\\/curioid\\//i.test(h)) throw new Error("Homepage still contains nested /curioid URLs."); if (!h.includes("https://stelioswinters.com/curioid/")) throw new Error("Primary-site canonical URL was not preserved.");'
+node -e 'const fs=require("node:fs"); const r=fs.readFileSync("dist/_redirects","utf8"); if (!r.includes("/curioid/* /:splat 301")) throw new Error("Legacy route redirects are missing.");'
+
 node ../../.github/scripts/static-preview-server.mjs dist 4321 > /tmp/curioid-pages-preview.log 2>&1 &
 preview_pid=$!
 trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
 ready=0
 for attempt in $(seq 1 45); do
-  if curl --fail --silent http://127.0.0.1:4321/curioid/ >/dev/null; then
+  if curl --fail --silent http://127.0.0.1:4321/ >/dev/null && curl --fail --silent http://127.0.0.1:4321/apps/stillwater/ >/dev/null; then
     ready=1
     break
   fi
@@ -81,54 +110,14 @@ for attempt in $(seq 1 45); do
 done
 if [[ "$ready" -ne 1 ]]; then
   cat /tmp/curioid-pages-preview.log
-  echo "CURIOID Pages preview did not start." >&2
+  echo "Root-based CURIOID Pages preview did not start or critical routes are missing." >&2
   exit 1
 fi
-node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/curioid/
-node ../../.github/scripts/verify-site-control-panel-browser.mjs http://127.0.0.1:4321/curioid/
-node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/curioid/
+node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/
+node ../../.github/scripts/verify-site-control-panel-browser.mjs http://127.0.0.1:4321/
+node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/
 kill "$preview_pid" 2>/dev/null || true
 wait "$preview_pid" 2>/dev/null || true
 trap - EXIT
 
-# Keep the existing /curioid base intact so app links, thumbnails, service-worker
-# scope and static asset URLs remain identical to the primary site.
-SNAPSHOT="$(mktemp -d)"
-cp -a dist/. "$SNAPSHOT/"
-rm -rf dist
-mkdir -p dist/curioid
-cp -a "$SNAPSHOT"/. dist/curioid/
-if [[ -f dist/curioid/_headers ]]; then
-  mv dist/curioid/_headers dist/_headers
-fi
-if [[ -f dist/curioid/_redirects ]]; then
-  mv dist/curioid/_redirects dist/_redirects
-fi
-if [[ -f dist/curioid/404.html ]]; then
-  cp dist/curioid/404.html dist/404.html
-fi
-rm -rf "$SNAPSHOT"
-
-cat > dist/index.html <<'HTML'
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex,follow">
-  <link rel="canonical" href="https://stelioswinters.com/curioid/">
-  <meta http-equiv="refresh" content="0;url=/curioid/">
-  <title>CURIOID</title>
-</head>
-<body>
-  <p>Opening CURIOID. <a href="/curioid/">Continue to CURIOID</a>.</p>
-</body>
-</html>
-HTML
-
-test -s dist/curioid/index.html
-test -s dist/curioid/apps/stillwater/index.html
-test -s dist/curioid/games/stillwater.html
-test -s dist/curioid/app-thumbnails/stillwater.webp
-test -s dist/_headers
-node -e 'const fs=require("node:fs"); const p="dist/curioid/app-thumbnails/manifest.json"; const rows=JSON.parse(fs.readFileSync(p,"utf8")); if (!rows.some(x=>x.id==="stillwater")) throw new Error("Stillwater is missing from the deployed app thumbnail manifest."); console.log("Pages output ready: " + rows.length + " app entries, including Stillwater.");'
+echo "CURIOID Pages verified at the hostname root. App routes are /apps/*, games are /games/*, and the previous /curioid/* path redirects to the root-based routes."
