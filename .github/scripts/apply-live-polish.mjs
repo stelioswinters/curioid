@@ -53,7 +53,7 @@ for (const filename of (await readdir(experienceDataDirectory)).filter((name) =>
       changed = true;
     }
   }
-  if (changed) await writeFile(filePath, JSON.stringify(records, null, 2) + '\\n', 'utf8');
+  if (changed) await writeFile(filePath, JSON.stringify(records, null, 2) + '\n', 'utf8');
 }
 
 const responsive = await readFile(responsivePath, 'utf8');
