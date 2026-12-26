@@ -49,6 +49,11 @@ jobs:
           node --check .github/scripts/apply-live-polish.mjs
           node .github/scripts/apply-live-polish.mjs website/v2
 
+      - name: Restore Expert-only Site Control Panel and Diagnostics
+        run: |
+          node --check .github/scripts/apply-site-control-panel-overlay.mjs
+          node .github/scripts/apply-site-control-panel-overlay.mjs website/v2
+
       - name: Install, audit, build, type-check, and upload website
         uses: withastro/action@v6
         with:
@@ -93,6 +98,7 @@ jobs:
             exit 1
           fi
           node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/curioid/
+          node ../../.github/scripts/verify-site-control-panel-browser.mjs http://127.0.0.1:4321/curioid/
           node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/curioid/
       - name: Save visual QA screenshots
         if: always()

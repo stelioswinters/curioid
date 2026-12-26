@@ -1,0 +1,86 @@
+#!/usr/bin/env node
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(path.resolve(process.cwd(), 'package.json'));
+const { chromium } = require('playwright');
+const baseUrl = (process.argv[2] || 'http://127.0.0.1:4321/curioid/').replace(/\/?$/, '/');
+const browser = await chromium.launch({ headless: true });
+const failures = [];
+const errors = [];
+function assert(condition, message) { if (!condition) throw new Error(message); }
+async function openExpertPanel(page) {
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.locator('#homepage-settings > summary').click();
+  const entry = page.locator('#open-site-control');
+  assert(await entry.isHidden(), 'Site Control Panel entry is visible in Basic mode.');
+  await page.locator('#homepage-settings-mode-toggle').click();
+  await page.waitForFunction(() => document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'true' && document.querySelector('#open-site-control')?.hidden === false, null, { timeout: 6000 });
+  await entry.click();
+  await page.locator('#siteControlCenter[open]').waitFor({ state: 'visible', timeout: 5000 });
+  return page.locator('#siteControlCenter');
+}
+try {
+  const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(7000);
+  page.on('pageerror', error => errors.push(String(error?.message || error).slice(0, 400)));
+  page.on('requestfailed', request => {
+    try { if (new URL(request.url()).origin === new URL(baseUrl).origin) failures.push('request failed: ' + request.url()); } catch {}
+  });
+  const dialog = await openExpertPanel(page);
+  assert(await dialog.locator('[data-control-jump]').count() === 11, 'Expected exactly 11 Control Panel navigation sections.');
+  assert(await dialog.locator('.site-control-section:visible').count() === 1, 'Panel should open with Overview only.');
+
+  const search = dialog.locator('[data-control-search]');
+  await search.fill('storage');
+  assert(await dialog.locator('[data-control-jump]:visible').count() > 0, 'Quick Find failed to filter the section navigation.');
+  assert(await dialog.locator('.site-control-section:visible').count() > 0, 'Quick Find failed to reveal matching section content.');
+  await dialog.locator('[data-control-search-clear]').click();
+  await dialog.locator('[data-control-jump="site-control-diagnostics"]').click();
+  assert(await dialog.locator('#site-control-diagnostics').isVisible(), 'Diagnostics section did not open.');
+  assert(await page.locator('script[src*="runtime/diagnostics/health-check.js"]').count() === 0, 'Health Check must remain lazy until Run full diagnostics is pressed.');
+
+  await dialog.locator('[data-health-run]').click();
+  await page.waitForFunction(() => !!window.CurioidHealthCheck, null, { timeout: 20000 });
+  await page.waitForFunction(() => {
+    const state = document.querySelector('[data-health-state]');
+    const button = document.querySelector('[data-health-run]');
+    return !!state && !!button && !button.disabled && !/RUNNING|LOADING/i.test(state.textContent || '');
+  }, null, { timeout: 150000 });
+  const report = await page.evaluate(() => ({
+    rows: document.querySelectorAll('[data-health-results] li').length,
+    downloadVisible: !!document.querySelector('[data-health-download]') && !document.querySelector('[data-health-download]').hidden,
+    state: document.querySelector('[data-health-state]')?.textContent || '',
+  }));
+  assert(report.rows >= 300, 'Full diagnostics returned too few result rows: ' + report.rows);
+  assert(report.downloadVisible, 'The completed Health Check did not offer a TXT report.');
+  console.log('Health Check browser run: ' + report.rows + ' result rows; ' + report.state + '; TXT report available.');
+
+  await dialog.locator('[data-control-close]').click();
+  await page.waitForFunction(() => !document.querySelector('#siteControlCenter')?.open, null, { timeout: 5000 });
+  await page.locator('#homepage-settings-mode-toggle').click();
+  await page.waitForFunction(() => document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'false' && document.querySelector('#open-site-control')?.hidden === true, null, { timeout: 6000 });
+  assert(await page.locator('[data-advanced-section]:visible').count() === 0, 'Advanced homepage surfaces remained visible after switching back to Basic.');
+  assert(errors.length === 0, 'Browser page errors: ' + errors.join(' | '));
+  assert(failures.length === 0, 'Same-origin failed requests: ' + failures.join(' | '));
+  await context.close();
+
+  const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const mobile = await mobileContext.newPage();
+  const mobileDialog = await openExpertPanel(mobile);
+  const metrics = await mobile.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+    dialog: Math.round(document.querySelector('#siteControlCenter').getBoundingClientRect().width),
+  }));
+  assert(metrics.document <= metrics.viewport + 1, 'Mobile homepage has horizontal overflow: ' + JSON.stringify(metrics));
+  assert(metrics.dialog <= metrics.viewport - 8, 'Mobile Control Panel exceeds the viewport: ' + JSON.stringify(metrics));
+  await mobileDialog.locator('[data-control-close]').click();
+  await mobileContext.close();
+  console.log('Site Control Panel browser acceptance passed: Basic/Expert gating, 11 sections, Overview-first, Quick Find, lazy diagnostics, report download, Basic reset and 390px mobile layout.');
+} catch (error) {
+  console.error('SITE CONTROL PANEL BROWSER ACCEPTANCE FAILED: ' + String(error?.message || error));
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}

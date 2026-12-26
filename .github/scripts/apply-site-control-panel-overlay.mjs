@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { createHash } from 'node:crypto';
+
+const projectRoot = path.resolve(process.argv[2] || 'website/v2');
+const overlayRoot = path.resolve('.github/overlays/site-control-panel');
+
+function decodeAsset(name) {
+  const chunks = name === 'health-check.js.br.b64'
+    ? fs.readdirSync(overlayRoot).filter(file => /^health-check\.js\.br\.b64\.part-\d{2}$/.test(file)).sort().map(file => fs.readFileSync(path.join(overlayRoot, file), 'utf8').trim())
+    : [fs.readFileSync(path.join(overlayRoot, name), 'utf8').trim()];
+  const encoded = chunks.join('');
+  if (!encoded || !/^[A-Za-z0-9+/=]+$/.test(encoded)) throw new Error('Invalid compressed overlay payload: ' + name);
+  const bytes = Buffer.from(encoded, 'base64');
+  return name === 'health-check.js.br.b64' ? zlib.brotliDecompressSync(bytes) : zlib.gunzipSync(bytes);
+}
+function read(relativePath) { return fs.readFileSync(path.join(projectRoot, relativePath), 'utf8'); }
+function write(relativePath, content) { fs.writeFileSync(path.join(projectRoot, relativePath), content); }
+function replaceOnce(source, before, after, label) {
+  if (source.includes(after)) return source;
+  const count = source.split(before).length - 1;
+  if (count !== 1) throw new Error(label + ': expected one insertion anchor, found ' + count);
+  return source.replace(before, after);
+}
+
+const assets = [
+  ['site-control-panel.js.gz.b64', 'public/site-control-panel.js'],
+  ['control-panel.css.gz.b64', 'src/styles/control-panel.css'],
+  ['health-check.js.br.b64', 'public/runtime/diagnostics/health-check.js'],
+  ['service-worker-current.js.gz.b64', 'public/service-worker-current.js'],
+];
+const rawAssets = new Map();
+for (const [payload, destination] of assets) {
+  const bytes = decodeAsset(payload);
+  fs.mkdirSync(path.dirname(path.join(projectRoot, destination)), { recursive: true });
+  fs.writeFileSync(path.join(projectRoot, destination), bytes);
+  rawAssets.set(destination, bytes);
+}
+
+// Load the popup stylesheet only on the homepage that owns this UI.
+let homepage = read('src/pages/index.astro');
+homepage = replaceOnce(
+  homepage,
+  "import SiteLayout from '../layouts/SiteLayout.astro';",
+  "import SiteLayout from '../layouts/SiteLayout.astro';\nimport '../styles/control-panel.css';",
+  'Homepage control-panel stylesheet import'
+);
+
+const settingsAnchor = '            <button type="button" class="settings-quick-guide-button"';
+const buttonMarkup = decodeAsset('control-panel-button.astro.gz.b64').toString('utf8');
+homepage = replaceOnce(homepage, settingsAnchor, buttonMarkup + settingsAnchor, 'Expert-only Settings entry');
+
+const dialogMarker = '      <div hidden aria-hidden="true" id="random-app-targets">';
+const dialogMarkup = decodeAsset('control-panel-dialog.astro.gz.b64').toString('utf8');
+homepage = replaceOnce(homepage, dialogMarker, dialogMarkup + '\n' + dialogMarker, '11-section Site Control Panel dialog');
+
+const panelBytes = rawAssets.get('public/site-control-panel.js');
+const panelSri = 'sha384-' + createHash('sha384').update(panelBytes).digest('base64');
+const panelScript = '      <script is:inline type="module" src={`' + '${base}' + 'site-control-panel.js`} integrity="' + panelSri + '" crossorigin="anonymous"></script>\n';
+const footerMarker = '      <footer class="site-footer"';
+homepage = replaceOnce(homepage, footerMarker, panelScript + footerMarker, 'SRI-pinned Site Control Panel loader');
+write('src/pages/index.astro', homepage);
+
+const worker = rawAssets.get('public/service-worker-current.js').toString('utf8');
+for (const required of [
+  "SCOPE_PATH + 'site-control-panel.js'",
+  "SCOPE_PATH + 'runtime/diagnostics/health-check.js'",
+]) {
+  if (!worker.includes(required)) throw new Error('Offline shell does not pre-cache required diagnostic asset: ' + required);
+}
+const health = rawAssets.get('public/runtime/diagnostics/health-check.js');
+const expectedHealthSri = 'sha384-' + createHash('sha384').update(health).digest('base64');
+const panelSource = panelBytes.toString('utf8');
+if (!panelSource.includes(expectedHealthSri)) throw new Error('Health Check loader integrity does not match the deployed health-check.js bytes.');
+
+const sectionIds = [...homepage.matchAll(/data-control-jump="([^"]+)"/g)].map(match => match[1]);
+if (sectionIds.length !== 11 || new Set(sectionIds).size !== 11) throw new Error('Expected exactly 11 unique Control Panel sections; found ' + sectionIds.length + '.');
+if (!homepage.includes('id="open-site-control" data-advanced-section hidden')) throw new Error('Control Panel entry is not hidden by default for Basic mode.');
+if (!homepage.includes('id="siteControlCenter"')) throw new Error('Site Control Panel dialog is missing.');
+if (!homepage.includes('integrity="' + panelSri + '"')) throw new Error('Control Panel loader is not pinned to its exact source bytes.');
+if (!panelSource.includes("script.integrity = '" + expectedHealthSri + "'")) throw new Error('Health Check module is not pinned to its exact source bytes.');
+
+console.log('Site Control Panel overlay applied: 11 sections, Expert-only entry, lazy Health Check, exact SRI and offline shell assets.');
