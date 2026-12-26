@@ -42,7 +42,7 @@ async function interact(page) {
   let chosen = null, label = '';
   for (let i = 0, n = Math.min(await buttons.count(), 50); i < n; i++) {
     const b = buttons.nth(i);
-    const t = ((await b.inner_text().catch(function () { return ''; })) || (await b.get_attribute('aria-label').catch(function () { return ''; })) || (await b.get_attribute('title').catch(function () { return ''; }))).trim().replace(/\s+/g, ' ');
+    const t = ((await b.innerText().catch(function () { return ''; })) || (await b.get_attribute('aria-label').catch(function () { return ''; })) || (await b.get_attribute('title').catch(function () { return ''; }))).trim().replace(/\s+/g, ' ');
     if (!t || unsafe.test(t)) continue;
     if (preferred.test(t)) { chosen = b; label = t; break; }
     if (!chosen) { chosen = b; label = t; }
@@ -69,7 +69,7 @@ async function interact(page) {
   let chosenLink = null, chosenLabel = '';
   for (let i = 0, n = Math.min(await links.count(), 40); i < n; i++) {
     const candidate = links.nth(i);
-    const label = ((await candidate.inner_text().catch(function () { return ''; })) ||
+    const label = ((await candidate.innerText().catch(function () { return ''; })) ||
       (await candidate.get_attribute('aria-label').catch(function () { return ''; })) ||
       (await candidate.get_attribute('title').catch(function () { return ''; }))).trim().replace(/\\s+/g, ' ');
     if (/open in new tab|open (the )?(game|app|experience)|launch|focus game|play now/i.test(label)) {
@@ -80,7 +80,7 @@ async function interact(page) {
   }
   if (!chosenLink && await links.count()) {
     chosenLink = links.first();
-    chosenLabel = (await chosenLink.inner_text().catch(function () { return ''; })).trim();
+    chosenLabel = (await chosenLink.innerText().catch(function () { return ''; })).trim();
   }
   if (chosenLink) {
     const href = await chosenLink.getAttribute('href');
