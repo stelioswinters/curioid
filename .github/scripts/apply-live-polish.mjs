@@ -58,32 +58,32 @@ await writeFile(baseStylesPath, baseStyles
   .replace(oldIconStyles, newIconStyles)
   .replace('.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(22deg); }', '.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(12deg); }'), 'utf8');
 
-await replaceOnce(indexPath,
-  '  </div>\n</SiteLayout>',
-  `  </div>
-  <script is:inline>
-    (() => {
-      const media = window.matchMedia('(max-width: 850px)');
-      const syncMainColumn = () => {
-        const main = document.querySelector('.main-column');
-        if (!main) return;
-        if (media.matches) {
-          main.style.setProperty('margin-left', '0px', 'important');
-          main.style.setProperty('margin-inline-start', '0px', 'important');
-          main.style.setProperty('width', '100%', 'important');
-          main.style.setProperty('max-width', '100%', 'important');
-        } else {
-          for (const property of ['margin-left', 'margin-inline-start', 'width', 'max-width']) {
-            main.style.removeProperty(property);
-          }
-        }
-      };
-      syncMainColumn();
-      media.addEventListener?.('change', syncMainColumn);
-      window.addEventListener('resize', syncMainColumn, { passive: true });
-    })();
-  </script>
-</SiteLayout>`,
-  'responsive main-column runtime guard');
+const homepageJsPath = path.join(projectRoot, 'public/homepage.js');
+const homepageJs = await readFile(homepageJsPath, 'utf8');
+assert.ok(!homepageJs.includes('syncMainColumnForViewport'), 'mobile layout runtime should not already be installed');
+const mobileLayoutRuntime = `
+/* Keep the compact navigation stack aligned with the viewport on mobile. */
+(() => {
+  const main = document.querySelector('.main-column');
+  if (!main || typeof window.matchMedia !== 'function') return;
+  const mobile = window.matchMedia('(max-width: 850px)');
+  const syncMainColumnForViewport = () => {
+    if (mobile.matches) {
+      main.style.setProperty('margin-left', '0px', 'important');
+      main.style.setProperty('margin-inline-start', '0px', 'important');
+      main.style.setProperty('width', '100%', 'important');
+      main.style.setProperty('max-width', '100%', 'important');
+    } else {
+      for (const property of ['margin-left', 'margin-inline-start', 'width', 'max-width']) {
+        main.style.removeProperty(property);
+      }
+    }
+  };
+  syncMainColumnForViewport();
+  mobile.addEventListener?.('change', syncMainColumnForViewport);
+  window.addEventListener('resize', syncMainColumnForViewport, { passive: true });
+})();
+`;
+await writeFile(homepageJsPath, homepageJs.trimEnd() + '\\n\\n' + mobileLayoutRuntime.trim() + '\\n', 'utf8');
 
 console.log('Applied settings copy, cleaner gear icon, and mobile main-column layout fix.');
