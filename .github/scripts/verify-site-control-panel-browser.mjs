@@ -47,8 +47,8 @@ try {
       const headers = request.headers();
       const failure = request.failure()?.errorText || 'unknown';
       const boundedAppProbe = headers.range === 'bytes=0-65535' && url.pathname.includes('/apps/');
-      const supersededDocumentNavigation = request.resourceType() === 'document' && failure === 'net::ERR_ABORTED';
-      if (boundedAppProbe || supersededDocumentNavigation) return;
+      const supersededHomepageNavigation = failure === 'net::ERR_ABORTED' && url.pathname === new URL(baseUrl).pathname;
+      if (boundedAppProbe || supersededHomepageNavigation) return;
       failures.push('request failed (' + failure + '): ' + request.url());
     } catch {}
   });

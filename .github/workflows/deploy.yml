@@ -176,6 +176,31 @@ jobs:
             exit 1
           fi
 
+          # Verify the actual edge response headers with GET. Do not rely on HEAD,
+          # which can be treated differently by caches and static hosting layers.
+          curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 \
+            -A "$browser_ua" -H 'Cache-Control: no-cache' --dump-header "$header_file" --output /dev/null "${site_base}" || {
+              echo "::error::Could not retrieve live homepage response headers."
+              exit 1
+            }
+          require_edge_header() {
+            local name="$1" pattern="$2"
+            if ! grep -Eiq "^${name}:[[:space:]]*${pattern}" "$header_file"; then
+              echo "::error::Required live security header is missing or incorrect: ${name}"
+              sed -n '1,30p' "$header_file" || true
+              exit 1
+            fi
+            echo "Verified live security header: ${name}"
+          }
+          require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
+          require_edge_header 'X-Content-Type-Options' 'nosniff'
+          require_edge_header 'X-Frame-Options' 'SAMEORIGIN'
+          require_edge_header 'Referrer-Policy' 'strict-origin-when-cross-origin'
+          require_edge_header 'Permissions-Policy' '.+'
+          require_edge_header 'Content-Security-Policy' '.*object-src[[:space:]]+.*none.*'
+          require_edge_header 'Content-Security-Policy' '.*base-uri[[:space:]]+.*self.*'
+          require_edge_header 'Content-Security-Policy' '.*frame-ancestors[[:space:]]+.*self.*'
+
           routes=(
             "workbench/"
             "apps/doors98/"

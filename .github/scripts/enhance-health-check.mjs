@@ -18,6 +18,13 @@ function one(source, before, after, label) {
   return source.replace(before, after);
 }
 
+// Compare canonical URLs against the configured production host when running on localhost.
+health = one(health,
+  "      await run('Canonical URL alignment', () => {\n        const canonical = document.querySelector('link[rel=\"canonical\"]')?.href;\n        if (!canonical) return { ok: false, warning: true, detail: 'No canonical link is present in this document.' };\n        const url = new URL(canonical);\n        return { ok: url.origin === location.origin && url.pathname === location.pathname, warning: url.origin !== location.origin, detail: `Canonical origin ${url.origin === location.origin ? 'matches' : 'differs from'} the active page origin; canonical path ${url.pathname}.` };\n      }, 'Site shell');",
+  "      await run('Canonical URL alignment', () => {\n        const canonical = document.querySelector('link[rel=\"canonical\"]')?.href;\n        if (!canonical) return { ok: false, warning: true, detail: 'No canonical link is present in this document.' };\n        const url = new URL(canonical);\n        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);\n        const expectedOrigin = localPreview ? 'https://stelioswinters.com' : location.origin;\n        const aligned = url.origin === expectedOrigin && url.pathname === location.pathname;\n        const detail = localPreview\n          ? 'Canonical URL ' + (aligned ? 'matches the configured production origin and path' : 'does not match the configured production origin and path') + '; localhost preview origin is intentionally different.'\n          : 'Canonical origin ' + (aligned ? 'matches' : 'differs from') + ' the active page origin; canonical path ' + url.pathname + '.';\n        return { ok: aligned, warning: !aligned, detail };\n      }, 'Site shell');",
+  'configured canonical origin in local preview'
+);
+
 // Group the visible UI by diagnostic category; the report JSON retains all technical detail.
 health = one(health,
   '    let reportUrl = null;\n    let runPromise = null;',

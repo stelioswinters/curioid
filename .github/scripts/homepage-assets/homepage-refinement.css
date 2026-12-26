@@ -125,3 +125,6 @@
 /* Increase the actual touch area of search fields and the brand home link. */
 #sidebar-search,#catalogue-search{box-sizing:border-box;min-height:26px!important;padding-block:6px!important}
 .topbar-identity{min-height:28px;padding-block:4px}
+
+/* Preserve the original catalogue title appearance after promoting card h5 titles to h4. */
+.catalogue-card-copy h4{color:var(--ink)!important;padding-right:0!important;font-size:12px!important;font-weight:800!important;line-height:1.23!important}
