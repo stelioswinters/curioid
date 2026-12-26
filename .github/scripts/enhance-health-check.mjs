@@ -376,7 +376,22 @@ function applyAdvancedDiagnostics() {
     "CSP policy quality and violation checks");
 
   const pwaMarker = '      // G. Per-control and select-option audit. This is a static census; it never activates controls.';
-  const pwaChecks = `      await run('Web app manifest and install metadata', async () => {
+  const pwaChecks = `      await run('Browser storage sensitive-key names', () => {
+        const sensitive = /(?:access.?token|refresh.?token|jwt|auth(?:entication)?|password|secret|credential|api.?key|session.?id)/i;
+        const found = [];
+        const inspect = (name, storage) => {
+          try {
+            for (let index=0; index<storage.length; index++) {
+              const key = storage.key(index);
+              if (key && sensitive.test(key)) found.push(name + ':' + key.slice(0,100));
+            }
+          } catch { found.push(name + ':[storage inaccessible]'); }
+        };
+        inspect('localStorage', window.localStorage);
+        inspect('sessionStorage', window.sessionStorage);
+        return { ok:found.length===0, warning:found.length>0, detail:'Only localStorage/sessionStorage key names were inspected; values and contents were never read. ' + found.length + ' key name(s) match credential/token-like patterns' + (found.length ? ': ' + found.slice(0,12).join(', ') : '.') + '. This heuristic can flag harmless preferences and cannot detect secrets stored under generic names.' };
+      }, 'Security');
+      await run('Web app manifest and install metadata', async () => {
         const link = document.querySelector('link[rel="manifest"]');
         if (!link) return { ok: false, warning: true, detail: 'No web app manifest link is declared.' };
         const response = await fetch(link.href, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });
@@ -421,6 +436,27 @@ function applyAdvancedDiagnostics() {
         const safeScope = scope.origin === location.origin && scope.pathname.startsWith(deployment.pathname) && deployment.pathname.startsWith(scope.pathname);
         return { ok: safeWorker && safeScope, warning: !safeWorker || !safeScope, detail: 'Worker=' + (workerUrl || 'not active') + '; worker URL same-origin/in-scope=' + safeWorker + '; registration scope=' + scope.pathname + '; scope safely contains current app=' + safeScope + '.' };
       }, 'PWA');
+      await run('Service worker cache-policy static review', async () => {
+        if (!('serviceWorker' in navigator)) return { ok:false, warning:true, detail:'Service Worker API is unavailable; worker-source review was skipped.' };
+        const registration = await navigator.serviceWorker.getRegistration(deployment.pathname);
+        const scriptUrl = registration?.active?.scriptURL || registration?.waiting?.scriptURL || registration?.installing?.scriptURL || '';
+        if (!scriptUrl) return { ok:false, warning:true, detail:'No active worker script URL was available for source review.' };
+        const url = new URL(scriptUrl);
+        if (url.origin !== location.origin || !url.pathname.startsWith(deployment.pathname)) return { ok:false, warning:true, detail:'Worker source is outside the current CURIOID origin/path; source review was blocked.' };
+        const response = await fetch(url.href, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });
+        if (!response.ok) return { ok:false, warning:true, detail:'Worker source could not be inspected: HTTP ' + response.status + '.' };
+        const source = await response.text();
+        const checks = [
+          ['GET-only and same-origin scope', /request\.method\s*!==?\s*['"]GET['"]/.test(source) && /url\.origin\s*===\s*self\.location\.origin/.test(source)],
+          ['query/hash/range/no-store bypass', /url\.search/.test(source) && /url\.hash/.test(source) && /headers\.has\(['"]range['"]\)/.test(source) && /request\.cache\s*===\s*['"]no-store['"]/.test(source)],
+          ['successful basic responses only', /response\.ok/.test(source) && /response\.type\s*===\s*['"]basic['"]/.test(source)],
+          ['private/no-store and Vary safeguards', /private\|no-store/.test(source) && /Vary/.test(source) && /\*/.test(source)],
+          ['bounded cache size and entry count', /MAX_CACHE_ENTRIES/.test(source) && /MAX_CACHE_RESPONSE_BYTES/.test(source) && /MAX_CACHE_TOTAL_BYTES/.test(source)],
+          ['network-first and offline fallback', /await\s+fetch\(request\)/.test(source) && /cache\.match\(request\)/.test(source) && /request\.mode\s*===\s*['"]navigate['"]/.test(source)],
+        ];
+        const missing = checks.filter(item => !item[1]).map(item => item[0]);
+        return { ok:missing.length===0, warning:missing.length>0, detail:'Same-origin worker source inspected (' + source.length + ' characters). ' + (checks.length-missing.length) + '/' + checks.length + ' cache-safety patterns found; missing/changed patterns: ' + (missing.join(', ') || 'none') + '. This is a static heuristic, not a proof of worker safety.' };
+      }, 'Security');
       await run('Cross-origin isolation and embedder policy', () => {
         const coop = headerValue('cross-origin-opener-policy');
         const coep = headerValue('cross-origin-embedder-policy');
