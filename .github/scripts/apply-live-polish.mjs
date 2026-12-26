@@ -437,8 +437,8 @@ if (!refinedResponsiveStyles.includes(carouselTypographyMarker)) {
   const carouselTypographyRules = [
     carouselTypographyMarker,
     '#featured-window { width: 100%; min-width: 0; overflow: hidden; }',
-    '#featured-track { display: flex; width: 100%; min-width: 0; transition: transform .42s cubic-bezier(.2,.7,.2,1); will-change: transform; }',
-    '#featured-track > .featured-turn { box-sizing: border-box; flex: 0 0 100%; width: 100%; min-width: 0; }',
+    '.featured-track { display: flex; width: 600%; min-width: 0; transition: transform .42s cubic-bezier(.2,.7,.2,1); will-change: transform; }',
+    '.featured-turn { box-sizing: border-box; flex: 0 0 16.6666667%; width: 16.6666667%; min-width: 0; }',
     '#featured-track .featured-turn-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; min-width: 0; }',
     '#featured-track .featured-card { width: auto; min-width: 0; }',
     '@media (max-width: 850px) { #featured-track .featured-turn-cards { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x mandatory; scrollbar-width: thin; } #featured-track .featured-card { flex: 0 0 min(82%, 340px); width: auto; scroll-snap-align: start; } }',
