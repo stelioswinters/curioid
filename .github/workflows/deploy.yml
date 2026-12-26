@@ -45,7 +45,9 @@ jobs:
         run: node .github/scripts/prepare-curioid-build.mjs website/v2
 
       - name: Apply live copy, settings, and responsive fixes
-        run: node .github/scripts/apply-live-polish.mjs website/v2
+        run: |
+          node --check .github/scripts/apply-live-polish.mjs
+          node .github/scripts/apply-live-polish.mjs website/v2
 
       - name: Install, audit, build, type-check, and upload website
         uses: withastro/action@v6
