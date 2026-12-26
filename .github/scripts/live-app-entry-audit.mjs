@@ -65,14 +65,40 @@ async function interact(page) {
     if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     return { method: 'canvas-click', ok: true };
   }
-  const link = page.locator('a[href]:visible').first();
-  if (await link.count()) {
-    const href = await link.getAttribute('href');
-    if (href && !/^(https?:|mailto:|tel:)/i.test(href)) {
-      await link.click({ timeout: 2500 });
-      await page.waitForTimeout(200);
-      return { method: 'internal-link', label: href.slice(0, 90), ok: (await inspect(page)).bodyChars >= 10 };
+  const links = page.locator('a[href]:visible');
+  let chosenLink = null, chosenLabel = '';
+  for (let i = 0, n = Math.min(await links.count(), 40); i < n; i++) {
+    const candidate = links.nth(i);
+    const label = ((await candidate.inner_text().catch(function () { return ''; })) ||
+      (await candidate.get_attribute('aria-label').catch(function () { return ''; })) ||
+      (await candidate.get_attribute('title').catch(function () { return ''; }))).trim().replace(/\\s+/g, ' ');
+    if (/open in new tab|open (the )?(game|app|experience)|launch|focus game|play now/i.test(label)) {
+      chosenLink = candidate;
+      chosenLabel = label;
+      break;
     }
+  }
+  if (!chosenLink && await links.count()) {
+    chosenLink = links.first();
+    chosenLabel = (await chosenLink.inner_text().catch(function () { return ''; })).trim();
+  }
+  if (chosenLink) {
+    const href = await chosenLink.getAttribute('href');
+    const popupPromise = page.waitForEvent('popup', { timeout: 5000 }).catch(function () { return null; });
+    await chosenLink.click({ timeout: 2500 });
+    const popup = await popupPromise;
+    if (popup) {
+      await popup.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(function () {});
+      await popup.waitForTimeout(350);
+      const popupState = await inspect(popup);
+      const popupErrors = [];
+      popup.on('pageerror', function (error) { popupErrors.push(msg(error)); });
+      return { method: 'open-app', label: chosenLabel.slice(0, 90), href: href, popupTitle: popupState.title,
+        popupBodyChars: popupState.bodyChars, popupControls: popupState.controls,
+        ok: popupState.bodyChars >= 18 || popupState.canvases > 0 || popupState.frames > 0 };
+    }
+    await page.waitForTimeout(200);
+    return { method: 'internal-link', label: (chosenLabel || href || '').slice(0, 90), ok: (await inspect(page)).bodyChars >= 10 };
   }
   return { method: 'none', ok: false, error: 'No visible safe control, field, canvas, or internal link.' };
 }
