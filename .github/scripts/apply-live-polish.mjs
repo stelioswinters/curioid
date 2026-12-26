@@ -336,7 +336,8 @@ let homepageJs = await readFile(homepageJsPath, 'utf8');
 const homepageJsBefore = homepageJs;
 const carouselRenderAfter = [
   'track.dataset.activeTurn = String(activeTurn);',
-  "track.style.setProperty('--featured-turn-count', String(groups.length));",
+  "track.style.setProperty('--featured-track-width', (groups.length * 100) + '%');",
+  "track.style.setProperty('--featured-turn-width', (100 / groups.length) + '%');",
   "track.style.transform = 'translateX(-' + ((activeTurn / groups.length) * 100) + '%)';",
 ].join(String.fromCharCode(10));
 homepageJs = replaceTextOnce(
@@ -384,7 +385,8 @@ if (!homepageDesignStyles.includes(homepageDesignMarker)) {
     '.featured-controls>span { margin-right: 5px; color: var(--ink-muted); font: 10px/1.4 ui-monospace, monospace; }',
     '.featured-controls button { width: 40px; height: 40px; border-radius: 50%; border-color: var(--line); background: var(--surface); color: var(--ink); font-size: 22px; }',
     '.featured-controls button:hover:not(:disabled) { border-color: var(--acid); background: var(--acid-soft); color: var(--acid); }',
-    '.featured-track { width: calc(var(--featured-turn-count, 4) * 100%); }',
+    '.featured-track { width: var(--featured-track-width, 400%); }',
+    '.featured-turn { flex: 0 0 var(--featured-turn-width, 25%); width: var(--featured-turn-width, 25%); }',
     '.featured-turn { flex: 0 0 calc(100% / var(--featured-turn-count, 4)); width: calc(100% / var(--featured-turn-count, 4)); }',
     '.featured-turn-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }',
     '.featured-card { border-radius: 13px; background: linear-gradient(145deg, rgba(255,255,255,.025), transparent 58%), var(--surface); box-shadow: 0 8px 22px rgba(0,0,0,.12); }',
