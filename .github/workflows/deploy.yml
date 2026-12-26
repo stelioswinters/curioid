@@ -63,3 +63,63 @@ jobs:
       - name: Publish website
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Verify the live website and critical routes
+        shell: bash
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -Eeuo pipefail
+          tmp_file="$(mktemp)"
+          trap 'rm -f "$tmp_file"' EXIT
+          candidates=()
+          [[ -z "${PAGE_URL:-}" ]] || candidates+=("$PAGE_URL")
+          candidates+=("https://stelioswinters.github.io/curioid/")
+          candidates+=("https://stelioswinters.com/curioid/")
+          site_base=""
+          for candidate in "${candidates[@]}"; do
+            status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 3 --retry-all-errors --retry-delay 2 --output "$tmp_file" --write-out '%{http_code}' "$candidate" || true)"
+            echo "Public URL probe: $candidate -> HTTP ${status:-request-failed}"
+            if [[ "$status" == "200" ]] && grep -qi '<html' "$tmp_file" && grep -qi 'CURIOID' "$tmp_file"; then
+              site_base="${candidate%/}/"
+              break
+            fi
+          done
+          if [[ -z "$site_base" ]]; then
+            echo "::error::No configured CURIOID Pages URL returned the expected homepage."
+            exit 1
+          fi
+          if ! grep -qi 'curioid-release.*v0.3.651\|v0.3.651.*curioid-release' "$tmp_file"; then
+            echo "::error::The deployed homepage does not identify release v0.3.651."
+            exit 1
+          fi
+          routes=(
+            "workbench/"
+            "your-work/"
+            "apps/doors98/"
+            "apps/duo/"
+            "apps/hypnograft/"
+            "apps/umbra/"
+            "apps/throat-lab/"
+            "apps/aether/"
+            "apps/echonoise/"
+            "apps/spark-palace/"
+          )
+          for route in "${routes[@]}"; do
+            status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 3 --retry-all-errors --retry-delay 2 --output /dev/null --write-out '%{http_code}' "${site_base}${route}" || true)"
+            echo "Route probe: /${route} -> HTTP ${status:-request-failed}"
+            [[ "$status" == "200" ]] || { echo "::error::Live route failed: /${route}"; exit 1; }
+          done
+          assets=(
+            "service-worker-current.js"
+            "manifest.webmanifest"
+            "generated/doors98.js"
+            "generated/umbra-page.js"
+            "generated/echonoise-page.js"
+          )
+          for asset in "${assets[@]}"; do
+            status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 3 --retry-all-errors --retry-delay 2 --output /dev/null --write-out '%{http_code}' "${site_base}${asset}" || true)"
+            echo "Asset probe: /${asset} -> HTTP ${status:-request-failed}"
+            [[ "$status" == "200" ]] || { echo "::error::Live asset failed: /${asset}"; exit 1; }
+          done
+          echo "Live website smoke tests passed at ${site_base}"
