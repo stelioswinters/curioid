@@ -46,6 +46,10 @@ await writeFile(responsivePath, responsive.replace(
   '  .main-column { width: 100%; margin-left: 0 !important; margin-inline-start: 0 !important; }',
 ), 'utf8');
 
+const oldBaseLayout = '.main-column { min-width: 0; margin-left: var(--sidebar-width); }';
+const newBaseLayout = '.main-column { min-width: 0; }' + String.fromCharCode(10) + '@media (min-width: 851px) { .main-column { margin-left: var(--sidebar-width); } }';
+await replaceOnce(baseStylesPath, oldBaseLayout, newBaseLayout, 'move sidebar offset to desktop-only layout');
+
 const baseStyles = await readFile(baseStylesPath, 'utf8');
 const oldIconStyles = '.settings-menu > summary svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }';
 assert.equal(baseStyles.split(oldIconStyles).length - 1, 1, 'settings icon CSS should have one canonical rule');
