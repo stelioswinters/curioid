@@ -15,6 +15,13 @@ async function openExpertPanel(page) {
   assert(await entry.isHidden(), 'Site Control Panel entry is visible in Basic mode.');
   await page.locator('#homepage-settings-mode-toggle').click();
   await page.waitForFunction(() => document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'true' && document.querySelector('#open-site-control')?.hidden === false, null, { timeout: 6000 });
+  // The Settings disclosure can close as the mode changes. Reopen it before
+  // checking and using its Expert-only entry, just as a visitor would.
+  const settings = page.locator('#homepage-settings');
+  if (!(await settings.evaluate(element => element.open))) {
+    await settings.locator('summary').click();
+  }
+  await entry.waitFor({ state: 'visible', timeout: 5000 });
   await entry.click();
   await page.locator('#siteControlCenter[open]').waitFor({ state: 'visible', timeout: 5000 });
   return page.locator('#siteControlCenter');
