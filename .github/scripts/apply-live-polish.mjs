@@ -439,7 +439,7 @@ duoBuilderAfter = replaceTextOnce(
   "const globalHeaders = await readFile(resolve(root, 'public/_headers'), 'utf8');",
   [
     "let globalHeaders = await readFile(resolve(root, 'public/_headers'), 'utf8');",
-    "globalHeaders = globalHeaders.replaceAll(oldScriptHash, newScriptHash);",
+    "globalHeaders = globalHeaders.replace(/(Content-Security-Policy:[^\\n]*?script-src[^;]*)(;)/, (_match, directive, ending) => directive + \" 'sha256-\" + newScriptHash + \"'\" + ending);",
     "await writeFile(resolve(root, 'public/_headers'), globalHeaders, 'utf8');",
   ].join(String.fromCharCode(10)),
   'refresh global response-header CSP for the final DUO inline script',
