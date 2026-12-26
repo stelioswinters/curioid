@@ -482,6 +482,30 @@ if (!refinedResponsiveStyles.includes(carouselTypographyMarker)) {
   await writeFile(responsivePath, refinedResponsiveStyles, 'utf8');
 }
 
+// Final carousel sizing override: this is deliberately appended after
+// legacy homepage CSS so no stale four-slide rule can squeeze the cards.
+const featuredCarouselOverrideMarker = '/* CURIOID six-group carousel layout lock v3. */';
+let featuredCarouselStyles = await readFile(responsivePath, 'utf8');
+if (!featuredCarouselStyles.includes(featuredCarouselOverrideMarker)) {
+  const carouselOverride = [
+    featuredCarouselOverrideMarker,
+    '.featured-window { display: block !important; width: 100% !important; min-width: 0 !important; overflow: hidden !important; }',
+    '.featured-track { display: flex !important; flex: 0 0 auto !important; width: 600% !important; max-width: none !important; transition: transform .42s cubic-bezier(.2,.7,.2,1); }',
+    '.featured-turn { display: block !important; flex: 0 0 16.6666667% !important; width: 16.6666667% !important; min-width: 0 !important; max-width: none !important; }',
+    '.featured-track[data-active-turn="0"] { transform: translateX(0) !important; }',
+    '.featured-track[data-active-turn="1"] { transform: translateX(-16.6666667%) !important; }',
+    '.featured-track[data-active-turn="2"] { transform: translateX(-33.3333333%) !important; }',
+    '.featured-track[data-active-turn="3"] { transform: translateX(-50%) !important; }',
+    '.featured-track[data-active-turn="4"] { transform: translateX(-66.6666667%) !important; }',
+    '.featured-track[data-active-turn="5"] { transform: translateX(-83.3333333%) !important; }',
+    '.featured-turn-cards { display: grid !important; grid-template-columns: repeat(3,minmax(0,1fr)) !important; gap: 16px !important; width: 100% !important; min-width: 0 !important; }',
+    '.featured-card { display: block !important; flex: initial !important; width: auto !important; min-width: 0 !important; max-width: none !important; }',
+    '@media (max-width: 850px) { .featured-turn-cards { display: flex !important; grid-template-columns: none !important; gap: 12px !important; overflow-x: auto !important; padding: 4px 2px 12px !important; scroll-snap-type: x mandatory; scrollbar-width: thin; } .featured-card { flex: 0 0 min(82%,340px) !important; width: min(82%,340px) !important; max-width: 340px !important; scroll-snap-align: start; } .featured-card-art { aspect-ratio: auto !important; height: 185px !important; min-height: 185px !important; } }',
+  ].join(String.fromCharCode(10));
+  featuredCarouselStyles += String.fromCharCode(10) + carouselOverride + String.fromCharCode(10);
+  await writeFile(responsivePath, featuredCarouselStyles, 'utf8');
+}
+
 // Accessibility fixes found by the live axe scan.
 const catalogueA11yPath = path.join(projectRoot, 'src/styles/tokens-catalogue.css');
 let catalogueA11y = await readFile(catalogueA11yPath, 'utf8');
