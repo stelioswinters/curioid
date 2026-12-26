@@ -103,6 +103,7 @@ jobs:
             echo "::error::Astro preview did not become ready."
             exit 1
           fi
+          node --check ../../.github/scripts/static-preview-server.mjs
           node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/curioid/
           node ../../.github/scripts/verify-site-control-panel-browser.mjs http://127.0.0.1:4321/curioid/
           node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/curioid/
