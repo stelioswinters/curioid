@@ -293,7 +293,7 @@ function applyDiagnosticReliabilityPatch() {
 
   health = one(health,
     "          const value = await idbRequest(db.transaction('probe', 'readonly').objectStore('probe').get('sample'));",
-    \`          const readTx = db.transaction('probe', 'readonly');
+    `          const readTx = db.transaction('probe', 'readonly');
           const readDone = new Promise((resolve, reject) => {
             readTx.oncomplete = () => resolve(true);
             readTx.onabort = () => reject(readTx.error || new Error('IndexedDB rollback read transaction aborted.'));
@@ -302,7 +302,7 @@ function applyDiagnosticReliabilityPatch() {
           const [value] = await Promise.all([
             idbRequest(readTx.objectStore('probe').get('sample')),
             readDone
-          ]);\`,
+          ]);`,
     'wait for rollback canary read transaction completion');
 
   const oldRoute = `            const controller = new AbortController();
