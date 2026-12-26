@@ -204,6 +204,11 @@ try {
     }
   }
   const legacyIntentCards = page.locator('.intent-grid .intent-card[data-intent-category]');
+  const uniqueCatalogue = await page.locator('[data-experience-card][data-experience-id]').evaluateAll(cards => [...new Set(cards.map(card => card.dataset.experienceId))]);
+  if (uniqueCatalogue.length !== 57) recordFailure('The public catalogue should expose 57 unique main app cards before the nested Sandbox experience.');
+  if (await page.locator('.intent-grid .intent-card .intent-card-count').count() !== 6) {
+    recordFailure('All six final Intent categories must show their live unique-app counts.');
+  }
   if (await legacyIntentCards.count() !== 6) {
     recordFailure('The restored homepage must show all six v0.3.629 intent cards.');
   }
@@ -284,6 +289,9 @@ try {
       }
       if (!(await page.locator('#featured-track').isVisible()) || !(await page.locator('.sidebar-categories').isVisible())) {
         recordFailure(expectedName + ' selection must not hide Featured or the full sidebar catalogue.');
+      }
+      if (await page.locator('#intent-search-results .intent-search-card').evaluateAll(cards => cards.map(card => card.href)).then(urls => new Set(urls).size) !== await page.locator('#intent-search-results .intent-search-card').count()) {
+        recordFailure(expectedName + ' results must not repeat the same app.');
       }
       if (await page.locator('#intent-search-results .intent-search-card-description').count() !== await page.locator('#intent-search-results .intent-search-card').count()) {
         recordFailure(expectedName + ' results must each include a visible description.');

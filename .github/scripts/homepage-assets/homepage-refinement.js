@@ -85,7 +85,40 @@ const intentInput=document.querySelector('#intent-app-search');
 const intentResults=document.querySelector('#intent-search-results');
 const intentGrid=document.querySelector('.intent-grid');
 const appShell=document.querySelector('.app-shell');
-const catalogueCards=[...document.querySelectorAll('[data-experience-card][data-experience-id]')];
+const catalogueCardMap=new Map();
+document.querySelectorAll('[data-experience-card][data-experience-id]').forEach(card=>{
+  if(!catalogueCardMap.has(card.dataset.experienceId))catalogueCardMap.set(card.dataset.experienceId,card);
+});
+const catalogueCards=[...catalogueCardMap.values()];
+
+// Sandbox is a real discoverable experience nested inside Doors98, not a second Doors98 card.
+const doors98Card=catalogueCards.find(card=>card.dataset.experienceId==='dead-interface');
+const sandboxLink=doors98Card?.querySelector('.mode-list a[data-experience-id="sandbox-os"]');
+if(sandboxLink&&!catalogueCardMap.has('sandbox-os')){
+  const sandboxCard=doors98Card.cloneNode(true);
+  sandboxCard.dataset.experienceId='sandbox-os';
+  sandboxCard.dataset.title='Sandbox';
+  sandboxCard.dataset.category='creative-workspaces';
+  sandboxCard.dataset.description='A focused workspace with tools that run inside the Doors98 desktop.';
+  sandboxCard.dataset.search='sandbox desktop focused workspace mini operating system practical tools creative workspace';
+  const main=sandboxCard.querySelector('.catalogue-card-main');
+  if(main)main.href=sandboxLink.href;
+  const image=sandboxCard.querySelector('.catalogue-card-art img');
+  if(image){image.src='/curioid/app-thumbnails/sandbox-os.webp';image.alt='Sandbox app screenshot';}
+  const title=sandboxCard.querySelector('.catalogue-card-copy h5');
+  if(title)title.textContent='Sandbox';
+  const category=sandboxCard.querySelector('.catalogue-card-copy > p');
+  if(category)category.textContent='Creative Workspaces';
+  const description=sandboxCard.querySelector('.catalogue-card-copy > span:not(.catalogue-subgroup)');
+  if(description)description.textContent=sandboxCard.dataset.description;
+  const subgroup=sandboxCard.querySelector('.catalogue-subgroup');
+  if(subgroup)subgroup.textContent='Focused Workspace';
+  sandboxCard.querySelector('.mode-list')?.remove();
+  sandboxCard.querySelector('.catalogue-card-meta')?.remove();
+  sandboxCard.querySelector('.catalogue-favorite')?.remove();
+  catalogueCards.push(sandboxCard);
+}
+if(catalogueCards.length!==58)throw new Error('Expected 58 unique discoverable experiences, found '+catalogueCards.length);
 
 const extraSearchKeywords={
 'aether-os':'notes note taking notebook knowledge base productivity planning project manager tasks organize organise mind map backlinks workbench writing documents research references',
@@ -215,7 +248,7 @@ intentButtons.forEach(button=>{
 });
 
 function getDescription(source,title,link){
-  const node=source.querySelector('.catalogue-card-description, .catalogue-card-summary, .catalogue-card-main p, [data-description]');
+  const node=source.querySelector('.catalogue-card-description, .catalogue-card-summary, .catalogue-card-copy > span:not(.catalogue-subgroup), [data-description]');
   const direct=source.dataset.description||node?.textContent?.trim()||'';
   if(direct&&normalize(direct)!==normalize(title))return direct;
   const copy=link?.textContent?.replace(title,'').trim()||'';
