@@ -250,7 +250,7 @@ function applyDiagnosticReliabilityPatch() {
         try { await headerResponse.body?.cancel(); } catch { }
         return { ok, detail: 'Homepage same-origin response: HTTP ' + status + '; response headers inspected without retaining the page body.' };
       }, 'Security');`;
-  health = one(health, oldHeader, newHeader, "resilient homepage header probe");
+  health = rx(health, /      await run\\('Homepage response headers',[\\s\\S]*?\\n      \\}, 'Security'\\);/, newHeader, "resilient homepage header probe");
 
   const oldRoute = `            const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), ROUTE_TIMEOUT_MS);
