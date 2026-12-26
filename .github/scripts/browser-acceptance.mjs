@@ -84,10 +84,38 @@ try {
     }).filter((entry) => entry.width > 0 && (entry.left < -2 || entry.right > width + 2))
       .sort((a, b) => Math.max(b.right - width, -b.left) - Math.max(a.right - width, -a.left))
       .slice(0, 12);
-    return { scrollWidth: document.documentElement.scrollWidth, clientWidth: width, entries };
+    const rect = (selector) => {
+      const element = document.querySelector(selector);
+      if (!element) return null;
+      const r = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width),
+        marginLeft: style.marginLeft, position: style.position, display: style.display,
+        gridTemplateColumns: style.gridTemplateColumns,
+      };
+    };
+    return {
+      innerWidth: window.innerWidth,
+      visualViewportWidth: Math.round(window.visualViewport?.width ?? 0),
+      devicePixelRatio: window.devicePixelRatio,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: width,
+      sidebarVariable: getComputedStyle(document.documentElement).getPropertyValue('--sidebar-width').trim(),
+      media850: matchMedia('(max-width: 850px)').matches,
+      media560: matchMedia('(max-width: 560px)').matches,
+      appShell: rect('.app-shell'),
+      sidebar: rect('.sidebar'),
+      mainColumn: rect('.main-column'),
+      topbar: rect('.topbar'),
+      settingsMenu: rect('.settings-menu'),
+      settingsPanel: rect('.settings-panel'),
+      entries,
+    };
   });
   const homeOverflow = homeOverflowReport.scrollWidth - homeOverflowReport.clientWidth;
   if (homeOverflow > 2) {
+    console.error('Homepage mobile layout metrics: ' + JSON.stringify(homeOverflowReport));
     console.error('Homepage overflow offenders: ' + JSON.stringify(homeOverflowReport.entries));
     recordFailure('Homepage has horizontal overflow at 320px viewport: ' + homeOverflow + 'px.');
   }
