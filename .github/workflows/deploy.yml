@@ -58,6 +58,9 @@ jobs:
         run: |
           node --check .github/scripts/enhance-health-check.mjs
           node .github/scripts/enhance-health-check.mjs website/v2
+          node --check website/v2/public/runtime/diagnostics/health-check.js
+          node --check website/v2/public/site-control-panel.js
+          node --check website/v2/public/service-worker-current.js
 
       - name: Install, audit, build, type-check, and upload website
         uses: withastro/action@v6
