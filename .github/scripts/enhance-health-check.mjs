@@ -447,12 +447,12 @@ function applyAdvancedDiagnostics() {
         if (!response.ok) return { ok:false, warning:true, detail:'Worker source could not be inspected: HTTP ' + response.status + '.' };
         const source = await response.text();
         const checks = [
-          ['GET-only and same-origin scope', /request\.method\s*!==?\s*['"]GET['"]/.test(source) && /url\.origin\s*===\s*self\.location\.origin/.test(source)],
-          ['query/hash/range/no-store bypass', /url\.search/.test(source) && /url\.hash/.test(source) && /headers\.has\(['"]range['"]\)/.test(source) && /request\.cache\s*===\s*['"]no-store['"]/.test(source)],
-          ['successful basic responses only', /response\.ok/.test(source) && /response\.type\s*!==\s*['"]basic['"]/.test(source)],
-          ['private/no-store and Vary safeguards', /private\|no-store/.test(source) && /Vary/.test(source) && /\*/.test(source)],
+          ['GET-only and same-origin scope', /request\\.method\\s*!==?\\s*['"]GET['"]/.test(source) && /url\\.origin\\s*===\\s*self\\.location\\.origin/.test(source)],
+          ['query/hash/range/no-store bypass', /url\\.search/.test(source) && /url\\.hash/.test(source) && /headers\\.has\\(['"]range['"]\\)/.test(source) && /request\\.cache\\s*===\\s*['"]no-store['"]/.test(source)],
+          ['successful basic responses only', /response\\.ok/.test(source) && /response\\.type\\s*!==\\s*['"]basic['"]/.test(source)],
+          ['private/no-store and Vary safeguards', /private\\|no-store/.test(source) && /Vary/.test(source) && /\\*/.test(source)],
           ['bounded cache size and entry count', /MAX_CACHE_ENTRIES/.test(source) && /MAX_CACHE_RESPONSE_BYTES/.test(source) && /MAX_CACHE_TOTAL_BYTES/.test(source)],
-          ['network-first and offline fallback', /await\s+fetch\(request\)/.test(source) && /cache\.match\(request\)/.test(source) && /request\.mode\s*===\s*['"]navigate['"]/.test(source)],
+          ['network-first and offline fallback', /await\\s+fetch\\(request\\)/.test(source) && /cache\\.match\\(request\\)/.test(source) && /request\\.mode\\s*===\\s*['"]navigate['"]/.test(source)],
         ];
         const missing = checks.filter(item => !item[1]).map(item => item[0]);
         return { ok:missing.length===0, warning:missing.length>0, detail:'Same-origin worker source inspected (' + source.length + ' characters). ' + (checks.length-missing.length) + '/' + checks.length + ' cache-safety patterns found; missing/changed patterns: ' + (missing.join(', ') || 'none') + '. This is a static heuristic, not a proof of worker safety.' };
