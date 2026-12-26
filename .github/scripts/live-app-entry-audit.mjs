@@ -88,14 +88,23 @@ async function interact(page) {
     await chosenLink.click({ timeout: 2500 });
     const popup = await popupPromise;
     if (popup) {
-      await popup.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(function () {});
-      await popup.waitForTimeout(350);
-      const popupState = await inspect(popup);
-      const popupErrors = [];
+      const popupErrors = [], popupFailures = [];
       popup.on('pageerror', function (error) { popupErrors.push(msg(error)); });
+      popup.on('response', function (response) {
+        try {
+          const requested = new URL(response.url()), base = new URL(baseUrl);
+          if (requested.origin === base.origin && requested.pathname.startsWith(base.pathname) && response.status() >= 400) {
+            popupFailures.push({ status: response.status(), url: response.url() });
+          }
+        } catch {}
+      });
+      await popup.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(function () {});
+      await popup.waitForTimeout(500);
+      const popupState = await inspect(popup);
       return { method: 'open-app', label: chosenLabel.slice(0, 90), href: href, popupTitle: popupState.title,
         popupBodyChars: popupState.bodyChars, popupControls: popupState.controls,
-        ok: popupState.bodyChars >= 18 || popupState.canvases > 0 || popupState.frames > 0 };
+        popupErrors: popupErrors, popupResourceFailures: popupFailures,
+        ok: (popupState.bodyChars >= 18 || popupState.canvases > 0 || popupState.frames > 0) && popupErrors.length === 0 && popupFailures.length === 0 };
     }
     await page.waitForTimeout(200);
     return { method: 'internal-link', label: (chosenLabel || href || '').slice(0, 90), ok: (await inspect(page)).bodyChars >= 10 };
