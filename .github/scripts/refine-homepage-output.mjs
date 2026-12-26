@@ -55,7 +55,7 @@ if (dailySparkMatch) {
 }
 
 assert.ok(homepage.includes('id="intent-app-search"'), 'Intent search input was not generated.');
-assert.ok(homepage.includes('class="intent-work-card"'), 'WORK intent shortcut was not generated.');
+assert.ok(homepage.includes("intent-card intent-work-card"), "WORK intent shortcut was not generated.");
 assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads assurance is missing.');
 assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant featured instruction is still present.');
 await writeFile(homepagePath, homepage, 'utf8');
