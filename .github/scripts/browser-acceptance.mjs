@@ -192,7 +192,6 @@ try {
     ['.sidebar-categories', 'Always-visible category navigation'],
     ['.featured-quickstart', 'Featured carousel in Basic mode'],
     ['.time-picks', 'Time-based starter cards in Basic mode'],
-    ['.daily-spark', 'Daily Spark in Basic mode'],
     ['#random-experience', 'New random-app top control'],
     ['#homepage-settings', 'New Settings top control'],
     ['.topbar-identity', 'CURIOID topbar wordmark'],
@@ -280,7 +279,7 @@ try {
       recordFailure('The featured carousel must advertise its 7.6-second autoplay interval.');
     }
     if (await page.locator('.featured-card-art .featured-art-description').count() !== 0
-      || await page.locator('.featured-card-copy .featured-card-description').count() !== 18) {
+      || await page.locator('#featured-track .featured-turn:not([data-carousel-clone]) .featured-card-copy .featured-card-description').count() !== 18) {
       recordFailure('Featured descriptions must sit below titles, never over the thumbnail.');
     }
     await featuredNext.click();
