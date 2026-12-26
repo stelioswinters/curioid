@@ -35,20 +35,41 @@ node --check .github/scripts/enhance-health-check.mjs
 node .github/scripts/enhance-health-check.mjs "$SITE_ROOT"
 
 cd "$SITE_ROOT"
-npm install --save-dev @types/node@^22
-npm audit --audit-level=low
-npm run build
-npx playwright install chromium
-node ../../.github/scripts/capture-app-thumbnails.mjs
-node --check ../../.github/scripts/refine-homepage-output.mjs
-node ../../.github/scripts/refine-homepage-output.mjs dist
-node --check ../../.github/scripts/export-edge-security-policy.mjs
-node ../../.github/scripts/export-edge-security-policy.mjs dist
-node ../../.github/scripts/fix-curioid-canonical.mjs dist
-npx astro check
-node ../../.github/scripts/verify-curioid-release.mjs .
-node ../../.github/scripts/fix-doors98-build-chunk-base.mjs dist
-node ../../.github/scripts/fix-app-entry-runtime.mjs dist
+
+run_logged() {
+  local label="$1"
+  shift
+  local output
+  local status
+  output="$(mktemp)"
+  echo "=== START: $label ==="
+  set +e
+  "$@" >"$output" 2>&1
+  status=$?
+  set -e
+  if [[ "$status" -eq 0 ]]; then
+    echo "=== PASS: $label ==="
+    tail -n 8 "$output" || true
+  else
+    echo "=== FAIL: $label (exit $status) ==="
+    tail -n 180 "$output" || true
+  fi
+  rm -f "$output"
+  return "$status"
+}
+
+run_logged "Install dependencies" npm install --save-dev @types/node@^22
+run_logged "Dependency security audit" npm audit --audit-level=low
+run_logged "Astro production build" npm run build
+run_logged "Install Playwright Chromium" npx playwright install chromium
+run_logged "Capture app thumbnails" node ../../.github/scripts/capture-app-thumbnails.mjs
+run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-output.mjs dist
+run_logged "Export initial edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
+run_logged "Fix canonical routes" node ../../.github/scripts/fix-curioid-canonical.mjs dist
+run_logged "Astro type and accessibility checks" npx astro check
+run_logged "Verify release integrity" node ../../.github/scripts/verify-curioid-release.mjs .
+run_logged "Fix Doors98 chunk base" node ../../.github/scripts/fix-doors98-build-chunk-base.mjs dist
+run_logged "Fix standalone app entry runtime" node ../../.github/scripts/fix-app-entry-runtime.mjs dist
 
 for file in \
   dist/index.html \
@@ -71,8 +92,9 @@ cp node_modules/axe-core/axe.min.js dist/axe.min.js
 
 # The source archive deliberately keeps /curioid as the primary site's base.
 # Publish a Pages-specific root URL tree without changing the source or primary site.
-node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
-node ../../.github/scripts/export-edge-security-policy.mjs dist
+node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
+run_logged "Rewrite Pages URLs to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
+run_logged "Re-export Pages edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
 
 for file in \
   dist/index.html \
@@ -113,9 +135,9 @@ if [[ "$ready" -ne 1 ]]; then
   echo "Root-based CURIOID Pages preview did not start or critical routes are missing." >&2
   exit 1
 fi
-node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/
-node ../../.github/scripts/verify-site-control-panel-browser.mjs http://127.0.0.1:4321/
-node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/
+run_logged "Browser acceptance" node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/
+run_logged "Control Panel browser tests" node ../../.github/scripts/verify-site-control-panel-browser.mjs http://127.0.0.1:4321/
+run_logged "Live app-entry audit" node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/
 kill "$preview_pid" 2>/dev/null || true
 wait "$preview_pid" 2>/dev/null || true
 trap - EXIT
