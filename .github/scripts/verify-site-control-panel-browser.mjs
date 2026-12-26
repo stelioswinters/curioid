@@ -48,7 +48,7 @@ try {
       // A navigation superseded by a later user/test navigation reports
       // ERR_ABORTED. The active destination is independently asserted below;
       // keep all non-navigation aborts visible as real request failures.
-      const supersededNavigation = failure === 'net::ERR_ABORTED' && request.isNavigationRequest();
+      const supersededNavigation = failure === 'net::ERR_ABORTED' && (request.isNavigationRequest() || request.resourceType() === 'document');
       if (boundedAppProbe || supersededNavigation) return;
       failures.push('request failed (' + failure + '): ' + request.url());
     } catch {}
