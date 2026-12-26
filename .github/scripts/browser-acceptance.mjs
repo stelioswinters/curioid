@@ -292,6 +292,11 @@ try {
     if (settingsTypography.fontSize < 13 || settingsTypography.lineHeight < 19 || settingsTypography.minInlineSize !== '0px') {
       recordFailure('Settings explanatory text must remain readable and shrink naturally inside the popover.');
     }
+    const settingsPanelBackground = await settings.locator('.settings-panel').evaluate((element) => getComputedStyle(element).backgroundColor);
+    const settingsBackgroundAlpha = settingsPanelBackground.match(/rgba?\([^)]*,\s*([0-9.]+)\s*\)$/)?.[1];
+    if (settingsBackgroundAlpha !== undefined && Number(settingsBackgroundAlpha) < 0.99) {
+      recordFailure('Settings panel background must be opaque so page content cannot bleed through.');
+    }
     const settingsBounds = await settings.locator('.settings-panel').boundingBox();
     if (!settingsBounds || settingsBounds.width > 380 || settingsBounds.x < 0 || settingsBounds.x + settingsBounds.width > 1440) {
       recordFailure('Settings popover is outside the viewport or wider than its intended reading width.');
