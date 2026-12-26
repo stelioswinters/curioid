@@ -246,6 +246,23 @@ try {
     recordFailure('Homepage has horizontal overflow at 320px viewport: ' + homeOverflow + 'px.');
   }
 
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.waitForTimeout(80);
+  const desktopMainMargin = await page.locator('.main-column').evaluate((element) => Number.parseFloat(getComputedStyle(element).marginLeft) || 0);
+  if (desktopMainMargin < 320 || desktopMainMargin > 330) {
+    recordFailure('Desktop sidebar spacing was not restored after mobile resize: ' + desktopMainMargin + 'px.');
+  }
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.waitForTimeout(80);
+  const restoredMobileLayout = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+    marginLeft: getComputedStyle(document.querySelector('.main-column')).marginLeft,
+  }));
+  if (restoredMobileLayout.scrollWidth - restoredMobileLayout.clientWidth > 2 || Number.parseFloat(restoredMobileLayout.marginLeft) > 1) {
+    recordFailure('Mobile layout did not remain fixed after resizing back from desktop: ' + JSON.stringify(restoredMobileLayout));
+  }
+
   if (await settings.getAttribute('open') === null) await settings.locator('summary').click();
   await modeToggle.focus();
   await context.setOffline(true);
