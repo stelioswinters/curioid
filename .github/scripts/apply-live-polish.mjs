@@ -58,6 +58,32 @@ await writeFile(baseStylesPath, baseStyles
   .replace(oldIconStyles, newIconStyles)
   .replace('.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(22deg); }', '.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(12deg); }'), 'utf8');
 
+const workbenchPath = path.join(projectRoot, 'src/pages/workbench.astro');
+await replaceOnce(workbenchPath,
+  "const imageFor = (experience: (typeof workspaceExperiences)[number]) => experience.cardDetails.subgroup === 'Creative Studios' ? '✳' : experience.cardDetails.subgroup === 'Production Workflows' ? '◫' : experience.cardDetails.subgroup === 'Personal Workspaces' ? '⌂' : '⌘';",
+  "const thumbnailFor = (experience: (typeof workspaceExperiences)[number]) => base + 'app-thumbnails/' + experience.id + '.webp';",
+  'use real app thumbnails in Workbench');
+
+await replaceOnce(workbenchPath,
+  '<div class="workbench-app-symbol" aria-hidden="true">{imageFor(experience)}</div>',
+  '<div class="workbench-app-preview" aria-hidden="true"><img src={thumbnailFor(experience)} alt="" loading="lazy" decoding="async" width="480" height="270"/></div>',
+  'replace Workbench category glyph with app screenshot');
+
+await replaceOnce(workbenchPath,
+  '.workbench-app-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:start;gap:12px;min-width:0;padding:14px;border:1px solid #30383b;border-radius:10px;background:#141a1d}',
+  '.workbench-app-card{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:start;gap:12px;min-width:0;padding:14px;border:1px solid #30383b;border-radius:10px;background:#141a1d}',
+  'size Workbench cards for screenshot previews');
+
+await replaceOnce(workbenchPath,
+  '.workbench-app-symbol{display:grid;place-items:center;width:42px;height:42px;border:1px solid #48533e;border-radius:9px;background:#1b241c;color:#d8ff64;font-size:21px}',
+  '.workbench-app-preview{width:104px;aspect-ratio:16/10;overflow:hidden;border:1px solid #384340;border-radius:8px;background:#0d1212}.workbench-app-preview img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}',
+  'style real Workbench screenshot previews');
+
+await replaceOnce(workbenchPath,
+  '.workbench-app-card{grid-template-columns:38px minmax(0,1fr)}.workbench-app-symbol{width:38px;height:38px}.workbench-open{grid-column:2;justify-self:start}',
+  '.workbench-app-card{grid-template-columns:88px minmax(0,1fr)}.workbench-app-preview{width:88px}.workbench-open{grid-column:2;justify-self:start}',
+  'make Workbench screenshot cards responsive');
+
 const homepageJsPath = path.join(projectRoot, 'public/homepage.js');
 const homepageJs = await readFile(homepageJsPath, 'utf8');
 assert.ok(!homepageJs.includes('syncMainColumnForViewport'), 'mobile layout runtime should not already be installed');
