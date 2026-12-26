@@ -21,9 +21,9 @@ async function waitForPreview() {
   throw new Error('Production preview did not start for app thumbnail capture.');
 }
 
-function runNode(script, args = []) {
+function runNode(script, args = [], command = process.execPath) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [script, ...args], { cwd: projectRoot, stdio: 'inherit' });
+    const child = spawn(command, [script, ...args], { cwd: projectRoot, stdio: 'inherit' });
     child.once('error', reject);
     child.once('exit', (code, signal) => {
       if (code === 0) resolve();
@@ -43,7 +43,7 @@ try {
   ]);
 }
 
-await runNode('node_modules/astro/astro.js', ['build']);
+await runNode('astro', ['build'], 'npx');
 
 const fs = await import('node:fs/promises');
 const path = await import('node:path');
