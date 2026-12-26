@@ -226,7 +226,7 @@ health = one(health,
 const healthVersion = createHash('sha256').update(Buffer.from(health)).digest('hex').slice(0, 16);
 panel = one(panel,
   "    const url = new URL('runtime/diagnostics/health-check.js', new URL('.', location.href));",
-  "    const url = new URL('runtime/diagnostics/health-check.js', new URL('.', location.href));\\n    url.searchParams.set('v', '" + healthVersion + "');",
+  "    const url = new URL('runtime/diagnostics/health-check.js', new URL('.', location.href));\n    url.searchParams.set('v', '" + healthVersion + "');",
   'cache-bust lazy Health Check module URL',
 );
 
