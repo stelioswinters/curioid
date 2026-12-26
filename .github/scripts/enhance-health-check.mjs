@@ -659,14 +659,14 @@ applyDiagnosticPrecisionPatch();
 function applyDiagnosticCoveragePatch() {
   health = one(health,
     "  const getScopedServiceWorkerRegistration = async scopeUrl => {",
-    "  let serviceWorkerInventory = [];
-  const getScopedServiceWorkerRegistration = async scopeUrl => {",
+    `  let serviceWorkerInventory = [];
+  const getScopedServiceWorkerRegistration = async scopeUrl => {`,
     "retain complete same-origin service worker registration inventory",
   );
   health = one(health,
     "    const registrations = await navigator.serviceWorker.getRegistrations();",
-    "    const registrations = await navigator.serviceWorker.getRegistrations();
-    serviceWorkerInventory = registrations.map(registration => ({ scope: registration.scope, scriptURL: registration.active?.scriptURL || registration.waiting?.scriptURL || registration.installing?.scriptURL || '', activeState: registration.active?.state || 'none', waitingState: registration.waiting?.state || 'none', installingState: registration.installing?.state || 'none' }));",
+    `    const registrations = await navigator.serviceWorker.getRegistrations();
+    serviceWorkerInventory = registrations.map(registration => ({ scope: registration.scope, scriptURL: registration.active?.scriptURL || registration.waiting?.scriptURL || registration.installing?.scriptURL || '', activeState: registration.active?.state || 'none', waitingState: registration.waiting?.state || 'none', installingState: registration.installing?.state || 'none' }));`,
     "capture all worker scopes and states before matching",
   );
   health = one(health,
