@@ -36,6 +36,9 @@ jobs:
           node -e "const p=require('./website/v2/package.json'); console.log('Building CURIOID v'+p.version)"
           echo "Source archive validated and extracted."
 
+      - name: Fix shared typography and refresh integrity pins
+        run: node .github/scripts/fix-shared-text-flow.mjs website
+
       - name: Prepare source for the locked build
         run: node .github/scripts/prepare-curioid-build.mjs website/v2
 
