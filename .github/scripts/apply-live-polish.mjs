@@ -330,9 +330,7 @@ let homepageJs = await readFile(homepageJsPath, 'utf8');
 const homepageJsBefore = homepageJs;
 const carouselRenderAfter = [
   'track.dataset.activeTurn = String(activeTurn);',
-  "track.style.setProperty('--featured-track-width', (groups.length * 100) + '%');",
-  "track.style.setProperty('--featured-turn-width', (100 / groups.length) + '%');",
-  "track.style.transform = 'translateX(-' + ((activeTurn / groups.length) * 100) + '%)';",
+  "track.style.transform = 'translate3d(-' + (activeTurn * 100) + '%, 0, 0)';",
 ].join(String.fromCharCode(10));
 homepageJs = replaceTextOnce(
   homepageJs,
@@ -429,6 +427,58 @@ if (!homepageDesignStyles.includes(homepageDesignMarker)) {
   await writeFile(responsivePath, homepageDesignStyles, 'utf8');
 }
 
+
+
+const carouselTypographyMarker = '/* CURIOID layout refinement: one full-width carousel page and comfortable type. */';
+let refinedResponsiveStyles = await readFile(responsivePath, 'utf8');
+if (!refinedResponsiveStyles.includes(carouselTypographyMarker)) {
+  const carouselTypographyRules = [
+    carouselTypographyMarker,
+    '#featured-window { width: 100%; min-width: 0; overflow: hidden; }',
+    '#featured-track { display: flex; width: 100%; min-width: 0; transition: transform .42s cubic-bezier(.2,.7,.2,1); will-change: transform; }',
+    '#featured-track > .featured-turn { box-sizing: border-box; flex: 0 0 100%; width: 100%; min-width: 0; }',
+    '#featured-track .featured-turn-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; min-width: 0; }',
+    '#featured-track .featured-card { width: auto; min-width: 0; }',
+    '@media (max-width: 850px) { #featured-track .featured-turn-cards { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x mandatory; scrollbar-width: thin; } #featured-track .featured-card { flex: 0 0 min(82%, 340px); width: auto; scroll-snap-align: start; } }',
+    'body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 15px; line-height: 1.6; }',
+    '.page-content { font-size: 15px; }',
+    '.hero h1 { max-width: 900px; font-size: clamp(34px, 3.8vw, 46px); line-height: 1.08; letter-spacing: -.045em; }',
+    '.hero-side-note, .discovery-heading p, .stories-spotlight-heading > p, .section-heading > p { color: var(--ink-muted); font-size: 14px; line-height: 1.7; }',
+    '.hero-assurance, .eyebrow, .section-kicker { font-size: 10px; letter-spacing: .12em; }',
+    '.section-note { color: var(--ink-muted); font: 12px/1.65 system-ui, sans-serif; }',
+    '.sidebar-search-hint input { font-size: 12px; }',
+    '.sidebar-heading { font-size: 9px; }',
+    '.sidebar-categories a, .sidebar-personal-links a { font-size: 12px; }',
+    '.sidebar-categories small { font-size: 10px; }',
+    '.topbar-identity { font-size: 10px; }',
+    '.top-nav a, .topbar-link { font-size: 12px; }',
+    '.featured-controls > span { font-size: 11px; }',
+    '.featured-card-copy p { font-size: 10px; }',
+    '.featured-card-copy h3 { font-size: 16px; line-height: 1.35; }',
+    '.featured-card-meta { font-size: 11px; line-height: 1.5; }',
+    '.featured-card-art > .featured-art-description { font: 13px/1.5 system-ui, sans-serif; }',
+    '.intent-card > strong { font-size: 16px; }',
+    '.intent-card > small { color: var(--ink-muted); font: 13px/1.6 system-ui, sans-serif; }',
+    '.intent-card > span:last-child { font-size: 10px; }',
+    '.time-pick small { font-size: 11px; }',
+    '.time-pick strong { font-size: 16px; line-height: 1.35; }',
+    '.time-pick > span:not(.time-pick-index) { color: var(--ink-muted); font-size: 13px; line-height: 1.65; }',
+    '.settings-panel { width: min(380px, calc(100vw - 24px)); padding: 20px; }',
+    '.settings-panel-title { font: 750 13px/1.45 system-ui, sans-serif; letter-spacing: .07em; }',
+    '.settings-panel-copy { max-width: 36ch; font: 15px/1.65 system-ui, sans-serif; }',
+    '.settings-experience-row { font: 650 12px/1.5 system-ui, sans-serif; letter-spacing: .035em; }',
+    '.settings-experience-row > span { color: var(--ink-muted); font-size: 12px; }',
+    '.settings-experience-control > span, .settings-experience-control [data-settings-mode-label] { font: 750 11px/1.4 system-ui, sans-serif; letter-spacing: .035em; }',
+    '.settings-accessibility strong { font-size: 14px; line-height: 1.5; }',
+    '.settings-accessibility small { font-size: 13px; line-height: 1.6; }',
+    '.settings-quick-guide-button { min-height: 46px; font: 700 13px/1.45 system-ui, sans-serif; }',
+    '.settings-data-note { font-size: 12.5px; line-height: 1.65; }',
+    '.settings-data-link { min-height: 42px; font: 650 13px/1.45 system-ui, sans-serif; }',
+    '@media (max-width: 560px) { .hero h1 { font-size: clamp(32px, 9vw, 39px); } .hero-side-note, .discovery-heading p, .section-heading > p { font-size: 13.5px; } .settings-panel { padding: 17px; } }',
+  ].join(String.fromCharCode(10));
+  refinedResponsiveStyles += String.fromCharCode(10) + carouselTypographyRules + String.fromCharCode(10);
+  await writeFile(responsivePath, refinedResponsiveStyles, 'utf8');
+}
 
 // Accessibility fixes found by the live axe scan.
 const catalogueA11yPath = path.join(projectRoot, 'src/styles/tokens-catalogue.css');
