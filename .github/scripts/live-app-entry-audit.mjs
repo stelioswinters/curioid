@@ -38,7 +38,9 @@ async function inspect(page) {
 async function interact(page) {
   const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|new project|new game)\b/i;
   const unsafe = /\b(delete|remove|erase|reset|clear all|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment)\b/i;
-  const buttons = page.locator('button:visible:not([disabled]):not([type="submit"]),[role="button"]:visible:not([aria-disabled="true"])');
+  const nativeButtons = page.locator('button:visible:not([disabled]):not([type="submit"])');
+  const roleButtons = page.locator('[role="button"]:visible:not([aria-disabled="true"])');
+  const buttons = (await nativeButtons.count()) ? nativeButtons : roleButtons;
   let chosen = null, label = '';
   for (let i = 0, n = Math.min(await buttons.count(), 100); i < n; i++) {
     const b = buttons.nth(i);
