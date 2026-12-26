@@ -28,7 +28,11 @@ function decodeAsset(name) {
   const encoded = chunks.join('');
   if (!encoded || !/^[A-Za-z0-9+/=]+$/.test(encoded)) throw new Error('Invalid compressed overlay payload: ' + name);
   const bytes = Buffer.from(encoded, 'base64');
-  return name === 'health-check.js.br.b64' ? zlib.brotliDecompressSync(bytes) : zlib.gunzipSync(bytes);
+  try {
+    return name === 'health-check.js.br.b64' ? zlib.brotliDecompressSync(bytes) : zlib.gunzipSync(bytes);
+  } catch (error) {
+    throw new Error('Failed to decompress ' + name + ' (' + chunks.length + ' chunk(s), ' + encoded.length + ' base64 characters): ' + String(error?.message || error));
+  }
 }
 function read(relativePath) { return fs.readFileSync(path.join(projectRoot, relativePath), 'utf8'); }
 function write(relativePath, content) { fs.writeFileSync(path.join(projectRoot, relativePath), content); }
