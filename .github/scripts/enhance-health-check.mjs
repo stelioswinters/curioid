@@ -452,6 +452,7 @@ function applyAdvancedDiagnostics() {
           ['successful basic responses only', /response\\.ok/.test(source) && /response\\.type\\s*!==\\s*['"]basic['"]/.test(source)],
           ['private/no-store and Vary safeguards', /private\\|no-store/.test(source) && /Vary/.test(source) && /\\*/.test(source)],
           ['bounded cache size and entry count', /MAX_CACHE_ENTRIES/.test(source) && /MAX_CACHE_RESPONSE_BYTES/.test(source) && /MAX_CACHE_TOTAL_BYTES/.test(source)],
+          ['empty responses are not cached', /contentLength\\s*<=\\s*0/.test(source)],
           ['network-first and offline fallback', /await\\s+fetch\\(request\\)/.test(source) && /cache\\.match\\(request\\)/.test(source) && /request\\.mode\\s*===\\s*['"]navigate['"]/.test(source)],
         ];
         const missing = checks.filter(item => !item[1]).map(item => item[0]);
@@ -572,6 +573,26 @@ if (!panelSriPattern.test(homepage)) throw new Error('Homepage Site Control Pane
 homepage = homepage.replace(panelSriPattern, '$1' + panelSri + '$2');
 fs.writeFileSync(homepagePath, homepage);
 if (!homepage.includes('integrity="' + panelSri + '"')) throw new Error('Homepage Site Control Panel SRI refresh failed.');
+const workerPath = path.join(root, 'public/service-worker-current.js');
+let workerScript = fs.readFileSync(workerPath, 'utf8');
+workerScript = one(workerScript,
+  "const CACHE_NAME = 'curioid-v2-runtime-shell-r3';",
+  "const CACHE_NAME = 'curioid-v2-runtime-shell-r4';",
+  'service worker cache version',
+);
+workerScript = one(workerScript,
+  "'curioid-v2-runtime-shell-r2',",
+  "'curioid-v2-runtime-shell-r2',\\n  'curioid-v2-runtime-shell-r3',",
+  'retire prior service worker cache',
+);
+workerScript = one(workerScript,
+  'contentLength < 0',
+  'contentLength <= 0',
+  'reject empty cache responses',
+);
+if (!workerScript.includes('contentLength <= 0')) throw new Error('Zero-byte cache rejection was not applied.');
+fs.writeFileSync(workerPath, workerScript);
+
 
 const groupedCss = `\n/* Dense, expandable Health Check category results. */\n.site-control-health-results>.health-result-group{display:block;grid-template-columns:none;padding:0;background:#171922;border:1px solid #343744;border-radius:7px;overflow:hidden}\n.site-control-health-results>.health-result-group>details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;color:var(--ink);cursor:pointer;font:750 9px ui-monospace,monospace;list-style-position:inside}\n.site-control-health-results>.health-result-group>details>summary b{color:var(--ink)}\n.site-control-health-results .health-result-counts{color:var(--ink-faint);font:650 8px ui-monospace,monospace;text-align:right}\n.site-control-health-results .health-result-items{display:grid;gap:5px;margin:0;padding:0 9px 9px;list-style:none}\n.site-control-health-results .health-result-items>li{display:grid}\n@media(max-width:600px){.site-control-health-results>.health-result-group>details>summary{align-items:flex-start;flex-direction:column;gap:4px}.site-control-health-results .health-result-items>li{grid-template-columns:minmax(0,1fr)}}\n`;
 let css = fs.readFileSync(cssPath, 'utf8');
