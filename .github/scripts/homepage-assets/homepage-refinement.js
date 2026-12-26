@@ -204,7 +204,7 @@ catalogueCards.forEach(card=>{
   card.dataset.search=((card.dataset.search||'')+' '+(extraSearchKeywords[id]||'')+' '+categories.join(' ')).toLowerCase();
 });
 const uncategorizedCards=catalogueCards.filter(card=>!card.dataset.intentCategories);
-if(uncategorizedCards.length)console.warn('Uncategorised experiences:',uncategorizedCards.map(card=>card.dataset.experienceId).join(', '));
+if(uncategorizedCards.length)throw new Error('Uncategorised experiences: '+uncategorizedCards.map(card=>card.dataset.experienceId).join(', '));
 
 const intentButtons=[...document.querySelectorAll('.intent-grid [data-intent-category]')];
 intentButtons.forEach(button=>{

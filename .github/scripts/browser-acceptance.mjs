@@ -277,7 +277,7 @@ try {
     if (await intentSearch.inputValue() !== '' || !(await page.locator('.intent-grid').isVisible())) {
       recordFailure('Escape should clear Intent search and restore the six category cards.');
     }
-    for (const [category, expectedName] of [['create','CREATE'],['listen','LISTEN'],['read','READ'],['work','WORK'],['experiment','EXPERIMENT']]) {
+    for (const [category, expectedName] of [['play','PLAY'],['create','CREATE'],['listen','LISTEN'],['read','READ'],['work','WORK'],['experiment','EXPERIMENT']]) {
       await page.locator('.intent-grid [data-intent-category="' + category + '"]').click();
       if (await page.locator('.intent-grid').isVisible() || await page.locator('#intent-search-results .intent-search-card').count() < 1) {
         recordFailure(expectedName + ' must replace the category circles with matching app thumbnails.');

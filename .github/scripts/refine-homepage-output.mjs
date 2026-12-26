@@ -37,7 +37,12 @@ assert.ok(heroMatch && /Strange/i.test(heroMatch[0]), 'The hero heading must con
 const strangeLetters = Array.from('Strange').map((letter, index) =>
   '<span class="strange-letter strange-letter-' + (index + 1) + '" aria-hidden="true">' + letter + '</span>'
 ).join('');
-const decoratedHero = heroMatch[0].replace(/Strange/i, '<span class="hero-strange-word" aria-label="Strange">' + strangeLetters + '</span>');
+const strangeWordMarkup = '<span class="hero-strange-word" role="img" aria-label="Strange">' + strangeLetters + '</span>';
+const decoratedHero = heroMatch[0].replace(/(<[^>]+>|[^<]+)/g, part => {
+  if (part.startsWith('<')) return part;
+  return part.replace(/\\bStrange\\b/i, strangeWordMarkup);
+});
+assert.ok(decoratedHero.includes('class="hero-strange-word"'), 'The visible Strange text node was not decorated.');
 homepage = homepage.replace(heroMatch[0], decoratedHero);
 
 // Keep only the clickable CURIOID home link, Random and the Settings gear.

@@ -43,7 +43,7 @@
 .app-shell.is-intent-search .discovery-section{padding-top:10px}
 .app-shell.is-intent-search .discovery-heading{justify-content:flex-end}
 .app-shell.is-intent-search .intent-search{width:min(460px,100%);flex-basis:min(460px,100%)}
-.intent-work-card[data-tone="work"]{--intent-accent:#e8a96d}
+.intent-card[data-tone="work"]{--intent-accent:#e8a96d}
 .time-picks-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
 .time-pick{min-height:148px!important;padding:17px!important}
 .time-pick small{font-size:10px!important;letter-spacing:.06em}
