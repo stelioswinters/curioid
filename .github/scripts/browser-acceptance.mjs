@@ -66,7 +66,7 @@ try {
   await page.locator('#homepage-settings-mode-toggle').click().catch((error) => recordFailure('Homepage control failed while offline: ' + error.message));
   await context.setOffline(false);
 
-  await visit('workbench/', 'Search Workbench tools');
+  await visit('workbench/', 'A place to');
   const search = page.locator('[data-workbench-search]');
   if (await search.count() !== 1) {
     recordFailure('Workbench search input is missing.');
