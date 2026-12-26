@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 
 const projectRoot = path.resolve(process.argv[2] || 'website/v2');
-const sourceRoot = path.resolve(projectRoot, '..');
 const indexPath = path.join(projectRoot, 'src/pages/index.astro');
 const responsivePath = path.join(projectRoot, 'src/styles/tokens-responsive.css');
 const baseStylesPath = path.join(projectRoot, 'src/styles/tokens-base.css');
@@ -87,87 +85,7 @@ await writeFile(baseStylesPath, baseStyles
   .replace(oldIconStyles, newIconStyles)
   .replace('.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(22deg); }', '.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(12deg); }'), 'utf8');
 
-// Correct the shared text-flow regression at its source, then refresh every
-// first-party SRI pin and the DUO protected-blob pin before the app builders run.
-const foundationPath = path.join(sourceRoot, 'assets/curioid-ui-foundation.css');
-const pageFitPath = path.join(sourceRoot, 'assets/curioid-page-content-fit.css');
-const foundationBefore = await readFile(foundationPath, 'utf8');
-const unsafeGlobalWrap = ':where(body *){overflow-wrap:anywhere!important;word-break:normal!important;}';
-const safeTextFlow = `:where(body h1, body h2, body h3, body h4, body h5, body h6, body p, body li, body dt, body dd, body label, body legend, body summary, body figcaption, body blockquote, body a, body button, body [role="button"], body output, body .description, body .help, body .status, body .message, body .readout, body .notice, body .toast, body .eyebrow, body .meta) {
-  overflow-wrap: break-word !important;
-  word-break: normal !important;
-}
-:where(body .filename, body .url, body .path, body .identifier, body [data-allow-character-wrap]) {
-  overflow-wrap: anywhere !important;
-  word-break: normal !important;
-}`;
-assert.equal(foundationBefore.split(unsafeGlobalWrap).length - 1, 1, 'unsafe universal character-wrap rule should exist exactly once');
-await writeFile(foundationPath, foundationBefore.replace(unsafeGlobalWrap, safeTextFlow), 'utf8');
-
-const pageFitBefore = await readFile(pageFitPath, 'utf8');
-const pageFitAfter = pageFitBefore
-  .replace('  overflow-wrap:anywhere;\\n  word-break:normal;', '  overflow-wrap:break-word;\\n  word-break:normal;')
-  .replace(':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere;}', ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:break-word;}');
-assert.notEqual(pageFitAfter, pageFitBefore, 'shared page-fit text rules must be narrowed from arbitrary character wrapping');
-await writeFile(pageFitPath, pageFitAfter, 'utf8');
-
-let responsiveTextCss = await readFile(responsivePath, 'utf8');
-responsiveTextCss = responsiveTextCss
-  .replaceAll('overflow-wrap:anywhere;word-break:normal;', 'overflow-wrap:break-word;word-break:normal;')
-  .replaceAll('overflow-wrap:anywhere;word-break:normal;text-wrap:pretty;', 'overflow-wrap:break-word;word-break:normal;text-wrap:pretty;');
-if (!responsiveTextCss.includes(':where(.filename,.url,.path,.identifier){overflow-wrap:anywhere;}')) {
-  responsiveTextCss += '\n:where(.filename,.url,.path,.identifier){overflow-wrap:anywhere;}\n';
-}
-await writeFile(responsivePath, responsiveTextCss, 'utf8');
-
-const builderPath = path.join(sourceRoot, 'scripts/build-duo.mjs');
-let duoBuilder = await readFile(builderPath, 'utf8');
-function gitBlobSha(bytes) {
-  return createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\\0')).update(bytes).digest('hex');
-}
-for (const [assetPath, oldPin] of [
-  ['assets/curioid-ui-foundation.css', '2f397ce51948c50b717d710e794d2991fb9ed8c8'],
-  ['assets/curioid-page-content-fit.css', '2e7d6b3120e4fd63c3da50ed59122eda8b3d8820'],
-]) {
-  const bytes = await readFile(path.join(sourceRoot, assetPath));
-  const nextSha = gitBlobSha(bytes);
-  if (!duoBuilder.includes(oldPin) && !duoBuilder.includes(nextSha)) {
-    throw new Error('Could not locate the protected DUO blob pin for ' + assetPath);
-  }
-  duoBuilder = duoBuilder.replace(oldPin, nextSha);
-}
-await writeFile(builderPath, duoBuilder, 'utf8');
-
-function sri(algorithm, bytes) {
-  return algorithm + '-' + createHash(algorithm).update(bytes).digest('base64');
-}
-const refreshedStyles = {
-  'curioid-ui-foundation.css': await readFile(foundationPath),
-  'curioid-page-content-fit.css': await readFile(pageFitPath),
-};
-for (const htmlName of ['curioids.html', 'chroma-loom.html', 'spark-palace.html', 'duo.html']) {
-  const htmlPath = path.join(sourceRoot, htmlName);
-  let html;
-  try { html = await readFile(htmlPath, 'utf8'); } catch { continue; }
-  let changed = false;
-  for (const [assetName, bytes] of Object.entries(refreshedStyles)) {
-    const escaped = assetName.replace(/[.*+?^${}()|[\\]\\]/g, '\\\\const workbenchPath = path.join(projectRoot, 'src/pages/workbench.astro');');
-    const pattern = new RegExp('<link\\\\b[^>]*href=["\\\\'][^"\\\\']*' + escaped + '(?:\\\\?[^"\\\\']*)?["\\\\'][^>]*>', 'gi');
-    html = html.replace(pattern, (tag) => {
-      const current = tag.match(/\\\\bintegrity=["\\\\'](sha(?:256|384|512))-[^"\\\\']+["\\\\']/i);
-      const algorithm = current?.[1] || (assetName.includes('page-content') ? 'sha384' : 'sha256');
-      const next = sri(algorithm, bytes);
-      if (current && current[0].includes(next)) return tag;
-      changed = true;
-      if (current) return tag.replace(current[0], 'integrity="' + next + '"');
-      return tag.replace(/>$/, ' integrity="' + next + '">');
-    });
-  }
-  if (changed) await writeFile(htmlPath, html, 'utf8');
-}
-console.log('Fixed universal character wrapping and refreshed source integrity pins.');
-
-\nconst workbenchPath = path.join(projectRoot, 'src/pages/workbench.astro');
+const workbenchPath = path.join(projectRoot, 'src/pages/workbench.astro');
 await replaceOnce(workbenchPath,
   "const imageFor = (experience: (typeof workspaceExperiences)[number]) => experience.cardDetails.subgroup === 'Creative Studios' ? '✳' : experience.cardDetails.subgroup === 'Production Workflows' ? '◫' : experience.cardDetails.subgroup === 'Personal Workspaces' ? '⌂' : '⌘';",
   "const thumbnailFor = (experience: (typeof workspaceExperiences)[number]) => base + 'app-thumbnails/' + experience.id + '.webp';",
