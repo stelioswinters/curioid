@@ -164,7 +164,7 @@ write('src/styles/mobile-layout-fix.css', mobileLayoutCss);
 replaceExactly(
   'src/layouts/SiteLayout.astro',
   "import '../styles/tokens.css';",
-  "import '../styles/tokens.css';\\nimport '../styles/mobile-layout-fix.css';",
+  "import '../styles/tokens.css';\nimport '../styles/mobile-layout-fix.css';",
   'Load mobile main-column correction after shared tokens'
 );
 
