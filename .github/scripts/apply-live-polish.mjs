@@ -228,14 +228,16 @@ if (guideStart >= 0) {
 const restoredDiscovery = [
   '<section class="discovery-section" id="discover" aria-labelledby="discover-title">',
   '  <div class="section-kicker">START WITH YOUR INTENT</div>',
-  '  <div class="discovery-heading"><div><h2 id="discover-title">What would you like to do?</h2><p>Start with a goal, or browse all projects. You can change direction any time.</p></div><span class="discovery-count">I WANT TO…</span></div>',
+  '  <div class="discovery-heading"><div><h2 id="discover-title">What would you like to do?</h2><p>Choose a direction or search for something specific.</p></div><div class="intent-search"><label class="sr-only" for="intent-app-search">Search apps by what you want to do</label><input id="intent-app-search" type="search" placeholder="I want to…" autocomplete="off" spellcheck="false" aria-controls="intent-search-results" aria-expanded="false"/></div></div>',
+  '  <div class="intent-search-results" id="intent-search-results" hidden aria-label="Matching apps" aria-live="polite"></div>',
   '  <div class="intent-grid" role="group" aria-label="Choose what you would like to do">',
-  '    <button type="button" class="intent-card" data-intent-categories="games" data-tone="play"><span class="intent-symbol" aria-hidden="true">▣</span><strong>PLAY</strong><small>Quick puzzles, party games, board games and head-to-head matches.</small><span>GAMES <b>{categoryCount("games").toString().padStart(2,"0")}</b></span></button>',
-  '    <button type="button" class="intent-card" data-intent-categories="digital-art" data-tone="make"><span class="intent-symbol" aria-hidden="true">✺</span><strong>MAKE</strong><small>Generative art, images and visual experiments.</small><span>DIGITAL ART <b>{categoryCount("digital-art").toString().padStart(2,"0")}</b></span></button>',
-  '    <button type="button" class="intent-card" data-intent-categories="listen" data-tone="listen"><span class="intent-symbol" aria-hidden="true">〰</span><strong>LISTEN</strong><small>Play with sound, rhythm, voices and strange instruments.</small><span>LISTEN <b>{categoryCount("listen").toString().padStart(2,"0")}</b></span></button>',
-  '    <button type="button" class="intent-card" data-intent-categories="web-experiments" data-tone="explore"><span class="intent-symbol" aria-hidden="true">◉</span><strong>EXPLORE</strong><small>Try hands-on experiments, playful simulations and living systems.</small><span>WEB EXPERIMENTS <b>{categoryCount("web-experiments").toString().padStart(2,"0")}</b></span></button>',
-  '    <button type="button" class="intent-card" data-intent-categories="stories" data-tone="stories"><span class="intent-symbol" aria-hidden="true">◈</span><strong>STORIES</strong><small>Unusual archives, impossible objects and lost fragments.</small><span>STORIES <b>{categoryCount("stories").toString().padStart(2,"0")}</b></span></button>',
-  '    <button type="button" class="intent-card" data-intent-categories="creative-workspaces" data-tone="build"><span class="intent-symbol" aria-hidden="true">⌘</span><strong>BUILD</strong><small>Find useful tools, focused studios and connected creative workspaces.</small><span>CREATIVE WORKSPACES <b>{categoryCount("creative-workspaces").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="games" data-tone="play"><span class="intent-symbol" aria-hidden="true">▣</span><strong>PLAY</strong><small>Games, quick challenges, puzzles and strategy matches.</small><span>GAMES <b>{categoryCount("games").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="digital-art" data-tone="make"><span class="intent-symbol" aria-hidden="true">✺</span><strong>CREATE</strong><small>Draw, design, edit images and make visual work.</small><span>DIGITAL ART <b>{categoryCount("digital-art").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="listen" data-tone="listen"><span class="intent-symbol" aria-hidden="true">〰</span><strong>LISTEN</strong><small>Make music, build rhythms and explore sound and voice.</small><span>AUDIO &amp; MUSIC <b>{categoryCount("listen").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="web-experiments" data-tone="explore"><span class="intent-symbol" aria-hidden="true">◉</span><strong>EXPERIMENT</strong><small>Play with simulations, interactive systems and strange ideas.</small><span>WEB EXPERIMENTS <b>{categoryCount("web-experiments").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="stories" data-tone="stories"><span class="intent-symbol" aria-hidden="true">◈</span><strong>STORIES</strong><small>Explore fiction, archives, mysteries and imagined places.</small><span>STORIES <b>{categoryCount("stories").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="creative-workspaces" data-tone="build"><span class="intent-symbol" aria-hidden="true">⌘</span><strong>BUILD</strong><small>Use creative studios, production tools and focused workspaces.</small><span>CREATIVE WORKSPACES <b>{categoryCount("creative-workspaces").toString().padStart(2,"0")}</b></span></button>',
+  '    <a class="intent-card intent-work-card" data-tone="work" href="/curioid/workbench/"><span class="intent-symbol" aria-hidden="true">▤</span><strong>WORK</strong><small>Plan projects, organise ideas and get focused tasks done.</small><span>WORKBENCH <b>10</b></span></a>',
   '  </div>',
   '</section>',
   guideWasInside ? quickGuide : '',
@@ -258,15 +260,10 @@ const oldTimePicks = [
 ].join(String.fromCharCode(10));
 const restoredTimePicks = [
   "const timePicks = [",
-  "  { id: 'one-button-ritual', time: 'ABOUT 2 MINUTES', label: 'PLAY', note: 'A tiny timing challenge with one simple control.' },",
-  "  { id: 'vanta-deck', time: 'ABOUT 5 MINUTES', label: 'USEFUL TOOLS', note: 'Check browser and device capabilities, display rendering and keyboard support.' },",
-  "  { id: 'devtoys', time: 'ABOUT 5 MINUTES', label: 'WORK WITH TEXT', note: 'Clean up text, compare data, inspect a URL or transform JSON locally.' },",
-  "  { id: 'chroma-loom', time: 'ABOUT 5 MINUTES', label: 'MAKE', note: 'Shape a colour-flood puzzle into a small composition.' },",
-  "  { id: 'kineta-hyperion', time: 'ABOUT 15 MINUTES', label: 'EXPLORE', note: 'Change one condition and see what emerges from a living system.' },",
-  "  { id: 'aether-os', time: 'ABOUT 15 MINUTES', label: 'ORGANISE IDEAS', note: 'Collect useful notes and links, then connect them into a map.' },",
-  "  { id: 'color-alchemist', time: 'ABOUT 5 MINUTES', label: 'DESIGN', note: 'Build a useful five-colour palette and explore its relationships.' },",
-  "  { id: 'umbra-os', time: 'ABOUT 15 MINUTES', label: 'EDIT AN IMAGE', note: 'Work with layers, selections, masks, filters and exports.' },",
-  "  { id: 'espen-pro', time: 'ABOUT 10 MINUTES', label: 'EDIT VIDEO', note: 'Bring in footage or record your screen, then arrange clips, titles and audio.' },",
+  "  { id: 'one-button-ritual', time: '2 MIN', label: 'PLAY', note: 'One quick challenge.' },",
+  "  { id: 'chroma-loom', time: '5 MIN', label: 'CREATE', note: 'Make a colour pattern.' },",
+  "  { id: 'gravity-garden', time: '10 MIN', label: 'EXPLORE', note: 'Change a living system.' },",
+  "  { id: 'aether-os', time: '15 MIN', label: 'WORK', note: 'Organise notes and ideas.' },",
   "];",
 ].join(String.fromCharCode(10));
 homepage = replaceTextOnce(homepage, oldTimePicks, restoredTimePicks, 'restore nine original time-based starter cards');
@@ -287,7 +284,7 @@ const headingStart = timeSection.indexOf('<div class="section-heading compact-he
 const timeGridStart = timeSection.indexOf('<div class="time-picks-grid">', headingStart);
 assert.ok(headingStart >= 0 && timeGridStart > headingStart, 'Time-pick heading/grid structure is missing.');
 const restoredTimeHeading = [
-  '<div class="section-heading compact-heading"><div><p class="eyebrow">A GOOD FIRST STEP</p><h2 id="time-picks-title">How much time have you got?</h2></div><p>Choose a tiny first task, solve something practical or settle into a longer creative session. These are suggestions, not limits.</p></div>',
+  '<div class="section-heading compact-heading"><div><p class="eyebrow">A GOOD FIRST STEP</p><h2 id="time-picks-title">Pick a time</h2></div><p>Quick starts, not limits.</p></div>',
   '          <div class="time-picks-grid">',
 ].join(String.fromCharCode(10));
 timeSection = timeSection.slice(0, headingStart) + restoredTimeHeading + timeSection.slice(timeGridStart + '<div class="time-picks-grid">'.length);
@@ -299,7 +296,7 @@ if (oldTimeLabel.test(timeSection)) {
 }
 timeSection = timeSection.replace(
   /<p class="section-note">[\s\S]*?<\/p>/,
-  '<p class="section-note">A first step, not a time limit. Every original experience remains available from its own launch link.</p>',
+  '<p class="section-note">Start small. Stay longer if you like.</p>',
 );
 homepage = homepage.slice(0, timeSectionStart) + timeSection + homepage.slice(timeSectionEndExclusive);
 homepage = replaceTextOnce(homepage,
@@ -320,9 +317,11 @@ for (const [needle, description] of [
   ['class="footer-wordmark"', 'CURIOID footer wordmark'],
   ['class="intent-grid"', '629 intent grid'],
   ['data-intent-categories="creative-workspaces"', 'Build intent card'],
-  ['ABOUT 15 MINUTES', 'original long-session recommendation'],
+  ['id="intent-app-search"', 'intent app search'],
+  ['Pick a time', 'compact time section'],
 ]) assert.ok(homepage.includes(needle), 'Restored homepage is missing ' + description + '.');
-assert.equal((homepage.match(/class="intent-card"/g) || []).length, 6, 'The restored 629 intent grid must have six cards.');
+assert.equal((homepage.match(/<button[^>]*class="intent-card"/g) || []).length, 6, 'The restored Intent grid must have six category buttons.');
+assert.ok(homepage.includes('class="intent-card intent-work-card"') && homepage.includes('href="/curioid/workbench/"'), 'The Work Intent shortcut must lead to Workbench.');
 assert.ok(!homepage.includes('class="intent-grid beginner-intent-grid"'), 'The four-card beginner grid is still present.');
 if (homepage !== homepageBefore) await writeFile(indexPath, homepage, 'utf8');
 
