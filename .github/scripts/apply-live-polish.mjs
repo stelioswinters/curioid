@@ -407,7 +407,7 @@ if (!homepageDesignStyles.includes(homepageDesignMarker)) {
     '.time-pick small { font-size: 9px; line-height: 1.4; }',
     '.time-pick strong { font-size: 15px; line-height: 1.3; }',
     '.time-pick>span:not(.time-pick-index) { color: var(--ink-muted); font-size: 12px; line-height: 1.6; }',
-    '.settings-panel { width: min(366px, calc(100vw - 24px)); max-width: calc(100vw - 24px); padding: 19px; border-radius: 14px; }',
+    '.settings-panel { width: min(366px, calc(100vw - 24px)); max-width: calc(100vw - 24px); padding: 19px; border: 1px solid var(--line); border-radius: 14px; background: #18181e !important; background-color: #18181e !important; box-shadow: 0 18px 48px rgba(0,0,0,.62); }',
     '.settings-panel-title { margin-bottom: 10px; font: 750 12px/1.45 system-ui, sans-serif; letter-spacing: .08em; }',
     '.settings-panel-copy { max-width: 34ch; margin-bottom: 16px; color: var(--ink-muted); font: 14px/1.65 system-ui, sans-serif; }',
     '.settings-experience-row { gap: 12px; padding: 14px 0; font: 700 11.5px/1.5 system-ui, sans-serif; letter-spacing: .045em; }',
