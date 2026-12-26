@@ -57,3 +57,23 @@
 @media(max-width:1100px){.time-picks-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.intent-search-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:850px){.topbar{gap:8px!important}.topbar-identity{font-size:12px!important}.random-experience-button{font-size:10px!important;padding:9px 10px!important}.intent-search{width:min(270px,48vw)}#featured-track .featured-turn-cards{display:flex!important;gap:12px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x mandatory}#featured-track .featured-card{flex:0 0 min(82%,340px)!important;width:min(82%,340px)!important;scroll-snap-align:start}.featured-card-art,.featured-card-art>.app-screenshot{height:190px;min-height:190px}}
 @media(max-width:560px){.discovery-heading{align-items:stretch!important;gap:12px!important;flex-direction:column}.intent-search{width:100%;flex-basis:auto}.intent-search-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.intent-search-card-copy{padding:9px}.intent-search-card-copy strong{font-size:12px}.time-picks-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.time-pick{min-height:128px!important;padding:13px!important}.topbar-identity{font-size:11px!important}.settings-panel{max-width:calc(100vw - 24px)}}
+
+
+/* The app name is the only thumbnail overlay; description is calm, separate copy. */
+.featured-card-art{position:relative!important}
+.featured-art-title-overlay{position:absolute!important;z-index:5;left:0;right:0;bottom:0;margin:0!important;padding:34px 15px 14px!important;background:linear-gradient(180deg,transparent 0%,rgba(8,10,12,.18) 30%,rgba(8,10,12,.88) 100%);color:#fff!important;font-size:19px!important;line-height:1.22!important;letter-spacing:-.025em;text-shadow:0 2px 8px rgba(0,0,0,.65)}
+.featured-card-copy{min-height:110px!important;padding:13px 15px 14px!important}
+.featured-card-description{margin:0 0 8px!important;color:var(--ink-muted);font:13px/1.5 system-ui,sans-serif}
+.featured-card-copy>p:not(.featured-card-description){display:none!important}
+.intent-work-card[data-tone="work"]{grid-column:1/-1!important;display:flex!important;align-items:center!important;gap:15px!important;min-height:104px!important;padding:17px 20px!important}
+.intent-work-card .intent-symbol{position:relative!important;inset:auto!important;flex:0 0 46px!important;grid-column:auto!important;grid-row:auto!important}
+.intent-work-card>strong{position:relative!important;inset:auto!important;flex:0 0 auto!important;grid-column:auto!important;grid-row:auto!important;margin:0!important}
+.intent-work-card>small{position:relative!important;inset:auto!important;flex:1 1 auto!important;grid-column:auto!important;grid-row:auto!important;margin:0!important;align-self:center!important}
+.intent-work-card>span:last-child{position:relative!important;inset:auto!important;flex:0 0 auto!important;grid-column:auto!important;grid-row:auto!important;margin:0!important;padding:0!important;border:0!important;align-self:center!important}
+@media(max-width:560px){
+  .intent-work-card{grid-column:1!important;display:grid!important;grid-template-columns:46px minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;gap:6px 13px!important;padding:15px!important}
+  .intent-work-card .intent-symbol{grid-column:1!important;grid-row:1/span 2!important}
+  .intent-work-card>strong{grid-column:2!important;grid-row:1!important}
+  .intent-work-card>small{grid-column:2!important;grid-row:2!important}
+  .intent-work-card>span:last-child{grid-column:1/-1!important;grid-row:3!important;margin-top:8px!important;padding-top:9px!important;border-top:1px solid color-mix(in srgb,var(--intent-accent) 23%,transparent)!important}
+}
