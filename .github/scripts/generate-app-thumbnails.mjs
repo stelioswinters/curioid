@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
 
 const projectRoot = path.resolve(process.argv[2] || '.');
 const baseUrl = new URL(process.argv[3] || 'http://127.0.0.1:4322/curioid/');
 const dataDir = path.join(projectRoot, 'src/data/experiences');
 const outputDir = path.join(projectRoot, 'public/app-thumbnails');
+const require = createRequire(path.join(projectRoot, 'package.json'));
+const { chromium } = require('playwright');
 
 const experienceFiles = (await readdir(dataDir)).filter((name) => name.endsWith('.json')).sort();
 const experiences = [];
