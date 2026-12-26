@@ -120,7 +120,7 @@ responsiveTextCss = responsiveTextCss.replace(textSelectorRule, (whole, selector
   const normalDeclarations = declarations
     .replace(/min-width:0;?/g, '')
     .replace(/min-inline-size:0;?/g, '')
-    .replace('overflow-wrap:break-word;', 'min-inline-size:min-content;overflow-wrap:break-word;');
+    .replace('overflow-wrap:break-word;', 'min-inline-size:0;max-inline-size:100%;overflow-wrap:break-word;');
   const rules = [':where(' + readable.join(',') + '){' + normalDeclarations + '}'];
   if (identifiers.length) {
     const identifierDeclarations = declarations
@@ -133,7 +133,7 @@ responsiveTextCss = responsiveTextCss.replace(textSelectorRule, (whole, selector
 });
 responsiveTextCss = responsiveTextCss.replace(
   ':where(button,[role="button"]){min-inline-size:0;max-inline-size:100%;white-space:normal;}',
-  ':where(button,[role="button"]){min-inline-size:min-content;max-inline-size:100%;white-space:normal;overflow-wrap:break-word;}',
+  ':where(button,[role="button"]){min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:break-word;}',
 );
 if (!responsiveTextCss.includes(':where(.filename,.url,.path,.identifier){')) {
   responsiveTextCss += String.fromCharCode(10) + ':where(.filename,.url,.path,.identifier){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;word-break:normal;}' + String.fromCharCode(10);
@@ -143,7 +143,7 @@ const readableRuleStart = responsiveTextCss.indexOf(readableSelector);
 assert.ok(readableRuleStart >= 0, 'Readable responsive text selector is missing.');
 const readableRuleEnd = responsiveTextCss.indexOf('}', readableRuleStart);
 const readableDeclarations = responsiveTextCss.slice(readableRuleStart, readableRuleEnd);
-assert.ok(!readableDeclarations.includes('overflow-wrap:anywhere') && !readableDeclarations.includes('min-inline-size:0') && !readableDeclarations.includes('min-width:0'), 'Ordinary responsive text still has character-level wrapping or zero minimum sizing.');
+assert.ok(readableDeclarations.includes('min-inline-size:0') && readableDeclarations.includes('max-inline-size:100%') && readableDeclarations.includes('overflow-wrap:break-word') && !readableDeclarations.includes('min-inline-size:min-content') && !readableDeclarations.includes('overflow-wrap:anywhere'), 'Ordinary responsive text must shrink naturally and wrap at word boundaries.');
 if (responsiveTextCss !== beforeResponsive) {
   await writeFile(responsiveSource, responsiveTextCss, 'utf8');
   registerCssChange(responsiveSource, beforeResponsive, responsiveTextCss);
@@ -153,7 +153,7 @@ const catalogueSource = path.join(sourceRoot, 'v2/src/styles/tokens-catalogue.cs
 const beforeCatalogue = await readFile(catalogueSource, 'utf8');
 const catalogueCss = beforeCatalogue.replace(
   '.basic-continue-card>strong { min-width:0; overflow-wrap:anywhere;',
-  '.basic-continue-card>strong { min-width:min-content; overflow-wrap:break-word;',
+  '.basic-continue-card>strong { min-width:0; max-width:100%; overflow-wrap:break-word;',
 );
 if (catalogueCss !== beforeCatalogue) {
   await writeFile(catalogueSource, catalogueCss, 'utf8');
@@ -164,7 +164,7 @@ const glitchyardSource = path.join(sourceRoot, 'v2/src/styles/glitchyard.css');
 const beforeGlitchyard = await readFile(glitchyardSource, 'utf8');
 const glitchyardCss = beforeGlitchyard
   .replace('.dt-unit-help p{margin:6px 0 0;max-width:100%;overflow-wrap:anywhere}', '.dt-unit-help p{margin:6px 0 0;max-width:100%;overflow-wrap:break-word}')
-  .replace('.glitchyard-app .dt-recipe-step-label{flex:1;min-width:0;color:#dfe7eb;font-size:10px;overflow-wrap:anywhere}', '.glitchyard-app .dt-recipe-step-label{flex:1;min-width:min-content;color:#dfe7eb;font-size:10px;overflow-wrap:break-word}')
+  .replace('.glitchyard-app .dt-recipe-step-label{flex:1;min-width:0;color:#dfe7eb;font-size:10px;overflow-wrap:anywhere}', '.glitchyard-app .dt-recipe-step-label{flex:1;min-width:0;max-width:100%;color:#dfe7eb;font-size:10px;overflow-wrap:break-word}')
   .replace('.glitchyard-app .dt-recipe-step-meta{color:#9eabb8;font:9px/1.45 ui-monospace,monospace;overflow-wrap:anywhere}', '.glitchyard-app .dt-recipe-step-meta{color:#9eabb8;font:9px/1.45 ui-monospace,monospace;overflow-wrap:break-word}');
 if (glitchyardCss !== beforeGlitchyard) {
   await writeFile(glitchyardSource, glitchyardCss, 'utf8');
