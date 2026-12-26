@@ -99,17 +99,17 @@ rawAssets.set(healthAssetPath, patchedHealthBytes);
 write(healthAssetPath, healthSource);
 
 const panelAssetPath = 'public/site-control-panel.js';
-let panelSource = rawAssets.get(panelAssetPath).toString('utf8');
+let patchedPanelSource = rawAssets.get(panelAssetPath).toString('utf8');
 const previousHealthSri = 'sha384-' + createHash('sha384').update(originalHealthBytes).digest('base64');
 const updatedHealthSri = 'sha384-' + createHash('sha384').update(patchedHealthBytes).digest('base64');
-if (panelSource.includes(previousHealthSri)) {
-  panelSource = panelSource.replace(previousHealthSri, updatedHealthSri);
-} else if (!panelSource.includes(updatedHealthSri)) {
+if (patchedPanelSource.includes(previousHealthSri)) {
+  patchedPanelSource = patchedPanelSource.replace(previousHealthSri, updatedHealthSri);
+} else if (!patchedPanelSource.includes(updatedHealthSri)) {
   throw new Error('Site Control Panel loader does not contain the expected prior Health Check SRI pin.');
 }
-const patchedPanelBytes = Buffer.from(panelSource, 'utf8');
+const patchedPanelBytes = Buffer.from(patchedPanelSource, 'utf8');
 rawAssets.set(panelAssetPath, patchedPanelBytes);
-write(panelAssetPath, panelSource);
+write(panelAssetPath, patchedPanelSource);
 console.log('Updated Health Check SRI pin in the lazy loader.');
 
 let homepage = read('src/pages/index.astro');
