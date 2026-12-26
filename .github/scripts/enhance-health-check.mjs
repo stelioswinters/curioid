@@ -567,11 +567,10 @@ health = one(health,
   };`,
   'reliable service worker registration lookup',
 );
-health = one(health,
-  'await navigator.serviceWorker.getRegistration(deployment.pathname)',
-  'await getScopedServiceWorkerRegistration(deployment)',
-  'match actual service worker scopes to deployment path',
-);
+const deploymentRegistrationLookup = 'await navigator.serviceWorker.getRegistration(deployment.pathname)';
+const deploymentRegistrationMatches = health.split(deploymentRegistrationLookup).length - 1;
+if (deploymentRegistrationMatches !== 3) throw new Error('Expected three deployment-scoped service worker lookups, found ' + deploymentRegistrationMatches);
+health = health.replaceAll(deploymentRegistrationLookup, 'await getScopedServiceWorkerRegistration(deployment)');
 health = one(health,
   'await navigator.serviceWorker.getRegistration(baseUrl().pathname)',
   'await getScopedServiceWorkerRegistration(baseUrl())',
