@@ -418,10 +418,6 @@ const duoAccessibleNamePatch = [
   "const playLabelEnd = legacyHtml.indexOf(');', playLabelStart);",
   "if (playLabelEnd < 0) throw new Error('DUO game launch accessible-name expression is incomplete.');",
   "legacyHtml = legacyHtml.slice(0, playLabelStart) + \"playButton.setAttribute('aria-label',playButton.textContent.trim()+' '+g.title);\" + legacyHtml.slice(playLabelEnd + 2);",
-  "const revisedInline = [...legacyHtml.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)].find(match => !/\\bsrc\\s*=/.test(match[1]) && match[2].length > 0);",
-  "if (!revisedInline) throw new Error('DUO accessible-name patch could not re-identify its inline script.');",
-  "const revisedScriptHash = createHash('sha256').update(revisedInline[2]).digest('base64');",
-  "legacyHtml = legacyHtml.replace('sha256-' + oldScriptHash, 'sha256-' + revisedScriptHash);",
 ].join(String.fromCharCode(10));
 duoBuilderAfter = duoBuilderAfter.replace(
   duoOriginalCspCheck,
