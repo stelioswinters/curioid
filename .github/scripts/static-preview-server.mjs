@@ -5,7 +5,9 @@ import path from 'node:path';
 
 const root = path.resolve(process.argv[2] || 'website/v2/dist');
 const port = Number(process.argv[3] || 4321);
-const basePath = '/curioid';
+const requestedBasePath = process.argv[4] || '/curioid';
+const rootBase = requestedBasePath === '/' || requestedBasePath === '';
+const basePath = rootBase ? '' : requestedBasePath.replace(/\\/+$/, '');
 const contentTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
@@ -129,7 +131,7 @@ const server = http.createServer((request, response) => {
       'Content-Length': stats.size,
     };
     if (path.basename(target) === 'service-worker-current.js') {
-      headers['Service-Worker-Allowed'] = basePath + '/';
+      headers['Service-Worker-Allowed'] = rootBase ? '/' : basePath + '/';
     }
     response.writeHead(200, headers);
     if (request.method === 'HEAD') {
@@ -146,5 +148,5 @@ const server = http.createServer((request, response) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log('Serving ' + root + ' at http://127.0.0.1:' + port + basePath + '/ with permissive static CORS for sandbox-origin testing.');
+  console.log('Serving ' + root + ' at http://127.0.0.1:' + port + (rootBase ? '/' : basePath + '/') + ' with permissive static CORS for sandbox-origin testing.');
 });
