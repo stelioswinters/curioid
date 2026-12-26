@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+import { createHash } from 'node:crypto';
+import { readdir, readFile, writeFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+
+const dist = path.resolve(process.argv[2] || 'website/v2/dist');
+const textExtensions = new Set([
+  '.html', '.htm', '.js', '.mjs', '.cjs', '.css', '.json', '.webmanifest',
+  '.xml', '.txt', '.svg', '.map', '.md',
+]);
+const rootPrefix = /(?<![A-Za-z0-9._~%+-])\\/curioid(?=\\/|[?#"'\x60\\\\\\s)]|$)/g;
+let rewrittenFiles = 0;
+let rewrittenReferences = 0;
+const htmlFiles = [];
+const textFiles = [];
+
+async function walk(directory, relative = '') {
+  const entries = await readdir(directory, { withFileTypes: true });
+  for (const entry of entries) {
+    const absolute = path.join(directory, entry.name);
+    const rel = path.posix.join(relative, entry.name);
+    if (entry.isDirectory()) {
+      await walk(absolute, rel);
+      continue;
+    }
+    if (!entry.isFile() || (!textExtensions.has(path.extname(entry.name).toLowerCase()) && !['_headers', '_redirects'].includes(entry.name))) continue;
+    const original = await readFile(absolute, 'utf8');
+    let references = 0;
+    const updated = original.replace(rootPrefix, (match, offset, source) => {
+      references += 1;
+      return source[offset + match.length] === '/' ? '' : '/';
+    });
+    if (updated !== original) {
+      await writeFile(absolute, updated, 'utf8');
+      rewrittenFiles += 1;
+      rewrittenReferences += references;
+    }
+    textFiles.push({ absolute, relative: rel });
+    if (/\\.html?$/i.test(entry.name)) htmlFiles.push({ absolute, relative: rel });
+  }
+}
+
+await walk(dist);
+
+// Refresh Subresource Integrity after rewriting JavaScript and CSS assets.
+let refreshedIntegrity = 0;
+for (const page of htmlFiles) {
+  const original = await readFile(page.absolute, 'utf8');
+  const updated = await replaceAsync(original, /<(?:script|link|img|audio|video|source)\\b[^>]*>/gi, async (tag) => {
+    const integrityMatch = tag.match(/\\bintegrity\\s*=\\s*(["'])(.*?)\\1/i);
+    if (!integrityMatch) return tag;
+    const urlMatch = tag.match(/\\b(?:src|href)\\s*=\\s*(["'])(.*?)\\1/i);
+    if (!urlMatch) return tag;
+    const rawUrl = urlMatch[2].trim();
+    if (!rawUrl || /^(?:[a-z][a-z\\d+.-]*:|\\/\\/|data:|blob:)/i.test(rawUrl)) return tag;
+    let pathname;
+    try {
+      const pageDirectory = path.posix.dirname('/' + page.relative) + '/';
+      pathname = decodeURIComponent(new URL(rawUrl, 'https://curioid.invalid' + pageDirectory).pathname);
+    } catch { return tag; }
+    const assetPath = path.resolve(dist, '.' + pathname);
+    if (assetPath === dist || !assetPath.startsWith(dist + path.sep)) return tag;
+    try {
+      if (!(await stat(assetPath)).isFile()) return tag;
+      const bytes = await readFile(assetPath);
+      const algorithms = integrityMatch[2].trim().split(/\\s+/).map((token) => token.split('-', 1)[0]);
+      const uniqueAlgorithms = [...new Set(algorithms.filter((algorithm) => ['sha256', 'sha384', 'sha512'].includes(algorithm)))];
+      if (!uniqueAlgorithms.length) return tag;
+      const nextIntegrity = uniqueAlgorithms.map((algorithm) => algorithm + '-' + createHash(algorithm).update(bytes).digest('base64')).join(' ');
+      if (nextIntegrity === integrityMatch[2]) return tag;
+      refreshedIntegrity += 1;
+      return tag.replace(integrityMatch[0], 'integrity=' + integrityMatch[1] + nextIntegrity + integrityMatch[1]);
+    } catch { return tag; }
+  });
+  if (updated !== original) await writeFile(page.absolute, updated, 'utf8');
+}
+
+// Inline scripts change when their base URLs change, so regenerate exact CSP hashes.
+const hashes = new Set();
+for (const page of htmlFiles) {
+  const html = await readFile(page.absolute, 'utf8');
+  for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)) {
+    const attributes = match[1] || '';
+    if (/\\bsrc\\s*=/i.test(attributes)) continue;
+    const typeMatch = attributes.match(/\\btype\\s*=\\s*(["'])(.*?)\\1/i);
+    const type = typeMatch ? typeMatch[2].trim().toLowerCase() : '';
+    if (type && !['module', 'text/javascript', 'application/javascript', 'text/ecmascript', 'application/ecmascript'].includes(type)) continue;
+    hashes.add("'sha256-" + createHash('sha256').update(match[2], 'utf8').digest('base64') + "'");
+  }
+}
+
+const headersPath = path.join(dist, '_headers');
+const lines = (await readFile(headersPath, 'utf8')).split(/\\r?\\n/);
+const rootIndex = lines.findIndex((line) => line.trim() === '/*' && !/^\\s/.test(line));
+if (rootIndex < 0) throw new Error('Global /* security header rule is missing from Pages _headers.');
+let cspIndex = -1;
+for (let index = rootIndex + 1; index < lines.length && /^\\s/.test(lines[index]); index += 1) {
+  if (/^\\s*Content-Security-Policy\\s*:/i.test(lines[index])) { cspIndex = index; break; }
+}
+if (cspIndex < 0) throw new Error('Global Content-Security-Policy header is missing from Pages _headers.');
+const cspPrefix = lines[cspIndex].match(/^\\s*Content-Security-Policy\\s*:\\s*/i)?.[0] || '';
+let csp = lines[cspIndex].slice(cspPrefix.length);
+const scriptSource = csp.match(/(?:^|;)\\s*script-src\\s+([^;]*)/i);
+if (!scriptSource) throw new Error('The Content-Security-Policy has no script-src directive.');
+const preservedSources = scriptSource[1].trim().split(/\\s+/).filter((source) => !/^'sha(?:256|384|512)-/i.test(source));
+const nextScriptSource = [...new Set([...preservedSources, ...hashes])].join(' ');
+csp = csp.replace(scriptSource[0], scriptSource[0].replace(scriptSource[1], nextScriptSource));
+lines[cspIndex] = cspPrefix + csp;
+await writeFile(headersPath, lines.join('\\n'), 'utf8');
+
+// Redirect bookmarks from the former nested route to the new root-based route tree.
+const redirectsPath = path.join(dist, '_redirects');
+let redirects = '';
+try { redirects = await readFile(redirectsPath, 'utf8'); } catch {}
+const rules = redirects.split(/\\r?\\n/).filter((line) => line.trim());
+for (const rule of ['/curioid / 301', '/curioid/* /:splat 301']) {
+  if (!rules.includes(rule)) rules.push(rule);
+}
+await writeFile(redirectsPath, rules.join('\\n') + '\\n', 'utf8');
+
+// Assert that no root-relative reference still contains the duplicated prefix.
+const stale = [];
+for (const file of textFiles) {
+  const content = await readFile(file.absolute, 'utf8');
+  if (rootPrefix.test(content)) stale.push(file.relative);
+  rootPrefix.lastIndex = 0;
+}
+if (stale.length) throw new Error('Old root-relative /curioid paths remain in: ' + stale.slice(0, 12).join(', '));
+
+console.log('Pages root rewrite complete: ' + rewrittenReferences + ' references across ' + rewrittenFiles + ' files; refreshed ' + refreshedIntegrity + ' SRI entries; regenerated ' + hashes.size + ' inline-script CSP hashes; added legacy redirects.');
+
+async function replaceAsync(source, pattern, replacer) {
+  const matches = [...source.matchAll(pattern)];
+  if (!matches.length) return source;
+  let result = '';
+  let cursor = 0;
+  for (const match of matches) {
+    result += source.slice(cursor, match.index);
+    result += await replacer(match[0]);
+    cursor = match.index + match[0].length;
+  }
+  return result + source.slice(cursor);
+}
