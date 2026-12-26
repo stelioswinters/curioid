@@ -381,7 +381,6 @@ if (!homepageDesignStyles.includes(homepageDesignMarker)) {
     '.featured-controls button:hover:not(:disabled) { border-color: var(--acid); background: var(--acid-soft); color: var(--acid); }',
     '.featured-track { width: var(--featured-track-width, 400%); }',
     '.featured-turn { flex: 0 0 var(--featured-turn-width, 25%); width: var(--featured-turn-width, 25%); }',
-    '.featured-turn { flex: 0 0 calc(100% / var(--featured-turn-count, 4)); width: calc(100% / var(--featured-turn-count, 4)); }',
     '.featured-turn-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }',
     '.featured-card { border-radius: 13px; background: linear-gradient(145deg, rgba(255,255,255,.025), transparent 58%), var(--surface); box-shadow: 0 8px 22px rgba(0,0,0,.12); }',
     '.featured-card-art { aspect-ratio: 16 / 9; min-height: 180px; }',
