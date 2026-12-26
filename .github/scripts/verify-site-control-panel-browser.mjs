@@ -45,11 +45,13 @@ try {
       const headers = request.headers();
       const failure = request.failure()?.errorText || 'unknown';
       const boundedAppProbe = /^bytes=0-\d+$/.test(headers.range || '') && url.pathname.includes('/apps/');
-      // A navigation superseded by a later user/test navigation reports
-      // ERR_ABORTED. The active destination is independently asserted below;
-      // keep all non-navigation aborts visible as real request failures.
-      const supersededNavigation = failure === 'net::ERR_ABORTED' && (request.isNavigationRequest() || request.resourceType() === 'document');
-      if (boundedAppProbe || supersededNavigation) return;
+      // A duplicate homepage GET can be cancelled by browser navigation
+      // speculation or a superseding document navigation. The real homepage
+      // document is loaded and asserted independently at test start; keep all
+      // other same-origin request failures visible.
+      const abortedHomepageRequest = failure === 'net::ERR_ABORTED' &&
+        request.method() === 'GET' && url.pathname === new URL(baseUrl).pathname;
+      if (boundedAppProbe || abortedHomepageRequest) return;
       failures.push('request failed (' + failure + '): ' + request.url());
     } catch {}
   });
