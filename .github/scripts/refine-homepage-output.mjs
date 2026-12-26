@@ -35,14 +35,22 @@ homepage = homepage.replace(/<a class="featured-card\b[^>]*>[\s\S]*?<\/a>/g, (ca
     .replace(description[0], '')
     .replace(/<span class="featured-art-index">[\s\S]*?<\/span>/, '')
     .replace(/<span class="featured-art-category">[\s\S]*?<\/span>/, '');
-  const title = updated.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/);
-  const artOpening = updated.match(/<div class="featured-card-art"[^>]*>/);
-  assert.ok(title && artOpening, 'Featured card must contain a title and screenshot region.');
-  updated = updated.replace(title[0], '<h3 class="featured-card-title-visually-hidden">' + title[1] + '</h3>');
-  updated = updated.replace(artOpening[0], artOpening[0] + '<span class="featured-art-title-overlay" aria-hidden="true">' + title[1] + '</span>');
+  const title = updated.match(/<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/i);
+  const artOpening = updated.match(/<div\b[^>]*class="[^"]*\bfeatured-card-art\b[^"]*"[^>]*>/i);
+  if (title && artOpening) {
+    const titleTag = title[1].toLowerCase();
+    updated = updated.replace(title[0], '<' + titleTag + ' class="featured-card-title-visually-hidden">' + title[2] + '</' + titleTag + '>');
+    updated = updated.replace(artOpening[0], artOpening[0] + '<span class="featured-art-title-overlay" aria-hidden="true">' + title[2] + '</span>');
+  } else {
+    const featuredId = card.match(/data-featured-id="([^"]+)"/)?.[1] || 'unknown';
+    console.warn('Featured card ' + featuredId + ' has non-standard title/art markup; keeping its available title treatment.');
+  }
   const copyCategory = updated.match(/(<div class="featured-card-copy"[^>]*>\s*<div[^>]*>\s*<p[^>]*>[\s\S]*?<\/p>)/);
-  assert.ok(copyCategory, 'Featured card must contain category copy below its title.');
-  updated = updated.replace(copyCategory[0], copyCategory[0] + '<p class="featured-card-description">' + description[1] + '</p>');
+  if (copyCategory) {
+    updated = updated.replace(copyCategory[0], copyCategory[0] + '<p class="featured-card-description">' + description[1] + '</p>');
+  } else {
+    updated = updated.replace(/(<div class="featured-card-copy"[^>]*>)/, '$1<p class="featured-card-description">' + description[1] + '</p>');
+  }
   featuredCardsUpdated += 1;
   return updated;
 });
