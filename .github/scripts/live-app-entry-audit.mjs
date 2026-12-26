@@ -38,11 +38,11 @@ async function inspect(page) {
 async function interact(page) {
   const preferred = /^(start|enter|launch|begin|play|open|continue|create|generate|explore|next|make|build|try|load|draw|compose|new project|new game)\b/i;
   const unsafe = /\b(delete|remove|erase|reset|clear all|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment)\b/i;
-  const buttons = page.locator('button:visible:not([disabled]),[role="button"]:visible:not([aria-disabled="true"])');
+  const buttons = page.locator('button:visible:not([disabled]):not([type="submit"]),[role="button"]:visible:not([aria-disabled="true"])');
   let chosen = null, label = '';
   for (let i = 0, n = Math.min(await buttons.count(), 50); i < n; i++) {
     const b = buttons.nth(i);
-    const t = ((await b.innerText().catch(function () { return ''; })) || (await b.get_attribute('aria-label').catch(function () { return ''; })) || (await b.get_attribute('title').catch(function () { return ''; }))).trim().replace(/\s+/g, ' ');
+    const t = ((await b.innerText().catch(function () { return ''; })) || (await b.getAttribute('aria-label').catch(function () { return ''; })) || (await b.getAttribute('title').catch(function () { return ''; }))).trim().replace(/\s+/g, ' ');
     if (!t || unsafe.test(t)) continue;
     if (preferred.test(t)) { chosen = b; label = t; break; }
     if (!chosen) { chosen = b; label = t; }
@@ -70,8 +70,8 @@ async function interact(page) {
   for (let i = 0, n = Math.min(await links.count(), 40); i < n; i++) {
     const candidate = links.nth(i);
     const label = ((await candidate.innerText().catch(function () { return ''; })) ||
-      (await candidate.get_attribute('aria-label').catch(function () { return ''; })) ||
-      (await candidate.get_attribute('title').catch(function () { return ''; }))).trim().replace(/\\s+/g, ' ');
+      (await candidate.getAttribute('aria-label').catch(function () { return ''; })) ||
+      (await candidate.getAttribute('title').catch(function () { return ''; }))).trim().replace(/\\s+/g, ' ');
     if (/open in new tab|open (the )?(game|app|experience)|launch|focus game|play now/i.test(label)) {
       chosenLink = candidate;
       chosenLabel = label;
