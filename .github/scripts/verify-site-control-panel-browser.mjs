@@ -86,6 +86,10 @@ try {
     const checks = health?.checks || [];
     return {
       rows: document.querySelectorAll('[data-health-results] li').length,
+      visibleGroups: document.querySelectorAll('[data-health-results] > .health-result-group').length,
+      controlKinds: health?.controlAudit?.groups?.length || 0,
+      controlDetails: health?.controlAudit?.controls?.length || 0,
+      capabilityGroups: health?.browserCapabilities?.length || 0,
       downloadVisible: !!document.querySelector('[data-health-download]') && !document.querySelector('[data-health-download]').hidden,
       state: document.querySelector('[data-health-state]')?.textContent || '',
       routeSummary: window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY || null,
@@ -95,11 +99,14 @@ try {
     };
   });
   assert(report.rows >= 300, 'Full diagnostics returned too few result rows: ' + report.rows);
+  assert(report.visibleGroups >= 10 && report.visibleGroups <= 30, 'Health Check results were not grouped into a compact category list: ' + report.visibleGroups);
+  assert(report.controlKinds === 6 && report.controlDetails >= 200, 'Grouped button/link/input/select/textarea inventory is incomplete: ' + report.controlKinds + ' groups, ' + report.controlDetails + ' controls.');
+  assert(report.capabilityGroups === 4, 'Browser capability groups are missing: ' + report.capabilityGroups);
   assert(report.downloadVisible, 'The completed Health Check did not offer a TXT report.');
   assert(report.routeSummary && report.routeSummary.expected === 58, 'Full diagnostics did not verify all 58 catalogue routes.');
   assert(report.routeSummary.routeResponsesOk === 58, 'Health Check found failed app routes: ' + JSON.stringify(report.routeSummary.failures || []));
   assert(report.routeSummary.thumbnailResponsesOk === 58, 'Health Check found missing app thumbnails: ' + JSON.stringify(report.routeSummary.failures || []));
-  console.log('Health Check browser run: ' + report.rows + ' result rows; ' + report.state + '; summary=' +
+  console.log('Health Check browser run: ' + report.rows + ' detailed checks in ' + report.visibleGroups + ' visible groups; ' + report.controlDetails + ' controls grouped into ' + report.controlKinds + ' kinds; ' + report.state + '; summary=' +
     JSON.stringify(report.summary) + '; failed=' + JSON.stringify(report.failedChecks) +
     '; warnings=' + JSON.stringify(report.warningChecks) + '; ' +
     report.routeSummary.routeResponsesOk + '/' + report.routeSummary.expected + ' app routes and ' +
