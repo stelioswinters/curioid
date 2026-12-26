@@ -449,7 +449,7 @@ function applyAdvancedDiagnostics() {
         const checks = [
           ['GET-only and same-origin scope', /request\.method\s*!==?\s*['"]GET['"]/.test(source) && /url\.origin\s*===\s*self\.location\.origin/.test(source)],
           ['query/hash/range/no-store bypass', /url\.search/.test(source) && /url\.hash/.test(source) && /headers\.has\(['"]range['"]\)/.test(source) && /request\.cache\s*===\s*['"]no-store['"]/.test(source)],
-          ['successful basic responses only', /response\.ok/.test(source) && /response\.type\s*===\s*['"]basic['"]/.test(source)],
+          ['successful basic responses only', /response\.ok/.test(source) && /response\.type\s*!==\s*['"]basic['"]/.test(source)],
           ['private/no-store and Vary safeguards', /private\|no-store/.test(source) && /Vary/.test(source) && /\*/.test(source)],
           ['bounded cache size and entry count', /MAX_CACHE_ENTRIES/.test(source) && /MAX_CACHE_RESPONSE_BYTES/.test(source) && /MAX_CACHE_TOTAL_BYTES/.test(source)],
           ['network-first and offline fallback', /await\s+fetch\(request\)/.test(source) && /cache\.match\(request\)/.test(source) && /request\.mode\s*===\s*['"]navigate['"]/.test(source)],
