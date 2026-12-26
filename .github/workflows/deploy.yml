@@ -91,12 +91,15 @@ jobs:
             exit 1
           fi
           node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/curioid/
+          node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/curioid/
       - name: Save visual QA screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: curioid-visual-qa
-          path: website/v2/qa-visuals/*.png
+          path: |
+            website/v2/qa-visuals/*.png
+            website/v2/qa-live-app-entry/**
           if-no-files-found: warn
 
   deploy:
