@@ -8,7 +8,7 @@ const browser = await chromium.launch({ headless: true });
 const failures = [];
 const errors = [];
 let homepageLoaded = false;
-let diagnosticsPassed = false;
+let diagnosticsStarted = false;
 function assert(condition, message) { if (!condition) throw new Error(message); }
 async function openExpertPanel(page) {
   console.log('PANEL TEST: navigate homepage');
@@ -63,14 +63,17 @@ try {
         request.method() === 'GET' &&
         url.origin === expectedHome.origin &&
         normalizePath(url.pathname) === normalizePath(expectedHome.pathname);
-      const abortedCompletedDiagnosticHeadProbe = diagnosticsPassed &&
+      // The diagnostic's own HEAD header probe may be cancelled by its
+      // fallback/retry path. The diagnostics run records its own result; do
+      // not double-count that exact aborted fetch as a page navigation failure.
+      const abortedDiagnosticHeadProbe = diagnosticsStarted &&
         failure.includes('net::ERR_ABORTED') &&
         request.method() === 'HEAD' &&
         request.resourceType() === 'fetch' &&
         url.origin === expectedHome.origin &&
         normalizePath(url.pathname) === normalizePath(expectedHome.pathname);
       if (boundedAppProbe) return;
-      if (abortedDuplicateHomepage || abortedCompletedDiagnosticHeadProbe) {
+      if (abortedDuplicateHomepage || abortedDiagnosticHeadProbe) {
         console.log('PANEL TEST: ignored superseded homepage probe (' + request.method() + '; ' + request.resourceType() + '): ' + request.url());
         return;
       }
@@ -106,6 +109,7 @@ try {
   assert(await page.locator('script[src*="runtime/diagnostics/health-check.js"]').count() === 0, 'Health Check must remain lazy until Run full diagnostics is pressed.');
 
   console.log('PANEL TEST: run full Diagnostics');
+  diagnosticsStarted = true;
   const healthModuleResponsePromise = page.waitForResponse(response => {
     const url = new URL(response.url());
     return url.pathname.endsWith('/runtime/diagnostics/health-check.js') && url.searchParams.has('v');
@@ -163,7 +167,6 @@ try {
     report.routeSummary.routeResponsesOk + '/' + report.routeSummary.expected + ' app routes and ' +
     report.routeSummary.thumbnailResponsesOk + '/' + report.routeSummary.expected + ' thumbnails passed; TXT report available.');
 
-  diagnosticsPassed = true;
   console.log('PANEL TEST: close desktop dialog');
   await dialog.locator('[data-control-close]').click({timeout:15000});
   await page.waitForFunction(() => !document.querySelector('#siteControlCenter')?.open, null, { timeout: 5000 });
