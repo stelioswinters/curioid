@@ -582,7 +582,7 @@ workerScript = one(workerScript,
 );
 workerScript = one(workerScript,
   "'curioid-v2-runtime-shell-r2',",
-  "'curioid-v2-runtime-shell-r2',\\n  'curioid-v2-runtime-shell-r3',",
+  "'curioid-v2-runtime-shell-r2',\n  'curioid-v2-runtime-shell-r3',",
   'retire prior service worker cache',
 );
 workerScript = one(workerScript,
