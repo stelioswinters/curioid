@@ -103,6 +103,7 @@ try {
       downloadVisible: !!document.querySelector('[data-health-download]') && !document.querySelector('[data-health-download]').hidden,
       state: document.querySelector('[data-health-state]')?.textContent || '',
       routeSummary: window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY || null,
+      checkLabels: checks.map(item => item.label),
       summary: health?.summary || null,
       failedChecks: checks.filter(item => !item.ok && !item.warning).slice(0, 20).map(item => ({label:item.label,detail:item.detail})),
       warningChecks: checks.filter(item => !item.ok && item.warning).slice(0, 12).map(item => ({label:item.label,detail:item.detail})),
@@ -121,6 +122,11 @@ try {
   assert(report.routeSummary.htmlResponsesOk === 58, 'Health Check found non-HTML app routes: ' + JSON.stringify(report.routeSummary.failures || []));
   assert(report.routeSummary.titlesOk === 58, 'Health Check found app routes without document titles: ' + JSON.stringify(report.routeSummary.failures || []));
   assert(report.routeSummary.thumbnailResponsesOk === 58, 'Health Check found missing app thumbnails: ' + JSON.stringify(report.routeSummary.failures || []));
+  assert(report.routeSummary.routeFailures === 0 && report.routeSummary.routeInconclusive === 0, 'Route matrix contains confirmed failures or unverified probes: ' + JSON.stringify({failures:report.routeSummary.failures,inconclusive:report.routeSummary.inconclusive}));
+  assert(report.routeSummary.thumbnailFailures === 0 && report.routeSummary.thumbnailInconclusive === 0, 'Thumbnail matrix contains confirmed failures or unverified probes: ' + JSON.stringify({failures:report.routeSummary.failures,inconclusive:report.routeSummary.inconclusive}));
+  for (const label of ['CSP directive strength and risky allowances','Observed Content Security Policy violations','Web app manifest and install metadata','PWA raster icon integrity','Service worker script and scope safety','Cross-origin isolation and embedder policy','Current-session paint and interaction signals','Resource transfer and duplicate-load budget','Back-forward cache eligibility evidence','WCAG text contrast candidates']) {
+    assert(report.checkLabels.includes(label), 'Missing advanced Health Check: ' + label);
+  }
   console.log('Health Check browser run: ' + report.rows + ' detailed checks in ' + report.visibleGroups + ' visible groups; ' + report.controlDetails + ' controls grouped into ' + report.controlKinds + ' kinds; ' + report.state + '; summary=' +
     JSON.stringify(report.summary) + '; failed=' + JSON.stringify(report.failedChecks) +
     '; warnings=' + JSON.stringify(report.warningChecks) + '; ' +
