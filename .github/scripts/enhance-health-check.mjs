@@ -674,11 +674,14 @@ function applyDiagnosticCoveragePatch() {
     "        if (!registration) return { ok: false, warning: true, detail: 'No service-worker registration controls ' + deployment.pathname + '. Browser registrations: ' + JSON.stringify(serviceWorkerInventory.slice(0,8)) + '; controller=' + (navigator.serviceWorker.controller?.scriptURL || 'none') + '.' };",
     "show actual service worker inventory when scope lookup misses",
   );
-  health = one(health,
-    "        if (!registration) return { ok: false, warning: true, detail: 'No service-worker registration controls the CURIOID deployment path.' };",
-    "        if (!registration) return { ok: false, warning: true, detail: 'No service-worker registration controls the CURIOID deployment path ' + deployment.pathname + '. Browser registrations: ' + JSON.stringify(serviceWorkerInventory.slice(0,8)) + '; controller=' + (navigator.serviceWorker.controller?.scriptURL || 'none') + '.' };",
-    "expose worker list on script-scope failure",
-  );
+  const deploymentScopeWarning = "        if (!registration) return { ok: false, warning: true, detail: 'No service-worker registration controls the CURIOID deployment path.' };";
+  if (health.includes(deploymentScopeWarning)) {
+    health = one(health,
+      deploymentScopeWarning,
+      "        if (!registration) return { ok: false, warning: true, detail: 'No service-worker registration controls the CURIOID deployment path ' + deployment.pathname + '. Browser registrations: ' + JSON.stringify(serviceWorkerInventory.slice(0,8)) + '; controller=' + (navigator.serviceWorker.controller?.scriptURL || 'none') + '.' };",
+      "expose worker list on script-scope failure",
+    );
+  }
   const inventoryAnchor = "      await run('Service worker page scope', async () => {";
   const inventoryCheck = `      await run('Service worker registration inventory', async () => {
         if (!('serviceWorker' in navigator)) return { ok:false, warning:true, detail:'Service Worker API is unavailable.' };
