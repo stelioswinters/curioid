@@ -40,7 +40,7 @@ function addStyleBlobSource(pagePath, label) {
   const directivePattern = /style-src-elem\s+([^;]+)/;
   const directive = policy.match(directivePattern);
   if (!directive) throw new Error(label + ': style-src-elem directive was not found.');
-  if (/\bblob:\b/.test(directive[1])) return false;
+  if (/\bblob:/.test(directive[1])) return false;
   const updatedDirective = 'style-src-elem ' + directive[1] + ' blob:';
   const updatedPolicy = policy.replace(directive[0], updatedDirective);
   const updatedMeta = meta[0].replace(meta[1], updatedPolicy);
