@@ -375,6 +375,70 @@ function applyAdvancedDiagnostics() {
       await run('Observed Content Security Policy violations', () => ({ ok: CSP_VIOLATIONS.length === 0, warning: CSP_VIOLATIONS.length > 0, detail: CSP_VIOLATIONS.length ? CSP_VIOLATIONS.length + ' CSP violation event(s) observed since the diagnostic module loaded: ' + CSP_VIOLATIONS.slice(0,8).map(item => item.directive + ' (' + item.disposition + ', ' + (item.blocked || 'blocked source hidden') + ')').join('; ') : 'No CSP violation events have been observed since the diagnostic module loaded. This is a current-session observation, not a penetration test.' }), 'Security');`,
     "CSP policy quality and violation checks");
 
+  const diagnosticsLoaderCheck = `      await run('Control Panel and Health Check loader integrity', async () => {
+        if (!window.crypto?.subtle?.digest) return { ok:false, warning:true, detail:'Web Crypto digest is unavailable, so loader byte integrity could not be independently verified.' };
+        const findScript = suffix => [...document.querySelectorAll('script[src]')].find(script => {
+          try { const url = new URL(script.src); return url.origin === location.origin && url.pathname.endsWith(suffix); } catch { return false; }
+        });
+        const panelScript = findScript('/site-control-panel.js');
+        const healthScript = findScript('/runtime/diagnostics/health-check.js');
+        if (!panelScript || !healthScript) return { ok:false, warning:true, detail:'The Health Check module is active, but its Control Panel or lazy module script element is not available for a second integrity inspection.' };
+        const panelUrl = new URL(panelScript.src), healthUrl = new URL(healthScript.src);
+        if (panelUrl.origin !== location.origin || !panelUrl.pathname.startsWith(deploymentBase.pathname) || healthUrl.origin !== location.origin || !healthUrl.pathname.startsWith(deploymentBase.pathname)) {
+          return { ok:false, warning:false, detail:'A diagnostic loader resolves outside the active same-origin deployment path. Panel=' + safePath(panelUrl.href) + '; Health Check=' + safePath(healthUrl.href) + '.' };
+        }
+        const readAsset = async (url, label) => {
+          const response = await healthTimeout(fetch(url.href, { cache:'no-store', credentials:'same-origin', redirect:'follow' }), ROUTE_TIMEOUT_MS, label);
+          if (!response.ok) throw new Error(label + ' returned HTTP ' + response.status);
+          const finalUrl = new URL(response.url);
+          if (finalUrl.origin !== location.origin || !finalUrl.pathname.startsWith(deploymentBase.pathname)) throw new Error(label + ' redirected outside the active deployment path.');
+          return { response, bytes:await response.arrayBuffer(), finalUrl };
+        };
+        const [panelAsset, healthAsset] = await Promise.all([
+          readAsset(panelUrl, 'Control Panel loader integrity probe'),
+          readAsset(healthUrl, 'Health Check module integrity probe')
+        ]);
+        const toBase64 = bytes => {
+          let binary = '';
+          for (const value of new Uint8Array(bytes)) binary += String.fromCharCode(value);
+          return btoa(binary);
+        };
+        const digest = async (algorithm, bytes) => algorithm + '-' + toBase64(await crypto.subtle.digest(algorithm.toUpperCase().replace('SHA','SHA-'), bytes));
+        const digestHex = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(value => value.toString(16).padStart(2,'0')).join('');
+        const panelSha384 = await digest('sha384', panelAsset.bytes);
+        const healthSha256Hex = await digestHex(healthAsset.bytes);
+        const healthSha256 = 'sha256-' + toBase64(await crypto.subtle.digest('SHA-256', healthAsset.bytes));
+        const healthSha384 = await digest('sha384', healthAsset.bytes);
+        const panelDeclaredSri = (panelScript.integrity || '').trim().split(/\s+/);
+        const healthDeclaredSri = (healthScript.integrity || '').trim().split(/\s+/);
+        const embeddedHealthSri = panelAsset.bytes
+          ? new TextDecoder().decode(panelAsset.bytes).match(/script\.integrity\s*=\s*['"](sha(?:256|384)-[A-Za-z0-9+/]+={0,2})['"]/i)?.[1] || ''
+          : '';
+        const version = healthUrl.searchParams.get('v') || '';
+        const problems = [];
+        const observations = [];
+        if (!panelDeclaredSri.includes(panelSha384)) problems.push('Homepage Control Panel SRI does not match the fetched loader bytes.');
+        if (panelScript.crossOrigin !== 'anonymous') problems.push('Homepage Control Panel script does not use anonymous CORS.');
+        if (!healthDeclaredSri.includes(healthSha256) && !healthDeclaredSri.includes(healthSha384)) problems.push('Lazy Health Check script SRI does not match the fetched module bytes.');
+        if (!embeddedHealthSri || (embeddedHealthSri !== healthSha256 && embeddedHealthSri !== healthSha384)) problems.push('The Control Panel loader embedded Health Check SRI does not match the fetched module bytes.');
+        if (healthScript.crossOrigin !== 'anonymous') problems.push('Lazy Health Check script does not use anonymous CORS.');
+        if (version !== healthSha256Hex.slice(0,16)) problems.push('The Health Check URL cache key does not identify the fetched module bytes.');
+        if (/^[a-f0-9]{64}$/i.test(expectedHealthHash || '') && expectedHealthHash !== healthSha256Hex) problems.push('The Health Check module hash passed by the Control Panel does not match the fetched bytes.');
+        if (!/^[a-f0-9]{64}$/i.test(expectedHealthHash || '')) observations.push('No full SHA-256 loader hash was supplied to this module instance.');
+        const detail = 'Panel ' + panelAsset.bytes.byteLength + ' bytes, SRI ' + (panelDeclaredSri.includes(panelSha384) ? 'matched' : 'mismatched') +
+          '; Health Check ' + healthAsset.bytes.byteLength + ' bytes, SRI ' + (healthDeclaredSri.includes(healthSha256) || healthDeclaredSri.includes(healthSha384) ? 'matched' : 'mismatched') +
+          '; embedded panel SRI ' + (embeddedHealthSri === healthSha256 || embeddedHealthSri === healthSha384 ? 'matched' : 'mismatched') +
+          '; URL key ' + version + ' / ' + healthSha256Hex.slice(0,16) +
+          '; passed SHA-256 ' + (expectedHealthHash === healthSha256Hex ? 'matched' : 'not matched') +
+          (observations.length ? '; ' + observations.join(' ') : '') + '.';
+        return { ok:problems.length===0, warning:false, detail:problems.length ? detail + ' Problems: ' + problems.join(' ') : detail + ' Both diagnostic assets resolve inside the active deployment and match their live integrity declarations.' };
+      }, 'Security');
+`;
+  health = one(health,
+    marker,
+    diagnosticsLoaderCheck + marker,
+    'verify live Control Panel and Health Check module integrity',
+  );
   const pwaMarker = '      // G. Per-control and select-option audit. This is a static census; it never activates controls.';
   const pwaChecks = `      await run('Browser storage sensitive-key names', () => {
         const sensitive = /(?:access.?token|refresh.?token|jwt|auth(?:entication)?|password|secret|credential|api.?key|session.?id)/i;
