@@ -91,7 +91,11 @@ try {
       const style = getComputedStyle(element);
       return {
         left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width),
-        marginLeft: style.marginLeft, position: style.position, display: style.display,
+        marginLeft: style.marginLeft,
+        marginLeftPriority: style.getPropertyPriority('margin-left'),
+        inlineStyle: element.getAttribute('style'),
+        position: style.position,
+        display: style.display,
         gridTemplateColumns: style.gridTemplateColumns,
       };
     };
