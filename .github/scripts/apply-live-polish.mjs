@@ -111,4 +111,172 @@ await replaceOnce(workbenchPath,
   '.workbench-app-card{grid-template-columns:88px minmax(0,1fr)}.workbench-app-preview{width:88px}.workbench-open{grid-column:2;justify-self:start}',
   'make Workbench screenshot cards responsive');
 
+// Restore the original v0.3.629 homepage hierarchy while retaining the
+// modern topbar, Settings gear, Basic/Expert control, wordmarks and screenshots.
+let homepage = await readFile(indexPath, 'utf8');
+const homepageBefore = homepage;
+homepage = replaceOnce(homepage,
+  '<p class="sidebar-heading" data-advanced-section hidden>BROWSE COLLECTIONS</p>',
+  '<p class="sidebar-heading">BROWSE COLLECTIONS</p>',
+  'show original collection heading');
+homepage = replaceOnce(homepage,
+  '<nav class="sidebar-categories" data-advanced-section hidden aria-label="Browse categories">',
+  '<nav class="sidebar-categories" aria-label="Browse categories">',
+  'show original category navigation');
+homepage = replaceOnce(homepage, 'NO INSTALL REQUIRED · NO ACCOUNT · NO ADS', 'NO DOWNLOADS · NO ACCOUNT · JUST EXPLORE', 'restore original homepage assurance');
+homepage = replaceOnce(homepage,
+  'A collection of games, sounds, stories and creative tools. Pick something that sounds fun and start right here. No setup needed.',
+  'Experimental browser games, music, art, and creative tools. Play something unusual, create something original, or get a useful task done, right in your browser.',
+  'restore original homepage description');
+homepage = replaceOnce(homepage,
+  '<section class="featured-quickstart" id="featured" data-advanced-section hidden aria-labelledby="featured-title">',
+  '<section class="featured-quickstart" id="featured" aria-labelledby="featured-title">',
+  'show featured carousel in Basic mode');
+homepage = replaceOnce(homepage,
+  '<p class="eyebrow">EASY PLACES TO START</p><h2 id="featured-title">Try one of these</h2>',
+  '<p class="eyebrow">A FEW PLACES TO BEGIN</p><h2 id="featured-title">Featured</h2>',
+  'restore 629 featured heading');
+homepage = replaceOnce(homepage,
+  '<p class="section-note">Choose a card to open it. You can always come back and try something else.</p>',
+  '<p class="section-note">Four larger previews in each turn. Swipe within a group on smaller screens to see all four.</p>',
+  'restore 629 featured note');
+
+const discoveryStart = homepage.indexOf('<section class="discovery-section" id="discover"');
+assert.ok(discoveryStart >= 0, 'Homepage discovery section is missing.');
+const discoveryEnd = homepage.indexOf('</section>', discoveryStart);
+assert.ok(discoveryEnd > discoveryStart, 'Homepage discovery section closing tag is missing.');
+const discoveryEndExclusive = discoveryEnd + '</section>'.length;
+const discoveryMarkup = homepage.slice(discoveryStart, discoveryEndExclusive);
+const guideStart = discoveryMarkup.indexOf('<aside class="homepage-quick-guide"');
+let quickGuide = '';
+let guideWasInside = false;
+if (guideStart >= 0) {
+  const guideEnd = discoveryMarkup.indexOf('</aside>', guideStart);
+  assert.ok(guideEnd > guideStart, 'Homepage quick guide closing tag is missing.');
+  quickGuide = discoveryMarkup.slice(guideStart, guideEnd + '</aside>'.length)
+    .replace('<aside class="homepage-quick-guide"', '<aside class="homepage-quick-guide" hidden');
+  guideWasInside = true;
+} else {
+  assert.ok(homepage.includes('<aside class="homepage-quick-guide" hidden'), 'Settings quick guide is missing.');
+}
+
+const restoredDiscovery = [
+  '<section class="discovery-section" id="discover" aria-labelledby="discover-title">',
+  '  <div class="section-kicker">START WITH YOUR INTENT</div>',
+  '  <div class="discovery-heading"><div><h2 id="discover-title">What would you like to do?</h2><p>Start with a goal, or browse all projects. You can change direction any time.</p></div><span class="discovery-count">I WANT TO…</span></div>',
+  '  <div class="intent-grid" role="group" aria-label="Choose what you would like to do">',
+  '    <button type="button" class="intent-card" data-intent-categories="games"><span class="intent-symbol" aria-hidden="true">▣</span><strong>PLAY</strong><small>Quick puzzles, party games, board games and head-to-head matches.</small><span>GAMES <b>{categoryCount("games").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="digital-art"><span class="intent-symbol" aria-hidden="true">✺</span><strong>MAKE</strong><small>Generative art, images and visual experiments.</small><span>DIGITAL ART <b>{categoryCount("digital-art").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="listen"><span class="intent-symbol" aria-hidden="true">〰</span><strong>LISTEN</strong><small>Play with sound, rhythm, voices and strange instruments.</small><span>LISTEN <b>{categoryCount("listen").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="web-experiments"><span class="intent-symbol" aria-hidden="true">◉</span><strong>EXPLORE</strong><small>Try hands-on experiments, playful simulations and living systems.</small><span>WEB EXPERIMENTS <b>{categoryCount("web-experiments").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="stories"><span class="intent-symbol" aria-hidden="true">◈</span><strong>STORIES</strong><small>Unusual archives, impossible objects and lost fragments.</small><span>STORIES <b>{categoryCount("stories").toString().padStart(2,"0")}</b></span></button>',
+  '    <button type="button" class="intent-card" data-intent-categories="creative-workspaces"><span class="intent-symbol" aria-hidden="true">⌘</span><strong>BUILD</strong><small>Find useful tools, focused studios and connected creative workspaces.</small><span>CREATIVE WORKSPACES <b>{categoryCount("creative-workspaces").toString().padStart(2,"0")}</b></span></button>',
+  '  </div>',
+  '</section>',
+  guideWasInside ? quickGuide : '',
+].join(String.fromCharCode(10));
+homepage = homepage.slice(0, discoveryStart) + restoredDiscovery + homepage.slice(discoveryEndExclusive);
+
+// Keep the newer curated trails and continuation panels in Expert mode.
+homepage = homepage.replace(
+  /<section class="basic-editorial-section ([^"]+)" data-basic-only/g,
+  '<section class="basic-editorial-section $1" data-advanced-section hidden',
+);
+
+const oldTimePicks = [
+  "const timePicks = [",
+  "  { id: 'one-button-ritual', label: 'A tiny game', note: 'One button. A quick timing challenge.' },",
+  "  { id: 'chroma-loom', label: 'Make something', note: 'Solve a colour puzzle and create a pattern.' },",
+  "  { id: 'frequency-garden', label: 'Try some sounds', note: 'Explore four relaxed sound experiences.' },",
+  "  { id: 'dream-index', label: 'Explore a strange world', note: 'Follow dream fragments and unexpected links.' },",
+  "];",
+].join(String.fromCharCode(10));
+const restoredTimePicks = [
+  "const timePicks = [",
+  "  { id: 'one-button-ritual', time: 'ABOUT 2 MINUTES', label: 'PLAY', note: 'A tiny timing challenge with one simple control.' },",
+  "  { id: 'vanta-deck', time: 'ABOUT 5 MINUTES', label: 'USEFUL TOOLS', note: 'Check browser and device capabilities, display rendering and keyboard support.' },",
+  "  { id: 'devtoys', time: 'ABOUT 5 MINUTES', label: 'WORK WITH TEXT', note: 'Clean up text, compare data, inspect a URL or transform JSON locally.' },",
+  "  { id: 'chroma-loom', time: 'ABOUT 5 MINUTES', label: 'MAKE', note: 'Shape a colour-flood puzzle into a small composition.' },",
+  "  { id: 'kineta-hyperion', time: 'ABOUT 15 MINUTES', label: 'EXPLORE', note: 'Change one condition and see what emerges from a living system.' },",
+  "  { id: 'aether-os', time: 'ABOUT 15 MINUTES', label: 'ORGANISE IDEAS', note: 'Collect useful notes and links, then connect them into a map.' },",
+  "  { id: 'color-alchemist', time: 'ABOUT 5 MINUTES', label: 'DESIGN', note: 'Build a useful five-colour palette and explore its relationships.' },",
+  "  { id: 'umbra-os', time: 'ABOUT 15 MINUTES', label: 'EDIT AN IMAGE', note: 'Work with layers, selections, masks, filters and exports.' },",
+  "  { id: 'espen-pro', time: 'ABOUT 10 MINUTES', label: 'EDIT VIDEO', note: 'Bring in footage or record your screen, then arrange clips, titles and audio.' },",
+  "];",
+].join(String.fromCharCode(10));
+homepage = replaceOnce(homepage, oldTimePicks, restoredTimePicks, 'restore nine original time-based starter cards');
+
+const oldTimeSection = [
+  '<section class="time-picks" id="time-picks" data-advanced-section hidden aria-labelledby="time-picks-title">',
+  '          <div class="section-heading compact-heading"><div><p class="eyebrow">NO EXPERIENCE NEEDED</p><h2 id="time-picks-title">Start small</h2></div><p>Four simple starting points. Try one, then follow whatever catches your interest.</p></div>',
+  '          <div class="time-picks-grid">',
+  '            {timePicks.map((pick, index) => (',
+  '              <a class="time-pick" href={launchHrefForId(pick.id)} target="_blank" rel="noopener noreferrer">',
+  '                <span class="time-pick-index">{String(index + 1).padStart(2,\\'0\\')}</span>',
+  '                <small>{pick.label.toUpperCase()} · {experienceById(pick.id)?.cardDetails.firstSession ?? \\'A few minutes\\'}</small>',
+  '                <strong>{itemTitle(pick.id)}</strong>',
+  '                <span>{pick.note}</span>',
+  '                <b aria-hidden="true">↗</b>',
+  '              </a>',
+  '            ))}',
+  '          </div>',
+  '          <p class="section-note">These are suggestions, not limits. Your projects stay in your browser unless you choose to export them.</p>',
+  '        </section>',
+].join(String.fromCharCode(10));
+const newTimeSection = [
+  '<section class="time-picks" id="time-picks" aria-labelledby="time-picks-title">',
+  '          <div class="section-heading compact-heading"><div><p class="eyebrow">A GOOD FIRST STEP</p><h2 id="time-picks-title">How much time have you got?</h2></div><p>Choose a tiny first task, solve something practical or settle into a longer creative session. These are suggestions, not limits.</p></div>',
+  '          <div class="time-picks-grid">',
+  '            {timePicks.map((pick, index) => (',
+  '              <a class="time-pick" href={launchHrefForId(pick.id)} target="_blank" rel="noopener noreferrer">',
+  '                <span class="time-pick-index">{String(index + 1).padStart(2,"0")}</span>',
+  '                <small>{pick.time} · {pick.label}</small>',
+  '                <strong>{itemTitle(pick.id)}</strong>',
+  '                <span>{pick.note}</span>',
+  '                <b aria-hidden="true">↗</b>',
+  '              </a>',
+  '            ))}',
+  '          </div>',
+  '          <p class="section-note">A first step, not a time limit. Every original experience remains available from its own launch link.</p>',
+  '        </section>',
+].join(String.fromCharCode(10));
+homepage = replaceOnce(homepage, oldTimeSection, newTimeSection, 'restore the visible 629 time-pick section');
+homepage = replaceOnce(homepage,
+  '<section class="daily-spark" id="daily-spark" data-advanced-section hidden data-daily-spark aria-labelledby="daily-spark-title">',
+  '<section class="daily-spark" id="daily-spark" data-daily-spark aria-labelledby="daily-spark-title">',
+  'show Daily Spark in Basic mode');
+homepage = replaceOnce(homepage,
+  'id="homepage-show-quick-guide" aria-controls="homepage-quick-guide" aria-expanded="true"',
+  'id="homepage-show-quick-guide" aria-controls="homepage-quick-guide" aria-expanded="false"',
+  'start the Settings quick-guide control as collapsed');
+
+for (const [needle, description] of [
+  ['id="random-experience"', 'modern random control'],
+  ['id="homepage-settings"', 'modern Settings control'],
+  ['id="homepage-settings-mode-toggle"', 'Basic/Expert switch'],
+  ['class="sidebar-brand"', 'CURIOID sidebar wordmark'],
+  ['class="topbar-identity"', 'CURIOID topbar wordmark'],
+  ['class="footer-wordmark"', 'CURIOID footer wordmark'],
+  ['class="intent-grid"', '629 intent grid'],
+  ['data-intent-categories="creative-workspaces"', 'Build intent card'],
+  ['ABOUT 15 MINUTES', 'original long-session recommendation'],
+]) assert.ok(homepage.includes(needle), 'Restored homepage is missing ' + description + '.');
+assert.equal((homepage.match(/class="intent-card"/g) || []).length, 6, 'The restored 629 intent grid must have six cards.');
+assert.ok(!homepage.includes('class="intent-grid beginner-intent-grid"'), 'The four-card beginner grid is still present.');
+if (homepage !== homepageBefore) await writeFile(indexPath, homepage, 'utf8');
+
+let homepageJs = await readFile(homepageJsPath, 'utf8');
+const homepageJsBefore = homepageJs;
+homepageJs = replaceOnce(homepageJs,
+  "setQuickGuideVisible(window.localStorage.getItem(quickGuideStorageKey) !== 'dismissed', false);",
+  'setQuickGuideVisible(false, false);',
+  'keep the first visit aligned with the uncluttered 629 homepage');
+homepageJs = replaceOnce(homepageJs,
+  'setQuickGuideVisible(true, false);' + String.fromCharCode(10) + '}' + String.fromCharCode(10) + 'dismissQuickGuideButton',
+  'setQuickGuideVisible(false, false);' + String.fromCharCode(10) + '}' + String.fromCharCode(10) + 'dismissQuickGuideButton',
+  'keep the quick guide closed when local storage is unavailable');
+if (homepageJs !== homepageJsBefore) await writeFile(homepageJsPath, homepageJs, 'utf8');
+
+console.log('Restored the v0.3.629 homepage hierarchy while preserving the newer topbar, Settings switch, CURIOID wordmarks and real app screenshots.');
+
 console.log('Applied settings copy, cleaner gear icon, and mobile main-column layout fix.');
