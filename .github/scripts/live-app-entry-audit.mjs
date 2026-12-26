@@ -278,13 +278,46 @@ try {
         }));
       }
       if (app.id === 'sandbox-os') {
+        const sandboxStatus = page.locator('[data-sandbox-status]');
+        // The hosted workspace mounts asynchronously after Doors98 opens its window.
+        // Wait for the first isolated preview handshake before clicking controls,
+        // otherwise this audit can click the static button before its listener exists.
+        await page.waitForFunction(() => {
+          const status = document.querySelector('[data-sandbox-status]');
+          return !!status && /SANDBOX READY|PREVIEW FAILED/i.test(status.textContent || '');
+        }, null, {timeout:20000}).catch(async error => {
+          const currentStatus = await sandboxStatus.innerText().catch(() => '(status unavailable)');
+          throw new Error('Sandbox workspace did not finish its isolated preview handshake. Status: ' +
+            currentStatus + '. ' + msg(error));
+        });
+        const initialStatus = await sandboxStatus.innerText();
+        if (/PREVIEW FAILED/i.test(initialStatus)) {
+          throw new Error('Sandbox preview failed during startup: ' + initialStatus);
+        }
+
+        // Render unique temporary markup to prove that the button is wired and
+        // new user input reaches the opaque iframe. Nothing is saved to storage.
+        const diagnosticHtml = '<main><h1>CURIOID DIAGNOSTIC PREVIEW</h1><p>Temporary browser-only render check.</p></main>';
+        await page.locator('[data-sandbox-html]').fill(diagnosticHtml);
         await page.locator('[data-sandbox-render]').click({timeout:5000});
         const preview = page.frameLocator('iframe[data-sandbox-preview]');
-        await preview.locator('#sandbox-preview-root h1').filter({hasText:'A room with a window'}).waitFor({state:'visible',timeout:10000});
+        await preview.locator('#sandbox-preview-root h1')
+          .filter({hasText:'CURIOID DIAGNOSTIC PREVIEW'})
+          .waitFor({state:'visible',timeout:15000});
+        await page.waitForFunction(() => {
+          const status = document.querySelector('[data-sandbox-status]');
+          return !!status && /SANDBOX READY/i.test(status.textContent || '');
+        }, null, {timeout:10000});
+        const sandboxAttribute = await page.locator('iframe[data-sandbox-preview]').getAttribute('sandbox');
+        if (sandboxAttribute !== 'allow-scripts') {
+          throw new Error('Sandbox iframe isolation changed: expected sandbox="allow-scripts", found "' +
+            String(sandboxAttribute) + '".');
+        }
         item.sandboxPreview = {
           heading:await preview.locator('#sandbox-preview-root h1').innerText(),
           bodyChars:(await preview.locator('body').innerText()).length,
-          sandboxAttribute:await page.locator('iframe[data-sandbox-preview]').getAttribute('sandbox')
+          sandboxAttribute,
+          status:await sandboxStatus.innerText()
         };
       }
       item.interaction = await interact(page, path.join(screenshotDir, app.id + '-launched-app.png'));
