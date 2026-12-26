@@ -646,6 +646,49 @@ function applyAdvancedDiagnostics() {
         }
         return { ok: failures.length === 0 && nodes.length > 0, warning: failures.length > 0 || nodes.length === 0, detail: nodes.length + ' visible text nodes sampled; ' + failures.length + ' likely contrast failure(s); ' + skipped.length + ' skipped due to opacity, shadows or complex backgrounds. Examples: ' + JSON.stringify(failures.slice(0,10)) + '. Heuristic only, not a full WCAG audit.' };
       }, 'Accessibility');
+      await run('Dangerous executable URL schemes', () => {
+        const candidates = [...document.querySelectorAll('[href],[src],[action],[formaction]')];
+        const unsafe = [];
+        for (const node of candidates) for (const attribute of ['href','src','action','formaction']) {
+          const raw = node.getAttribute(attribute);
+          if (!raw) continue;
+          try {
+            const url = new URL(raw, document.baseURI);
+            if (['javascript:','vbscript:'].includes(url.protocol)) unsafe.push({element:node.tagName.toLowerCase(),id:node.id||'',attribute,scheme:url.protocol});
+          } catch { unsafe.push({element:node.tagName.toLowerCase(),id:node.id||'',attribute,scheme:'invalid URL'}); }
+        }
+        return {ok:unsafe.length===0,warning:false,detail:unsafe.length+' executable or malformed URL attribute(s) detected. '+(unsafe.length?JSON.stringify(unsafe.slice(0,12)):'No javascript: or vbscript: destinations were found.')};
+      }, 'Security');
+      await run('HTTPS mixed-content resource references', () => {
+        if (location.protocol !== 'https:') return {ok:true,warning:true,detail:'Mixed-content inspection requires an HTTPS page. Current protocol: '+location.protocol+'.'};
+        const selectors='script[src],link[href],img[src],iframe[src],audio[src],video[src],source[src],object[data],embed[src]';
+        const mixed=[];
+        for (const node of document.querySelectorAll(selectors)) {
+          const attr=node.hasAttribute('data')?'data':node.hasAttribute('href')?'href':'src';
+          const raw=node.getAttribute(attr); if(!raw) continue;
+          try { const url=new URL(raw,document.baseURI); if(url.protocol==='http:') mixed.push({element:node.tagName.toLowerCase(),id:node.id||'',url:safePath(url.href)}); } catch { }
+        }
+        return {ok:mixed.length===0,warning:false,detail:mixed.length+' HTTP resource URL(s) were found on this HTTPS page. '+(mixed.length?JSON.stringify(mixed.slice(0,12)):'All inspected executable, media, frame and stylesheet resources use secure or relative URLs.')};
+      }, 'Security');
+      await run('Form submission and password transport safety', () => {
+        const forms=[...document.forms], issues=[], observations=[];
+        for (const form of forms) {
+          const action=new URL(form.getAttribute('action')||location.href,document.baseURI);
+          const method=(form.getAttribute('method')||'get').toLowerCase();
+          const passwords=[...form.querySelectorAll('input[type="password"]')];
+          if(passwords.length&&method==='get') issues.push({id:form.id||'',issue:'password input submitted with GET',action:safePath(action.href)});
+          if(location.protocol==='https:'&&action.protocol==='http:') issues.push({id:form.id||'',issue:'HTTPS page submits to HTTP',action:safePath(action.href)});
+          if(action.origin!==location.origin) observations.push({id:form.id||'',target:safePath(action.href),method});
+        }
+        return {ok:issues.length===0,warning:observations.length>0,detail:forms.length+' forms inspected; '+issues.length+' unsafe submission pattern(s); '+observations.length+' external form target(s). '+(issues.length?'Issues: '+JSON.stringify(issues.slice(0,10)):'No password-over-GET or HTTPS-to-HTTP submission was detected.')+(observations.length?' External targets: '+JSON.stringify(observations.slice(0,8)):'')};
+      }, 'Security');
+      await run('Third-party stylesheet integrity', () => {
+        const styles=[...document.querySelectorAll('link[rel~="stylesheet"][href]')].filter(link=>{try{return /^https?:$/.test(new URL(link.href).protocol);}catch{return false;}});
+        const external=styles.filter(link=>new URL(link.href).origin!==location.origin);
+        const unpinned=external.filter(link=>!link.integrity);
+        const noCors=external.filter(link=>link.integrity&&link.crossOrigin!=='anonymous');
+        return {ok:unpinned.length===0&&noCors.length===0,warning:unpinned.length>0||noCors.length>0,detail:styles.length+' HTTP(S) stylesheet link(s) inspected; '+external.length+' third-party stylesheets; '+unpinned.length+' without SRI; '+noCors.length+' with SRI but without anonymous CORS. '+(external.length?'Origins: '+[...new Set(external.map(link=>new URL(link.href).origin))].join(', '):'No third-party stylesheets are loaded.')};
+      }, 'Security');
 `;
   health = one(health, contrastMarker, contrastCheck + contrastMarker, "WCAG contrast heuristic");
 
