@@ -464,9 +464,13 @@ function applyAdvancedDiagnostics() {
         if (healthScript.crossOrigin !== 'anonymous') problems.push('Lazy Health Check script does not use anonymous CORS.');
         if (version !== healthSha256Hex.slice(0,16)) problems.push('The Health Check URL cache key does not identify the fetched module bytes.');
         const detail = 'Panel ' + panelAsset.bytes.byteLength + ' bytes, SRI ' + (panelDeclaredSri.includes(panelSha384) ? 'matched' : 'mismatched') +
+          ' (declared ' + panelDeclaredSri.join(' ') + '; computed ' + panelSha384 + ')' +
           '; Health Check ' + healthAsset.bytes.byteLength + ' bytes, SRI ' + (healthDeclaredSri.includes(healthSha256) || healthDeclaredSri.includes(healthSha384) ? 'matched' : 'mismatched') +
+          ' (declared ' + healthDeclaredSri.join(' ') + '; computed ' + healthSha256 + '; ' + healthSha384 + ')' +
           '; embedded panel SRI ' + (embeddedHealthSri === healthSha256 || embeddedHealthSri === healthSha384 ? 'matched' : 'mismatched') +
+          ' (' + embeddedHealthSri + ')' +
           '; URL key ' + version + ' / ' + healthSha256Hex.slice(0,16) +
+          '; service worker ' + (navigator.serviceWorker?.controller?.scriptURL || 'not controlling this page') +
           '; full SHA-256 is computed from the live response rather than passed as a separate loader value' +
           (observations.length ? '; ' + observations.join(' ') : '') + '.';
         return { ok:problems.length===0, warning:false, detail:problems.length ? detail + ' Problems: ' + problems.join(' ') : detail + ' Both diagnostic assets resolve inside the active deployment and match their live integrity declarations.' };
