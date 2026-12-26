@@ -110,6 +110,13 @@ function replaceExactly(relativePath, before, after, label) {
 }
 
 replaceExactly(
+  'public/generated/doors98.js',
+  'return "/curioid/" + dep;',
+  'return "/curioid/generated/" + dep;',
+  'Doors98 lazy chunk preloads resolve inside generated directory'
+);
+
+replaceExactly(
   'public/service-worker-current.js',
   "const CACHE_NAME = 'curioid-v2-runtime-shell-r3';",
   "const CACHE_NAME = 'curioid-v2-runtime-shell-r4';",
