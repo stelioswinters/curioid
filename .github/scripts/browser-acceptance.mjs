@@ -259,7 +259,7 @@ try {
     recordFailure('The Recently Improved section heading must read Latest Updates.');
   }
   const interactionScriptUrl = await page.locator('script[src*="homepage-refinement.js"]').getAttribute('src').catch(() => '');
-  if (!/homepage-refinement\\.js\\?v=[a-f0-9]{16}/.test(interactionScriptUrl || '')) {
+  if (!/homepage-refinement\.js\?v=[a-f0-9]{16}/.test(interactionScriptUrl || '')) {
     recordFailure('Homepage interactions must load a content-versioned script to avoid stale cached behavior.');
   }
   const intentSearch = page.locator('#intent-app-search');
