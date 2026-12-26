@@ -38,8 +38,8 @@ homepage = homepage.replace(/<a class="featured-card\b[^>]*>[\s\S]*?<\/a>/g, (ca
   const title = updated.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/);
   const artOpening = updated.match(/<div class="featured-card-art"[^>]*>/);
   assert.ok(title && artOpening, 'Featured card must contain a title and screenshot region.');
-  updated = updated.replace(title[0], '');
-  updated = updated.replace(artOpening[0], artOpening[0] + '<h3 class="featured-art-title-overlay">' + title[1] + '</h3>');
+  updated = updated.replace(title[0], '<h3 class="featured-card-title-visually-hidden">' + title[1] + '</h3>');
+  updated = updated.replace(artOpening[0], artOpening[0] + '<span class="featured-art-title-overlay" aria-hidden="true">' + title[1] + '</span>');
   const copyCategory = updated.match(/(<div class="featured-card-copy"[^>]*>\s*<div[^>]*>\s*<p[^>]*>[\s\S]*?<\/p>)/);
   assert.ok(copyCategory, 'Featured card must contain category copy below its title.');
   updated = updated.replace(copyCategory[0], copyCategory[0] + '<p class="featured-card-description">' + description[1] + '</p>');
