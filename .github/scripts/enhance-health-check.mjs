@@ -549,6 +549,35 @@ function applyAdvancedDiagnostics() {
     "include security and rendering telemetry");
 }
 applyAdvancedDiagnostics();
+
+health = one(health,
+  "  const baseUrl = () => new URL('.', location.href);",
+  `  const baseUrl = () => new URL('.', location.href);
+  const getScopedServiceWorkerRegistration = async scopeUrl => {
+    const expected = scopeUrl instanceof URL ? scopeUrl : new URL(scopeUrl, location.href);
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    const matching = registrations.filter(registration => {
+      try {
+        const scope = new URL(registration.scope);
+        return scope.origin === location.origin && expected.pathname.startsWith(scope.pathname);
+      } catch { return false; }
+    });
+    matching.sort((a, b) => b.scope.length - a.scope.length);
+    return matching[0] || null;
+  };`,
+  'reliable service worker registration lookup',
+);
+health = one(health,
+  'await navigator.serviceWorker.getRegistration(deployment.pathname)',
+  'await getScopedServiceWorkerRegistration(deployment)',
+  'match actual service worker scopes to deployment path',
+);
+health = one(health,
+  'await navigator.serviceWorker.getRegistration(baseUrl().pathname)',
+  'await getScopedServiceWorkerRegistration(baseUrl())',
+  'use robust registration lookup for offline updates',
+);
+
 const healthVersion = createHash('sha256').update(Buffer.from(health)).digest('hex').slice(0, 16);
 panel = one(panel,
   "    const url = new URL('runtime/diagnostics/health-check.js', new URL('.', location.href));",
