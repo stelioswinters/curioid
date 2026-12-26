@@ -76,7 +76,15 @@ try {
   assert(await page.locator('script[src*="runtime/diagnostics/health-check.js"]').count() === 0, 'Health Check must remain lazy until Run full diagnostics is pressed.');
 
   console.log('PANEL TEST: run full Diagnostics');
+  const healthModuleResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname.endsWith('/runtime/diagnostics/health-check.js') && url.searchParams.has('v');
+  }, { timeout: 20000 });
   await dialog.locator('[data-health-run]').click({timeout:15000});
+  const healthModuleResponse = await healthModuleResponsePromise;
+  assert(healthModuleResponse.ok(), 'Versioned Health Check module request failed: HTTP ' + healthModuleResponse.status());
+  assert(/^[a-f0-9]{16}$/.test(new URL(healthModuleResponse.url()).searchParams.get('v') || ''), 'Health Check module URL is missing its build-specific cache key.');
+  console.log('PANEL TEST: versioned Health Check module loaded with HTTP ' + healthModuleResponse.status());
   await page.waitForFunction(() => !!window.CurioidHealthCheck, null, { timeout: 20000 });
   await page.waitForFunction(() => {
     const state = document.querySelector('[data-health-state]');
