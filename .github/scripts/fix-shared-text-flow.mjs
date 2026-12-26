@@ -51,10 +51,9 @@ for (const file of cssFiles) {
     const matches = [...updated.matchAll(universal)];
     if (matches.length) {
       const replacement = [
-        ':where(body h1, body h2, body h3, body h4, body h5, body h6, body p, body li, body dt, body dd, body label, body legend, body summary, body figcaption, body blockquote, body a, body button, body [role="button"], body output, body .description, body .help, body .status, body .message, body .readout, body .notice, body .toast, body .eyebrow, body .meta) {',
-        '  overflow-wrap: break-word !important;',
-        '  word-break: normal !important;',
-        '}',
+        '/* Global text flow: preserve word-sized min-content across every app. */',
+        ':where(body *){overflow-wrap:break-word!important;word-break:normal!important;}',
+        'body .aether-os .aether-tool-group>button{overflow-wrap:break-word!important;}',
         ':where(body .filename, body .url, body .path, body .identifier, body [data-allow-character-wrap]) {',
         '  overflow-wrap: anywhere !important;',
         '  word-break: normal !important;',
