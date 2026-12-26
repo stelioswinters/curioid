@@ -20,7 +20,13 @@ try {
   page.setDefaultTimeout(8000);
   page.on('pageerror', (error) => recordFailure('Unhandled page error at ' + page.url() + ': ' + error.message));
   page.on('console', (message) => {
-    if (message.type() === 'error') diagnostics.push('Console error at ' + page.url() + ': ' + message.text());
+    if (message.type() === 'error') {
+      const detail = 'Console error at ' + page.url() + ': ' + message.text();
+      diagnostics.push(detail);
+      if (/\\[CURIOID\\].*failed to mount|desktop is missing a required control|Unhandled page error/i.test(message.text())) {
+        recordFailure(detail);
+      }
+    }
   });
 
   async function visit(route, expectedText) {
@@ -38,7 +44,7 @@ try {
     await page.waitForTimeout(100);
   }
 
-  await visit('', 'BROWSE COLLECTIONS');
+  await visit('', 'Try one thing, then follow it.');
   const modeToggle = page.locator('#homepage-settings-mode-toggle');
   const settings = page.locator('#homepage-settings');
   if (await modeToggle.count() !== 1) {
@@ -59,8 +65,32 @@ try {
   if (!focusedTag || focusedTag === 'body') recordFailure('Keyboard Tab did not move focus to an interactive element.');
 
   await page.setViewportSize({ width: 320, height: 740 });
-  const homeOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  if (homeOverflow > 2) recordFailure('Homepage has horizontal overflow at 320px viewport: ' + homeOverflow + 'px.');
+  const homeOverflowReport = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const entries = Array.from(document.querySelectorAll('body *')).map((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        tag: element.tagName.toLowerCase(),
+        id: element.id || '',
+        className: typeof element.className === 'string' ? element.className.slice(0, 100) : '',
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        width: Math.round(rect.width),
+        scrollWidth: element.scrollWidth,
+        overflowX: style.overflowX,
+        position: style.position,
+      };
+    }).filter((entry) => entry.width > 0 && (entry.left < -2 || entry.right > width + 2))
+      .sort((a, b) => Math.max(b.right - width, -b.left) - Math.max(a.right - width, -a.left))
+      .slice(0, 12);
+    return { scrollWidth: document.documentElement.scrollWidth, clientWidth: width, entries };
+  });
+  const homeOverflow = homeOverflowReport.scrollWidth - homeOverflowReport.clientWidth;
+  if (homeOverflow > 2) {
+    console.error('Homepage overflow offenders: ' + JSON.stringify(homeOverflowReport.entries));
+    recordFailure('Homepage has horizontal overflow at 320px viewport: ' + homeOverflow + 'px.');
+  }
 
   if (await settings.getAttribute('open') === null) await settings.locator('summary').click();
   await modeToggle.focus();
@@ -100,7 +130,21 @@ try {
     ['apps/echonoise/', 'Echonoise'],
     ['apps/spark-palace/', 'Spark Palace'],
   ];
-  for (const [route, expected] of routes) await visit(route, expected);
+  for (const [route, expected] of routes) {
+    await visit(route, expected);
+    if (route === 'apps/doors98/') {
+      try {
+        await page.waitForFunction(
+          () => document.querySelector('[data-doors98-status]')?.textContent?.includes('DESKTOP READY'),
+          null,
+          { timeout: 8000 },
+        );
+      } catch {
+        const status = await page.locator('[data-doors98-status]').textContent().catch(() => 'status element missing');
+        recordFailure('Doors98 desktop did not reach DESKTOP READY; current status: ' + (status || 'empty'));
+      }
+    }
+  }
 
   if (failures.length) {
     for (const failure of failures) console.error('FAIL: ' + failure);
