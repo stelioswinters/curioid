@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 const require = createRequire(path.resolve(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 const baseUrl = (process.argv[2] || 'http://127.0.0.1:4321/curioid/').replace(/\/?$/, '/');
@@ -117,8 +118,33 @@ try {
   await dialog.locator('[data-health-run]').click({timeout:15000});
   const healthModuleResponse = await healthModuleResponsePromise;
   assert(healthModuleResponse.ok(), 'Versioned Health Check module request failed: HTTP ' + healthModuleResponse.status());
-  assert(/^[a-f0-9]{16}$/.test(new URL(healthModuleResponse.url()).searchParams.get('v') || ''), 'Health Check module URL is missing its build-specific cache key.');
-  console.log('PANEL TEST: versioned Health Check module loaded with HTTP ' + healthModuleResponse.status());
+  const healthModuleBytes = await healthModuleResponse.body();
+  const actualHealthSha256 = createHash('sha256').update(healthModuleBytes).digest('hex');
+  const actualHealthSha384 = 'sha384-' + createHash('sha384').update(healthModuleBytes).digest('base64');
+  const healthScript = page.locator('script[src*="runtime/diagnostics/health-check.js"]').last();
+  const healthScriptInfo = await healthScript.evaluate(script => ({
+    src: script.src,
+    integrity: script.integrity,
+    crossOrigin: script.crossOrigin,
+  }));
+  const healthUrl = new URL(healthScriptInfo.src);
+  assert(healthScriptInfo.integrity === actualHealthSha384, 'Health Check script SRI does not match the response bytes.');
+  assert(healthScriptInfo.crossOrigin === 'anonymous', 'Health Check script must use anonymous CORS for SRI.');
+  assert(healthUrl.searchParams.get('v') === actualHealthSha256.slice(0, 16), 'Health Check module cache key does not identify the fetched response bytes.');
+
+  const panelScript = page.locator('script[src*="site-control-panel.js"]').first();
+  const panelScriptInfo = await panelScript.evaluate(script => ({
+    src: script.src,
+    integrity: script.integrity,
+    crossOrigin: script.crossOrigin,
+  }));
+  const panelResponse = await page.request.get(panelScriptInfo.src, { headers: { 'Cache-Control': 'no-store' } });
+  assert(panelResponse.ok(), 'Control Panel loader could not be independently fetched: HTTP ' + panelResponse.status());
+  const panelBytes = await panelResponse.body();
+  const actualPanelSha384 = 'sha384-' + createHash('sha384').update(panelBytes).digest('base64');
+  assert(panelScriptInfo.integrity === actualPanelSha384, 'Homepage Control Panel SRI does not match the response bytes.');
+  assert(panelScriptInfo.crossOrigin === 'anonymous', 'Homepage Control Panel script must use anonymous CORS for SRI.');
+  console.log('PANEL TEST: Health Check SHA-256/SHA-384 and Control Panel SHA-384 integrity matched downloaded bytes.');
   await page.waitForFunction(() => !!window.CurioidHealthCheck, null, { timeout: 20000 });
   await page.waitForFunction(() => {
     const state = document.querySelector('[data-health-state]');
@@ -138,6 +164,7 @@ try {
       state: document.querySelector('[data-health-state]')?.textContent || '',
       routeSummary: window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY || null,
       checkLabels: checks.map(item => item.label),
+      diagnosticsLoaderIntegrity: checks.find(item => item.label === 'Control Panel and Health Check loader integrity') || null,
       summary: health?.summary || null,
       failedChecks: checks.filter(item => !item.ok && !item.warning).slice(0, 20).map(item => ({label:item.label,detail:item.detail})),
       warningChecks: checks.filter(item => !item.ok && item.warning).slice(0, 12).map(item => ({label:item.label,detail:item.detail})),
@@ -149,6 +176,7 @@ try {
   assert(report.controlKinds === 6 && report.controlDetails >= 200, 'Grouped button/link/input/select/textarea inventory is incomplete: ' + report.controlKinds + ' groups, ' + report.controlDetails + ' controls.');
   assert(report.capabilityGroups === 4, 'Browser capability groups are missing: ' + report.capabilityGroups);
   assert(report.summary && report.summary.failures === 0, 'Full diagnostics reported real issues: ' + JSON.stringify(report.failedChecks));
+  assert(report.diagnosticsLoaderIntegrity?.ok === true, 'Health Check could not independently verify its own Control Panel/module integrity chain: ' + JSON.stringify(report.diagnosticsLoaderIntegrity));
   assert(report.downloadVisible, 'The completed Health Check did not offer a TXT report.');
   assert(report.routeSummary && report.routeSummary.expected === 58, 'Full diagnostics did not verify all 58 catalogue routes.');
   assert(report.routeSummary.safeRoutesOk === 58, 'Health Check found unsafe catalogue routes: ' + JSON.stringify(report.routeSummary.failures || []));
@@ -158,7 +186,7 @@ try {
   assert(report.routeSummary.thumbnailResponsesOk === 58, 'Health Check found missing app thumbnails: ' + JSON.stringify(report.routeSummary.failures || []));
   assert(report.routeSummary.routeFailures === 0 && report.routeSummary.routeInconclusive === 0, 'Route matrix contains confirmed failures or unverified probes: ' + JSON.stringify({failures:report.routeSummary.failures,inconclusive:report.routeSummary.inconclusive}));
   assert(report.routeSummary.thumbnailFailures === 0 && report.routeSummary.thumbnailInconclusive === 0, 'Thumbnail matrix contains confirmed failures or unverified probes: ' + JSON.stringify({failures:report.routeSummary.failures,inconclusive:report.routeSummary.inconclusive}));
-  for (const label of ['CSP directive strength and risky allowances','Observed Content Security Policy violations','Browser storage sensitive-key names','Service worker registration inventory','Service worker script and scope safety','Service worker cache-policy static review','Web app manifest and install metadata','PWA raster icon integrity','Cross-origin isolation and embedder policy','SEO and social metadata integrity','Robots and sitemap integrity','Current-session paint and interaction signals','Resource transfer and duplicate-load budget','Back-forward cache eligibility evidence','WCAG text contrast candidates']) {
+  for (const label of ['Control Panel and Health Check loader integrity','CSP directive strength and risky allowances','Observed Content Security Policy violations','Browser storage sensitive-key names','Service worker registration inventory','Service worker script and scope safety','Service worker cache-policy static review','Web app manifest and install metadata','PWA raster icon integrity','Cross-origin isolation and embedder policy','SEO and social metadata integrity','Robots and sitemap integrity','Current-session paint and interaction signals','Resource transfer and duplicate-load budget','Back-forward cache eligibility evidence','WCAG text contrast candidates']) {
     assert(report.checkLabels.includes(label), 'Missing advanced Health Check: ' + label);
   }
   console.log('Health Check browser run: ' + report.rows + ' detailed checks in ' + report.visibleGroups + ' visible groups; ' + report.controlDetails + ' controls grouped into ' + report.controlKinds + ' kinds; ' + report.state + '; summary=' +
