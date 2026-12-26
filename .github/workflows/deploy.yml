@@ -60,7 +60,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node_modules/.bin/playwright install --with-deps chromium
-          npm run preview -- --host 127.0.0.1 --port 4321 > /tmp/curioid-preview.log 2>&1 &
+          node ../../.github/scripts/static-preview-server.mjs dist 4321 > /tmp/curioid-preview.log 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           ready=0
