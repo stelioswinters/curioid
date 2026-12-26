@@ -124,8 +124,20 @@ try {
         }
       }
     }
+    const stylesheetSummary = [];
     for (const sheet of document.styleSheets) {
-      try { inspectRules(sheet.cssRules); } catch {}
+      try {
+        const rules = sheet.cssRules;
+        stylesheetSummary.push({
+          href: sheet.href || 'inline',
+          disabled: sheet.disabled,
+          ruleCount: rules.length,
+          mainColumnRules: Array.from(rules).filter((rule) => rule.selectorText?.includes('main-column')).map((rule) => rule.cssText).slice(0, 10),
+        });
+        inspectRules(rules);
+      } catch (error) {
+        stylesheetSummary.push({ href: sheet.href || 'inline', error: error?.name || String(error) });
+      }
     }
     return {
       innerWidth: window.innerWidth,
@@ -139,9 +151,13 @@ try {
       appShell: rect('.app-shell'),
       sidebar: rect('.sidebar'),
       mainColumn: rect('.main-column'),
+      mainColumnMatchesSimple: Boolean(mainNode?.matches('.main-column')),
+      mainColumnParent: mainNode?.parentElement?.className ?? null,
       appShellDirectChild: Boolean(mainNode?.parentElement?.classList.contains('app-shell')),
+      media850: matchMedia('(max-width: 850px)').matches,
+      mediaRange850: matchMedia('(width <= 850px)').matches,
       matchingRules,
-      stylesheets: Array.from(document.styleSheets).map((sheet) => sheet.href || 'inline'),
+      stylesheetSummary,
       topbar: rect('.topbar'),
       settingsMenu: rect('.settings-menu'),
       settingsPanel: rect('.settings-panel'),
