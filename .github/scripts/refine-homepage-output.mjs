@@ -40,7 +40,7 @@ const strangeLetters = Array.from('Strange').map((letter, index) =>
 const strangeWordMarkup = '<span class="hero-strange-word" role="img" aria-label="Strange">' + strangeLetters + '</span>';
 const decoratedHero = heroMatch[0].replace(/(<[^>]+>|[^<]+)/g, part => {
   if (part.startsWith('<')) return part;
-  return part.replace(/\\bStrange\\b/i, strangeWordMarkup);
+  return part.replace(/\bStrange\b/i, strangeWordMarkup);
 });
 assert.ok(decoratedHero.includes('class="hero-strange-word"'), 'The visible Strange text node was not decorated.');
 homepage = homepage.replace(heroMatch[0], decoratedHero);
