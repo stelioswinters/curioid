@@ -85,5 +85,5 @@ const manifest = experiences.map((experience) => ({
   route: routeFor(experience),
   thumbnail: `app-thumbnails/${experience.id}.webp`,
 }));
-await writeFile(path.join(outputDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\\n', 'utf8');
+await writeFile(path.join(outputDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 console.log(`Generated ${generated.length} genuine app screenshots in ${outputDir}.`);
