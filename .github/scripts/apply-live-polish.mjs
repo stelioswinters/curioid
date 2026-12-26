@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const projectRoot = path.resolve(process.argv[2] || 'website/v2');
+const indexPath = path.join(projectRoot, 'src/pages/index.astro');
+const responsivePath = path.join(projectRoot, 'src/styles/tokens-responsive.css');
+const baseStylesPath = path.join(projectRoot, 'src/styles/tokens-base.css');
+
+async function replaceOnce(filePath, before, after, description) {
+  const original = await readFile(filePath, 'utf8');
+  const count = original.split(before).length - 1;
+  assert.equal(count, 1, `${description}: expected exactly one match, found ${count}`);
+  await writeFile(filePath, original.replace(before, after), 'utf8');
+}
+
+const oldGear = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="M10.1 2.75h3.8l.48 2.02c.53.18 1.02.46 1.47.8l1.98-.66 1.9 3.3-1.5 1.34c.09.55.09 1.1 0 1.65l1.5 1.34-1.9 3.3-1.98-.66c-.45.34-.94.62-1.47.8l-.48 2.02h-3.8l-.48-2.02a6.1 6.1 0 0 1-1.47-.8l-1.98.66-1.9-3.3 1.5-1.34a5.2 5.2 0 0 1 0-1.65l-1.5-1.34 1.9-3.3 1.98.66c.45-.34.94-.62 1.47-.8Z"/></svg>';
+const newGear = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m9.35 2.9-.48 1.78a7.85 7.85 0 0 0-1.55.9l-1.78-.55-1.8 3.12 1.3 1.33a8.15 8.15 0 0 0 0 1.8l-1.3 1.33 1.8 3.12 1.78-.55c.47.37.99.67 1.55.9l.48 1.78h5.3l.48-1.78c.56-.23 1.08-.53 1.55-.9l1.78.55 1.8-3.12-1.3-1.33a8.15 8.15 0 0 0 0-1.8l1.3-1.33-1.8-3.12-1.78.55a7.85 7.85 0 0 0-1.55-.9l-.48-1.78h-5.3Z"/></svg>';
+
+await replaceOnce(indexPath,
+  '<summary class="settings-cog" aria-label="Settings" title="Settings" aria-controls="homepage-settings-panel">\n            ' + oldGear,
+  '<summary class="settings-cog" aria-label="Open settings" title="Settings" aria-controls="homepage-settings-panel">\n            ' + newGear,
+  'clean settings gear icon');
+
+const copy = [
+  ['Choose how much detail you want to see. Your preference is saved on this device.', 'Choose how much detail you see. This setting is saved in this browser.'],
+  ['aria-label="Experience level">\n              <span>EXPERIENCE</span>', 'aria-label="Display mode">\n              <span>MODE</span>'],
+  ['Limit animated movement across CURIOID.', 'Reduce animation and movement across CURIOID.'],
+  ['Reduce strong colour and hover effects.', 'Tone down bright colours and hover effects.'],
+  ['Show the quick guide</button>', 'Open the quick guide</button>'],
+  ["Your projects are saved in this browser, not in a cloud backup. Use an app's Export or Backup option before clearing site data or moving to another device. Some device-connected files may need reconnecting.", 'Your work is saved in this browser, not in the cloud. Export important projects before clearing site data or moving to another device. Files stored on external devices may need to be reconnected.'],
+  ['How to export, back up and move your work', 'Back up or move your work'],
+  ['Open Browser Vault 2.1 / Local file library', 'Open Browser Vault / local file library'],
+  ['Settings contains the full Expert catalogue.', 'Switch to Expert mode in Settings to browse the full catalogue.'],
+  ['Your personal claims and saved items stay in this browser.', 'Your saved notes and items stay in this browser.'],
+  ['NO EXPERIENCE NEEDED', 'NO EXPERIENCE REQUIRED'],
+];
+for (const [before, after] of copy) {
+  await replaceOnce(indexPath, before, after, `homepage copy: ${before.slice(0, 52)}`);
+}
+
+const responsive = await readFile(responsivePath, 'utf8');
+assert.ok(responsive.includes('  .main-column { margin-left: 0; }'), 'mobile main-column reset must exist before strengthening it');
+await writeFile(responsivePath, responsive.replace(
+  '  .main-column { margin-left: 0; }',
+  '  .main-column { width: 100%; margin-left: 0 !important; margin-inline-start: 0 !important; }',
+), 'utf8');
+
+const baseStyles = await readFile(baseStylesPath, 'utf8');
+const oldIconStyles = '.settings-menu > summary svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }';
+assert.equal(baseStyles.split(oldIconStyles).length - 1, 1, 'settings icon CSS should have one canonical rule');
+const newIconStyles = '.settings-menu > summary svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }';
+await writeFile(baseStylesPath, baseStyles
+  .replace(oldIconStyles, newIconStyles)
+  .replace('.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(22deg); }', '.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(12deg); }'), 'utf8');
+
+console.log('Applied settings copy, cleaner gear icon, and mobile main-column layout fix.');
