@@ -219,36 +219,94 @@ try {
   }
   const intentCircle = await page.locator('.intent-card .intent-symbol').first().evaluate((element) => getComputedStyle(element).borderRadius);
   if (intentCircle !== '50%') recordFailure('Intent symbols must retain the original circular design.');
+  if (await page.locator('a.intent-work-card[href="/curioid/workbench/"]').count() !== 1) {
+    recordFailure('The WORK intent card must open Workbench.');
+  }
+  const headerHome = page.locator('.topbar-identity');
+  if (await headerHome.evaluate((element) => element.tagName.toLowerCase()) !== 'a'
+    || !(await headerHome.getAttribute('href') || '').endsWith('/curioid/')) {
+    recordFailure('The CURIOID name in the top bar must link to the homepage.');
+  }
+  if (await page.locator('.top-nav').count() !== 0 || await page.locator('#random-experience').count() !== 1) {
+    recordFailure('The top bar should keep Random and Settings without the extra navigation choices.');
+  }
+  if (!(await page.locator('body').innerText()).includes('NO DOWNLOADS · NO ACCOUNT · NO ADS')) {
+    recordFailure('The NO ADS assurance is missing from the homepage.');
+  }
+  if ((await page.locator('.time-picks-grid .time-pick').count()) !== 4) {
+    recordFailure('The simplified time selector should contain four short starting points.');
+  }
+  if (await page.locator('#daily-spark').count() !== 0) {
+    recordFailure('Daily Spark should no longer occupy the main discovery homepage.');
+  }
+  if (await page.getByText('Three larger previews per turn.', { exact: false }).count()) {
+    recordFailure('The redundant carousel instruction text is still visible.');
+  }
+  const intentSearch = page.locator('#intent-app-search');
+  if (await intentSearch.count() !== 1 || !(await intentSearch.isVisible())) {
+    recordFailure('The I WANT TO search field is missing.');
+  } else {
+    await intentSearch.fill('music');
+    await page.waitForTimeout(100);
+    const musicResults = page.locator('#intent-search-results .intent-search-card');
+    if (await musicResults.count() < 1 || await page.locator('.intent-grid').isVisible()) {
+      recordFailure('Intent search should show matching music app thumbnails instead of category cards.');
+    }
+    const resultImages = await musicResults.locator('img').evaluateAll(images => images.map(image => ({src:image.getAttribute('src')||'',loaded:image.complete&&image.naturalWidth>0})));
+    if (!resultImages.length || resultImages.some(image => !image.src.includes('/app-thumbnails/') || !image.loaded)) {
+      recordFailure('Intent search results must use real, loaded app thumbnails.');
+    }
+    await intentSearch.fill('drawing');
+    if (await page.locator('#intent-search-results .intent-search-card').count() < 1) {
+      recordFailure('Hidden app keywords should make drawing and illustration experiences discoverable.');
+    }
+    await intentSearch.press('Escape');
+    if (await intentSearch.inputValue() !== '' || !(await page.locator('.intent-grid').isVisible())) {
+      recordFailure('Escape should clear Intent search and restore the category cards.');
+    }
+  }
 
-  const featuredGroups = page.locator('#featured-track .featured-turn');
-  const featuredCards = page.locator('#featured-track .featured-card');
+  const featuredGroups = page.locator('#featured-track .featured-turn:not([data-carousel-clone])');
+  const featuredCards = page.locator('#featured-track .featured-turn:not([data-carousel-clone]) .featured-card');
   const featuredNext = page.locator('#featured-next');
   const featuredPrevious = page.locator('#featured-prev');
   if (await featuredGroups.count() !== 6 || await featuredCards.count() !== 18) {
-    recordFailure('The featured carousel should contain six groups of three curated experiences.');
+    recordFailure('The featured carousel should contain six original groups of three curated experiences.');
   }
   if (await featuredNext.count() !== 1 || await featuredPrevious.count() !== 1) {
     recordFailure('Featured carousel navigation controls are missing.');
   } else {
+    if (await page.locator('#featured-track').getAttribute('data-autoplay-ms') !== '7600') {
+      recordFailure('The featured carousel must advertise its 7.6-second autoplay interval.');
+    }
+    if (await page.locator('.featured-card-art .featured-art-description').count() !== 0
+      || await page.locator('.featured-card-copy .featured-card-description').count() !== 18) {
+      recordFailure('Featured descriptions must sit below titles, never over the thumbnail.');
+    }
     await featuredNext.click();
-    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '1') {
+    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '2') {
       recordFailure('The featured carousel next control did not advance one group.');
     }
     const movedTrack = await page.locator('#featured-track').evaluate((element) => getComputedStyle(element).transform);
     if (!movedTrack || movedTrack === 'none') recordFailure('Featured carousel track did not move after pressing Next.');
     await featuredPrevious.click();
-    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '0') {
-      recordFailure('The featured carousel previous control did not return to its first group.');
+    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '1') {
+      recordFailure('The featured carousel previous control did not return to its first original group.');
     }
     for (let turn = 0; turn < 5; turn += 1) await featuredNext.click();
-    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '5' || !(await featuredNext.isDisabled())) {
-      recordFailure('The featured carousel did not stop correctly at its final group.');
+    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '6' || await featuredNext.isDisabled()) {
+      recordFailure('The featured carousel did not reach its final original group with looping still enabled.');
+    }
+    await featuredNext.click();
+    await page.waitForTimeout(500);
+    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '1') {
+      recordFailure('The featured carousel did not loop smoothly from the end back to the beginning.');
     }
     await featuredPrevious.click();
-    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '4' || !(await featuredPrevious.isEnabled())) {
-      recordFailure('The featured carousel could not navigate back from its final group.');
+    await page.waitForTimeout(500);
+    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '6') {
+      recordFailure('The featured carousel did not loop backwards from the beginning to the end.');
     }
-    while (await featuredPrevious.isEnabled()) await featuredPrevious.click();
   }
 
   const quickGuide = page.locator('#homepage-quick-guide');
@@ -516,6 +574,7 @@ try {
   await context.setOffline(false);
 
   await visit('workbench/', 'A place to');
+  if (await page.locator('[data-daily-spark]').count() !== 1) recordFailure('Daily Spark should be available inside Workbench.');
   const workbenchThumbnails = await page.locator('.workbench-app-preview img').count();
   if (workbenchThumbnails !== 10) {
     recordFailure('Workbench should show 10 real app screenshots, found ' + workbenchThumbnails + '.');
