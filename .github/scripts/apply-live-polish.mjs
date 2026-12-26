@@ -434,6 +434,18 @@ duoBuilderAfter = duoBuilderAfter.replace(
   duoOriginalCspCheck,
   duoOriginalCspCheck + String.fromCharCode(10) + duoAccessibleNamePatch,
 );
+duoBuilderAfter = replaceTextOnce(
+  duoBuilderAfter,
+  "const globalHeaders = await readFile(resolve(root, 'public/_headers'), 'utf8');",
+  [
+    "let globalHeaders = await readFile(resolve(root, 'public/_headers'), 'utf8');",
+    "if (!globalHeaders.includes(\"'sha256-' + newScriptHash\")) {",
+    "  globalHeaders = globalHeaders.replace(\"'sha256-' + oldScriptHash\", \"'sha256-' + newScriptHash\");",
+    "  await writeFile(resolve(root, 'public/_headers'), globalHeaders, 'utf8');",
+    "}",
+  ].join(String.fromCharCode(10)),
+  'refresh global response-header CSP for the final DUO inline script',
+);
 await writeFile(duoBuilderPath, duoBuilderAfter, 'utf8');
 
 console.log('Restored the v0.3.629 homepage hierarchy while preserving the newer topbar, Settings switch, CURIOID wordmarks and real app screenshots.');
