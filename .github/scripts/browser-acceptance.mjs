@@ -276,9 +276,13 @@ try {
   if (workbenchThumbnails !== 10) {
     recordFailure('Workbench should show 10 real app screenshots, found ' + workbenchThumbnails + '.');
   }
-  const workbenchThumbnailState = await page.locator('.workbench-app-preview img').evaluateAll((images) => images.map((image) => ({
-    source: image.getAttribute('src') || '',
-    loaded: image.complete && image.naturalWidth > 0,
+  const workbenchThumbnailState = await page.locator('.workbench-app-preview img').evaluateAll(async (images) => Promise.all(images.map(async (image) => {
+    image.loading = 'eager';
+    try { await image.decode(); } catch {}
+    return {
+      source: image.getAttribute('src') || '',
+      loaded: image.complete && image.naturalWidth > 0,
+    };
   })));
   if (workbenchThumbnailState.some((image) => !image.source.includes('/app-thumbnails/') || !image.source.endsWith('.webp') || !image.loaded)) {
     recordFailure('One or more Workbench app screenshots are missing or failed to load: ' + JSON.stringify(workbenchThumbnailState.filter((image) => !image.loaded)));
