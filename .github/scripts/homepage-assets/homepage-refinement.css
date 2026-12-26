@@ -77,3 +77,7 @@
   .intent-work-card>small{grid-column:2!important;grid-row:2!important}
   .intent-work-card>span:last-child{grid-column:1/-1!important;grid-row:3!important;margin-top:8px!important;padding-top:9px!important;border-top:1px solid color-mix(in srgb,var(--intent-accent) 23%,transparent)!important}
 }
+
+
+.featured-card-title-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:850px){.topbar-identity{display:none!important}.random-experience-button{margin-left:auto!important}}
