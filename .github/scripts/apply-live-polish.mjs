@@ -355,7 +355,18 @@ async function patchDoors98AccessibleName(directory) {
   }
   return changed;
 }
-const doors98NameFixes = await patchDoors98AccessibleName(path.join(projectRoot, 'src'));
+let doors98NameFixes = 0;
+for (const sourceDirectory of [
+  path.join(projectRoot, 'src'),
+  path.resolve(projectRoot, '..', 'apps'),
+  path.resolve(projectRoot, '..', 'runtime'),
+]) {
+  try {
+    doors98NameFixes += await patchDoors98AccessibleName(sourceDirectory);
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+}
 console.log('Doors98 visible shortcut-name fixes: ' + doors98NameFixes);
 
 // UMBRA's visible option is "Edges"; its accessible name must include it.
