@@ -384,14 +384,14 @@ function applyAdvancedDiagnostics() {
         const healthScript = findScript('/runtime/diagnostics/health-check.js');
         if (!panelScript || !healthScript) return { ok:false, warning:true, detail:'The Health Check module is active, but its Control Panel or lazy module script element is not available for a second integrity inspection.' };
         const panelUrl = new URL(panelScript.src), healthUrl = new URL(healthScript.src);
-        if (panelUrl.origin !== location.origin || !panelUrl.pathname.startsWith(deploymentBase.pathname) || healthUrl.origin !== location.origin || !healthUrl.pathname.startsWith(deploymentBase.pathname)) {
+        if (panelUrl.origin !== location.origin || !panelUrl.pathname.startsWith(deployment.pathname) || healthUrl.origin !== location.origin || !healthUrl.pathname.startsWith(deployment.pathname)) {
           return { ok:false, warning:false, detail:'A diagnostic loader resolves outside the active same-origin deployment path. Panel=' + safePath(panelUrl.href) + '; Health Check=' + safePath(healthUrl.href) + '.' };
         }
         const readAsset = async (url, label) => {
           const response = await healthTimeout(fetch(url.href, { cache:'no-store', credentials:'same-origin', redirect:'follow' }), ROUTE_TIMEOUT_MS, label);
           if (!response.ok) throw new Error(label + ' returned HTTP ' + response.status);
           const finalUrl = new URL(response.url);
-          if (finalUrl.origin !== location.origin || !finalUrl.pathname.startsWith(deploymentBase.pathname)) throw new Error(label + ' redirected outside the active deployment path.');
+          if (finalUrl.origin !== location.origin || !finalUrl.pathname.startsWith(deployment.pathname)) throw new Error(label + ' redirected outside the active deployment path.');
           return { response, bytes:await response.arrayBuffer(), finalUrl };
         };
         const [panelAsset, healthAsset] = await Promise.all([
