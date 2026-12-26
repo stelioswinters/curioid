@@ -490,7 +490,7 @@ if (!featuredCarouselStyles.includes(featuredCarouselOverrideMarker)) {
   const carouselOverride = [
     featuredCarouselOverrideMarker,
     '.featured-window { display: block !important; width: 100% !important; min-width: 0 !important; overflow: hidden !important; }',
-    '.featured-track { display: flex !important; flex: 0 0 auto !important; width: 600% !important; max-width: none !important; transition: transform .42s cubic-bezier(.2,.7,.2,1); }',
+    '.featured-track { display: flex !important; flex: 0 0 auto !important; width: 600% !important; max-width: none !important; max-inline-size: none !important; transition: transform .42s cubic-bezier(.2,.7,.2,1); }',
     '.featured-turn { display: block !important; flex: 0 0 16.6666667% !important; width: 16.6666667% !important; min-width: 0 !important; max-width: none !important; }',
     '.featured-track[data-active-turn="0"] { transform: translateX(0) !important; }',
     '.featured-track[data-active-turn="1"] { transform: translateX(-16.6666667%) !important; }',
