@@ -34,6 +34,12 @@ function gitBlobSha(bytes) {
 function sri(algorithm, bytes) {
   return algorithm + '-' + createHash(algorithm).update(bytes).digest('base64');
 }
+function registerCssChange(file, beforeText, afterText) {
+  const beforeBytes = Buffer.from(beforeText, 'utf8');
+  const afterBytes = Buffer.from(afterText, 'utf8');
+  oldBlobPins.set(gitBlobSha(beforeBytes), gitBlobSha(afterBytes));
+  changedCss.set(path.resolve(file), afterBytes);
+}
 
 for (const file of cssFiles) {
   const name = path.basename(file);
@@ -87,10 +93,8 @@ for (const file of cssFiles) {
   }
 
   if (updated !== original) {
-    const oldBytes = await readFile(file);
-    oldBlobPins.set(gitBlobSha(oldBytes), gitBlobSha(Buffer.from(updated, 'utf8')));
     await writeFile(file, updated, 'utf8');
-    changedCss.set(path.resolve(file), await readFile(file));
+    registerCssChange(file, original, updated);
     console.log('Corrected shared text wrapping: ' + path.relative(sourceRoot, file));
   }
 }
@@ -141,30 +145,41 @@ assert.ok(readableRuleStart >= 0, 'Readable responsive text selector is missing.
 const readableRuleEnd = responsiveTextCss.indexOf('}', readableRuleStart);
 const readableDeclarations = responsiveTextCss.slice(readableRuleStart, readableRuleEnd);
 assert.ok(!readableDeclarations.includes('overflow-wrap:anywhere') && !readableDeclarations.includes('min-inline-size:0') && !readableDeclarations.includes('min-width:0'), 'Ordinary responsive text still has character-level wrapping or zero minimum sizing.');
-if (responsiveTextCss !== beforeResponsive) await writeFile(responsiveSource, responsiveTextCss, 'utf8');
+if (responsiveTextCss !== beforeResponsive) {
+  await writeFile(responsiveSource, responsiveTextCss, 'utf8');
+  registerCssChange(responsiveSource, beforeResponsive, responsiveTextCss);
+}
 
 const catalogueSource = path.join(sourceRoot, 'v2/src/styles/tokens-catalogue.css');
-let catalogueCss = await readFile(catalogueSource, 'utf8');
-catalogueCss = catalogueCss.replace(
+const beforeCatalogue = await readFile(catalogueSource, 'utf8');
+const catalogueCss = beforeCatalogue.replace(
   '.basic-continue-card>strong { min-width:0; overflow-wrap:anywhere;',
-  '.basic-continue-card>strong { min-width:0; overflow-wrap:break-word;',
+  '.basic-continue-card>strong { min-width:min-content; overflow-wrap:break-word;',
 );
-if (catalogueCss !== await readFile(catalogueSource, 'utf8')) await writeFile(catalogueSource, catalogueCss, 'utf8');
+if (catalogueCss !== beforeCatalogue) {
+  await writeFile(catalogueSource, catalogueCss, 'utf8');
+  registerCssChange(catalogueSource, beforeCatalogue, catalogueCss);
+}
 
 const glitchyardSource = path.join(sourceRoot, 'v2/src/styles/glitchyard.css');
-let glitchyardCss = await readFile(glitchyardSource, 'utf8');
-glitchyardCss = glitchyardCss
+const beforeGlitchyard = await readFile(glitchyardSource, 'utf8');
+const glitchyardCss = beforeGlitchyard
   .replace('.dt-unit-help p{margin:6px 0 0;max-width:100%;overflow-wrap:anywhere}', '.dt-unit-help p{margin:6px 0 0;max-width:100%;overflow-wrap:break-word}')
-  .replace('.glitchyard-app .dt-recipe-step-label{flex:1;min-width:0;color:#dfe7eb;font-size:10px;overflow-wrap:anywhere}', '.glitchyard-app .dt-recipe-step-label{flex:1;min-width:0;color:#dfe7eb;font-size:10px;overflow-wrap:break-word}')
+  .replace('.glitchyard-app .dt-recipe-step-label{flex:1;min-width:0;color:#dfe7eb;font-size:10px;overflow-wrap:anywhere}', '.glitchyard-app .dt-recipe-step-label{flex:1;min-width:min-content;color:#dfe7eb;font-size:10px;overflow-wrap:break-word}')
   .replace('.glitchyard-app .dt-recipe-step-meta{color:#9eabb8;font:9px/1.45 ui-monospace,monospace;overflow-wrap:anywhere}', '.glitchyard-app .dt-recipe-step-meta{color:#9eabb8;font:9px/1.45 ui-monospace,monospace;overflow-wrap:break-word}');
-if (glitchyardCss !== await readFile(glitchyardSource, 'utf8')) await writeFile(glitchyardSource, glitchyardCss, 'utf8');
+if (glitchyardCss !== beforeGlitchyard) {
+  await writeFile(glitchyardSource, glitchyardCss, 'utf8');
+  registerCssChange(glitchyardSource, beforeGlitchyard, glitchyardCss);
+}
 
 const toolboxFiles = files.filter((file) => path.basename(file) === 'visitor-toolbox.css');
 for (const file of toolboxFiles) {
   const before = await readFile(file, 'utf8');
-  const after = before
-    .replaceAll('overflow-wrap:anywhere', 'overflow-wrap:break-word');
-  if (after !== before) await writeFile(file, after, 'utf8');
+  const after = before.replaceAll('overflow-wrap:anywhere', 'overflow-wrap:break-word');
+  if (after !== before) {
+    await writeFile(file, after, 'utf8');
+    registerCssChange(file, before, after);
+  }
 }
 
 const sourceFiles = files.filter((file) => /\.(?:js|mjs|cjs)$/.test(file));
