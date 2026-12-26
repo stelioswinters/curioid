@@ -36,27 +36,10 @@ jobs:
           node -e "const p=require('./website/v2/package.json'); console.log('Building CURIOID v'+p.version)"
           echo "Source archive validated and extracted."
 
-      - name: Repair UMBRA generator cleanup marker
-        shell: bash
-        run: |
-          set -Eeuo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("website/v2/scripts/build-umbra.mjs")
-          source = path.read_text()
-          old = "const cleanupMarker='    return()=>{umbraAppSDK.dispose();unregisterUmbraAdapter();uaDispose();disposed=true;';"
-          new = "const cleanupMarker='    return()=>{umbraAppSDK.dispose();unregisterUmbraAdapter?.();uaDispose();disposed=true;';"
-          if source.count(old) == 1:
-              source = source.replace(old, new, 1)
-              path.write_text(source)
-              print("Updated UMBRA cleanup marker for the optional adapter disposer.")
-          elif source.count(new) == 1:
-              print("UMBRA cleanup marker is already compatible.")
-          else:
-              raise SystemExit("Expected exactly one known UMBRA cleanup marker; refusing an unsafe source rewrite.")
-          PY
+      - name: Prepare source for the locked build
+        run: node .github/scripts/prepare-curioid-build.mjs website/v2
 
-      - name: Install, audit, type-check, build, and upload website
+      - name: Install, audit, build, type-check, and upload website
         uses: withastro/action@v6
         with:
           path: website/v2
@@ -64,9 +47,10 @@ jobs:
           package-manager: npm
           cache: true
           build-cmd: >-
+            npm install --save-dev @types/node@^22 &&
             npm audit --audit-level=low &&
-            npx astro check &&
             npm run build &&
+            npx astro check &&
             node -e "const fs=require('node:fs'); for (const f of ['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest']) { if (!fs.existsSync(f)) throw new Error('Missing production output'); } console.log('Production output smoke check passed.');"
 
   deploy:
