@@ -423,13 +423,15 @@ function applyAdvancedDiagnostics() {
         if (!embeddedHealthSri || (embeddedHealthSri !== healthSha256 && embeddedHealthSri !== healthSha384)) problems.push('The Control Panel loader embedded Health Check SRI does not match the fetched module bytes.');
         if (healthScript.crossOrigin !== 'anonymous') problems.push('Lazy Health Check script does not use anonymous CORS.');
         if (version !== healthSha256Hex.slice(0,16)) problems.push('The Health Check URL cache key does not identify the fetched module bytes.');
-        if (/^[a-f0-9]{64}$/i.test(expectedHealthHash || '') && expectedHealthHash !== healthSha256Hex) problems.push('The Health Check module hash passed by the Control Panel does not match the fetched bytes.');
-        if (!/^[a-f0-9]{64}$/i.test(expectedHealthHash || '')) observations.push('No full SHA-256 loader hash was supplied to this module instance.');
+        const expectedHashValid = /^[a-f0-9]{64}$/i.test(expectedHealthHash || '');
+        const expectedHashStatus = !expectedHashValid ? 'not supplied' : expectedHealthHash === healthSha256Hex ? 'matched' : 'mismatched';
+        if (expectedHashValid && expectedHealthHash !== healthSha256Hex) problems.push('The Health Check module hash passed by the Control Panel does not match the fetched bytes.');
+        if (!expectedHashValid) observations.push('No full SHA-256 loader hash was supplied to this module instance.');
         const detail = 'Panel ' + panelAsset.bytes.byteLength + ' bytes, SRI ' + (panelDeclaredSri.includes(panelSha384) ? 'matched' : 'mismatched') +
           '; Health Check ' + healthAsset.bytes.byteLength + ' bytes, SRI ' + (healthDeclaredSri.includes(healthSha256) || healthDeclaredSri.includes(healthSha384) ? 'matched' : 'mismatched') +
           '; embedded panel SRI ' + (embeddedHealthSri === healthSha256 || embeddedHealthSri === healthSha384 ? 'matched' : 'mismatched') +
           '; URL key ' + version + ' / ' + healthSha256Hex.slice(0,16) +
-          '; passed SHA-256 ' + (expectedHealthHash === healthSha256Hex ? 'matched' : 'not matched') +
+          '; passed SHA-256 ' + expectedHashStatus +
           (observations.length ? '; ' + observations.join(' ') : '') + '.';
         return { ok:problems.length===0, warning:false, detail:problems.length ? detail + ' Problems: ' + problems.join(' ') : detail + ' Both diagnostic assets resolve inside the active deployment and match their live integrity declarations.' };
       }, 'Security');
