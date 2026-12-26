@@ -213,41 +213,37 @@ const restoredTimePicks = [
 ].join(String.fromCharCode(10));
 homepage = replaceTextOnce(homepage, oldTimePicks, restoredTimePicks, 'restore nine original time-based starter cards');
 
-const oldTimeSection = [
+const timeSectionStart = homepage.indexOf('<section class="time-picks" id="time-picks"');
+assert.ok(timeSectionStart >= 0, 'Homepage time-picks section is missing.');
+const timeSectionEnd = homepage.indexOf('</section>', timeSectionStart);
+assert.ok(timeSectionEnd > timeSectionStart, 'Homepage time-picks section end is missing.');
+const timeSectionEndExclusive = timeSectionEnd + '</section>'.length;
+let timeSection = homepage.slice(timeSectionStart, timeSectionEndExclusive);
+timeSection = replaceTextOnce(
+  timeSection,
   '<section class="time-picks" id="time-picks" data-advanced-section hidden aria-labelledby="time-picks-title">',
-  '          <div class="section-heading compact-heading"><div><p class="eyebrow">NO EXPERIENCE NEEDED</p><h2 id="time-picks-title">Start small</h2></div><p>Four simple starting points. Try one, then follow whatever catches your interest.</p></div>',
-  '          <div class="time-picks-grid">',
-  '            {timePicks.map((pick, index) => (',
-  '              <a class="time-pick" href={launchHrefForId(pick.id)} target="_blank" rel="noopener noreferrer">',
-  '                <span class="time-pick-index">{String(index + 1).padStart(2,\'0\')}</span>',
-  '                <small>{pick.label.toUpperCase()} · {experienceById(pick.id)?.cardDetails.firstSession ?? \'A few minutes\'}</small>',
-  '                <strong>{itemTitle(pick.id)}</strong>',
-  '                <span>{pick.note}</span>',
-  '                <b aria-hidden="true">↗</b>',
-  '              </a>',
-  '            ))}',
-  '          </div>',
-  '          <p class="section-note">These are suggestions, not limits. Your projects stay in your browser unless you choose to export them.</p>',
-  '        </section>',
-].join(String.fromCharCode(10));
-const newTimeSection = [
   '<section class="time-picks" id="time-picks" aria-labelledby="time-picks-title">',
-  '          <div class="section-heading compact-heading"><div><p class="eyebrow">A GOOD FIRST STEP</p><h2 id="time-picks-title">How much time have you got?</h2></div><p>Choose a tiny first task, solve something practical or settle into a longer creative session. These are suggestions, not limits.</p></div>',
-  '          <div class="time-picks-grid">',
-  '            {timePicks.map((pick, index) => (',
-  '              <a class="time-pick" href={launchHrefForId(pick.id)} target="_blank" rel="noopener noreferrer">',
-  '                <span class="time-pick-index">{String(index + 1).padStart(2,"0")}</span>',
-  '                <small>{pick.time} · {pick.label}</small>',
-  '                <strong>{itemTitle(pick.id)}</strong>',
-  '                <span>{pick.note}</span>',
-  '                <b aria-hidden="true">↗</b>',
-  '              </a>',
-  '            ))}',
-  '          </div>',
-  '          <p class="section-note">A first step, not a time limit. Every original experience remains available from its own launch link.</p>',
-  '        </section>',
-].join(String.fromCharCode(10));
-homepage = replaceTextOnce(homepage, oldTimeSection, newTimeSection, 'restore the visible 629 time-pick section');
+  'show original time-picks section in Basic mode',
+);
+timeSection = replaceTextOnce(
+  timeSection,
+  '<div class="section-heading compact-heading"><div><p class="eyebrow">NO EXPERIENCE NEEDED</p><h2 id="time-picks-title">Start small</h2></div><p>Four simple starting points. Try one, then follow whatever catches your interest.</p></div>',
+  '<div class="section-heading compact-heading"><div><p class="eyebrow">A GOOD FIRST STEP</p><h2 id="time-picks-title">How much time have you got?</h2></div><p>Choose a tiny first task, solve something practical or settle into a longer creative session. These are suggestions, not limits.</p></div>',
+  'restore the original time-picks heading and copy',
+);
+timeSection = replaceTextOnce(
+  timeSection,
+  "<small>{pick.label.toUpperCase()} · {experienceById(pick.id)?.cardDetails.firstSession ?? 'A few minutes'}</small>",
+  '<small>{pick.time} · {pick.label}</small>',
+  'restore time pick metadata',
+);
+timeSection = replaceTextOnce(
+  timeSection,
+  '<p class="section-note">These are suggestions, not limits. Your projects stay in your browser unless you choose to export them.</p>',
+  '<p class="section-note">A first step, not a time limit. Every original experience remains available from its own launch link.</p>',
+  'restore original time-pick note',
+);
+homepage = homepage.slice(0, timeSectionStart) + timeSection + homepage.slice(timeSectionEndExclusive);
 homepage = replaceTextOnce(homepage,
   '<section class="daily-spark" id="daily-spark" data-advanced-section hidden data-daily-spark aria-labelledby="daily-spark-title">',
   '<section class="daily-spark" id="daily-spark" data-daily-spark aria-labelledby="daily-spark-title">',
