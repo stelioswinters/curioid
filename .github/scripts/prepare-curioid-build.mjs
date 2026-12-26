@@ -212,6 +212,15 @@ if (!responsiveCss.includes(mobileSettingsMarker)) {
   responsiveCss += `
 
 ${mobileSettingsMarker}
+@media (max-width: 850px) {
+  :root { --sidebar-width: 0px !important; }
+  .main-column {
+    margin-left: 0 !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
 @media (max-width: 560px) {
   .topbar {
     display: grid;
