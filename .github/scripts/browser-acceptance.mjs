@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(path.join(process.cwd(), 'package.json'));
+const { chromium } = require('playwright');
+const baseUrl = process.argv[2] || 'http://127.0.0.1:4321/curioid/';
+const failures = [];
+const diagnostics = [];
+const recordFailure = (message) => failures.push(message);
+
+const browser = await chromium.launch({ headless: true });
+try {
+  const context = await browser.newContext({
+    viewport: { width: 1365, height: 900 },
+    deviceScaleFactor: 1,
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  page.on('pageerror', (error) => recordFailure('Unhandled page error at ' + page.url() + ': ' + error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') diagnostics.push('Console error at ' + page.url() + ': ' + message.text());
+  });
+
+  async function visit(route, expectedText) {
+    const url = new URL(route, baseUrl).toString();
+    const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+    if (!response || response.status() !== 200) {
+      recordFailure('Route returned ' + (response?.status() ?? 'no response') + ': ' + url);
+      return;
+    }
+    const body = await page.locator('body').innerText().catch(() => '');
+    if (body.trim().length < 20) recordFailure('Route body is unexpectedly empty: ' + url);
+    if (expectedText && !body.toLowerCase().includes(expectedText.toLowerCase())) {
+      recordFailure('Expected page content "' + expectedText + '" missing at ' + url);
+    }
+    await page.waitForTimeout(100);
+  }
+
+  await visit('', 'BROWSE COLLECTIONS');
+  const modeToggle = page.locator('#homepage-settings-mode-toggle');
+  const settings = page.locator('#homepage-settings');
+  if (await modeToggle.count() !== 1) {
+    recordFailure('Basic/Expert settings switch is missing from the homepage.');
+  } else {
+    await settings.locator('summary').click();
+    await modeToggle.click();
+    if (await modeToggle.getAttribute('aria-checked') !== 'true') recordFailure('Expert mode did not switch on.');
+    if (await page.locator('.app-shell').getAttribute('data-homepage-mode') !== 'advanced') recordFailure('Expert mode did not update the page state.');
+    await modeToggle.click();
+    if (await modeToggle.getAttribute('aria-checked') !== 'false') recordFailure('Basic mode did not switch back on.');
+  }
+
+  await page.keyboard.press('Tab');
+  const focusedTag = await page.evaluate(() => document.activeElement?.tagName?.toLowerCase() ?? '');
+  if (!focusedTag || focusedTag === 'body') recordFailure('Keyboard Tab did not move focus to an interactive element.');
+
+  await page.setViewportSize({ width: 320, height: 740 });
+  const homeOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (homeOverflow > 2) recordFailure('Homepage has horizontal overflow at 320px viewport: ' + homeOverflow + 'px.');
+
+  await context.setOffline(true);
+  const offlineInteraction = await page.locator('#homepage-settings-mode-toggle').isVisible().catch(() => false);
+  if (!offlineInteraction) recordFailure('Core homepage controls disappeared while offline.');
+  await page.locator('#homepage-settings-mode-toggle').click().catch((error) => recordFailure('Homepage control failed while offline: ' + error.message));
+  await context.setOffline(false);
+
+  await visit('workbench/', 'Search Workbench tools');
+  const search = page.locator('[data-workbench-search]');
+  if (await search.count() !== 1) {
+    recordFailure('Workbench search input is missing.');
+  } else {
+    const oversized = 'CURIOID boundary-test '.repeat(1200);
+    await search.fill(oversized);
+    const status = await page.locator('[data-workbench-status]').innerText();
+    if (!status || !/showing/i.test(status)) recordFailure('Workbench did not update its status after oversized search input.');
+    await search.press('Escape');
+    if (await search.inputValue() !== '') recordFailure('Workbench Escape shortcut did not clear the search.');
+    const cardsVisible = await page.locator('[data-workbench-card]:visible').count();
+    if (cardsVisible === 0) recordFailure('Workbench cards did not recover after clearing the search.');
+  }
+  await page.setViewportSize({ width: 320, height: 740 });
+  const workbenchOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (workbenchOverflow > 2) recordFailure('Workbench has horizontal overflow at 320px viewport: ' + workbenchOverflow + 'px.');
+
+  const routes = [
+    ['apps/dark-looper/', 'D4RK L00P3R'],
+    ['apps/sound-garden/', 'Sound Garden'],
+    ['apps/doors98/', 'Doors98'],
+    ['apps/duo/', 'DUO'],
+    ['apps/hypnograft/', 'HYPNOGRAFT'],
+    ['apps/umbra/', 'UMBRA'],
+    ['apps/throat-lab/', 'THROAT'],
+    ['apps/aether/', 'Aether'],
+    ['apps/echonoise/', 'Echonoise'],
+    ['apps/spark-palace/', 'Spark Palace'],
+  ];
+  for (const [route, expected] of routes) await visit(route, expected);
+
+  if (failures.length) {
+    for (const failure of failures) console.error('FAIL: ' + failure);
+    for (const diagnostic of diagnostics.slice(0, 30)) console.warn('DIAGNOSTIC: ' + diagnostic);
+    throw new Error('Browser acceptance failed with ' + failures.length + ' blocking issue(s).');
+  }
+
+  console.log('Browser acceptance passed: homepage, Basic/Expert mode, keyboard focus, 320px layout, offline interaction, oversized Workbench search, Escape recovery, and ' + routes.length + ' core app routes.');
+  if (diagnostics.length) {
+    console.log('Non-fatal console diagnostics: ' + diagnostics.length + ' (first ' + Math.min(10, diagnostics.length) + ' shown).');
+    diagnostics.slice(0, 10).forEach((item) => console.log('DIAGNOSTIC: ' + item));
+  }
+  await context.close();
+} finally {
+  await browser.close();
+}
