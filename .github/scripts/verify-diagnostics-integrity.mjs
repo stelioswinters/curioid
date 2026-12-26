@@ -62,7 +62,7 @@ if (healthVersion !== healthHash.slice(0, 16)) {
   throw new Error('The Health Check cache key does not identify the final module bytes. Declared=' + healthVersion + '; expected=' + healthHash.slice(0, 16));
 }
 
-if (!/new URL\(\s*['"]runtime\/diagnostics\/health-check\.js['"]\s*,\s*new URL\(\s*['"]\.[/\\]['"]\s*,\s*location\.href\s*\)\s*\)/i.test(panelSource)) {
+if (!/new URL\(\s*['"]runtime\/diagnostics\/health-check\.js['"]\s*,\s*new URL\(\s*['"]\.['"]\s*,\s*location\.href\s*\)\s*\)/i.test(panelSource)) {
   throw new Error('Health Check loader does not resolve its module relative to the active deployment.');
 }
 if (!/script\.crossOrigin\s*=\s*['"]anonymous['"]/i.test(panelSource)) {
