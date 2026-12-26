@@ -203,7 +203,7 @@ try {
       recordFailure(label + ' is missing or hidden in the default homepage.');
     }
   }
-  const legacyIntentCards = page.locator('.intent-grid .intent-card[data-intent-categories]');
+  const legacyIntentCards = page.locator('.intent-grid .intent-card[data-intent-category]');
   if (await legacyIntentCards.count() !== 6) {
     recordFailure('The restored homepage must show all six v0.3.629 intent cards.');
   }
@@ -218,8 +218,15 @@ try {
   }
   const intentCircle = await page.locator('.intent-card .intent-symbol').first().evaluate((element) => getComputedStyle(element).borderRadius);
   if (intentCircle !== '50%') recordFailure('Intent symbols must retain the original circular design.');
-  if (await page.locator('a.intent-work-card[href="/curioid/workbench/"]').count() !== 1) {
-    recordFailure('The WORK intent card must open Workbench.');
+  const intentNames = await legacyIntentCards.evaluateAll(cards => cards.map(card => card.querySelector('strong')?.textContent?.trim()));
+  if (intentNames.join('|') !== 'PLAY|CREATE|LISTEN|READ|WORK|EXPERIMENT') {
+    recordFailure('Intent categories must use the exact six final names and order.');
+  }
+  if (await page.locator('.intent-grid [data-intent-category="work"]').count() !== 1) {
+    recordFailure('WORK must be one of the six category filters.');
+  }
+  if (await page.locator('.hero-strange-word .strange-letter').count() !== 7) {
+    recordFailure('The hero STRANGE word must keep its uneven letter treatment.');
   }
   const headerHome = page.locator('.topbar-identity');
   if (await headerHome.evaluate((element) => element.tagName.toLowerCase()) !== 'a'
@@ -259,9 +266,32 @@ try {
     if (await page.locator('#intent-search-results .intent-search-card').count() < 1) {
       recordFailure('Hidden app keywords should make drawing and illustration experiences discoverable.');
     }
+    const whiteDescriptions = await page.locator('#intent-search-results .intent-search-card-description').evaluateAll(nodes => nodes.map(node => getComputedStyle(node).color));
+    if (!whiteDescriptions.length || whiteDescriptions.some(color => color !== 'rgb(255, 255, 255)')) {
+      recordFailure('Intent result descriptions must be white and readable.');
+    }
+    if (!(await page.locator('#featured-track').isVisible()) || !(await page.locator('.sidebar-categories').isVisible())) {
+      recordFailure('Intent search must replace only the Intent area and leave Featured and the sidebar intact.');
+    }
     await intentSearch.press('Escape');
     if (await intentSearch.inputValue() !== '' || !(await page.locator('.intent-grid').isVisible())) {
-      recordFailure('Escape should clear Intent search and restore the category cards.');
+      recordFailure('Escape should clear Intent search and restore the six category cards.');
+    }
+    for (const [category, expectedName] of [['create','CREATE'],['listen','LISTEN'],['read','READ'],['work','WORK'],['experiment','EXPERIMENT']]) {
+      await page.locator('.intent-grid [data-intent-category="' + category + '"]').click();
+      if (await page.locator('.intent-grid').isVisible() || await page.locator('#intent-search-results .intent-search-card').count() < 1) {
+        recordFailure(expectedName + ' must replace the category circles with matching app thumbnails.');
+      }
+      if (!(await page.locator('#featured-track').isVisible()) || !(await page.locator('.sidebar-categories').isVisible())) {
+        recordFailure(expectedName + ' selection must not hide Featured or the full sidebar catalogue.');
+      }
+      if (await page.locator('#intent-search-results .intent-search-card-description').count() !== await page.locator('#intent-search-results .intent-search-card').count()) {
+        recordFailure(expectedName + ' results must each include a visible description.');
+      }
+      await page.locator('#intent-search-results .intent-results-back').click();
+      if (!(await page.locator('.intent-grid').isVisible())) {
+        recordFailure('The BACK control must restore all six Intent categories.');
+      }
     }
   }
 

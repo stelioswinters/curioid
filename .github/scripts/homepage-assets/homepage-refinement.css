@@ -81,3 +81,42 @@
 
 .featured-card-title-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @media(max-width:850px){.topbar-identity{display:none!important}.random-experience-button{margin-left:auto!important}}
+
+
+/* Intent category results: replace only the circles, never the rest of the homepage. */
+.intent-search-results:not([hidden]){display:block!important;width:100%;margin:18px 0 4px;padding:0}
+.intent-results-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 15px}
+.intent-results-heading{display:flex;align-items:baseline;gap:10px;min-width:0}
+.intent-results-heading strong{font:800 16px/1.3 system-ui,sans-serif;letter-spacing:.08em;color:var(--ink)}
+.intent-results-heading small{font:600 10px/1.3 system-ui,sans-serif;letter-spacing:.12em;color:var(--ink-muted)}
+.intent-results-back{flex:0 0 auto;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);font:700 10px/1 system-ui,sans-serif;letter-spacing:.12em;cursor:pointer}
+.intent-results-back:hover,.intent-results-back:focus-visible{border-color:var(--acid);color:var(--acid);outline:none}
+.intent-results-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;width:100%}
+.intent-search-card{display:block;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);text-decoration:none;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.intent-search-card:hover{transform:translateY(-2px);border-color:var(--acid);box-shadow:0 12px 24px rgba(0,0,0,.2)}
+.intent-search-card-art{position:relative;display:block;width:100%;aspect-ratio:16/9;min-height:145px;overflow:hidden;background:var(--surface-soft)}
+.intent-search-card-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.intent-search-card-title{position:absolute;inset:auto 0 0;display:block;padding:36px 13px 12px;background:linear-gradient(transparent,rgba(0,0,0,.82));color:#fff;font:700 16px/1.25 system-ui,sans-serif;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+.intent-search-card-copy{display:grid;gap:6px;padding:12px 14px 14px}
+.intent-search-card-meta{color:var(--ink-muted);font:600 9px/1.4 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.intent-search-card-description{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;color:#fff!important;font:13px/1.5 system-ui,sans-serif}
+.intent-search-empty{grid-column:1/-1;margin:0;padding:20px;border:1px dashed var(--line);border-radius:12px;color:var(--ink-muted);font-size:13px}
+.hero-strange-word{display:inline-flex;align-items:baseline;gap:.005em;white-space:nowrap;vertical-align:baseline}
+.hero-strange-word .strange-letter{display:inline-block;transform-origin:50% 72%}
+.hero-strange-word .strange-letter-1{transform:translateY(-.075em) rotate(-7deg) scaleX(.94)}
+.hero-strange-word .strange-letter-2{transform:translateY(.055em) rotate(5deg) scaleX(1.05)}
+.hero-strange-word .strange-letter-3{transform:translateY(-.025em) rotate(-3deg) scaleY(1.04)}
+.hero-strange-word .strange-letter-4{transform:translateY(.09em) rotate(7deg) scaleX(.92)}
+.hero-strange-word .strange-letter-5{transform:translateY(-.06em) rotate(-5deg) scaleY(.96)}
+.hero-strange-word .strange-letter-6{transform:translateY(.045em) rotate(4deg) scaleX(1.04)}
+.hero-strange-word .strange-letter-7{transform:translateY(-.08em) rotate(-6deg) scaleX(.95)}
+@media(max-width:850px){.intent-results-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+  .intent-results-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .intent-search-card-art{min-height:100px}
+  .intent-search-card-title{font-size:12px;padding:25px 9px 9px}
+  .intent-search-card-copy{padding:9px 10px 11px}
+  .intent-search-card-description{font-size:12px;line-height:1.45}
+  .intent-results-heading{display:grid;gap:2px}
+  .intent-results-back{min-height:34px;padding:0 11px}
+}

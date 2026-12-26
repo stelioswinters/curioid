@@ -15,6 +15,31 @@ function replaceOne(source, pattern, replacement, label) {
   return source.replace(pattern, replacement);
 }
 
+// Replace the previous six-plus-one layout with exactly six final Intent categories.
+const intentCardsMarkup = [
+  '<button type="button" class="intent-card" data-intent-category="play" data-tone="play"><span class="intent-symbol" aria-hidden="true">▣</span><strong>PLAY</strong><small>Play games, puzzles, challenges and playful worlds.</small><span>GAMES <b class="intent-card-count">00</b></span></button>',
+  '<button type="button" class="intent-card" data-intent-category="create" data-tone="make"><span class="intent-symbol" aria-hidden="true">✺</span><strong>CREATE</strong><small>Make art, music, images, videos and original things.</small><span>MAKE <b class="intent-card-count">00</b></span></button>',
+  '<button type="button" class="intent-card" data-intent-category="listen" data-tone="listen"><span class="intent-symbol" aria-hidden="true">〰</span><strong>LISTEN</strong><small>Explore soundscapes, ambient worlds and audio experiences.</small><span>SOUND <b class="intent-card-count">00</b></span></button>',
+  '<button type="button" class="intent-card" data-intent-category="read" data-tone="stories"><span class="intent-symbol" aria-hidden="true">◈</span><strong>READ</strong><small>Read interactive fiction, strange archives and mysteries.</small><span>STORIES <b class="intent-card-count">00</b></span></button>',
+  '<button type="button" class="intent-card" data-intent-category="work" data-tone="work"><span class="intent-symbol" aria-hidden="true">▤</span><strong>WORK</strong><small>Plan projects, organise ideas and use practical tools.</small><span>WORKSPACES <b class="intent-card-count">00</b></span></button>',
+  '<button type="button" class="intent-card" data-intent-category="experiment" data-tone="explore"><span class="intent-symbol" aria-hidden="true">◉</span><strong>EXPERIMENT</strong><small>Explore simulations, unusual systems and interactive ideas.</small><span>EXPERIMENTS <b class="intent-card-count">00</b></span></button>',
+].join('\n');
+homepage = replaceOne(
+  homepage,
+  /<div class="intent-grid"[^>]*>[\s\S]*?<\/div>/,
+  '<div class="intent-grid" role="group" aria-label="Choose what you would like to do">' + intentCardsMarkup + '</div>',
+  'six final Intent categories',
+);
+
+// Give the hero word Strange its deliberately uneven, hand-shifted letter treatment.
+const heroMatch = homepage.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/i);
+assert.ok(heroMatch && /Strange/i.test(heroMatch[0]), 'The hero heading must contain the word Strange.');
+const strangeLetters = Array.from('Strange').map((letter, index) =>
+  '<span class="strange-letter strange-letter-' + (index + 1) + '" aria-hidden="true">' + letter + '</span>'
+).join('');
+const decoratedHero = heroMatch[0].replace(/Strange/i, '<span class="hero-strange-word" aria-label="Strange">' + strangeLetters + '</span>');
+homepage = homepage.replace(heroMatch[0], decoratedHero);
+
 // Keep only the clickable CURIOID home link, Random and the Settings gear.
 homepage = replaceOne(
   homepage,
@@ -70,7 +95,9 @@ if (dailySparkMatch) {
 }
 
 assert.ok(homepage.includes('id="intent-app-search"'), 'Intent search input was not generated.');
-assert.ok(homepage.includes("intent-card intent-work-card"), "WORK intent shortcut was not generated.");
+assert.equal((homepage.match(/data-intent-category="/g) || []).length, 6, 'The homepage must expose exactly six action categories.');
+assert.ok(homepage.includes('class="hero-strange-word"') && (homepage.match(/class="strange-letter strange-letter-/g) || []).length === 7, 'The hero STRANGE word must use the uneven-letter treatment.');
+assert.ok(homepage.includes('data-intent-category="work"'), "WORK category was not generated.");
 assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads assurance is missing.');
 assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant featured instruction is still present.');
 await writeFile(homepagePath, homepage, 'utf8');

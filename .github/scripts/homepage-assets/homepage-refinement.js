@@ -155,60 +155,159 @@ catalogueCards.forEach(card=>{
 
 const aliases={
 draw:['draw','drawing','sketch','illustration','paint','vector'],
-music:['music','audio','sound','rhythm','beat','synth','voice'],
+music:['music','audio','sound','rhythm','beat','synth','voice','music maker','music production'],
 write:['write','writing','notes','text','story','fiction'],
 organize:['organize','organise','planning','notes','knowledge','project'],
 edit:['edit','editing','photo','image','video','audio'],
 build:['build','create','make','design','work','studio'],
+create:['draw','design','art','music','image','video','illustration','paint','vector','compose','produce'],
+listen:['listen','listening','audio','sound','ambient','soundscape'],
+read:['read','reading','story','stories','fiction','archive','mystery','narrative'],
+experiment:['experiment','simulation','physics','science','interactive','generative','strange'],
+play:['play','game','puzzle','arcade','strategy'],
+work:['work','workbench','project','productivity','planning','organize','organise','developer','utilities','tools'],
 relax:['calm','relax','quiet','ambient','meditation'],
 learn:['learn','science','simulation','experiment','education'],
-play:['play','game','puzzle','arcade','strategy'],
-work:['work','workbench','project','productivity','planning','organize','organise'],
 photo:['photo','photography','picture','image','images'],
 video:['video','film','movie','editing','screen recording'],
 sound:['sound','music','audio','instrument','voice'],
 colour:['colour','color','palette','swatches'],
-color:['color','colour','palette','swatches'],
+color:['color','colour','palette','swatches']
+};
+const stopWords=new Set(['i','want','to','a','an','the','something','some','app','apps','please','can','you','help','me','with','for','and','or','of','my','find','show','get','do']);
+const normalize=value=>String(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+
+const intentMembership={
+play:new Set(['borrowed-gravity','curioids','duo','food-alchemy','moth-census','one-button-ritual','pocket-universe','spark-palace','last-corridor','room-remembers','unreliable-lift','liminal-vault','resonance','until-0559','quiet-wing','tethered-void','threshold','pale-canopy','stillwater','chroma-loom','kineta-hyperion']),
+create:new Set(['espen-pro','sprite-sheet-studio','chroma-loom','chromatic-fossils','color-alchemist','layout-composer','faultline-portrait','texture-press','motion-residue','negative-space','organic-errors','umbra-os','vector-mark-studio','velvet-weather','stratum-v','dark-looper','echonoise-os','pendulum-choir','throat-lab','oddity-lab','gravity-garden','impossible-objects','idea-tumbler']),
+listen:new Set(['frequency-garden','resonance']),
+read:new Set(['atlas-unclaimed','museum-almost','missing-minutes','unreturned-doors','unbuilt-tomorrow','dream-index','quiet-wing','until-0559']),
+work:new Set(['aether-os','contact-sheet','devtoys','hypnograft','idea-tumbler','vanta-deck','curioid-exchange','espen-pro','sandbox-os']),
+experiment:new Set(['dead-interface','sandbox-os','gravity-garden','impossible-objects','kineta-hyperion','pocket-universe','dream-index','hypnograft','throat-lab','pendulum-choir','stratum-v'])
+};
+const categoryLabels={play:'PLAY',create:'CREATE',listen:'LISTEN',read:'READ',work:'WORK',experiment:'EXPERIMENT'};
+const categoryFallback={
+'games':'play','digital-art':'create','stories':'read',
+'web-experiments':'experiment','creative-workspaces':'work',
+'audio-music':'listen','listen':'listen'
 };
 
-const stopWords=new Set(['i','want','to','a','an','the','something','some','app','apps','please','can','you','help','me','with','for','and','or','of','my','find','show','get','do','make','create']);
-const normalize=value=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+catalogueCards.forEach(card=>{
+  const id=card.dataset.experienceId||'';
+  const categories=Object.entries(intentMembership).filter(([,ids])=>ids.has(id)).map(([name])=>name);
+  if(!categories.length){
+    const legacy=String(card.dataset.category||'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+    const fallback=categoryFallback[legacy];
+    if(fallback)categories.push(fallback);
+  }
+  card.dataset.intentCategories=categories.join(' ');
+  card.dataset.search=((card.dataset.search||'')+' '+(extraSearchKeywords[id]||'')+' '+categories.join(' ')).toLowerCase();
+});
+const uncategorizedCards=catalogueCards.filter(card=>!card.dataset.intentCategories);
+if(uncategorizedCards.length)console.warn('Uncategorised experiences:',uncategorizedCards.map(card=>card.dataset.experienceId).join(', '));
 
+const intentButtons=[...document.querySelectorAll('.intent-grid [data-intent-category]')];
+intentButtons.forEach(button=>{
+  const category=button.dataset.intentCategory;
+  const count=catalogueCards.filter(card=>card.dataset.intentCategories.split(' ').includes(category)).length;
+  const countElement=button.querySelector('.intent-card-count');
+  if(countElement)countElement.textContent=String(count).padStart(2,'0');
+});
+
+function getDescription(source,title,link){
+  const node=source.querySelector('.catalogue-card-description, .catalogue-card-summary, .catalogue-card-main p, [data-description]');
+  const direct=source.dataset.description||node?.textContent?.trim()||'';
+  if(direct&&normalize(direct)!==normalize(title))return direct;
+  const copy=link?.textContent?.replace(title,'').trim()||'';
+  return copy||'Explore this CURIOID experience.';
+}
 function buildSearchCard(source){
   const link=source.querySelector('.catalogue-card-main');
   const image=source.querySelector('.catalogue-card-art img');
   if(!link||!image)return null;
+  const title=source.dataset.title||source.querySelector('h5')?.textContent?.trim()||'Open experience';
   const anchor=document.createElement('a');
   anchor.className='intent-search-card';
   anchor.href=link.href;
+  const art=document.createElement('span');
+  art.className='intent-search-card-art';
   const thumbnail=document.createElement('img');
   thumbnail.src=image.currentSrc||image.src;
   thumbnail.alt='';
   thumbnail.loading='lazy';
   thumbnail.decoding='async';
+  const overlay=document.createElement('strong');
+  overlay.className='intent-search-card-title';
+  overlay.textContent=title;
+  art.append(thumbnail,overlay);
   const copy=document.createElement('span');
   copy.className='intent-search-card-copy';
-  const title=document.createElement('strong');
-  title.textContent=source.dataset.title||source.querySelector('h5')?.textContent?.trim()||'Open experience';
-  const category=document.createElement('small');
-  category.textContent=(source.dataset.category||'experience').replace(/-/g,' ');
-  copy.append(title,category);
-  anchor.append(thumbnail,copy);
+  const description=document.createElement('span');
+  description.className='intent-search-card-description';
+  description.textContent=getDescription(source,title,link);
+  const meta=document.createElement('small');
+  meta.className='intent-search-card-meta';
+  meta.textContent=(source.dataset.category||'experience').replace(/-/g,' ');
+  copy.append(meta,description);
+  anchor.append(art,copy);
   return anchor;
 }
-
-function renderIntentSearch(){
-  if(!intentInput||!intentResults||!intentGrid||!appShell)return;
-  const query=normalize(intentInput.value);
+function returnToIntentCategories(){
+  if(!intentGrid||!intentResults)return;
+  if(intentInput)intentInput.value='';
+  intentGrid.hidden=false;
+  intentResults.hidden=true;
   intentResults.replaceChildren();
-  appShell.classList.toggle('is-intent-search',Boolean(query));
-  intentGrid.hidden=Boolean(query);
-  if(!query){intentResults.hidden=true;return;}
+  intentResults.setAttribute('aria-label','Matching apps');
+  intentInput?.setAttribute('aria-expanded','false');
+}
+function showIntentResults(label,matches){
+  if(!intentGrid||!intentResults)return;
+  intentGrid.hidden=true;
+  intentResults.hidden=false;
+  intentResults.replaceChildren();
+  intentInput?.setAttribute('aria-expanded','true');
+  const toolbar=document.createElement('div');
+  toolbar.className='intent-results-toolbar';
+  const heading=document.createElement('div');
+  heading.className='intent-results-heading';
+  const title=document.createElement('strong');
+  title.textContent=label;
+  const count=document.createElement('small');
+  count.textContent=matches.length+' EXPERIENCES';
+  heading.append(title,count);
+  const back=document.createElement('button');
+  back.type='button';
+  back.className='intent-results-back';
+  back.textContent='← BACK';
+  back.setAttribute('aria-label','Back to Intent categories');
+  back.addEventListener('click',returnToIntentCategories);
+  toolbar.append(heading,back);
+  intentResults.append(toolbar);
+  const grid=document.createElement('div');
+  grid.className='intent-results-grid';
+  if(!matches.length){
+    const empty=document.createElement('p');
+    empty.className='intent-search-empty';
+    empty.textContent='No matches yet. Try music, drawing, stories, games or planning.';
+    grid.append(empty);
+  }else{
+    matches.forEach(source=>{
+      const result=buildSearchCard(source);
+      if(result)grid.append(result);
+    });
+  }
+  intentResults.append(grid);
+}
+function renderIntentSearch(){
+  if(!intentInput||!intentGrid||!intentResults)return;
+  const query=normalize(intentInput.value);
+  if(!query){returnToIntentCategories();return;}
   const words=query.split(/\s+/).filter(word=>word&&!stopWords.has(word));
   const alternatives=words.map(word=>aliases[word]||[word]);
   const matches=catalogueCards.filter(card=>{
-    const text=normalize([card.dataset.search,card.dataset.title,card.dataset.category].join(' '));
-    return alternatives.every(group=>group.some(term=>text.includes(normalize(term))));
+    const haystack=normalize([card.dataset.search,card.dataset.title,card.dataset.category].join(' '));
+    return alternatives.length>0&&alternatives.every(group=>group.some(term=>haystack.includes(normalize(term))));
   });
   const titleQuery=normalize(query);
   matches.sort((a,b)=>{
@@ -216,27 +315,26 @@ function renderIntentSearch(){
     const bTitle=normalize(b.dataset.title||'').includes(titleQuery)?0:1;
     return aTitle-bTitle;
   });
-  intentResults.hidden=false;
-  if(!matches.length){
-    const empty=document.createElement('p');
-    empty.className='intent-search-empty';
-    empty.textContent='No matches yet. Try “music”, “draw”, “puzzles” or “planning”.';
-    intentResults.append(empty);
-    return;
-  }
-  matches.slice(0,9).forEach(source=>{
-    const result=buildSearchCard(source);
-    if(result)intentResults.append(result);
-  });
+  showIntentResults('SEARCH RESULTS',matches);
 }
+function renderIntentCategory(category){
+  const matches=catalogueCards.filter(card=>(card.dataset.intentCategories||'').split(' ').includes(category));
+  showIntentResults(categoryLabels[category]||'EXPERIENCES',matches);
+}
+intentGrid?.addEventListener('click',event=>{
+  const button=event.target instanceof Element?event.target.closest('[data-intent-category]'):null;
+  if(!button)return;
+  if(intentInput)intentInput.value='';
+  renderIntentCategory(button.dataset.intentCategory);
+});
 intentInput?.addEventListener('input',renderIntentSearch);
 intentInput?.addEventListener('keydown',event=>{
   if(event.key==='Escape'){
-    intentInput.value='';
-    renderIntentSearch();
+    event.preventDefault();
+    returnToIntentCategories();
     intentInput.blur();
   }else if(event.key==='Enter'){
-    const first=intentResults?.querySelector('a');
+    const first=intentResults?.querySelector('.intent-search-card');
     if(first){event.preventDefault();first.click();}
   }
 });
