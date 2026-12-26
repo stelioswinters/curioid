@@ -124,6 +124,68 @@ function replaceTextOnce(source, before, after, description) {
 
 let homepage = await readFile(indexPath, 'utf8');
 const homepageBefore = homepage;
+const featuredOrderPattern = /const featuredOrder = \[[\s\S]*?\n\];/;
+const refreshedFeaturedOrder = [
+  'const featuredOrder = [',
+  "  ['duo', 'chroma-loom', 'dead-interface'],",
+  "  ['spark-palace', 'kineta-hyperion', 'food-alchemy'],",
+  "  ['museum-almost', 'throat-lab', 'liminal-vault'],",
+  "  ['resonance', 'until-0559', 'quiet-wing'],",
+  "  ['tethered-void', 'threshold', 'gravity-garden'],",
+  "  ['impossible-objects', 'dream-index', 'sound-garden'],",
+  '];',
+].join(String.fromCharCode(10));
+assert.ok(featuredOrderPattern.test(homepage), 'Featured experience groups are missing.');
+homepage = homepage.replace(featuredOrderPattern, refreshedFeaturedOrder);
+homepage = replaceTextOnce(
+  homepage,
+  'if (turn.length !== 4) {',
+  'if (turn.length !== 3) {',
+  'use three featured experiences per carousel group',
+);
+homepage = replaceTextOnce(
+  homepage,
+  'Each featured group must contain exactly four canonical experiences.',
+  'Each featured group must contain exactly three canonical experiences.',
+  'validate three-card featured groups',
+);
+homepage = replaceTextOnce(
+  homepage,
+  'if (featuredIds.length !== 16 || new Set(featuredIds).size !== 16) {',
+  'if (featuredIds.length !== 18 || new Set(featuredIds).size !== 18) {',
+  'validate eighteen distinct featured experiences',
+);
+homepage = replaceTextOnce(
+  homepage,
+  'The featured carousel must contain 16 distinct canonical experiences.',
+  'The featured carousel must contain 18 distinct canonical experiences.',
+  'describe eighteen featured experiences',
+);
+homepage = homepage.replaceAll('turnIndex * 4 + index', 'turnIndex * 3 + index');
+homepage = replaceTextOnce(
+  homepage,
+  'Four larger previews in each turn. Swipe within a group on smaller screens to see all four.',
+  'Three larger previews per turn. Use the arrows to browse, or swipe the cards on touch screens.',
+  'restore spacious three-card carousel guidance',
+);
+homepage = replaceTextOnce(
+  homepage,
+  '<span>MODE</span>',
+  '<span>EXPERIENCE</span>',
+  'restore the original Settings experience label',
+);
+homepage = homepage.replace(
+  'aria-label="Display mode"',
+  'aria-label="Choose experience level"',
+);
+homepage = homepage.replace(
+  'Choose how much detail you see. This setting is saved in this browser.',
+  'Choose Basic for a focused overview, or Expert for the full collection and specialist tools.',
+);
+homepage = homepage.replace(
+  /(<p class="settings-data-note">)[\s\S]*?(<\/p>)/,
+  '$1Your work stays in this browser. Export important projects before clearing site data.$2',
+);
 homepage = replaceTextOnce(homepage,
   '<p class="sidebar-heading" data-advanced-section hidden>BROWSE COLLECTIONS</p>',
   '<p class="sidebar-heading">BROWSE COLLECTIONS</p>',
