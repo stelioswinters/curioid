@@ -74,6 +74,7 @@ if (!/Health Check module (?:failed to load|could not be loaded)/i.test(panelSou
 if (!healthSource.includes('const healthDeclaredSri')
   || !healthSource.includes('version !== healthSha256Hex.slice(0,16)')
   || !healthSource.includes('embeddedHealthSri')
+  || !healthSource.includes("const healthDeclaredSri = (healthScript.integrity || '').trim().split(/\\s+/);")
   || !healthSource.includes('const healthSha256Hex')) {
   throw new Error('Health Check module does not independently verify its live SRI declarations, embedded loader SRI and SHA-256 cache key.');
 }
