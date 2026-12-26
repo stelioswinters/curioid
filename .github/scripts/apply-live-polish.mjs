@@ -17,7 +17,7 @@ async function replaceOnce(filePath, before, after, description) {
 }
 
 const oldGear = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="M10.1 2.75h3.8l.48 2.02c.53.18 1.02.46 1.47.8l1.98-.66 1.9 3.3-1.5 1.34c.09.55.09 1.1 0 1.65l1.5 1.34-1.9 3.3-1.98-.66c-.45.34-.94.62-1.47.8l-.48 2.02h-3.8l-.48-2.02a6.1 6.1 0 0 1-1.47-.8l-1.98.66-1.9-3.3 1.5-1.34a5.2 5.2 0 0 1 0-1.65l-1.5-1.34 1.9-3.3 1.98.66c.45-.34.94-.62 1.47-.8Z"/></svg>';
-const newGear = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m9.35 2.9-.48 1.78a7.85 7.85 0 0 0-1.55.9l-1.78-.55-1.8 3.12 1.3 1.33a8.15 8.15 0 0 0 0 1.8l-1.3 1.33 1.8 3.12 1.78-.55c.47.37.99.67 1.55.9l.48 1.78h5.3l.48-1.78c.56-.23 1.08-.53 1.55-.9l1.78.55 1.8-3.12-1.3-1.33a8.15 8.15 0 0 0 0-1.8l1.3-1.33-1.8-3.12-1.78.55a7.85 7.85 0 0 0-1.55-.9l-.48-1.78h-5.3Z"/></svg>';
+const newGear = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.14 12.94c.04-.3.06-.62.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.28 7.28 0 0 0-1.63-.94l-.36-2.54A.49.49 0 0 0 13.88 2h-3.84a.49.49 0 0 0-.49.42l-.36 2.54c-.6.23-1.15.55-1.63.94l-2.39-.96a.5.5 0 0 0-.61.22L2.64 8.48a.5.5 0 0 0 .12.64l2.03 1.58a7.48 7.48 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.37.29.61.22l2.39-.96c.48.39 1.03.71 1.63.94l.36 2.54c.04.24.25.42.49.42h3.84c.24 0 .45-.18.49-.42l.36-2.54c.6-.23 1.15-.55 1.63-.94l2.39.96c.24.09.49 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58Z"/><circle cx="12" cy="12" r="3"/></svg>';
 
 await replaceOnce(indexPath,
   '<summary class="settings-cog" aria-label="Settings" title="Settings" aria-controls="homepage-settings-panel">\n            ' + oldGear,
@@ -99,17 +99,17 @@ await replaceOnce(workbenchPath,
   'replace Workbench category glyph with app screenshot');
 
 await replaceOnce(workbenchPath,
-  '.workbench-app-card{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:start;gap:12px;min-width:0;padding:14px;border:1px solid #30383b;border-radius:10px;background:#141a1d}',
+  '.workbench-app-card{display:grid;grid-template-columns:148px minmax(0,1fr) auto;align-items:start;gap:16px;min-width:0;padding:16px;border:1px solid #30383b;border-radius:12px;background:#141a1d}',
   '.workbench-app-card{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:start;gap:12px;min-width:0;padding:14px;border:1px solid #30383b;border-radius:10px;background:#141a1d}',
   'size Workbench cards for screenshot previews');
 
 await replaceOnce(workbenchPath,
-  '.workbench-app-symbol{display:grid;place-items:center;width:42px;height:42px;border:1px solid #48533e;border-radius:9px;background:#1b241c;color:#d8ff64;font-size:21px}',
+  '.workbench-app-preview{width:148px;aspect-ratio:16/10;overflow:hidden;border:1px solid #384340;border-radius:9px;background:#0d1212}.workbench-app-preview img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}',
   '.workbench-app-preview{width:104px;aspect-ratio:16/10;overflow:hidden;border:1px solid #384340;border-radius:8px;background:#0d1212}.workbench-app-preview img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}',
   'style real Workbench screenshot previews');
 
 await replaceOnce(workbenchPath,
-  '.workbench-app-card{grid-template-columns:38px minmax(0,1fr)}.workbench-app-symbol{width:38px;height:38px}.workbench-open{grid-column:2;justify-self:start}',
+  '.workbench-app-card{grid-template-columns:116px minmax(0,1fr)}.workbench-app-preview{width:116px}.workbench-open{grid-column:2;justify-self:start}',
   '.workbench-app-card{grid-template-columns:88px minmax(0,1fr)}.workbench-app-preview{width:88px}.workbench-open{grid-column:2;justify-self:start}',
   'make Workbench screenshot cards responsive');
 
@@ -188,10 +188,10 @@ homepage = replaceTextOnce(homepage,
   '<nav class="sidebar-categories" data-advanced-section hidden aria-label="Browse categories">',
   '<nav class="sidebar-categories" aria-label="Browse categories">',
   'show original category navigation');
-homepage = replaceTextOnce(homepage, 'NO INSTALL REQUIRED · NO ACCOUNT · NO ADS', 'NO DOWNLOADS · NO ACCOUNT · JUST EXPLORE', 'restore original homepage assurance');
+homepage = replaceTextOnce(homepage, 'NO INSTALL REQUIRED · NO ACCOUNT · NO ADS', 'NO DOWNLOADS · NO ACCOUNT · NO ADS', 'restore original homepage assurance');
 homepage = replaceTextOnce(homepage,
   'A collection of games, sounds, stories and creative tools. Pick something that sounds fun and start right here. No setup needed.',
-  'Experimental browser games, music, art, and creative tools. Play something unusual, create something original, or get a useful task done, right in your browser.',
+  'Unusual games, music, art and useful tools, all ready to explore in your browser.',
   'restore original homepage description');
 homepage = replaceTextOnce(homepage,
   '<section class="featured-quickstart" id="featured" data-advanced-section hidden aria-labelledby="featured-title">',
@@ -203,7 +203,7 @@ homepage = replaceTextOnce(homepage,
   'restore 629 featured heading');
 homepage = replaceTextOnce(homepage,
   '<p class="section-note">Choose a card to open it. You can always come back and try something else.</p>',
-  '<p class="section-note">Three larger previews per turn. Use the arrows to browse, or swipe the cards on touch screens.</p>',
+  '',
   'restore 629 featured note');
 
 const discoveryStart = homepage.indexOf('<section class="discovery-section" id="discover"');
