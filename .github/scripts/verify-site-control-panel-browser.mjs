@@ -98,7 +98,8 @@ try {
       warningChecks: checks.filter(item => !item.ok && item.warning).slice(0, 12).map(item => ({label:item.label,detail:item.detail})),
     };
   });
-  assert(report.rows >= 300, 'Full diagnostics returned too few result rows: ' + report.rows);
+  assert(report.summary && report.summary.total >= 80 && report.summary.total <= 180, 'Full diagnostics did not retain the expected detailed check inventory: ' + JSON.stringify(report.summary));
+  assert(report.rows >= report.summary.total && report.rows <= report.summary.total + 35, 'Visible result list is not compactly grouped: ' + report.rows + ' list items for ' + report.summary.total + ' checks.');
   assert(report.visibleGroups >= 10 && report.visibleGroups <= 30, 'Health Check results were not grouped into a compact category list: ' + report.visibleGroups);
   assert(report.controlKinds === 6 && report.controlDetails >= 200, 'Grouped button/link/input/select/textarea inventory is incomplete: ' + report.controlKinds + ' groups, ' + report.controlDetails + ' controls.');
   assert(report.capabilityGroups === 4, 'Browser capability groups are missing: ' + report.capabilityGroups);
