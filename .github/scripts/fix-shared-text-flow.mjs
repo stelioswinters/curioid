@@ -84,7 +84,7 @@ for (const file of cssFiles) {
     assert.ok(converted > 0, 'Shared text selector was not narrowed in ' + file);
 
     updated = updated
-      .replace(':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere;}', ':where(button,[role="button"]){min-inline-size:min-content;overflow-wrap:break-word;}')
+      .replace(':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere;}', ':where(button,[role="button"]){min-inline-size:0;max-inline-size:100%;overflow-wrap:break-word;}')
       .replace(':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere}', ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:break-word}');
     if (!updated.includes(':where(.filename,.url,.path,.identifier)')) {
       updated += String.fromCharCode(10) + ':where(.filename,.url,.path,.identifier){min-width:0;overflow-wrap:anywhere;word-break:normal;}' + String.fromCharCode(10);
