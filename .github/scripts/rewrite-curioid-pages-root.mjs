@@ -122,7 +122,7 @@ await writeFile(redirectsPath, rules.join('\n') + '\n', 'utf8');
 const stale = [];
 for (const file of textFiles) {
   const content = await readFile(file.absolute, 'utf8');
-  if (rootPrefix.test(content)) stale.push(file.relative);
+  if (file.relative !== '_redirects' && rootPrefix.test(content)) stale.push(file.relative);
   rootPrefix.lastIndex = 0;
 }
 if (stale.length) throw new Error('Old root-relative /curioid paths remain in: ' + stale.slice(0, 12).join(', '));
