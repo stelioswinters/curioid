@@ -20,9 +20,9 @@ try {
   const page = await context.newPage();
   const visualQaDirectory = path.join(process.cwd(), 'qa-visuals');
   await mkdir(visualQaDirectory, { recursive: true });
-  const saveVisual = (name) => page.screenshot({
+  const saveVisual = (name, fullPage = true) => page.screenshot({
     path: path.join(visualQaDirectory, name),
-    fullPage: true,
+    fullPage,
     animations: 'disabled',
   });
 
@@ -267,7 +267,9 @@ try {
   const settings = page.locator('#homepage-settings');
   if (await settings.getAttribute('open') === null) await settings.locator('summary').click();
   await page.waitForTimeout(150);
-  await saveVisual('settings-desktop.png');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(100);
+  await saveVisual('settings-desktop.png', false);
 
   const homepageThumbs = await page.locator('img.app-screenshot').count();
   if (homepageThumbs < 58) {
@@ -313,7 +315,43 @@ try {
   await page.setViewportSize({ width: 320, height: 740 });
   if (await settings.getAttribute('open') !== null) await settings.locator('summary').click();
   await page.waitForTimeout(200);
-  await saveVisual('homepage-mobile-320.png');
+  const mobileLayoutMetrics = await page.evaluate(() => {
+    const rect = (selector) => {
+      const element = document.querySelector(selector);
+      const box = element?.getBoundingClientRect();
+      return element && box ? {
+        x: Math.round(box.x),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        display: getComputedStyle(element).display,
+      } : null;
+    };
+    return {
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      appShell: rect('.app-shell'),
+      sidebar: rect('.sidebar'),
+      mainColumn: rect('.main-column'),
+      pageContent: rect('.page-content'),
+      timePicks: rect('#time-picks'),
+      dailySpark: rect('#daily-spark'),
+    };
+  });
+  console.log('MOBILE HOMEPAGE LAYOUT ' + JSON.stringify(mobileLayoutMetrics));
+  if (!mobileLayoutMetrics.mainColumn || mobileLayoutMetrics.mainColumn.width < 280
+    || !mobileLayoutMetrics.pageContent || mobileLayoutMetrics.pageContent.width < 280) {
+    recordFailure('At 320px the homepage main column must use the available viewport width: ' + JSON.stringify(mobileLayoutMetrics));
+  }
+  if (!mobileLayoutMetrics.timePicks || mobileLayoutMetrics.timePicks.display === 'none'
+    || mobileLayoutMetrics.timePicks.height < 120) {
+    recordFailure('The mobile homepage must retain its visible time-pick section: ' + JSON.stringify(mobileLayoutMetrics));
+  }
+  if (mobileLayoutMetrics.documentWidth > 330) {
+    recordFailure('The mobile homepage must not overflow horizontally: ' + JSON.stringify(mobileLayoutMetrics));
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(100);
+  await saveVisual('homepage-mobile-320.png', false);
   await page.waitForTimeout(450);
   const homeOverflowReport = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
