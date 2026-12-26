@@ -154,7 +154,7 @@ jobs:
             echo "Cloudflare edge credentials are configured."
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Cloudflare edge proxy deployment skipped: CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID is missing. Edge-only security headers remain unverified and are not claimed as active."
+            echo "::notice::Cloudflare Worker upload skipped because GitHub deployment credentials are not configured. The live production response will still be required to prove the existing edge Worker is active."
           fi
 
       - name: Deploy Cloudflare edge security proxy
@@ -172,7 +172,7 @@ jobs:
         shell: bash
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-          EDGE_PROXY_DEPLOYED: ${{ steps.edge_proxy.outcome == 'success' }}
+          EDGE_PROXY_DEPLOYED: ${{ steps.edge_proxy.outcome == 'success' || steps.edge_credentials.outputs.available == 'false' }}
         run: |
           set -Eeuo pipefail
           tmp_file="$(mktemp)"
