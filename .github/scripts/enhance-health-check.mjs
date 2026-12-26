@@ -328,6 +328,187 @@ function applyDiagnosticReliabilityPatch() {
     "detailed failure and inconclusive counts");
 }
 applyDiagnosticReliabilityPatch();
+
+function applyAdvancedDiagnostics() {
+  health = one(health,
+    '  const UNHANDLED_REJECTIONS = [];',
+    `  const UNHANDLED_REJECTIONS = [];
+  const CSP_VIOLATIONS = [];
+  const RENDER_SIGNALS = { lcp: [], layout: [], events: [], frames: [] };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('securitypolicyviolation', event => {
+      CSP_VIOLATIONS.push({ directive: clampText(event.effectiveDirective || event.violatedDirective || 'unknown', 100), disposition: clampText(event.disposition || 'enforce', 24), blocked: safePath(event.blockedURI || '') });
+      if (CSP_VIOLATIONS.length > 80) CSP_VIOLATIONS.shift();
+    });
+    if (typeof PerformanceObserver === 'function') {
+      for (const [type, bucket] of [['largest-contentful-paint','lcp'],['layout-shift','layout'],['event','events'],['long-animation-frame','frames']]) {
+        try {
+          const observer = new PerformanceObserver(list => {
+            for (const entry of list.getEntries()) {
+              RENDER_SIGNALS[bucket].push(entry);
+              if (RENDER_SIGNALS[bucket].length > 160) RENDER_SIGNALS[bucket].shift();
+            }
+          });
+          const options = { type, buffered: true };
+          if (type === 'event') options.durationThreshold = 16;
+          observer.observe(options);
+        } catch { }
+      }
+    }
+  }`,
+    "observe CSP violations and rendering signals");
+
+  health = one(health,
+    "      const headerValue = name => headerResponse?.headers.get(name) || '';",
+    `      const headerValue = name => headerResponse?.headers.get(name) || '';
+      await run('CSP directive strength and risky allowances', () => {
+        const policy = headerValue('content-security-policy') || document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || '';
+        if (!policy) return { ok: false, warning: true, detail: 'No readable enforced Content Security Policy was available for directive-strength analysis.' };
+        const directives = new Map(policy.split(';').map(part => part.trim()).filter(Boolean).map(part => { const tokens = part.split(/\\s+/); return [tokens.shift().toLowerCase(), tokens]; }));
+        const script = directives.get('script-src') || directives.get('default-src') || [];
+        const risky = script.filter(token => token === '*' || token === 'https:' || /^(?:'unsafe-inline'|'unsafe-eval'|data:)$/i.test(token));
+        const missing = ['object-src','base-uri','form-action'].filter(name => !directives.has(name));
+        return { ok: risky.length === 0 && missing.length === 0, warning: risky.length > 0 || missing.length > 0, detail: 'Script policy allowances: ' + (risky.join(', ') || 'no broad wildcard, unsafe-inline, unsafe-eval or data: allowance detected') + '. Missing defense-in-depth directives: ' + (missing.join(', ') || 'none') + '. Meta-delivered policies cannot enforce frame-ancestors.' };
+      }, 'Security');
+      await run('Observed Content Security Policy violations', () => ({ ok: CSP_VIOLATIONS.length === 0, warning: CSP_VIOLATIONS.length > 0, detail: CSP_VIOLATIONS.length ? CSP_VIOLATIONS.length + ' CSP violation event(s) observed since the diagnostic module loaded: ' + CSP_VIOLATIONS.slice(0,8).map(item => item.directive + ' (' + item.disposition + ', ' + (item.blocked || 'blocked source hidden') + ')').join('; ') : 'No CSP violation events have been observed since the diagnostic module loaded. This is a current-session observation, not a penetration test.' }), 'Security');`,
+    "CSP policy quality and violation checks");
+
+  const pwaMarker = '      // G. Per-control and select-option audit. This is a static census; it never activates controls.';
+  const pwaChecks = `      await run('Web app manifest and install metadata', async () => {
+        const link = document.querySelector('link[rel="manifest"]');
+        if (!link) return { ok: false, warning: true, detail: 'No web app manifest link is declared.' };
+        const response = await fetch(link.href, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });
+        if (!response.ok) return { ok: false, detail: 'Web app manifest returned HTTP ' + response.status + '.' };
+        const data = await response.json();
+        const start = new URL(data.start_url || data.id || '.', response.url);
+        const scope = new URL(data.scope || '.', response.url);
+        const icons = Array.isArray(data.icons) ? data.icons : [];
+        const has192 = icons.some(icon => String(icon.sizes || '').split(/\\s+/).includes('192x192'));
+        const has512 = icons.some(icon => String(icon.sizes || '').split(/\\s+/).includes('512x512'));
+        const aligned = start.origin === location.origin && start.pathname.startsWith(deployment.pathname) && scope.origin === location.origin && scope.pathname.startsWith(deployment.pathname);
+        const valid = Boolean(data.name && data.short_name && data.display && aligned && has192 && has512);
+        return { ok: valid, warning: !valid, detail: 'Manifest HTTP ' + response.status + '; name=' + Boolean(data.name) + ', short_name=' + Boolean(data.short_name) + ', display=' + (data.display || 'missing') + ', start/scope inside CURIOID=' + aligned + ', 192px icon=' + has192 + ', 512px icon=' + has512 + '.' };
+      }, 'PWA');
+      await run('PWA raster icon integrity', async () => {
+        const link = document.querySelector('link[rel="manifest"]');
+        if (!link) return { ok: false, warning: true, detail: 'No web app manifest is available for icon checks.' };
+        const response = await fetch(link.href, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });
+        if (!response.ok) return { ok: false, warning: true, detail: 'Manifest unavailable; icon checks were skipped.' };
+        const data = await response.json();
+        const icons = (Array.isArray(data.icons) ? data.icons : []).filter(icon => /(?:^|\\s)(?:192x192|512x512)(?:\\s|$)/.test(String(icon.sizes || '')) && /image\\/png/i.test(icon.type || ''));
+        if (icons.length < 2) return { ok: false, warning: true, detail: 'The manifest does not declare both 192x192 and 512x512 PNG icons.' };
+        const checks = await Promise.all(icons.slice(0,2).map(async icon => {
+          const url = new URL(icon.src, response.url);
+          if (url.origin !== location.origin || !url.pathname.startsWith(deployment.pathname)) return { ok: false, detail: 'Icon URL outside CURIOID scope.' };
+          const asset = await fetch(url, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });
+          if (!asset.ok) return { ok: false, detail: 'HTTP ' + asset.status + ' for ' + url.pathname };
+          const bytes = new Uint8Array(await asset.arrayBuffer());
+          const png = bytes.length > 24 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+          return { ok: png, detail: url.pathname + ': ' + bytes.length + ' bytes, PNG signature=' + png };
+        }));
+        return { ok: checks.every(item => item.ok), warning: checks.some(item => !item.ok), detail: checks.map(item => item.detail).join('; ') };
+      }, 'PWA');
+      await run('Service worker script and scope safety', async () => {
+        if (!('serviceWorker' in navigator)) return { ok: false, warning: true, detail: 'Service Worker API is unavailable in this browser.' };
+        const registration = await navigator.serviceWorker.getRegistration(deployment.pathname);
+        if (!registration) return { ok: false, warning: true, detail: 'No service worker registration controls the CURIOID deployment path.' };
+        const workerUrl = registration.active?.scriptURL || registration.waiting?.scriptURL || registration.installing?.scriptURL || '';
+        let safeWorker = false;
+        try { const url = new URL(workerUrl); safeWorker = url.origin === location.origin && url.pathname.startsWith(deployment.pathname); } catch { }
+        const scope = new URL(registration.scope);
+        const safeScope = scope.origin === location.origin && scope.pathname.startsWith(deployment.pathname) && deployment.pathname.startsWith(scope.pathname);
+        return { ok: safeWorker && safeScope, warning: !safeWorker || !safeScope, detail: 'Worker=' + (workerUrl || 'not active') + '; worker URL same-origin/in-scope=' + safeWorker + '; registration scope=' + scope.pathname + '; scope safely contains current app=' + safeScope + '.' };
+      }, 'PWA');
+      await run('Cross-origin isolation and embedder policy', () => {
+        const coop = headerValue('cross-origin-opener-policy');
+        const coep = headerValue('cross-origin-embedder-policy');
+        const corp = headerValue('cross-origin-resource-policy');
+        const requiresIsolation = document.querySelector('[data-requires-cross-origin-isolation="true"]') !== null;
+        const ok = !requiresIsolation || Boolean(window.crossOriginIsolated);
+        return { ok, warning: requiresIsolation && !window.crossOriginIsolated, detail: 'crossOriginIsolated=' + Boolean(window.crossOriginIsolated) + '; COOP=' + (coop || 'not exposed') + '; COEP=' + (coep || 'not exposed') + '; CORP=' + (corp || 'not exposed') + '. Isolation is optional unless the app declares a dependency on isolated APIs.' };
+      }, 'Security');
+
+`;
+  health = one(health, pwaMarker, pwaChecks + pwaMarker, "PWA and worker diagnostics");
+
+  const performanceMarker = "      await run('Largest Contentful Paint observation support', () => ({";
+  const performanceChecks = `      await run('Current-session paint and interaction signals', () => {
+        const lcp = RENDER_SIGNALS.lcp.length ? Math.max(...RENDER_SIGNALS.lcp.map(item => item.startTime || 0)) : null;
+        const cls = RENDER_SIGNALS.layout.filter(item => !item.hadRecentInput).reduce((sum, item) => sum + (item.value || 0), 0);
+        const durations = RENDER_SIGNALS.events.filter(item => item.interactionId > 0 && Number.isFinite(item.duration)).map(item => item.duration).sort((a,b) => a-b);
+        const p75 = durations.length ? durations[Math.min(durations.length - 1, Math.ceil(durations.length * .75) - 1)] : null;
+        const longFrames = RENDER_SIGNALS.frames.filter(item => item.duration >= 50);
+        const warnings = [];
+        if (lcp !== null && lcp > 2500) warnings.push('LCP sample exceeds 2.5 s');
+        if (cls > .1) warnings.push('CLS sample exceeds 0.1');
+        if (p75 !== null && p75 > 200) warnings.push('interaction p75 exceeds 200 ms');
+        if (longFrames.length) warnings.push(longFrames.length + ' long animation frame(s) observed');
+        const sampled = lcp !== null || RENDER_SIGNALS.layout.length > 0 || p75 !== null || RENDER_SIGNALS.frames.length > 0;
+        return { ok: sampled && warnings.length === 0, warning: !sampled || warnings.length > 0, detail: 'Current-session only, not field Web Vitals: LCP=' + (lcp === null ? 'not sampled' : Math.round(lcp) + ' ms') + '; CLS=' + cls.toFixed(3) + '; interaction p75=' + (p75 === null ? 'not sampled' : Math.round(p75) + ' ms') + ' across ' + durations.length + ' events; long animation frames=' + longFrames.length + '. ' + (warnings.join('; ') || 'No threshold candidates in this sample.') };
+      }, 'Performance');
+      await run('Resource transfer and duplicate-load budget', () => {
+        const entries = resources.filter(item => item.name && item.startTime >= 0);
+        const transfer = entries.reduce((sum,item) => sum + (item.transferSize || 0),0);
+        const slow = entries.filter(item => item.duration > 1500);
+        const counts = new Map();
+        for (const item of entries) counts.set(item.name,(counts.get(item.name)||0)+1);
+        const duplicates = [...counts].filter(([,count]) => count > 1).map(([name,count]) => ({path:safePath(name),count}));
+        const warnings = [];
+        if (transfer > 5 * 1024 * 1024) warnings.push('initial measurable transfer exceeds 5 MB');
+        if (slow.length) warnings.push(slow.length + ' resource(s) exceed 1.5 s');
+        if (duplicates.length) warnings.push(duplicates.length + ' duplicate resource URL(s)');
+        return { ok: warnings.length === 0, warning: warnings.length > 0, detail: entries.length + ' initial resource entries; ' + formatBytes(transfer) + ' measurable transfer; ' + slow.length + ' slow resources; ' + duplicates.length + ' duplicate URLs. ' + (warnings.join('; ') || 'No candidates detected. Cross-origin byte sizes may be hidden unless Timing-Allow-Origin is exposed.') };
+      }, 'Performance');
+      await run('Back-forward cache eligibility evidence', () => {
+        const nav = performance.getEntriesByType('navigation')[0];
+        const reasons = nav?.notRestoredReasons?.reasons || [];
+        const blocked = reasons.map(item => item.reason || 'unknown');
+        return { ok: blocked.length === 0, warning: blocked.length > 0 || !('notRestoredReasons' in (nav || {})), detail: 'Navigation type=' + (nav?.type || 'unavailable') + '; bfcache API=' + Boolean(nav && 'notRestoredReasons' in nav) + '; reported blockers=' + (blocked.join(', ') || 'none exposed') + '. A page must be navigated away from and restored to confirm actual eligibility.' };
+      }, 'Performance');
+`;
+  health = one(health, performanceMarker, performanceChecks + performanceMarker, "advanced rendering and performance signals");
+
+  const contrastMarker = "      await run('Positive tabindex sequence', () => {";
+  const contrastCheck = `      await run('WCAG text contrast candidates', () => {
+        const parse = value => {
+          const match = String(value || '').match(/rgba?\\(([^)]+)\\)/i);
+          if (!match) return null;
+          const values = match[1].replace(/\\//g,' ').split(/[\\s,]+/).filter(Boolean).map(Number);
+          if (values.length < 3 || values.slice(0,3).some(value => !Number.isFinite(value))) return null;
+          return values;
+        };
+        const luminance = color => color.slice(0,3).map(value => { const c = Math.max(0,Math.min(255,value))/255; return c <= .04045 ? c/12.92 : Math.pow((c+.055)/1.055,2.4); }).reduce((sum,value,index) => sum + value*[.2126,.7152,.0722][index],0);
+        const nodes = [...document.querySelectorAll('body *')].filter(node => isRendered(node) && node.children.length === 0 && clampText(node.textContent,240));
+        const failures = [], skipped = [];
+        for (const node of nodes.slice(0,500)) {
+          const style = getComputedStyle(node), size = parseFloat(style.fontSize) || 16;
+          const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+          if (style.opacity !== '1' || style.textShadow !== 'none') { skipped.push(1); continue; }
+          const foreground = parse(style.color);
+          if (!foreground || (foreground[3] !== undefined && foreground[3] < .98)) { skipped.push(1); continue; }
+          let parent = node, background = null, unsupported = false;
+          while (parent && parent !== document.documentElement) {
+            const bg = getComputedStyle(parent);
+            if (bg.backgroundImage && bg.backgroundImage !== 'none') { unsupported = true; break; }
+            const color = parse(bg.backgroundColor);
+            if (color && (color[3] === undefined || color[3] > .98)) { background = color; break; }
+            parent = parent.parentElement;
+          }
+          if (unsupported || !background) { skipped.push(1); continue; }
+          const a = luminance(foreground), b = luminance(background), ratio = (Math.max(a,b)+.05)/(Math.min(a,b)+.05), required = large ? 3 : 4.5;
+          if (ratio < required) failures.push({element:node.id ? '#'+node.id : node.tagName.toLowerCase(),ratio:Number(ratio.toFixed(2)),required});
+        }
+        return { ok: failures.length === 0 && nodes.length > 0, warning: failures.length > 0 || nodes.length === 0, detail: nodes.length + ' visible text nodes sampled; ' + failures.length + ' likely contrast failure(s); ' + skipped.length + ' skipped due to opacity, shadows or complex backgrounds. Examples: ' + JSON.stringify(failures.slice(0,10)) + '. Heuristic only, not a full WCAG audit.' };
+      }, 'Accessibility');
+`;
+  health = one(health, contrastMarker, contrastCheck + contrastMarker, "WCAG contrast heuristic");
+
+  health = one(health,
+    '        observedErrors: currentErrors,\n        performance: { resources: resources.length, diagnosticProbes: diagnosticProbeCount, longTasks: longTasks.length, navigationMs: navigation ? Math.round(navigation.loadEventEnd) : null },',
+    '        observedErrors: currentErrors,\n        observedSecurityPolicyViolations: CSP_VIOLATIONS.slice(),\n        performance: { resources: resources.length, diagnosticProbes: diagnosticProbeCount, longTasks: longTasks.length, navigationMs: navigation ? Math.round(navigation.loadEventEnd) : null, renderSignals: { lcp: RENDER_SIGNALS.lcp.length, layout: RENDER_SIGNALS.layout.length, events: RENDER_SIGNALS.events.length, longAnimationFrames: RENDER_SIGNALS.frames.length } },',
+    "include security and rendering telemetry");
+}
+applyAdvancedDiagnostics();
 const healthVersion = createHash('sha256').update(Buffer.from(health)).digest('hex').slice(0, 16);
 panel = one(panel,
   "    const url = new URL('runtime/diagnostics/health-check.js', new URL('.', location.href));",
