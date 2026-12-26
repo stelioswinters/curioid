@@ -44,7 +44,7 @@ try {
       // probe budget, so recognize same-origin app-prefix checks generically.
       const headers = request.headers();
       const failure = request.failure()?.errorText || 'unknown';
-      const boundedAppProbe = /^bytes=0-\\d+$/.test(headers.range || '') && url.pathname.includes('/apps/');
+      const boundedAppProbe = /^bytes=0-\d+$/.test(headers.range || '') && url.pathname.includes('/apps/');
       // A navigation superseded by a later user/test navigation reports
       // ERR_ABORTED. The active destination is independently asserted below;
       // keep all non-navigation aborts visible as real request failures.
