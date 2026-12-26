@@ -39,16 +39,17 @@ try {
     try {
       const url = new URL(request.url());
       if (url.origin !== new URL(baseUrl).origin) return;
-      // The full Health Check deliberately fetches only the first 64 KB of
-      // each same-origin app route, then cancels the remaining response body.
-      // Chromium reports those intentional Range-stream cancellations as
-      // requestfailed even when the HTTP response itself is healthy. The
-      // route and thumbnail outcome is verified from the Health Check report.
+      // The Health Check reads a bounded HTML prefix, then intentionally
+      // cancels the remaining response body. Range values may change with its
+      // probe budget, so recognize same-origin app-prefix checks generically.
       const headers = request.headers();
       const failure = request.failure()?.errorText || 'unknown';
-      const boundedAppProbe = headers.range === 'bytes=0-65535' && url.pathname.includes('/apps/');
-      const supersededHomepageNavigation = failure === 'net::ERR_ABORTED' && url.pathname === new URL(baseUrl).pathname;
-      if (boundedAppProbe || supersededHomepageNavigation) return;
+      const boundedAppProbe = /^bytes=0-\\d+$/.test(headers.range || '') && url.pathname.includes('/apps/');
+      // A navigation superseded by a later user/test navigation reports
+      // ERR_ABORTED. The active destination is independently asserted below;
+      // keep all non-navigation aborts visible as real request failures.
+      const supersededNavigation = failure === 'net::ERR_ABORTED' && request.isNavigationRequest();
+      if (boundedAppProbe || supersededNavigation) return;
       failures.push('request failed (' + failure + '): ' + request.url());
     } catch {}
   });
