@@ -164,12 +164,6 @@ homepage = replaceTextOnce(
 homepage = homepage.replaceAll('turnIndex * 4 + index', 'turnIndex * 3 + index');
 homepage = replaceTextOnce(
   homepage,
-  'Four larger previews in each turn. Swipe within a group on smaller screens to see all four.',
-  'Three larger previews per turn. Use the arrows to browse, or swipe the cards on touch screens.',
-  'restore spacious three-card carousel guidance',
-);
-homepage = replaceTextOnce(
-  homepage,
   '<span>MODE</span>',
   '<span>EXPERIENCE</span>',
   'restore the original Settings experience label',
@@ -209,7 +203,7 @@ homepage = replaceTextOnce(homepage,
   'restore 629 featured heading');
 homepage = replaceTextOnce(homepage,
   '<p class="section-note">Choose a card to open it. You can always come back and try something else.</p>',
-  '<p class="section-note">Four larger previews in each turn. Swipe within a group on smaller screens to see all four.</p>',
+  '<p class="section-note">Three larger previews per turn. Use the arrows to browse, or swipe the cards on touch screens.</p>',
   'restore 629 featured note');
 
 const discoveryStart = homepage.indexOf('<section class="discovery-section" id="discover"');
