@@ -252,7 +252,7 @@ function applyDiagnosticReliabilityPatch() {
       }, 'Security');`;
   health = rx(health, /      await run\('Homepage response headers',[\s\S]*?\n      \}, 'Security'\);/, newHeader, "resilient homepage header probe");
 
-  const oldDisposableDatabase = String.raw\`      await run('IndexedDB disposable transaction', async () => {
+  const oldDisposableDatabase = String.raw`      await run('IndexedDB disposable transaction', async () => {
         if (!indexedDB) return { ok: false, warning: true, detail: 'IndexedDB is unavailable.' };
         const db = await openDatabase(dbName, 'probe');
         try {
@@ -260,8 +260,8 @@ function applyDiagnosticReliabilityPatch() {
           const read = await idbRequest(db.transaction('probe', 'readonly').objectStore('probe').get('sample'));
           return { ok: read === 'ok', detail: 'A disposable IndexedDB record was written and read; the temporary database is deleted after the test.' };
         } finally { db.close(); await deleteDatabase(dbName); }
-      }, 'Storage');\`;
-  const newDisposableDatabase = String.raw\`      await run('IndexedDB disposable transaction', async () => {
+      }, 'Storage');`;
+  const newDisposableDatabase = String.raw`      await run('IndexedDB disposable transaction', async () => {
         if (!indexedDB) return { ok: false, warning: true, detail: 'IndexedDB is unavailable.' };
         const db = await openDatabase(dbName, 'probe');
         try {
@@ -284,7 +284,7 @@ function applyDiagnosticReliabilityPatch() {
           await readDone;
           return { ok: writeKey === 'sample' && read === 'ok', detail: 'A disposable IndexedDB record was written, committed, read and fully closed before the temporary database was deleted.' };
         } finally { db.close(); await deleteDatabase(dbName); }
-      }, 'Storage');\`;
+      }, 'Storage');`;
   health = one(health, oldDisposableDatabase, newDisposableDatabase, 'wait for disposable IndexedDB transactions before database deletion');
 
   const oldRoute = `            const controller = new AbortController();
