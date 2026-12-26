@@ -271,8 +271,10 @@ function applyDiagnosticReliabilityPatch() {
             writeTx.onabort = () => reject(writeTx.error || new Error('IndexedDB write transaction aborted.'));
             writeTx.onerror = () => reject(writeTx.error || new Error('IndexedDB write transaction failed.'));
           });
-          const writeKey = await idbRequest(writeTx.objectStore('probe').put('ok', 'sample'));
-          await writeDone;
+          const [writeKey] = await Promise.all([
+            idbRequest(writeTx.objectStore('probe').put('ok', 'sample')),
+            writeDone
+          ]);
 
           const readTx = db.transaction('probe', 'readonly');
           const readDone = new Promise((resolve, reject) => {
@@ -280,12 +282,28 @@ function applyDiagnosticReliabilityPatch() {
             readTx.onabort = () => reject(readTx.error || new Error('IndexedDB read transaction aborted.'));
             readTx.onerror = () => reject(readTx.error || new Error('IndexedDB read transaction failed.'));
           });
-          const read = await idbRequest(readTx.objectStore('probe').get('sample'));
-          await readDone;
+          const [read] = await Promise.all([
+            idbRequest(readTx.objectStore('probe').get('sample')),
+            readDone
+          ]);
           return { ok: writeKey === 'sample' && read === 'ok', detail: 'A disposable IndexedDB record was written, committed, read and fully closed before the temporary database was deleted.' };
         } finally { db.close(); await deleteDatabase(dbName); }
       }, 'Storage');`;
   health = one(health, oldDisposableDatabase, newDisposableDatabase, 'wait for disposable IndexedDB transactions before database deletion');
+
+  health = one(health,
+    "          const value = await idbRequest(db.transaction('probe', 'readonly').objectStore('probe').get('sample'));",
+    \`          const readTx = db.transaction('probe', 'readonly');
+          const readDone = new Promise((resolve, reject) => {
+            readTx.oncomplete = () => resolve(true);
+            readTx.onabort = () => reject(readTx.error || new Error('IndexedDB rollback read transaction aborted.'));
+            readTx.onerror = () => reject(readTx.error || new Error('IndexedDB rollback read transaction failed.'));
+          });
+          const [value] = await Promise.all([
+            idbRequest(readTx.objectStore('probe').get('sample')),
+            readDone
+          ]);\`,
+    'wait for rollback canary read transaction completion');
 
   const oldRoute = `            const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), ROUTE_TIMEOUT_MS);
