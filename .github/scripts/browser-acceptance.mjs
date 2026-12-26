@@ -43,6 +43,44 @@ try {
     }
     await page.waitForTimeout(100);
     await runAccessibilityAudit(route || 'homepage');
+    await auditNarrowTextFlow(route || 'homepage');
+  }
+
+  async function auditNarrowTextFlow(routeLabel) {
+    const originalViewport = page.viewportSize() || { width: 1365, height: 900 };
+    await page.setViewportSize({ width: 320, height: originalViewport.height });
+    await page.waitForTimeout(60);
+    const issues = await page.evaluate(() => {
+      const selector = 'h1,h2,h3,h4,h5,h6,p,li,label,legend,summary,figcaption,blockquote,a,button,[role="button"],output,.description,.help,.status,.message,.readout,.notice,.toast,.meta';
+      return Array.from(document.querySelectorAll(selector)).flatMap((element) => {
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        const text = (element.innerText || element.getAttribute('aria-label') || '').trim();
+        const letters = Array.from(text).filter((character) => /[\\p{L}\\p{N}]/u.test(character)).length;
+        const fontSize = Number.parseFloat(style.fontSize) || 12;
+        const lineHeight = Number.parseFloat(style.lineHeight) || fontSize * 1.35;
+        const estimatedLines = Math.round(rect.height / lineHeight);
+        if (style.display === 'none' || style.visibility === 'hidden' || rect.width < 1 || rect.height < 1 || letters < 8) return [];
+        if (rect.width >= fontSize * 1.65 || estimatedLines < Math.max(5, letters * 0.55) || rect.height < fontSize * 5) return [];
+        return [{
+          tag: element.tagName.toLowerCase(),
+          className: typeof element.className === 'string' ? element.className.slice(0, 100) : '',
+          text: text.slice(0, 90),
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+          fontSize,
+          estimatedLines,
+          letters,
+          overflowWrap: style.overflowWrap,
+          wordBreak: style.wordBreak,
+        }];
+      }).slice(0, 20);
+    });
+    if (issues.length) {
+      console.error('Narrow text-flow issues [' + routeLabel + ']: ' + JSON.stringify(issues));
+      recordFailure('Ordinary text is collapsing into narrow one-character columns on ' + routeLabel + '.');
+    }
+    await page.setViewportSize(originalViewport);
   }
 
   const accessibilityFindings = [];
@@ -74,6 +112,10 @@ try {
             summary: node.failureSummary?.slice(0, 450) || '',
           })),
         });
+        console.warn('A11Y DETAIL [' + routeLabel + '] ' + (violation.impact || 'unknown') + ' ' + violation.id + ': ' + violation.help);
+        for (const node of violation.nodes.slice(0, 3)) {
+          console.warn('A11Y TARGET [' + routeLabel + '] ' + JSON.stringify(node.target) + ' ' + (node.failureSummary || '').replace(/\\s+/g, ' ').slice(0, 350));
+        }
       }
       console.log('A11y audit ' + routeLabel + ': ' + result.violations.length + ' violation rules, ' + result.passes.length + ' passes, ' + result.incomplete.length + ' manual-review items.');
     } catch (error) {
