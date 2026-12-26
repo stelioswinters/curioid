@@ -124,6 +124,44 @@ try {
   }
 
   await visit('', 'Try one thing, then follow it.');
+  // Guard the restored v0.3.629 homepage hierarchy while retaining newer controls.
+  for (const [selector, label] of [
+    ['.sidebar-categories', 'Always-visible category navigation'],
+    ['.featured-quickstart', 'Featured carousel in Basic mode'],
+    ['.time-picks', 'Time-based starter cards in Basic mode'],
+    ['.daily-spark', 'Daily Spark in Basic mode'],
+    ['#random-experience', 'New random-app top control'],
+    ['#homepage-settings', 'New Settings top control'],
+    ['.topbar-identity', 'CURIOID topbar wordmark'],
+    ['.sidebar-brand', 'CURIOID sidebar wordmark'],
+    ['.footer-wordmark', 'CURIOID footer wordmark'],
+  ]) {
+    const element = page.locator(selector).first();
+    if (await element.count() !== 1 || !(await element.isVisible())) {
+      recordFailure(label + ' is missing or hidden in the default homepage.');
+    }
+  }
+  const legacyIntentCards = page.locator('.intent-grid .intent-card[data-intent-categories]');
+  if (await legacyIntentCards.count() !== 6) {
+    recordFailure('The restored homepage must show all six v0.3.629 intent cards.');
+  }
+  if (await page.locator('.beginner-intent-grid').count()) {
+    recordFailure('The newer four-card beginner grid is still replacing the v0.3.629 six-card layout.');
+  }
+  const intentColumns = await page.locator('.intent-grid').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').filter(Boolean).length).catch(() => 0);
+  if (intentColumns !== 3) recordFailure('The desktop homepage intent grid should use the original three-column layout; found ' + intentColumns + ' columns.');
+  const quickGuide = page.locator('#homepage-quick-guide');
+  const quickGuideButton = page.locator('#homepage-show-quick-guide');
+  if (await quickGuide.isVisible()) recordFailure('The first-visit quick guide should not cover the restored 629 homepage by default.');
+  if (await quickGuideButton.getAttribute('aria-expanded') !== 'false') recordFailure('The Settings quick-guide control should start in the collapsed state.');
+  const homepageSettings = page.locator('#homepage-settings');
+  if (await homepageSettings.locator('summary').count() === 1) {
+    await homepageSettings.locator('summary').click();
+    await quickGuideButton.click();
+    if (!(await quickGuide.isVisible())) recordFailure('The quick guide cannot be reopened from Settings.');
+    await page.locator('#homepage-dismiss-quick-guide').click();
+    if (await quickGuide.isVisible()) recordFailure('The quick guide dismiss action did not hide it.');
+  }
   const modeToggle = page.locator('#homepage-settings-mode-toggle');
   const settings = page.locator('#homepage-settings');
   const homepageThumbs = await page.locator('img.app-screenshot').count();
