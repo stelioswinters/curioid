@@ -38,6 +38,7 @@ function syncVisibleReleaseLabels() {
   const sourceRoot = path.join(projectRoot, 'src');
   let updatedFiles = 0;
   let updatedLabels = 0;
+  const changedPageOutputs = new Set();
 
   function visit(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -53,6 +54,14 @@ function syncVisibleReleaseLabels() {
       fs.writeFileSync(absolute, source.split(previousLabel).join(currentLabel));
       updatedFiles++;
       updatedLabels += count;
+      const sourceRelative = path.relative(sourceRoot, absolute).split(path.sep).join('/');
+      if (sourceRelative.startsWith('pages/') && sourceRelative.endsWith('.astro')) {
+        const route = sourceRelative.slice('pages/'.length);
+        const outputPath = route.endsWith('/index.astro')
+          ? route.slice(0, -'index.astro'.length) + 'index.html'
+          : route.replace(/\\.astro$/, '.html');
+        changedPageOutputs.add(outputPath);
+      }
     }
   }
 
@@ -62,6 +71,12 @@ function syncVisibleReleaseLabels() {
   } else {
     console.log('Updated ' + updatedLabels + ' visible app release labels across ' + updatedFiles + ' files to ' + currentLabel + '.');
   }
+  const releasePageOutputs = [...changedPageOutputs].sort();
+  if (!releasePageOutputs.includes('apps/dark-looper/index.html') || !releasePageOutputs.includes('apps/sound-garden/index.html')) {
+    throw new Error('D4RK L00P3R and Sound Garden must both be included in the release-label synchronization set.');
+  }
+  fs.writeFileSync(path.join(projectRoot, '.curioid-release-pages.json'), JSON.stringify(releasePageOutputs, null, 2) + '\\n');
+  console.log('Recorded ' + releasePageOutputs.length + ' compiled pages for exact release-label verification.');
 
   const stale = [];
   function verify(directory) {
