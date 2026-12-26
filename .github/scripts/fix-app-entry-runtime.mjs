@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const distRoot = path.resolve(process.argv[2] || 'dist');
+
+function sha256Token(source) {
+  return "'sha256-" + crypto.createHash('sha256').update(source, 'utf8').digest('base64') + "'";
+}
+
+function addScriptHash(pagePath, hashToken, label) {
+  const source = fs.readFileSync(pagePath, 'utf8');
+  const metaPattern = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"[^>]*>/i;
+  const meta = source.match(metaPattern);
+  if (!meta) throw new Error(label + ': Content-Security-Policy meta tag was not found.');
+
+  const policy = meta[1];
+  const scriptStart = policy.indexOf("script-src 'self'");
+  if (scriptStart < 0) throw new Error(label + ': script-src self directive was not found.');
+  const scriptEnd = policy.indexOf(';', scriptStart);
+  if (scriptEnd < 0) throw new Error(label + ': script-src directive terminator was not found.');
+
+  const scriptDirective = policy.slice(scriptStart, scriptEnd);
+  if (scriptDirective.includes(hashToken)) return false;
+
+  const updatedDirective = scriptDirective.replace("script-src 'self'", "script-src 'self' " + hashToken);
+  const updatedPolicy = policy.slice(0, scriptStart) + updatedDirective + policy.slice(scriptEnd);
+  const updatedMeta = meta[0].replace(meta[1], updatedPolicy);
+  fs.writeFileSync(pagePath, source.replace(meta[0], updatedMeta));
+  return true;
+}
+
+function patchHypnograft() {
+  const pagePath = path.join(distRoot, 'apps', 'hypnograft', 'index.html');
+  if (!fs.existsSync(pagePath)) throw new Error('Hypnograft wrapper is missing: ' + pagePath);
+  let page = fs.readFileSync(pagePath, 'utf8');
+  const scriptPattern = /<script>([\s\S]*?)<\/script>/gi;
+  const scripts = [...page.matchAll(scriptPattern)].filter(match =>
+    match[1].includes('waitForCurrentRootWorker') && match[1].includes('startWorkspace')
+  );
+  if (scripts.length !== 1) {
+    throw new Error('Expected one Hypnograft worker-gated wrapper script; found ' + scripts.length + '.');
+  }
+
+  const oldBlock = /window\.addEventListener\('load', async \(\) => \{\s*const ready = await waitForCurrentRootWorker\(\);[\s\S]*?if \(!ready\) setFallbackStatus\(\);\s*\}, \{ once: true \}\);/;
+  const newBlock = [
+    "window.addEventListener('load', () => {",
+    "  frame.addEventListener('load', () => {",
+    "    if (hasCurrentController()) setReadyStatus();",
+    "    else setFallbackStatus();",
+    "  }, { once: true });",
+    "  startWorkspace();",
+    "  waitForCurrentRootWorker().then(ready => {",
+    "    if (ready) setReadyStatus();",
+    "    else setFallbackStatus();",
+    "  }).catch(setFallbackStatus);",
+    "}, { once: true });"
+  ].join('\n');
+
+  const script = scripts[0];
+  const updatedBody = script[1].replace(oldBlock, newBlock);
+  if (updatedBody === script[1]) {
+    if (script[1].includes('waitForCurrentRootWorker().then(ready =>')) {
+      console.log('Hypnograft iframe already starts independently of service-worker readiness.');
+      return;
+    }
+    throw new Error('Hypnograft wrapper event block did not match the expected worker gate.');
+  }
+
+  const updatedScript = '<script>' + updatedBody + '</script>';
+  page = page.slice(0, script.index) + updatedScript + page.slice(script.index + script[0].length);
+  fs.writeFileSync(pagePath, page);
+  const hash = sha256Token(updatedBody);
+  addScriptHash(pagePath, hash, 'Hypnograft');
+  const verified = fs.readFileSync(pagePath, 'utf8');
+  if (!verified.includes(hash)) throw new Error('Hypnograft updated inline-script hash was not added to CSP.');
+  console.log('Hypnograft now starts its workspace immediately and checks offline readiness independently.');
+}
+
+function patchSandboxPreviewCsp() {
+  const chunkDir = path.join(distRoot, 'generated', 'chunks');
+  if (!fs.existsSync(chunkDir)) throw new Error('Generated chunk directory is missing: ' + chunkDir);
+  const chunks = fs.readdirSync(chunkDir).filter(name => /^sandbox-preview-sanitizer-.*\.js$/.test(name));
+  if (chunks.length !== 1) {
+    throw new Error('Expected one sandbox preview sanitizer chunk; found ' + chunks.length + '.');
+  }
+  const chunkPath = path.join(chunkDir, chunks[0]);
+  const chunk = fs.readFileSync(chunkPath, 'utf8');
+  const runtimePattern = /var SANDBOX_PREVIEW_RUNTIME = String\.raw\x60([\s\S]*?)\x60;/;
+  const runtimeMatches = [...chunk.matchAll(new RegExp(runtimePattern.source, 'g'))];
+  if (runtimeMatches.length !== 1) {
+    throw new Error('Expected one compiled Sandbox preview runtime; found ' + runtimeMatches.length + '.');
+  }
+  const hash = sha256Token(runtimeMatches[0][1]);
+  const pagePath = path.join(distRoot, 'apps', 'doors98', 'index.html');
+  if (!fs.existsSync(pagePath)) throw new Error('Doors98 host page is missing: ' + pagePath);
+  const changed = addScriptHash(pagePath, hash, 'Doors98 Sandbox preview');
+  console.log(changed
+    ? 'Doors98 CSP now authorizes only the SHA-256-pinned isolated Sandbox preview runtime.'
+    : 'Doors98 CSP already authorizes the exact SHA-256-pinned Sandbox preview runtime.');
+}
+
+patchSandboxPreviewCsp();
+patchHypnograft();
