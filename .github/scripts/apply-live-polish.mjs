@@ -132,7 +132,7 @@ const refreshedFeaturedOrder = [
   "  ['museum-almost', 'throat-lab', 'liminal-vault'],",
   "  ['resonance', 'until-0559', 'quiet-wing'],",
   "  ['tethered-void', 'threshold', 'gravity-garden'],",
-  "  ['impossible-objects', 'dream-index', 'sound-garden'],",
+  "  ['impossible-objects', 'dream-index', 'frequency-garden'],",
   '];',
 ].join(String.fromCharCode(10));
 assert.ok(featuredOrderPattern.test(homepage), 'Featured experience groups are missing.');
