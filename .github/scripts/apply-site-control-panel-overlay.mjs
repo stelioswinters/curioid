@@ -129,7 +129,10 @@ if (!patchedPanelSource.includes(healthLoadFallbackMarker)) {
   const marker = 'CURIOID_HEALTH_CHECK_LOAD_FALLBACK_V1';
   document.addEventListener('error', (event) => {
     const script = event.target;
-    if (!(script instanceof HTMLScriptElement) || !/runtime\/diagnostics\/health-check\.js(?:\?|$)/i.test(script.src || '')) return;
+    if (!(script instanceof HTMLScriptElement)) return;
+    let scriptPath = '';
+    try { scriptPath = new URL(script.src).pathname; } catch { return; }
+    if (!scriptPath.endsWith('/runtime/diagnostics/health-check.js')) return;
     queueMicrotask(() => {
       const panel = document.querySelector('#siteControlCenter');
       const state = panel?.querySelector('[data-health-state]');
@@ -165,7 +168,7 @@ if (!patchedPanelSource.includes(healthLoadFallbackMarker)) {
         'PRIVACY',
         'This report is generated locally in your browser. It contains the page and asset paths above, not your saved project contents, passwords, form entries or browsing history.',
         'Review the report before sharing it.'
-      ].join('\\n');
+      ].join(String.fromCharCode(10));
       try {
         const previousUrl = download.getAttribute('href') || '';
         if (previousUrl.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
