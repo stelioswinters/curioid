@@ -104,7 +104,7 @@ async function interactInLaunchedApp(page) {
 }
 async function interact(page, popupScreenshotPath) {
   const before = await inspect(page);
-  const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|focus game|resume|grow|add bloom|new project|new game)\b/i;
+  const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|focus game|resume|grow|add bloom|first project|new project|new game)\b/i;
   const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export|restore|backup|import)\b/i;
   const nativeButtons = page.locator('button:visible:not([disabled]):not([type="submit"])');
   const roleButtons = page.locator('[role="button"]:visible:not([aria-disabled="true"])');
@@ -161,8 +161,9 @@ async function interact(page, popupScreenshotPath) {
     await chosenLink.click({ timeout: 2500 });
     const popup = await popupPromise;
     if (popup) {
-      const popupErrors = [], popupFailures = [];
+      const popupErrors = [], popupFailures = [], popupConsoleErrors = [];
       popup.on('pageerror', function (error) { popupErrors.push(msg(error)); });
+      popup.on('console', function(message){if(message.type()==='error')popupConsoleErrors.push(message.text().slice(0,2500));});
       popup.on('response', function (response) {
         try {
           const requested = new URL(response.url()), base = new URL(baseUrl);
@@ -178,8 +179,8 @@ async function interact(page, popupScreenshotPath) {
       if (popupScreenshotPath) await popup.screenshot({path:popupScreenshotPath,fullPage:false,animations:'disabled'}).catch(function(){});
       return { method: 'open-app', label: chosenLabel.slice(0, 90), href: href, popupTitle: popupState.title,
         popupBodyChars: popupState.bodyChars, popupControls: popupState.controls, popupInteraction: popupInteraction,
-        popupErrors: popupErrors, popupResourceFailures: popupFailures,
-        ok: (popupState.bodyChars >= 18 || popupState.canvases > 0 || popupState.frames > 0) && popupInteraction.ok && popupErrors.length === 0 && popupFailures.length === 0 };
+        popupErrors: popupErrors, popupConsoleErrors:popupConsoleErrors, popupResourceFailures: popupFailures,
+        ok: (popupState.bodyChars >= 18 || popupState.canvases > 0 || popupState.frames > 0) && popupInteraction.ok && popupErrors.length === 0 && popupConsoleErrors.every(function(x){return !/content security policy|violates the following/i.test(x);}) && popupFailures.length === 0 };
     }
     await page.waitForTimeout(200);
     return { method: 'internal-link', label: (chosenLabel || href || '').slice(0, 90), ok: (await inspect(page)).bodyChars >= 10 };
@@ -311,6 +312,15 @@ try {
         if(!mobileResponse||!mobileResponse.ok())throw new Error('Mobile route returned HTTP '+(mobileResponse?mobileResponse.status():'no response'));
         await mobilePage.waitForTimeout(app.id==='duo'?1400:450);
         if(app.id==='duo')await mobilePage.locator('#catalog .game-card,.game-card').first().waitFor({state:'visible',timeout:12000});
+        if(app.id==='hypnograft') {
+          await mobilePage.waitForFunction(() => {
+            const frame = document.querySelector('#hypnograft-frame');
+            const doc = frame && frame.contentDocument;
+            return !!(frame && frame.src && doc && doc.readyState === 'complete' &&
+              ((doc.body && doc.body.innerText.trim().length > 180) ||
+               doc.querySelectorAll('button,input,textarea,select').length > 10));
+          }, null, {timeout:15000});
+        }
         const mobile = await inspect(mobilePage);
         item.mobile = {bodyChars:mobile.bodyChars,controls:mobile.controls,canvases:mobile.canvases,frames:mobile.frames,
           viewportWidth:mobile.viewportWidth,documentWidth:mobile.documentWidth,horizontalOverflow:mobile.horizontalOverflow,
