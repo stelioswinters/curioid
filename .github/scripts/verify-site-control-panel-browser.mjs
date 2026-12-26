@@ -138,7 +138,7 @@ try {
     integrity: script.integrity,
     crossOrigin: script.crossOrigin,
   }));
-  const panelResponse = await page.request.get(panelScriptInfo.src, { headers: { 'Cache-Control': 'no-store' } });
+  const panelResponse = await context.request.get(panelScriptInfo.src, { headers: { 'Cache-Control': 'no-store' } });
   assert(panelResponse.ok(), 'Control Panel loader could not be independently fetched: HTTP ' + panelResponse.status());
   const panelBytes = await panelResponse.body();
   const actualPanelSha384 = 'sha384-' + createHash('sha384').update(panelBytes).digest('base64');
