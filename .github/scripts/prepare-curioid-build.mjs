@@ -279,12 +279,12 @@ const featuredTrackStyles = [
   '.featured-track[data-active-turn="1"] { transform: translateX(-25%); }',
   '.featured-track[data-active-turn="2"] { transform: translateX(-50%); }',
   '.featured-track[data-active-turn="3"] { transform: translateX(-75%); }',
-].join('\\n');
+].join('\n');
 const heroCssPath = 'src/styles/tokens-hero.css';
 let heroCss = read(heroCssPath);
 const featuredTrackMarker = '/* CURIOID CSP-safe featured carousel state. */';
 if (!heroCss.includes(featuredTrackMarker)) {
-  heroCss += '\\n\\n' + featuredTrackMarker + '\\n' + featuredTrackStyles + '\\n';
+  heroCss += '\n\n' + featuredTrackMarker + '\n' + featuredTrackStyles + '\n';
   write(heroCssPath, heroCss);
   console.log('Moved featured carousel transforms into CSP-safe stylesheet state.');
 }
@@ -296,11 +296,11 @@ replaceExactly(
   'Featured artwork removal of dynamic inline wave styles'
 );
 const waveValues = Array.from({ length: 25 }, (_, index) => 18 + ((index * 17) % 70));
-const waveCss = waveValues.map((value, index) => '.throat-wave i:nth-child(' + (index + 1) + ') { height: ' + value + '%; }').join('\\n  ');
+const waveCss = waveValues.map((value, index) => '.throat-wave i:nth-child(' + (index + 1) + ') { height: ' + value + '%; }').join('\n  ');
 replaceExactly(
   'src/components/FeaturedArtwork.astro',
   '.throat-wave i { flex: 1; height: var(--wave); border-radius: 4px; background: linear-gradient(#f5b5df,#8f8de0); box-shadow: 0 0 7px #dca4d755; }',
-  '.throat-wave i { flex: 1; height: 18%; border-radius: 4px; background: linear-gradient(#f5b5df,#8f8de0); box-shadow: 0 0 7px #dca4d755; }\\n  ' + waveCss,
+  '.throat-wave i { flex: 1; height: 18%; border-radius: 4px; background: linear-gradient(#f5b5df,#8f8de0); box-shadow: 0 0 7px #dca4d755; }\n  ' + waveCss,
   'Featured artwork stylesheet wave-height rules'
 );
 
@@ -319,7 +319,7 @@ function addInlineStyleCspHashes() {
       }
       if (!entry.name.endsWith('.astro')) continue;
       const source = fs.readFileSync(absolute, 'utf8');
-      const expression = /\\bstyle\\s*=\\s*(["'])(.*?)\\1/gs;
+      const expression = /\bstyle\s*=\s*(["'])(.*?)\1/gs;
       for (const match of source.matchAll(expression)) {
         const value = match[2].trim();
         if (value) values.add(value);
