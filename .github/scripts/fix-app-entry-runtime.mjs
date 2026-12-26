@@ -31,6 +31,23 @@ function addScriptHash(pagePath, hashToken, label) {
   return true;
 }
 
+function addStyleBlobSource(pagePath, label) {
+  const source = fs.readFileSync(pagePath, 'utf8');
+  const metaPattern = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"[^>]*>/i;
+  const meta = source.match(metaPattern);
+  if (!meta) throw new Error(label + ': Content-Security-Policy meta tag was not found.');
+  const policy = meta[1];
+  const directivePattern = /style-src-elem\s+([^;]+)/;
+  const directive = policy.match(directivePattern);
+  if (!directive) throw new Error(label + ': style-src-elem directive was not found.');
+  if (/\bblob:\b/.test(directive[1])) return false;
+  const updatedDirective = 'style-src-elem ' + directive[1] + ' blob:';
+  const updatedPolicy = policy.replace(directive[0], updatedDirective);
+  const updatedMeta = meta[0].replace(meta[1], updatedPolicy);
+  fs.writeFileSync(pagePath, source.replace(meta[0], updatedMeta));
+  return true;
+}
+
 function patchHypnograft() {
   const pagePath = path.join(distRoot, 'apps', 'hypnograft', 'index.html');
   if (!fs.existsSync(pagePath)) throw new Error('Hypnograft wrapper is missing: ' + pagePath);
@@ -96,10 +113,38 @@ function patchSandboxPreviewCsp() {
   const pagePath = path.join(distRoot, 'apps', 'doors98', 'index.html');
   if (!fs.existsSync(pagePath)) throw new Error('Doors98 host page is missing: ' + pagePath);
   const changed = addScriptHash(pagePath, hash, 'Doors98 Sandbox preview');
+  const styleChanged = addStyleBlobSource(pagePath, 'Doors98 Sandbox preview');
   console.log(changed
     ? 'Doors98 CSP now authorizes only the SHA-256-pinned isolated Sandbox preview runtime.'
     : 'Doors98 CSP already authorizes the exact SHA-256-pinned Sandbox preview runtime.');
+  console.log(styleChanged
+    ? 'Doors98 CSP now permits blob: stylesheets only in style-src-elem for the isolated preview.'
+    : 'Doors98 CSP already permits blob: stylesheets in style-src-elem.');
+}
+
+function patchEchoNoiseMobile() {
+  const pagePath = path.join(distRoot, 'apps', 'echonoise', 'index.html');
+  if (!fs.existsSync(pagePath)) throw new Error('Echonoise page is missing: ' + pagePath);
+  const html = fs.readFileSync(pagePath, 'utf8');
+  const stylesheetHrefs = [...html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g)].map(match => match[1]);
+  const cssFiles = stylesheetHrefs
+    .filter(href => href.startsWith('/curioid/_astro/'))
+    .map(href => path.join(distRoot, href.replace(/^\/curioid\//, '')));
+  const matchingFiles = cssFiles.filter(file => fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('.echo-live-indicator{'));
+  if (matchingFiles.length !== 1) {
+    throw new Error('Expected one Echonoise stylesheet with its live indicator; found ' + matchingFiles.length + '.');
+  }
+  const cssPath = matchingFiles[0];
+  const css = fs.readFileSync(cssPath, 'utf8');
+  const rule = '@media (max-width:680px){.echo-intro{flex-direction:column;align-items:flex-start}.echo-live-indicator{max-width:100%;white-space:normal;align-self:flex-start}}';
+  if (css.includes(rule)) {
+    console.log('Echonoise mobile intro already stacks its status badge without overflow.');
+    return;
+  }
+  fs.writeFileSync(cssPath, css + '\n' + rule + '\n');
+  console.log('Echonoise mobile intro now stacks its status badge below the heading.');
 }
 
 patchSandboxPreviewCsp();
 patchHypnograft();
+patchEchoNoiseMobile();
