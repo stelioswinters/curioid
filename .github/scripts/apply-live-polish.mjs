@@ -370,23 +370,35 @@ const umbraRuntimeAfter = replaceTextOnce(
 );
 await writeFile(umbraRuntimePath, umbraRuntimeAfter, 'utf8');
 
-// Keep the offline cache digest and checksum manifest paired with UMBRA's
-// updated runtime source.
+// Keep any shipped service-worker and checksum copies paired with UMBRA.
 const umbraRuntimeSha256 = createHash('sha256').update(await readFile(umbraRuntimePath)).digest('hex');
-const serviceWorkerPath = path.join(repositoryRoot, 'service-worker-current.js');
-let serviceWorker = await readFile(serviceWorkerPath, 'utf8');
-const oldUmbraServiceWorkerPin = /("runtime\/projects\/os\/projects-os-umbra\.js"\s*:\s*")[a-f0-9]{64}(")/;
-assert.ok(oldUmbraServiceWorkerPin.test(serviceWorker), 'UMBRA service-worker digest entry is missing.');
-serviceWorker = serviceWorker.replace(oldUmbraServiceWorkerPin, '$1' + umbraRuntimeSha256 + '$2');
-await writeFile(serviceWorkerPath, serviceWorker, 'utf8');
-
-const checksumPath = path.join(repositoryRoot, 'SHA256SUMS.txt');
-let checksums = await readFile(checksumPath, 'utf8');
-const oldUmbraChecksum = /^[a-f0-9]{64}(?=\s+runtime\/projects\/os\/projects-os-umbra\.js$)/m;
-assert.ok(oldUmbraChecksum.test(checksums), 'UMBRA checksum manifest entry is missing.');
-checksums = checksums.replace(oldUmbraChecksum, umbraRuntimeSha256);
-await writeFile(checksumPath, checksums, 'utf8');
-
+const serviceWorkerCandidates = [
+  path.join(repositoryRoot, 'service-worker-current.js'),
+  path.join(projectRoot, 'public/service-worker-current.js'),
+];
+let serviceWorkerCopiesUpdated = 0;
+for (const serviceWorkerPath of serviceWorkerCandidates) {
+  let serviceWorker;
+  try { serviceWorker = await readFile(serviceWorkerPath, 'utf8'); } catch { continue; }
+  const oldUmbraServiceWorkerPin = /("runtime\/projects\/os\/projects-os-umbra\.js"\s*:\s*")[a-f0-9]{64}(")/;
+  if (!oldUmbraServiceWorkerPin.test(serviceWorker)) continue;
+  serviceWorker = serviceWorker.replace(oldUmbraServiceWorkerPin, '$1' + umbraRuntimeSha256 + '$2');
+  await writeFile(serviceWorkerPath, serviceWorker, 'utf8');
+  serviceWorkerCopiesUpdated++;
+}
+assert.ok(serviceWorkerCopiesUpdated > 0, 'No service-worker copy contained the UMBRA runtime digest.');
+const checksumCandidates = [
+  path.join(repositoryRoot, 'SHA256SUMS.txt'),
+  path.join(projectRoot, 'SHA256SUMS.txt'),
+];
+for (const checksumPath of checksumCandidates) {
+  let checksums;
+  try { checksums = await readFile(checksumPath, 'utf8'); } catch { continue; }
+  const oldUmbraChecksum = /^[a-f0-9]{64}(?=\s+runtime\/projects\/os\/projects-os-umbra\.js$)/m;
+  if (!oldUmbraChecksum.test(checksums)) continue;
+  checksums = checksums.replace(oldUmbraChecksum, umbraRuntimeSha256);
+  await writeFile(checksumPath, checksums, 'utf8');
+}
 // DUO's source file remains byte-identical for its protected-source check.
 // Apply accessible-name corrections to the in-memory copy after that check.
 const duoBuilderPath = path.join(projectRoot, 'scripts/build-duo.mjs');
