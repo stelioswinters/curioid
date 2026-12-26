@@ -10,7 +10,7 @@ const hypnograftIndex = fs.readFileSync(path.join(hypnograftRoot, 'index.html'))
 const hypnograftIndexSha = createHash('sha256').update(hypnograftIndex).digest('hex');
 const hypnograftWorkerPath = path.join(hypnograftRoot, 'sw.js');
 const hypnograftWorker = fs.readFileSync(hypnograftWorkerPath, 'utf8');
-const hypnograftPin = /("index\\.html"\\s*:\\s*")[a-f0-9]{64}(")/;
+const hypnograftPin = /("index\.html"\s*:\s*")[a-f0-9]{64}(")/;
 const hypnograftPinMatches = [...hypnograftWorker.matchAll(new RegExp(hypnograftPin.source, 'g'))];
 if (hypnograftPinMatches.length !== 1) {
   throw new Error('Expected exactly one HYPNOGRAFT index.html offline SHA-256 pin.');
