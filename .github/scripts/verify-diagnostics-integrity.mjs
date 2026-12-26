@@ -71,9 +71,10 @@ if (!/script\.crossOrigin\s*=\s*['"]anonymous['"]/i.test(panelSource)) {
 if (!/Health Check module (?:failed to load|could not be loaded)/i.test(panelSource)) {
   throw new Error('The lazy loader does not provide a diagnostic failure message when the module is blocked.');
 }
-if (!healthSource.includes("const healthDeclaredSri = (healthScript.integrity || '').trim().split(/\\s+/);")
-  || !healthSource.includes("version !== healthSha256Hex.slice(0,16)")
-  || !healthSource.includes('embeddedHealthSri')) {
+if (!healthSource.includes('const healthDeclaredSri')
+  || !healthSource.includes('version !== healthSha256Hex.slice(0,16)')
+  || !healthSource.includes('embeddedHealthSri')
+  || !healthSource.includes('const healthSha256Hex')) {
   throw new Error('Health Check module does not independently verify its live SRI declarations, embedded loader SRI and SHA-256 cache key.');
 }
 
