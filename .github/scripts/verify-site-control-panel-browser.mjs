@@ -53,7 +53,7 @@ try {
       // document is loaded and asserted independently at test start; keep all
       // other same-origin request failures visible.
       const expectedHome = new URL(baseUrl);
-      const normalizePath = value => value.replace(/\\/+$/, '') || '/';
+      const normalizePath = value => value.replace(/\/+$/, '') || '/';
       // Only suppress a cancelled duplicate homepage GET after the primary
       // homepage document has already loaded successfully. This keeps the
       // initial navigation and all other same-origin failures actionable.
