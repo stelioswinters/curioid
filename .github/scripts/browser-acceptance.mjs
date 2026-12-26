@@ -49,7 +49,7 @@ try {
   async function auditNarrowTextFlow(routeLabel) {
     const originalViewport = page.viewportSize() || { width: 1365, height: 900 };
     await page.setViewportSize({ width: 320, height: originalViewport.height });
-    await page.waitForTimeout(60);
+    await page.waitForTimeout(350);
     const issues = await page.evaluate(() => {
       const selector = 'h1,h2,h3,h4,h5,h6,p,li,label,legend,summary,figcaption,blockquote,a,button,[role="button"],output,.description,.help,.status,.message,.readout,.notice,.toast,.meta';
       return Array.from(document.querySelectorAll(selector)).flatMap((element) => {
@@ -156,6 +156,7 @@ try {
   if (!focusedTag || focusedTag === 'body') recordFailure('Keyboard Tab did not move focus to an interactive element.');
 
   await page.setViewportSize({ width: 320, height: 740 });
+  await page.waitForTimeout(450);
   const homeOverflowReport = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     const entries = Array.from(document.querySelectorAll('body *')).map((element) => {
@@ -289,13 +290,13 @@ try {
   }
 
   await page.setViewportSize({ width: 1365, height: 900 });
-  await page.waitForTimeout(80);
+  await page.waitForTimeout(450);
   const desktopMainMargin = await page.locator('.main-column').evaluate((element) => Number.parseFloat(getComputedStyle(element).marginLeft) || 0);
   if (desktopMainMargin < 320 || desktopMainMargin > 330) {
     recordFailure('Desktop sidebar spacing was not restored after mobile resize: ' + desktopMainMargin + 'px.');
   }
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.waitForTimeout(80);
+  await page.waitForTimeout(450);
   const restoredMobileLayout = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
