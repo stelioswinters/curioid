@@ -36,7 +36,7 @@ const browser = await chromium.launch({ headless: true });
 const failures = [];
 try {
   const context = await browser.newContext({
-    viewport: { width: 1120, height: 630 },
+    viewport: { width: 1440, height: 810 },
     deviceScaleFactor: 1,
     reducedMotion: 'reduce',
     serviceWorkers: 'block',
@@ -52,7 +52,23 @@ try {
     await page.evaluate(async () => {
       if (document.fonts?.ready) await document.fonts.ready;
     });
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(650);
+    await page.addStyleTag({ content: `
+      /* Thumbnail-only cleanup: omit transient hints and overlays, not app UI. */
+      #toast, #zt-toast, [id*="toast" i], [class*="toast" i],
+      [role="tooltip"], .tooltip, .snackbar, .notification-toast,
+      .coachmark, [data-coachmark], [data-onboarding-popover],
+      [data-transient-notice], [aria-modal="true"], dialog[open] {
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+    ` });
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      window.scrollTo(0, 0);
+    });
     const pageState = await page.evaluate(() => ({
       title: document.title,
       textLength: (document.body?.innerText || '').trim().length,
@@ -65,7 +81,7 @@ try {
     const screenshot = await page.screenshot({
       path: destination,
       type: 'webp',
-      quality: 82,
+      quality: 86,
       animations: 'disabled',
       caret: 'hide',
       fullPage: false,
