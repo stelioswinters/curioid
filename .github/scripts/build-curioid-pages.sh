@@ -60,7 +60,9 @@ run_logged() {
 
 run_logged "Install dependencies" npm install --save-dev @types/node@^22
 run_logged "Dependency security audit" npm audit --audit-level=low
+run_logged "Verify diagnostic source integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs .
 run_logged "Astro production build" npm run build
+run_logged "Verify compiled diagnostic integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
 run_logged "Install Playwright Chromium" npx playwright install chromium
 run_logged "Capture app thumbnails" node ../../.github/scripts/capture-app-thumbnails.mjs
 run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-output.mjs dist
