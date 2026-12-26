@@ -172,7 +172,7 @@ jobs:
             "generated/echonoise-page.js"
             "app-thumbnails/manifest.json"
             "app-thumbnails/duo.webp"
-            "app-thumbnails/doors98.webp"
+            "app-thumbnails/dead-interface.webp"
             "app-thumbnails/sandbox-os.webp"
           )
           for asset in "${assets[@]}"; do
