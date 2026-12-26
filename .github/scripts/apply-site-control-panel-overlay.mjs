@@ -94,6 +94,26 @@ if (healthSource.includes(rollbackBefore)) {
 } else {
   throw new Error('Could not locate the exact IndexedDB rollback canary in the restored Health Check source.');
 }
+
+const rollbackReadBefore = "          const value = await idbRequest(db.transaction('probe', 'readonly').objectStore('probe').get('sample'));";
+const rollbackReadAfter = [
+  "          const readTx = db.transaction('probe', 'readonly');",
+  "          const readCompletion = new Promise((resolve, reject) => {",
+  "            readTx.oncomplete = () => resolve();",
+  "            readTx.onabort = () => reject(readTx.error || new Error('Rollback verification read aborted.'));",
+  "            readTx.onerror = () => reject(readTx.error || new Error('Rollback verification read failed.'));",
+  "          });",
+  "          const value = await idbRequest(readTx.objectStore('probe').get('sample'));",
+  "          await withTimeout(readCompletion, 2500, 'IndexedDB rollback verification read');",
+].join(String.fromCharCode(10));
+if (healthSource.includes(rollbackReadBefore)) {
+  healthSource = healthSource.replace(rollbackReadBefore, rollbackReadAfter);
+  console.log('Added an explicit wait for the rollback verification read transaction to complete before cleanup.');
+} else if (healthSource.includes(rollbackReadAfter)) {
+  console.log('Rollback verification read completion wait is already present.');
+} else {
+  throw new Error('Could not locate the rollback verification read request in Health Check source.');
+}
 const patchedHealthBytes = Buffer.from(healthSource, 'utf8');
 rawAssets.set(healthAssetPath, patchedHealthBytes);
 write(healthAssetPath, healthSource);
