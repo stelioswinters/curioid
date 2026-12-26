@@ -57,6 +57,61 @@ for (const [payload, destination] of assets) {
   rawAssets.set(destination, bytes);
 }
 
+
+const healthAssetPath = 'public/runtime/diagnostics/health-check.js';
+const originalHealthBytes = rawAssets.get(healthAssetPath);
+let healthSource = originalHealthBytes.toString('utf8');
+const rollbackBefore = [
+  "          const tx = db.transaction('probe', 'readwrite');",
+  "          const completion = new Promise((resolve, reject) => {",
+  "            tx.onabort = () => resolve('aborted');",
+  "            tx.onerror = () => reject(tx.error || new Error('Rollback transaction failed.'));",
+  "            tx.oncomplete = () => resolve('committed');",
+  "          });",
+].join(String.fromCharCode(10));
+const rollbackAfter = [
+  "          const tx = db.transaction('probe', 'readwrite');",
+  "          let unexpectedError = null;",
+  "          const completion = new Promise((resolve, reject) => {",
+  "            tx.onabort = () => {",
+  "              if (unexpectedError) reject(unexpectedError);",
+  "              else resolve('aborted');",
+  "            };",
+  "            // Explicit abort rejects the queued IDBRequest with AbortError. That",
+  "            // error bubbles to the transaction and is expected for this canary.",
+  "            tx.onerror = event => {",
+  "              const error = event?.target?.error || tx.error;",
+  "              if (error && error.name !== 'AbortError') unexpectedError = error;",
+  "            };",
+  "            tx.oncomplete = () => resolve('committed');",
+  "          });",
+].join(String.fromCharCode(10));
+if (healthSource.includes(rollbackBefore)) {
+  healthSource = healthSource.replace(rollbackBefore, rollbackAfter);
+  console.log('Patched IndexedDB rollback canary: expected AbortError is no longer treated as a failure.');
+} else if (healthSource.includes(rollbackAfter)) {
+  console.log('IndexedDB rollback canary patch is already present.');
+} else {
+  throw new Error('Could not locate the exact IndexedDB rollback canary in the restored Health Check source.');
+}
+const patchedHealthBytes = Buffer.from(healthSource, 'utf8');
+rawAssets.set(healthAssetPath, patchedHealthBytes);
+write(healthAssetPath, healthSource);
+
+const panelAssetPath = 'public/site-control-panel.js';
+let panelSource = rawAssets.get(panelAssetPath).toString('utf8');
+const previousHealthSri = 'sha384-' + createHash('sha384').update(originalHealthBytes).digest('base64');
+const updatedHealthSri = 'sha384-' + createHash('sha384').update(patchedHealthBytes).digest('base64');
+if (panelSource.includes(previousHealthSri)) {
+  panelSource = panelSource.replace(previousHealthSri, updatedHealthSri);
+} else if (!panelSource.includes(updatedHealthSri)) {
+  throw new Error('Site Control Panel loader does not contain the expected prior Health Check SRI pin.');
+}
+const patchedPanelBytes = Buffer.from(panelSource, 'utf8');
+rawAssets.set(panelAssetPath, patchedPanelBytes);
+write(panelAssetPath, panelSource);
+console.log('Updated Health Check SRI pin in the lazy loader.');
+
 let homepage = read('src/pages/index.astro');
 homepage = replaceOnce(
   homepage,
