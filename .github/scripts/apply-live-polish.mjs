@@ -225,23 +225,23 @@ timeSection = replaceTextOnce(
   '<section class="time-picks" id="time-picks" aria-labelledby="time-picks-title">',
   'show original time-picks section in Basic mode',
 );
-timeSection = replaceTextOnce(
-  timeSection,
-  '<div class="section-heading compact-heading"><div><p class="eyebrow">NO EXPERIENCE NEEDED</p><h2 id="time-picks-title">Start small</h2></div><p>Four simple starting points. Try one, then follow whatever catches your interest.</p></div>',
+const headingStart = timeSection.indexOf('<div class="section-heading compact-heading">');
+const timeGridStart = timeSection.indexOf('<div class="time-picks-grid">', headingStart);
+assert.ok(headingStart >= 0 && timeGridStart > headingStart, 'Time-pick heading/grid structure is missing.');
+const restoredTimeHeading = [
   '<div class="section-heading compact-heading"><div><p class="eyebrow">A GOOD FIRST STEP</p><h2 id="time-picks-title">How much time have you got?</h2></div><p>Choose a tiny first task, solve something practical or settle into a longer creative session. These are suggestions, not limits.</p></div>',
-  'restore the original time-picks heading and copy',
-);
-timeSection = replaceTextOnce(
-  timeSection,
-  "<small>{pick.label.toUpperCase()} · {experienceById(pick.id)?.cardDetails.firstSession ?? 'A few minutes'}</small>",
-  '<small>{pick.time} · {pick.label}</small>',
-  'restore time pick metadata',
-);
-timeSection = replaceTextOnce(
-  timeSection,
-  '<p class="section-note">These are suggestions, not limits. Your projects stay in your browser unless you choose to export them.</p>',
+  '          <div class="time-picks-grid">',
+].join(String.fromCharCode(10));
+timeSection = timeSection.slice(0, headingStart) + restoredTimeHeading + timeSection.slice(timeGridStart + '<div class="time-picks-grid">'.length);
+const oldTimeLabel = /<small>\{pick\.label\.toUpperCase\(\)[\s\S]*?<\/small>/;
+if (oldTimeLabel.test(timeSection)) {
+  timeSection = timeSection.replace(oldTimeLabel, '<small>{pick.time} · {pick.label}</small>');
+} else {
+  assert.ok(timeSection.includes('<small>{pick.time} · {pick.label}</small>'), 'Time-pick metadata is missing.');
+}
+timeSection = timeSection.replace(
+  /<p class="section-note">[\s\S]*?<\/p>/,
   '<p class="section-note">A first step, not a time limit. Every original experience remains available from its own launch link.</p>',
-  'restore original time-pick note',
 );
 homepage = homepage.slice(0, timeSectionStart) + timeSection + homepage.slice(timeSectionEndExclusive);
 homepage = replaceTextOnce(homepage,
