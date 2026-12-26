@@ -84,6 +84,6 @@ const mobileLayoutRuntime = `
   window.addEventListener('resize', syncMainColumnForViewport, { passive: true });
 })();
 `;
-await writeFile(homepageJsPath, homepageJs.trimEnd() + '\\n\\n' + mobileLayoutRuntime.trim() + '\\n', 'utf8');
+await writeFile(homepageJsPath, homepageJs.trimEnd() + '\n\n' + mobileLayoutRuntime.trim() + '\n', 'utf8');
 
 console.log('Applied settings copy, cleaner gear icon, and mobile main-column layout fix.');
