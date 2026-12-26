@@ -88,6 +88,7 @@ const server = http.createServer((request, response) => {
   response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
   response.setHeader('Cache-Control', 'no-store');
   response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('X-CURIOID-Edge-Policy', 'preview');
 
   if (request.method === 'OPTIONS') {
     response.writeHead(204).end();

@@ -1,0 +1,9 @@
+name = "curioid-edge-security"
+main = "worker.js"
+compatibility_date = "2026-12-26"
+workers_dev = false
+
+routes = [
+  { pattern = "stelioswinters.com/curioid", zone_name = "stelioswinters.com" },
+  { pattern = "stelioswinters.com/curioid/*", zone_name = "stelioswinters.com" },
+]

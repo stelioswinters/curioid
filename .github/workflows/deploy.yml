@@ -76,10 +76,12 @@ jobs:
             node ../../.github/scripts/refine-homepage-output.mjs dist &&
             node ../../.github/scripts/fix-curioid-canonical.mjs dist &&
             npx astro check &&
-            node -e "const fs=require('node:fs'); const path=require('node:path'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/homepage-refinement.js','dist/homepage-refinement.css','dist/app-thumbnails/manifest.json','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); const dir='src/data/experiences'; const ids=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')).map(x=>x.id)); const absent=ids.filter(id=>!fs.existsSync(path.join('dist/app-thumbnails',id+'.webp'))); if(absent.length) throw new Error('Missing app screenshots: '+absent.join(', ')); console.log('Production output verified: '+required.length+' critical paths and '+ids.length+' app screenshots.');" &&
+            node -e "const fs=require('node:fs'); const path=require('node:path'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/homepage-refinement.js','dist/homepage-refinement.css','dist/app-thumbnails/manifest.json','dist/edge-security-policy.json','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); const dir='src/data/experiences'; const ids=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')).map(x=>x.id)); const absent=ids.filter(id=>!fs.existsSync(path.join('dist/app-thumbnails',id+'.webp'))); if(absent.length) throw new Error('Missing app screenshots: '+absent.join(', ')); console.log('Production output verified: '+required.length+' critical paths and '+ids.length+' app screenshots.');" &&
             node ../../.github/scripts/verify-curioid-release.mjs . &&
             node ../../.github/scripts/fix-doors98-build-chunk-base.mjs dist &&
-            node ../../.github/scripts/fix-app-entry-runtime.mjs dist
+            node ../../.github/scripts/fix-app-entry-runtime.mjs dist &&
+            node --check ../../.github/scripts/export-edge-security-policy.mjs &&
+            node ../../.github/scripts/export-edge-security-policy.mjs dist
 
       - name: Install Chromium and run browser acceptance
         shell: bash
@@ -127,6 +129,23 @@ jobs:
       - name: Publish website
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Check out source for the Cloudflare edge proxy
+        uses: actions/checkout@v6
+
+      - name: Stamp the policy revision
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          sed -i "s/__POLICY_REVISION__/${GITHUB_SHA}/g" .github/edge-worker/worker.js
+
+      - name: Deploy Cloudflare edge security proxy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: .github/edge-worker
+          command: deploy
 
       - name: Verify the live website and critical routes
         shell: bash
@@ -193,6 +212,7 @@ jobs:
             fi
             echo "Verified live security header: ${name}"
           }
+          require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
           require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
           require_edge_header 'X-Content-Type-Options' 'nosniff'
           require_edge_header 'X-Frame-Options' 'SAMEORIGIN'

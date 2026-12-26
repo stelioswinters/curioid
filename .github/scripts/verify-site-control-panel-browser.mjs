@@ -108,7 +108,10 @@ try {
   assert(report.summary && report.summary.failures === 0, 'Full diagnostics reported real issues: ' + JSON.stringify(report.failedChecks));
   assert(report.downloadVisible, 'The completed Health Check did not offer a TXT report.');
   assert(report.routeSummary && report.routeSummary.expected === 58, 'Full diagnostics did not verify all 58 catalogue routes.');
+  assert(report.routeSummary.safeRoutesOk === 58, 'Health Check found unsafe catalogue routes: ' + JSON.stringify(report.routeSummary.failures || []));
   assert(report.routeSummary.routeResponsesOk === 58, 'Health Check found failed app routes: ' + JSON.stringify(report.routeSummary.failures || []));
+  assert(report.routeSummary.htmlResponsesOk === 58, 'Health Check found non-HTML app routes: ' + JSON.stringify(report.routeSummary.failures || []));
+  assert(report.routeSummary.titlesOk === 58, 'Health Check found app routes without document titles: ' + JSON.stringify(report.routeSummary.failures || []));
   assert(report.routeSummary.thumbnailResponsesOk === 58, 'Health Check found missing app thumbnails: ' + JSON.stringify(report.routeSummary.failures || []));
   console.log('Health Check browser run: ' + report.rows + ' detailed checks in ' + report.visibleGroups + ' visible groups; ' + report.controlDetails + ' controls grouped into ' + report.controlKinds + ' kinds; ' + report.state + '; summary=' +
     JSON.stringify(report.summary) + '; failed=' + JSON.stringify(report.failedChecks) +

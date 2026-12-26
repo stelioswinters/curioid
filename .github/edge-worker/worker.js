@@ -1,0 +1,114 @@
+const SITE_PREFIX = "/curioid";
+const POLICY_PATH = "/curioid/edge-security-policy.json";
+const POLICY_REVISION = "__POLICY_REVISION__";
+const REQUIRED_HEADERS = [
+  "Strict-Transport-Security",
+  "X-Content-Type-Options",
+  "X-Frame-Options",
+  "Referrer-Policy",
+  "Permissions-Policy",
+  "Content-Security-Policy",
+];
+let cachedPolicy = null;
+let cachedPolicyExpires = 0;
+let policyPromise = null;
+
+function matchesPattern(pattern, pathname) {
+  const parts = pattern.split("*");
+  if (parts.length === 1) return pathname === pattern;
+  let cursor = 0;
+  for (let index = 0; index < parts.length; index++) {
+    const part = parts[index];
+    if (!part) continue;
+    const found = pathname.indexOf(part, cursor);
+    if (found < 0) return false;
+    if (index === 0 && !pattern.startsWith("*") && found !== 0) return false;
+    cursor = found + part.length;
+  }
+  return pattern.endsWith("*") || cursor === pathname.length;
+}
+
+async function loadPolicy(requestUrl) {
+  if (cachedPolicy && Date.now() < cachedPolicyExpires) return cachedPolicy;
+  if (policyPromise) return policyPromise;
+
+  policyPromise = (async () => {
+    const policyUrl = new URL(POLICY_PATH, requestUrl);
+    policyUrl.searchParams.set("revision", POLICY_REVISION);
+    const policyResponse = await fetch(new Request(policyUrl.toString(), {
+      method: "GET",
+      headers: { "Cache-Control": "no-cache" },
+    }), { cf: { cacheTtl: 300, cacheEverything: true } });
+    if (!policyResponse.ok) {
+      throw new Error("Published edge policy returned HTTP " + policyResponse.status);
+    }
+    const policy = await policyResponse.json();
+    if (policy?.version !== 1 || !Array.isArray(policy.rules) || !policy.rules.length) {
+      throw new Error("Published edge policy has an unsupported schema.");
+    }
+    const globalRule = policy.rules.find(rule => rule.pattern === "/*");
+    if (!globalRule) throw new Error("Published policy has no global /* rule.");
+    const missing = REQUIRED_HEADERS.filter(name => !globalRule.headers?.[name]);
+    if (missing.length) throw new Error("Published policy is missing security headers: " + missing.join(", "));
+    const csp = globalRule.headers["Content-Security-Policy"] || "";
+    if (!csp.includes("object-src 'none'") || !csp.includes("frame-ancestors 'self'")) {
+      throw new Error("Published policy CSP is missing mandatory restrictions.");
+    }
+    cachedPolicy = policy;
+    cachedPolicyExpires = Date.now() + 60_000;
+    return policy;
+  })();
+
+  try {
+    return await policyPromise;
+  } finally {
+    policyPromise = null;
+  }
+}
+
+function applyPolicy(response, pathname, policy) {
+  const headers = new Headers(response.headers);
+  for (const rule of policy.rules) {
+    if (!matchesPattern(rule.pattern, pathname)) continue;
+    for (const name of rule.removals || []) headers.delete(name);
+    for (const [name, value] of Object.entries(rule.headers || {})) headers.set(name, value);
+  }
+  headers.set("X-CURIOID-Edge-Policy", "v1");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+export default {
+  async fetch(request) {
+    const incoming = new URL(request.url);
+    const inScope = incoming.pathname === SITE_PREFIX || incoming.pathname.startsWith(SITE_PREFIX + "/");
+    if (!inScope) return fetch(request);
+    if (incoming.protocol !== "https:") {
+      incoming.protocol = "https:";
+      return Response.redirect(incoming.toString(), 308);
+    }
+
+    try {
+      // For a Worker Route, fetch(request) reaches the configured origin server
+      // directly. It does not recursively invoke this same-zone Route Worker.
+      const [originResponse, policy] = await Promise.all([
+        fetch(request),
+        loadPolicy(request.url),
+      ]);
+      return applyPolicy(originResponse, incoming.pathname, policy);
+    } catch (error) {
+      return new Response("CURIOID edge security policy unavailable. The request was not served without the required policy.", {
+        status: 503,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Retry-After": "10",
+          "X-CURIOID-Edge-Policy": "unavailable",
+        },
+      });
+    }
+  },
+};
