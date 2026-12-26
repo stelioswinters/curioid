@@ -291,19 +291,6 @@ function applyDiagnosticReliabilityPatch() {
       }, 'Storage');`;
   health = one(health, oldDisposableDatabase, newDisposableDatabase, 'wait for disposable IndexedDB transactions before database deletion');
 
-  health = one(health,
-    "          const value = await idbRequest(db.transaction('probe', 'readonly').objectStore('probe').get('sample'));",
-    `          const readTx = db.transaction('probe', 'readonly');
-          const readDone = new Promise((resolve, reject) => {
-            readTx.oncomplete = () => resolve(true);
-            readTx.onabort = () => reject(readTx.error || new Error('IndexedDB rollback read transaction aborted.'));
-            readTx.onerror = () => reject(readTx.error || new Error('IndexedDB rollback read transaction failed.'));
-          });
-          const [value] = await Promise.all([
-            idbRequest(readTx.objectStore('probe').get('sample')),
-            readDone
-          ]);`,
-    'wait for rollback canary read transaction completion');
 
   const oldRoute = `            const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), ROUTE_TIMEOUT_MS);
