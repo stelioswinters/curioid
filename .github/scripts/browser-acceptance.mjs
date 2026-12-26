@@ -619,6 +619,32 @@ try {
   await page.keyboard.press('Space').catch((error) => recordFailure('Homepage keyboard control failed while offline: ' + error.message));
   await context.setOffline(false);
 
+  // Verify app cards launch the experience in this tab instead of creating a popup.
+    // Verify app cards launch the experience in this tab instead of creating a popup.
+  const firstCatalogueApp = page.locator('a.catalogue-card-main[href*="/curioid/apps/"]').first();
+  if (await firstCatalogueApp.count() !== 1) {
+    recordFailure('The catalogue must expose an app link that can be launched from the homepage.');
+  } else {
+    const firstAppHref = await firstCatalogueApp.evaluate(anchor => anchor.href);
+    const expectedAppUrl = new URL(firstAppHref);
+    const popupPromise = page.waitForEvent('popup', { timeout: 1200 }).catch(() => null);
+    await firstCatalogueApp.click({ timeout: 15000 });
+    const popup = await popupPromise;
+    if (popup) {
+      recordFailure('Clicking a catalogue app opened a new window instead of navigating in the current tab.');
+      await popup.close().catch(() => {});
+    } else {
+      try {
+        await page.waitForURL(url => url.origin === expectedAppUrl.origin && url.pathname === expectedAppUrl.pathname, { timeout: 15000 });
+        await page.waitForFunction(() => document.readyState === 'complete' && (document.body?.innerText || '').trim().length > 60, null, { timeout: 15000 });
+        console.log('APP NAVIGATION TEST: same-tab route loaded and rendered: ' + page.url());
+      } catch {
+        recordFailure('Clicking a catalogue app did not navigate to and render its destination in the current tab: ' + firstAppHref);
+      }
+    }
+    await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  }
+
   await visit('workbench/', 'A place to');
   if (await page.locator('[data-daily-spark]').count() !== 1) recordFailure('Daily Spark should be available inside Workbench.');
   const workbenchThumbnails = await page.locator('.workbench-app-preview img').count();

@@ -371,3 +371,99 @@ intentInput?.addEventListener('keydown',event=>{
     if(first){event.preventDefault();first.click();}
   }
 });
+
+
+/* CURIOID resilient Control Panel opening and same-tab app navigation. */
+(() => {
+  // The main panel controller normally opens this dialog. Keep a second,
+  // guarded path so the Settings entry remains usable if its lazy handler
+  // is unavailable or fails during initialization.
+  const panelButton = document.querySelector('#open-site-control');
+  const controlPanel = document.querySelector('#siteControlCenter');
+  if (panelButton && controlPanel && !panelButton.dataset.openFallbackReady) {
+    panelButton.dataset.openFallbackReady = 'true';
+    panelButton.addEventListener('click', () => {
+      requestAnimationFrame(() => {
+        if (typeof controlPanel.showModal === 'function') {
+          if (!controlPanel.open) {
+            try {
+              controlPanel.showModal();
+            } catch {
+              controlPanel.setAttribute('open', '');
+            }
+          }
+        } else {
+          controlPanel.hidden = false;
+          controlPanel.removeAttribute('hidden');
+          controlPanel.setAttribute('open', '');
+          controlPanel.setAttribute('aria-hidden', 'false');
+        }
+        const closeControl = controlPanel.querySelector('[data-control-close]');
+        closeControl?.focus({ preventScroll: true });
+      });
+    });
+  }
+
+  // App links must launch in the current tab. This also covers Intent search
+  // cards added after page load, and supersedes legacy popup handlers.
+  const siteBasePath = (() => {
+    try {
+      const canonical = document.querySelector('link[rel="canonical"]')?.getAttribute('href');
+      return new URL(canonical || location.href, location.href).pathname.replace(/\/+$/, '');
+    } catch {
+      return location.pathname.replace(/\/+$/, '');
+    }
+  })();
+
+  function resolveCurioidAppLink(anchor) {
+    try {
+      const rawHref = anchor.getAttribute('href');
+      if (!rawHref) return null;
+      const destination = new URL(rawHref, location.href);
+      const appPrefix = (siteBasePath || '') + '/apps/';
+      return destination.origin === location.origin && destination.pathname.startsWith(appPrefix)
+        ? destination
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function normalizeAppLinks(root) {
+    if (!root) return;
+    const anchors = [];
+    if (root instanceof HTMLAnchorElement) anchors.push(root);
+    if (typeof root.querySelectorAll === 'function') anchors.push(...root.querySelectorAll('a[href]'));
+    for (const anchor of anchors) {
+      if (resolveCurioidAppLink(anchor) && anchor.target !== '_self') anchor.target = '_self';
+    }
+  }
+
+  normalizeAppLinks(document);
+  const appLinkObserver = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === 'attributes') normalizeAppLinks(record.target);
+      for (const node of record.addedNodes) {
+        if (node instanceof Element) normalizeAppLinks(node);
+      }
+    }
+  });
+  appLinkObserver.observe(document.documentElement, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['href', 'target'],
+  });
+
+  document.addEventListener('click', event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const clicked = event.target instanceof Element ? event.target : event.target?.parentElement;
+    const anchor = clicked?.closest('a[href]');
+    if (!anchor) return;
+    const destination = resolveCurioidAppLink(anchor);
+    if (!destination) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    location.assign(destination.href);
+  }, true);
+})();
