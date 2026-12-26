@@ -655,6 +655,103 @@ function applyDiagnosticPrecisionPatch() {
 }
 
 applyDiagnosticPrecisionPatch();
+
+function applyDiagnosticCoveragePatch() {
+  health = one(health,
+    "  const getScopedServiceWorkerRegistration = async scopeUrl => {",
+    "  let serviceWorkerInventory = [];
+  const getScopedServiceWorkerRegistration = async scopeUrl => {",
+    "retain complete same-origin service worker registration inventory",
+  );
+  health = one(health,
+    "    const registrations = await navigator.serviceWorker.getRegistrations();",
+    "    const registrations = await navigator.serviceWorker.getRegistrations();
+    serviceWorkerInventory = registrations.map(registration => ({ scope: registration.scope, scriptURL: registration.active?.scriptURL || registration.waiting?.scriptURL || registration.installing?.scriptURL || '', activeState: registration.active?.state || 'none', waitingState: registration.waiting?.state || 'none', installingState: registration.installing?.state || 'none' }));",
+    "capture all worker scopes and states before matching",
+  );
+  health = one(health,
+    "        if (!registration) return { ok: false, warning: true, detail: 'No service-worker registration controls this app scope.' };",
+    "        if (!registration) return { ok: false, warning: true, detail: 'No service-worker registration controls ' + deployment.pathname + '. Browser registrations: ' + JSON.stringify(serviceWorkerInventory.slice(0,8)) + '; controller=' + (navigator.serviceWorker.controller?.scriptURL || 'none') + '.' };",
+    "show actual service worker inventory when scope lookup misses",
+  );
+  health = one(health,
+    "        if (!registration) return { ok: false, warning: true, detail: 'No service-worker registration controls the CURIOID deployment path.' };",
+    "        if (!registration) return { ok: false, warning: true, detail: 'No service-worker registration controls the CURIOID deployment path ' + deployment.pathname + '. Browser registrations: ' + JSON.stringify(serviceWorkerInventory.slice(0,8)) + '; controller=' + (navigator.serviceWorker.controller?.scriptURL || 'none') + '.' };",
+    "expose worker list on script-scope failure",
+  );
+  const inventoryAnchor = "      await run('Service worker page scope', async () => {";
+  const inventoryCheck = `      await run('Service worker registration inventory', async () => {
+        if (!('serviceWorker' in navigator)) return { ok:false, warning:true, detail:'Service Worker API is unavailable.' };
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        const controller = navigator.serviceWorker.controller?.scriptURL || '';
+        const entries = registrations.map(registration => ({
+          scope: registration.scope,
+          scriptURL: registration.active?.scriptURL || registration.waiting?.scriptURL || registration.installing?.scriptURL || '',
+          active: registration.active?.state || 'none',
+          waiting: registration.waiting?.state || 'none',
+          installing: registration.installing?.state || 'none',
+        }));
+        return { ok:entries.some(item => new URL(item.scope).origin === location.origin && deployment.pathname.startsWith(new URL(item.scope).pathname)), warning:entries.length===0, detail:'Expected page scope=' + deployment.pathname + '; controller=' + (controller || 'none') + '; registrations=' + JSON.stringify(entries.slice(0,8)) + (entries.length>8 ? '; additional registrations omitted' : '') + '.' };
+      }, 'Offline');
+`;
+  health = one(health, inventoryAnchor, inventoryCheck + inventoryAnchor, "add explicit worker registration inventory");
+
+  const seoAnchor = "      await run('Web app manifest and install metadata', async () => {";
+  const seoChecks = `      await run('SEO and social metadata integrity', () => {
+        const title = document.title.trim();
+        const description = document.querySelector('meta[name="description"]')?.content?.trim() || '';
+        const canonicalRaw = document.querySelector('link[rel="canonical"]')?.href || '';
+        const canonical = canonicalRaw ? new URL(canonicalRaw, location.href) : null;
+        const ogTitle = document.querySelector('meta[property="og:title"]')?.content?.trim() || '';
+        const ogDescription = document.querySelector('meta[property="og:description"]')?.content?.trim() || '';
+        const ogUrl = document.querySelector('meta[property="og:url"]')?.content?.trim() || '';
+        const ogImage = document.querySelector('meta[property="og:image"]')?.content?.trim() || '';
+        const twitterCard = document.querySelector('meta[name="twitter:card"]')?.content?.trim() || '';
+        const jsonLd = [...document.querySelectorAll('script[type="application/ld+json"]')];
+        let structuredDataOk = false, structuredDataCount = 0;
+        for (const script of jsonLd) {
+          try {
+            const parsed = JSON.parse(script.textContent || '');
+            const entries = Array.isArray(parsed) ? parsed : [parsed];
+            if (entries.some(item => item && (item['@type'] === 'WebSite' || item['@type'] === 'Organization'))) structuredDataOk = true;
+            structuredDataCount += entries.length;
+          } catch { }
+        }
+        const canonicalSafe = Boolean(canonical && canonical.origin === location.origin && canonical.pathname.startsWith(deployment.pathname));
+        const ok = Boolean(title && description && canonicalSafe && ogTitle && ogDescription && ogUrl && ogImage && twitterCard && structuredDataOk);
+        const detail = 'title=' + Boolean(title) + ' (' + title.length + ' chars); description=' + Boolean(description) + ' (' + description.length + ' chars); canonical same-origin/in-scope=' + canonicalSafe + '; Open Graph title/description/url/image=' + [ogTitle,ogDescription,ogUrl,ogImage].every(Boolean) + '; Twitter card=' + (twitterCard || 'missing') + '; valid WebSite/Organization JSON-LD=' + structuredDataOk + ' across ' + structuredDataCount + ' structured-data node(s).';
+        return { ok, warning:!ok, detail };
+      }, 'SEO');
+      await run('Robots and sitemap integrity', async () => {
+        const robotsUrl = new URL('robots.txt', deployment);
+        const sitemapUrl = new URL('sitemap.xml', deployment);
+        const [robotsResponse, sitemapResponse] = await Promise.all([
+          fetch(robotsUrl, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) }),
+          fetch(sitemapUrl, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) }),
+        ]);
+        if (!robotsResponse.ok || !sitemapResponse.ok) return { ok:false, warning:true, detail:'robots.txt HTTP ' + robotsResponse.status + '; sitemap.xml HTTP ' + sitemapResponse.status + '.' };
+        const robotsText = await robotsResponse.text();
+        const sitemapText = await sitemapResponse.text();
+        const hasSitemapDirective = /^\s*Sitemap:\s*\S+/im.test(robotsText);
+        const blocksAll = /^\s*Disallow:\s*\/\s*$/im.test(robotsText) && !/^\s*Allow:\s*\//im.test(robotsText);
+        let sitemapValid = false, sitemapCount = 0, sitemapInsideScope = true;
+        try {
+          const xml = new DOMParser().parseFromString(sitemapText, 'application/xml');
+          sitemapValid = !xml.querySelector('parsererror') && xml.documentElement.localName === 'urlset';
+          const locations = [...xml.querySelectorAll('url > loc')].map(node => node.textContent.trim()).filter(Boolean);
+          sitemapCount = locations.length;
+          sitemapInsideScope = locations.every(value => {
+            try { const url = new URL(value); return url.origin === location.origin && url.pathname.startsWith(deployment.pathname); } catch { return false; }
+          });
+        } catch { sitemapValid = false; }
+        const ok = hasSitemapDirective && !blocksAll && sitemapValid && sitemapCount > 0 && sitemapInsideScope;
+        return { ok, warning:!ok, detail:'robots.txt HTTP ' + robotsResponse.status + '; sitemap.xml HTTP ' + sitemapResponse.status + '; Sitemap directive=' + hasSitemapDirective + '; blocks all crawlers=' + blocksAll + '; valid XML urlset=' + sitemapValid + '; URLs=' + sitemapCount + '; all URLs remain inside CURIOID=' + sitemapInsideScope + '.' };
+      }, 'SEO');
+`;
+  health = one(health, seoAnchor, seoChecks + seoAnchor, "add search discoverability checks");
+}
+
+applyDiagnosticCoveragePatch();
 const healthVersion = createHash('sha256').update(Buffer.from(health)).digest('hex').slice(0, 16);
 panel = one(panel,
   "    const url = new URL('runtime/diagnostics/health-check.js', new URL('.', location.href));",
