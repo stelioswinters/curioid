@@ -29,7 +29,8 @@ async function inspect(page) {
       const src = img.currentSrc || img.src;
       return src && new URL(src, location.href).origin === location.origin && (!img.complete || img.naturalWidth === 0);
     }).map(function (img) { return img.currentSrc || img.src; }).slice(0, 10);
-    return { title: document.title, bodyChars: body.length, bodyPreview: body.slice(0, 2000),
+    return { title: document.title, url: location.href, viewportWidth: document.documentElement.clientWidth, documentWidth: document.documentElement.scrollWidth,
+      horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth), bodyChars: body.length, bodyPreview: body.slice(0, 2000),
       heading: headings.length ? headings[0].innerText.trim().slice(0, 150) : null,
       controls: controls.length, canvases: canvases.length, frames: frames.length, svgs: svgs.length,
       labels: labels, brokenLocalImages: broken };
@@ -37,7 +38,7 @@ async function inspect(page) {
 }
 async function interactInLaunchedApp(page) {
   const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|new|mix|record|render|new project|new game)\b/i;
-  const unsafe = /\\b(delete|remove|erase|reset|clear all|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment)\\b/i;
+  const unsafe = /\b(delete|remove|erase|reset|clear all|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment)\b/i;
   const buttons = page.locator('button:visible:not([disabled]):not([type=submit]),[role=button]:visible:not([aria-disabled=true])');
   let chosen=null,label='';
   for(let i=0,n=Math.min(await buttons.count(),100);i<n;i++){
@@ -110,7 +111,7 @@ async function interact(page) {
     const candidate = links.nth(i);
     const label = ((await candidate.innerText().catch(function () { return ''; })) ||
       (await candidate.getAttribute('aria-label').catch(function () { return ''; })) ||
-      (await candidate.getAttribute('title').catch(function () { return ''; }))).trim().replace(/\\s+/g, ' ');
+      (await candidate.getAttribute('title').catch(function () { return ''; }))).trim().replace(/\s+/g, ' ');
     if (/open in new tab|open (the )?(game|app|experience)|launch|focus game|play now/i.test(label)) {
       chosenLink = candidate;
       chosenLabel = label;
@@ -171,11 +172,16 @@ try {
   if (!mr) throw new Error('Could not access a public app manifest: ' + probeResults.join('; '));
   const manifest = await mr.json();
   if (!Array.isArray(manifest) || manifest.length !== 58) throw new Error('Expected 58 app entries; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));
+  catalogueCount = manifest.length;
   if (new Set(manifest.map(function (a) { return a.id; })).size !== manifest.length) throw new Error('Duplicate app IDs in live manifest');
   const routesToTest = manifest.map(function(app){return {...app, catalogueEntry:true};});
-  if (!routesToTest.some(function(app){return new URL(app.route,baseUrl).pathname.endsWith('/apps/doors98/');})) {
-    routesToTest.push({id:'doors98-classic',title:'Doors98 classic desktop',route:'apps/doors98/',catalogueEntry:false});
-  }
+  const hasClassicDoors = routesToTest.some(function(app){
+    const route = new URL(app.route,baseUrl);
+    return route.pathname.endsWith('/apps/doors98/') && !route.searchParams.has('workspace');
+  });
+  if (!hasClassicDoors) routesToTest.push({id:'doors98-classic',title:'Doors98 classic desktop',route:'apps/doors98/',catalogueEntry:false});
+  additionalRouteCount = routesToTest.length - manifest.length;
+  totalRoutes = routesToTest.length;
   browser = await chromium.launch({ headless: true });
   for (let index = 0; index < routesToTest.length; index++) {
     const app = routesToTest[index], url = new URL(app.route, baseUrl).toString();
@@ -222,6 +228,10 @@ try {
       if (!item.interaction.ok) throw new Error('First safe interaction failed: ' + (item.interaction.error || item.interaction.label || item.interaction.method));
       if (pageErrors.length) throw new Error('Uncaught JavaScript error: ' + pageErrors[0]);
       if (localFailures.length) throw new Error('Missing local resource: ' + JSON.stringify(localFailures[0]));
+      const sameOriginRequestFailures = requestFailures.filter(function(x){return x.sameOrigin;});
+      if (sameOriginRequestFailures.length) throw new Error('Same-origin request failed: ' + JSON.stringify(sameOriginRequestFailures[0]));
+      const criticalExternalFailures = nonLocalFailures.filter(function(x){return ['script','stylesheet','document'].includes(x.type);});
+      if (criticalExternalFailures.length) throw new Error('External app dependency failed: ' + JSON.stringify(criticalExternalFailures[0]));
       const after = await inspect(page);
       if (after.bodyChars < 10 && after.canvases === 0 && after.frames === 0) throw new Error('App became blank after first interaction');
       item.afterInteraction = { bodyChars: after.bodyChars, controls: after.controls, canvases: after.canvases, url: page.url() };
@@ -236,7 +246,7 @@ try {
       item.screenshot = path.join(out, app.id + '-FAIL.png');
       await page.screenshot({ path: item.screenshot, fullPage: false, animations: 'disabled' }).catch(function () {});
     }
-    console.log('[' + String(index + 1).padStart(2, '0') + '/' + manifest.length + '] ' + (item.ok ? 'PASS ' : 'FAIL ') + app.id +
+    console.log('[' + String(index + 1).padStart(2, '0') + '/' + routesToTest.length + '] ' + (item.ok ? 'PASS ' : 'FAIL ') + app.id +
       ' HTTP=' + (item.httpStatus || 'ERR') + ' controls=' + (item.entry ? item.entry.controls : 0) +
       ' action=' + (item.interaction ? item.interaction.method : 'none') + (item.failure ? ' reason=' + item.failure : ''));
     await context.close();
@@ -247,16 +257,19 @@ try {
 } finally {
   if (browser) await browser.close();
 }
-const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedApps: 58, testedApps: results.length,
+const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedCatalogueApps: 58, catalogueAppsTested: catalogueCount,
+  additionalRoutesTested: additionalRouteCount, totalRoutesExpected: totalRoutes, testedApps: results.length,
   passed: results.filter(function (x) { return x.ok; }).length, failed: results.filter(function (x) { return !x.ok; }).length,
+  consoleErrorCount: results.reduce(function(n,x){return n+(x.consoleErrors ? x.consoleErrors.length : 0);},0),
+  requestFailureCount: results.reduce(function(n,x){return n+(x.requestFailures ? x.requestFailures.length : 0);},0),
   setupFailures: setupFailures, results: results };
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
-  let summary = '# CURIOID live app-entry audit\n\n- Tested: **' + results.length + ' / 58**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Target: ' + baseUrl + '\n\n';
+  let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / 58**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Total passed: **' + report.passed + ' / ' + report.testedApps + '**\n- Failed: **' + report.failed + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
   summary += '| App | HTTP | Controls | First action | Status |\n|---|---:|---:|---|---|\n';
   results.forEach(function (x) { summary += '| ' + x.title + ' (' + x.id + ') | ' + (x.httpStatus || 'ERR') + ' | ' + (x.entry ? x.entry.controls : 0) + ' | ' + (x.interaction ? x.interaction.method : 'none') + ' | ' + (x.ok ? 'PASS' : 'FAIL') + ' |\n'; });
   if (report.failed) summary += '\n## Failures\n' + results.filter(function (x) { return !x.ok; }).map(function (x) { return '- **' + x.title + '**: ' + x.failure; }).join('\n') + '\n';
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
-console.log('LIVE APP ENTRY AUDIT: ' + report.passed + '/' + report.testedApps + ' passed; ' + report.failed + ' failed (' + report.catalogueAppsTested + ' catalogue apps plus ' + report.additionalRoutesTested + ' extra route).');
+console.log('LIVE APP ENTRY AUDIT: ' + report.passed + '/' + report.testedApps + ' passed; ' + report.failed + ' failed (' + report.catalogueAppsTested + ' catalogue apps plus ' + report.additionalRoutesTested + ' extra route(s)). Console errors: ' + report.consoleErrorCount + '; failed requests: ' + report.requestFailureCount + '.');
 if (setupFailures.length || report.failed || report.catalogueAppsTested !== 58 || report.testedApps !== report.catalogueAppsTested + report.additionalRoutesTested) process.exitCode = 1;
