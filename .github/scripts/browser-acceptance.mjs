@@ -46,12 +46,11 @@ try {
   }
 
   const accessibilityFindings = [];
-  let axeLoaded = false;
   async function runAccessibilityAudit(routeLabel) {
     try {
-      if (!axeLoaded) {
+      const axeReady = await page.evaluate(() => Boolean(window.axe?.run));
+      if (!axeReady) {
         await page.addScriptTag({ url: new URL('axe.min.js', baseUrl).toString() });
-        axeLoaded = true;
       }
       const result = await page.evaluate(async () => {
         if (!window.axe?.run) throw new Error('axe-core did not initialize.');
@@ -274,7 +273,7 @@ try {
     console.log('WCAG 2.1 A/AA findings: ' + accessibilityFindings.length + ' route/rule instances.');
     for (const finding of accessibilityFindings) {
       console.log('A11Y ' + finding.impact.toUpperCase() + ' [' + finding.route + '] ' + finding.id + ': ' + finding.description + ' (' + finding.count + ' nodes)');
-      for (const node of finding.nodes) console.log('  target=' + JSON.stringify(node.target) + ' ' + node.summary.replace(/\\s+/g, ' '));
+      for (const node of finding.nodes) console.log('  target=' + JSON.stringify(node.target) + ' ' + node.summary.replace(/\s+/g, ' '));
     }
   } else {
     console.log('WCAG 2.1 A/AA audit: no violations detected on tested pages.');
