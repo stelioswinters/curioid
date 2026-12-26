@@ -452,6 +452,7 @@ function applyAdvancedDiagnostics() {
           ['successful basic responses only', /response\\.ok/.test(source) && /response\\.type\\s*!==\\s*['"]basic['"]/.test(source)],
           ['private/no-store and Vary safeguards', /private\\|no-store/.test(source) && /Vary/.test(source) && /\\*/.test(source)],
           ['bounded cache size and entry count', /MAX_CACHE_ENTRIES/.test(source) && /MAX_CACHE_RESPONSE_BYTES/.test(source) && /MAX_CACHE_TOTAL_BYTES/.test(source)],
+          ['shell install validates non-empty assets', /cacheSafeAsset\\(cache,\\s*asset\\)/.test(source)],
           ['empty responses are not cached', /contentLength\\s*<=\\s*0/.test(source)],
           ['network-first and offline fallback', /await\\s+fetch\\(request\\)/.test(source) && /cache\\.match\\(request\\)/.test(source) && /request\\.mode\\s*===\\s*['"]navigate['"]/.test(source)],
         ];
@@ -591,6 +592,21 @@ workerScript = one(workerScript,
   'reject empty cache responses',
 );
 if (!workerScript.includes('contentLength <= 0')) throw new Error('Zero-byte cache rejection was not applied.');
+workerScript = one(workerScript,
+  'function isProtectedCacheEntry(request) {',
+  `async function cacheSafeAsset(cache, asset) {
+  const url = new URL(asset, self.location.origin);
+  const request = new Request(url.href, { cache: 'no-store' });
+  const response = await fetch(request);
+  if (!isCacheableResponse(response)) throw new Error('Shell asset response is empty or unsafe to cache: ' + url.pathname);
+  await cache.put(request, response.clone());
+}
+
+function isProtectedCacheEntry(request) {`,
+  'add guarded service worker shell cache helper',
+);
+workerScript = one(workerScript, '      await cache.add(url.href);', '      await cacheSafeAsset(cache, url.href);', 'guard optional stylesheet caching');
+workerScript = one(workerScript, '    await cache.addAll(SHELL_ASSETS);', '    for (const asset of SHELL_ASSETS) await cacheSafeAsset(cache, asset);', 'guard required shell asset caching');
 fs.writeFileSync(workerPath, workerScript);
 
 
