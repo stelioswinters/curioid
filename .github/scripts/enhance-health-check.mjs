@@ -720,7 +720,9 @@ function applyDiagnosticCoveragePatch() {
             structuredDataCount += entries.length;
           } catch { }
         }
-        const canonicalSafe = Boolean(canonical && canonical.origin === location.origin && canonical.pathname.startsWith(deployment.pathname));
+        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
+        const canonicalPreviewOrigin = localPreview && canonical?.protocol === 'https:' && canonical?.hostname === 'stelioswinters.com';
+        const canonicalSafe = Boolean(canonical && canonical.pathname.startsWith(deployment.pathname) && (canonical.origin === location.origin || canonicalPreviewOrigin));
         const ok = Boolean(title && description && canonicalSafe && ogTitle && ogDescription && ogUrl && ogImage && twitterCard && structuredDataOk);
         const detail = 'title=' + Boolean(title) + ' (' + title.length + ' chars); description=' + Boolean(description) + ' (' + description.length + ' chars); canonical same-origin/in-scope=' + canonicalSafe + '; Open Graph title/description/url/image=' + [ogTitle,ogDescription,ogUrl,ogImage].every(Boolean) + '; Twitter card=' + (twitterCard || 'missing') + '; valid WebSite/Organization JSON-LD=' + structuredDataOk + ' across ' + structuredDataCount + ' structured-data node(s).';
         return { ok, warning:!ok, detail };
@@ -728,6 +730,14 @@ function applyDiagnosticCoveragePatch() {
       await run('Robots and sitemap integrity', async () => {
         const robotsUrl = new URL('robots.txt', deployment);
         const sitemapUrl = new URL('sitemap.xml', deployment);
+        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
+        let expectedSiteOrigin = location.origin;
+        if (localPreview) {
+          try {
+            const canonicalUrl = new URL(document.querySelector('link[rel="canonical"]')?.href || '');
+            if (canonicalUrl.protocol === 'https:' && canonicalUrl.hostname === 'stelioswinters.com') expectedSiteOrigin = canonicalUrl.origin;
+          } catch { }
+        }
         const [robotsResponse, sitemapResponse] = await Promise.all([
           fetch(robotsUrl, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) }),
           fetch(sitemapUrl, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) }),
@@ -742,17 +752,17 @@ function applyDiagnosticCoveragePatch() {
           return colon > 0 && line.slice(0, colon).trim().toLowerCase() === 'sitemap' ? [line.slice(colon + 1).trim()] : [];
         });
         const hasSitemapDirective = sitemapTargets.some(value => {
-          try { const url = new URL(value, robotsUrl); return url.origin === location.origin && url.pathname === sitemapUrl.pathname; } catch { return false; }
+          try { const url = new URL(value, robotsUrl); return url.origin === expectedSiteOrigin && url.pathname === sitemapUrl.pathname; } catch { return false; }
         });
         const blocksAll = robotsLines.some(line => compactDirective(line) === 'disallow:/') && !robotsLines.some(line => compactDirective(line) === 'allow:/');
         let sitemapValid = false, sitemapCount = 0, sitemapInsideScope = true;
         try {
           const xml = new DOMParser().parseFromString(sitemapText, 'application/xml');
           sitemapValid = !xml.querySelector('parsererror') && xml.documentElement.localName === 'urlset';
-          const locations = [...xml.querySelectorAll('url > loc')].map(node => node.textContent.trim()).filter(Boolean);
+          const locations = [...xml.getElementsByTagNameNS('*', 'loc')].map(node => node.textContent.trim()).filter(Boolean);
           sitemapCount = locations.length;
           sitemapInsideScope = locations.every(value => {
-            try { const url = new URL(value); return url.origin === location.origin && url.pathname.startsWith(deployment.pathname); } catch { return false; }
+            try { const url = new URL(value); return url.origin === expectedSiteOrigin && url.pathname.startsWith(deployment.pathname); } catch { return false; }
           });
         } catch { sitemapValid = false; }
         const ok = hasSitemapDirective && !blocksAll && sitemapValid && sitemapCount > 0 && sitemapInsideScope;
