@@ -1,0 +1,57 @@
+name: Live CURIOID App Entry Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/scripts/live-app-entry-audit.mjs"
+      - ".github/workflows/live-app-entry-audit.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curioid-live-app-entry-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Open and exercise all catalogue apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out audit
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright and Chromium
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/curioid-browser"
+          cd "$RUNNER_TEMP/curioid-browser"
+          npm init -y
+          npm install --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+
+      - name: Manually open and exercise every live app
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/curioid-browser/package.json" \
+            AUDIT_OUTPUT_DIR=qa-live-app-entry \
+            node .github/scripts/live-app-entry-audit.mjs https://stelioswinters.com/curioid/
+
+      - name: Upload per-app failure screenshots and complete report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-live-app-entry-audit
+          path: qa-live-app-entry/
+          if-no-files-found: warn
+          retention-days: 30
