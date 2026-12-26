@@ -189,6 +189,32 @@ try {
       }
     }
     return {
+      layoutTrace: ['.app-shell', '.sidebar', '.main-column', '.topbar'].map((selector) => {
+        const element = document.querySelector(selector);
+        if (!element) return { selector, missing: true };
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return {
+          selector,
+          rect: { left: Math.round(rect.left), top: Math.round(rect.top), right: Math.round(rect.right), bottom: Math.round(rect.bottom) },
+          offset: { left: element.offsetLeft, top: element.offsetTop, parent: element.offsetParent?.className || element.offsetParent?.tagName || null },
+          display: style.display,
+          position: style.position,
+          float: style.float,
+          width: style.width,
+          margin: style.margin,
+          marginLeft: style.marginLeft,
+          marginInlineStart: style.marginInlineStart,
+          padding: style.padding,
+          transform: style.transform,
+          translate: style.translate,
+          inset: style.inset,
+          direction: style.direction,
+          flex: style.flex,
+          gridArea: style.gridArea,
+          order: style.order,
+        };
+      }),
       innerWidth: window.innerWidth,
       visualViewportWidth: Math.round(window.visualViewport?.width ?? 0),
       devicePixelRatio: window.devicePixelRatio,
