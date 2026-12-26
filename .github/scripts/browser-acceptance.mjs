@@ -165,6 +165,44 @@ try {
   }
   const intentColumns = await page.locator('.intent-grid').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').filter(Boolean).length).catch(() => 0);
   if (intentColumns !== 3) recordFailure('The desktop homepage intent grid should use the original three-column layout; found ' + intentColumns + ' columns.');
+  const intentTones = await legacyIntentCards.evaluateAll((cards) => cards.map((card) => card.getAttribute('data-tone')));
+  if (new Set(intentTones).size !== 6 || intentTones.some((tone) => !tone)) {
+    recordFailure('Each of the six intent cards must have its own colour tone.');
+  }
+  const intentCircle = await page.locator('.intent-card .intent-symbol').first().evaluate((element) => getComputedStyle(element).borderRadius);
+  if (intentCircle !== '50%') recordFailure('Intent symbols must retain the original circular design.');
+
+  const featuredGroups = page.locator('#featured-track .featured-turn');
+  const featuredCards = page.locator('#featured-track .featured-card');
+  const featuredNext = page.locator('#featured-next');
+  const featuredPrevious = page.locator('#featured-prev');
+  if (await featuredGroups.count() !== 6 || await featuredCards.count() !== 18) {
+    recordFailure('The featured carousel should contain six groups of three curated experiences.');
+  }
+  if (await featuredNext.count() !== 1 || await featuredPrevious.count() !== 1) {
+    recordFailure('Featured carousel navigation controls are missing.');
+  } else {
+    await featuredNext.click();
+    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '1') {
+      recordFailure('The featured carousel next control did not advance one group.');
+    }
+    const movedTrack = await page.locator('#featured-track').evaluate((element) => getComputedStyle(element).transform);
+    if (!movedTrack || movedTrack === 'none') recordFailure('Featured carousel track did not move after pressing Next.');
+    await featuredPrevious.click();
+    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '0') {
+      recordFailure('The featured carousel previous control did not return to its first group.');
+    }
+    for (let turn = 0; turn < 6; turn += 1) await featuredNext.click();
+    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '5' || !(await featuredNext.isDisabled())) {
+      recordFailure('The featured carousel did not stop correctly at its final group.');
+    }
+    await featuredPrevious.click();
+    if (await page.locator('#featured-track').getAttribute('data-active-turn') !== '4' || !(await featuredPrevious.isEnabled())) {
+      recordFailure('The featured carousel could not navigate back from its final group.');
+    }
+    while (await featuredPrevious.isEnabled()) await featuredPrevious.click();
+  }
+
   const quickGuide = page.locator('#homepage-quick-guide');
   const quickGuideButton = page.locator('#homepage-show-quick-guide');
   if (await quickGuide.isVisible()) recordFailure('The first-visit quick guide should not cover the restored 629 homepage by default.');
@@ -192,7 +230,19 @@ try {
   } else {
     await settings.locator('summary').click();
     const settingsCopy = await settings.locator('.settings-panel').innerText();
-    for (const requiredCopy of ['Choose how much detail you see.', 'This setting is saved in this browser.', 'Reduce animation and movement across CURIOID.', 'Tone down bright colours and hover effects.', 'Export important projects before clearing site data']) {
+    const settingsTypography = await settings.locator('.settings-panel-copy').evaluate((element) => ({
+      fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
+      lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
+      minInlineSize: getComputedStyle(element).minInlineSize,
+    }));
+    if (settingsTypography.fontSize < 13 || settingsTypography.lineHeight < 19 || settingsTypography.minInlineSize !== '0px') {
+      recordFailure('Settings explanatory text must remain readable and shrink naturally inside the popover.');
+    }
+    const settingsBounds = await settings.locator('.settings-panel').boundingBox();
+    if (!settingsBounds || settingsBounds.width > 380 || settingsBounds.x < 0 || settingsBounds.x + settingsBounds.width > 1440) {
+      recordFailure('Settings popover is outside the viewport or wider than its intended reading width.');
+    }
+    for (const requiredCopy of ['Choose Basic for a focused overview, or Expert for the full collection and specialist tools.', 'Reduce animation and movement across CURIOID.', 'Tone down bright colours and hover effects.', 'Your work stays in this browser.', 'Export important projects before clearing site data.']) {
       if (!settingsCopy.includes(requiredCopy)) recordFailure('Updated settings copy is missing: ' + requiredCopy);
     }
     await modeToggle.click();
