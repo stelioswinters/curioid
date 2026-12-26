@@ -152,7 +152,7 @@ for (const [before, after, label] of [
 replaceExactly(
   'src/experiences/doors98.ts',
   'nativeProgramViews.length !== 77 + DOORS98_SYSTEM_BATCH_IDS.length',
-  'nativeProgramViews.length !== 60 + DOORS98_SYSTEM_BATCH_IDS.length',
+  'nativeProgramViews.length !== 59 + DOORS98_SYSTEM_BATCH_IDS.length',
   'Doors98 built-in native program view count'
 );
 
@@ -179,5 +179,84 @@ types.add('astro/client');
 types.add('node');
 tsconfig.compilerOptions.types = [...types];
 fs.writeFileSync(tsconfigPath, JSON.stringify(tsconfig, null, 2) + '\n');
+
+
+const sandboxRuntimePath = path.join(projectRoot, 'src/experiences/sandbox-preview-runtime.mjs');
+let sandboxRuntime = fs.readFileSync(sandboxRuntimePath, 'utf8');
+const sandboxHandshakeBefore = "if (event.source !== window.parent || event.data?.type !== 'curioid-sandbox-connect' ||";
+const sandboxHandshakeAfter = "if (event.source !== window.parent || !['https://stelioswinters.com', 'https://www.stelioswinters.com', 'https://stelioswinters.github.io', 'http://127.0.0.1:4321', 'http://localhost:4321'].includes(event.origin) || event.data?.type !== 'curioid-sandbox-connect' ||";
+if (sandboxRuntime.split(sandboxHandshakeBefore).length - 1 === 1) {
+  sandboxRuntime = sandboxRuntime.replace(sandboxHandshakeBefore, sandboxHandshakeAfter);
+  fs.writeFileSync(sandboxRuntimePath, sandboxRuntime);
+  console.log('Hardened sandbox preview parent-origin handshake.');
+} else if (!sandboxRuntime.includes(sandboxHandshakeAfter)) {
+  throw new Error('Expected exactly one sandbox preview handshake origin check insertion point.');
+}
+
+const sparkPalacePath = path.resolve(projectRoot, '..', 'spark-palace.html');
+let sparkPalace = fs.readFileSync(sparkPalacePath, 'utf8');
+const sparkModeBefore = "if (event.source !== window.parent || event.data?.type !== 'CURIOID_PERFORMANCE_MODE') return;";
+const sparkModeAfter = "if (event.source !== window.parent || !expectedParentOrigin || event.origin !== expectedParentOrigin || event.data?.type !== 'CURIOID_PERFORMANCE_MODE') return;";
+if (sparkPalace.split(sparkModeBefore).length - 1 === 1) {
+  sparkPalace = sparkPalace.replace(sparkModeBefore, sparkModeAfter);
+  fs.writeFileSync(sparkPalacePath, sparkPalace);
+  console.log('Bound Spark Palace performance-mode messages to the trusted parent origin.');
+} else if (!sparkPalace.includes(sparkModeAfter)) {
+  throw new Error('Expected exactly one Spark Palace performance-mode listener origin check insertion point.');
+}
+
+const responsivePath = 'src/styles/tokens-responsive.css';
+let responsiveCss = read(responsivePath);
+const mobileSettingsMarker = '/* CURIOID mobile topbar layout: keep the settings disclosure inside the viewport. */';
+if (!responsiveCss.includes(mobileSettingsMarker)) {
+  responsiveCss += `
+
+${mobileSettingsMarker}
+@media (max-width: 560px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    justify-content: stretch;
+    gap: 8px 12px;
+  }
+  .topbar-identity {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .settings-menu {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    position: relative;
+    margin-left: 0;
+  }
+  .random-experience-button {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    margin-left: 0;
+  }
+  .top-nav {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .settings-panel {
+    right: 0;
+    left: auto;
+    width: min(340px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+  }
+}
+`;
+  write(responsivePath, responsiveCss);
+  console.log('Applied viewport-safe mobile settings/topbar layout.');
+}
 
 console.log('CURIOID build source preparation completed.');
