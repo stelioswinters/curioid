@@ -6,7 +6,9 @@ const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(p
 const { chromium } = require('playwright');
 let baseUrl = (process.argv[2] || 'https://stelioswinters.com/curioid/').replace(/\/?$/, '/');
 const out = path.resolve(process.env.AUDIT_OUTPUT_DIR || 'qa-live-app-entry');
+const screenshotDir = path.join(out, 'screenshots');
 await mkdir(out, { recursive: true });
+await mkdir(screenshotDir, { recursive: true });
 function msg(e) { return String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 500); }
 
 async function inspect(page) {
@@ -37,13 +39,13 @@ async function inspect(page) {
   });
 }
 async function interactInLaunchedApp(page) {
-  const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|new|mix|record|render|new project|new game)\b/i;
-  const unsafe = /\b(delete|remove|erase|reset|clear all|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment)\b/i;
+  const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|focus game|resume|grow|add bloom|new|mix|record|render|new project|new game)\b/i;
+  const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export)\b/i;
   const buttons = page.locator('button:visible:not([disabled]):not([type=submit]),[role=button]:visible:not([aria-disabled=true])');
   let chosen=null,label='';
   for(let i=0,n=Math.min(await buttons.count(),100);i<n;i++){
     const b=buttons.nth(i);
-    const t=((await b.innerText().catch(function(){return '';}))||(await b.getAttribute('aria-label').catch(function(){return '';}))||(await b.getAttribute('title').catch(function(){return '';}))).trim().replace(/\\s+/g,' ');
+    const t=((await b.innerText().catch(function(){return '';}))||(await b.getAttribute('aria-label').catch(function(){return '';}))||(await b.getAttribute('title').catch(function(){return '';}))).trim().replace(/\s+/g,' ');
     if(!t||unsafe.test(t))continue;
     if(preferred.test(t)){chosen=b;label=t;break;}
     if(!chosen){chosen=b;label=t;}
@@ -69,10 +71,10 @@ async function interactInLaunchedApp(page) {
   }
   return {method:'none',ok:false,error:'Launched app exposed no safe button, field, or canvas interaction.'};
 }
-async function interact(page) {
+async function interact(page, popupScreenshotPath) {
   const before = await inspect(page);
-  const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|new project|new game)\b/i;
-  const unsafe = /\b(delete|remove|erase|reset|clear all|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment)\b/i;
+  const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|focus game|resume|grow|add bloom|new project|new game)\b/i;
+  const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export)\b/i;
   const nativeButtons = page.locator('button:visible:not([disabled]):not([type="submit"])');
   const roleButtons = page.locator('[role="button"]:visible:not([aria-disabled="true"])');
   const buttons = (await nativeButtons.count()) ? nativeButtons : roleButtons;
@@ -142,6 +144,7 @@ async function interact(page) {
       await popup.waitForTimeout(500);
       const popupState = await inspect(popup);
       const popupInteraction = await interactInLaunchedApp(popup).catch(function(error){return {method:'error',ok:false,error:msg(error)};});
+      if (popupScreenshotPath) await popup.screenshot({path:popupScreenshotPath,fullPage:false,animations:'disabled'}).catch(function(){});
       return { method: 'open-app', label: chosenLabel.slice(0, 90), href: href, popupTitle: popupState.title,
         popupBodyChars: popupState.bodyChars, popupControls: popupState.controls, popupInteraction: popupInteraction,
         popupErrors: popupErrors, popupResourceFailures: popupFailures,
@@ -155,6 +158,7 @@ async function interact(page) {
 
 const results = [], setupFailures = [];
 let browser;
+let catalogueCount = 0, additionalRouteCount = 0, totalRoutes = 0;
 try {
   let mr = null;
   const candidates = [baseUrl];
@@ -217,6 +221,9 @@ try {
       await page.waitForTimeout(app.id === 'duo' ? 2200 : 1100);
       if (app.id === 'duo') await page.locator('#catalog .game-card,.game-card').first().waitFor({ state: 'visible', timeout: 15000 });
       item.entry = await inspect(page);
+      item.screenshots = {};
+      item.screenshots.entry = path.join(screenshotDir, app.id + '-entry.png');
+      await page.screenshot({path:item.screenshots.entry,fullPage:false,animations:'disabled'});
       if (item.entry.bodyChars < 18 && item.entry.canvases === 0 && item.entry.frames === 0) throw new Error('Empty entry screen: ' + item.entry.bodyChars + ' text chars and no canvas/frame');
       if (item.entry.controls === 0 && item.entry.canvases === 0 && item.entry.frames === 0 && item.entry.svgs === 0 && item.entry.bodyChars < 100) throw new Error('No visible usable interface on entry');
       if (item.entry.brokenLocalImages.length) throw new Error('Broken visible local images: ' + item.entry.brokenLocalImages.join(', '));
@@ -224,7 +231,7 @@ try {
         item.duoGameCards = await page.locator('.game-card').count();
         if (item.duoGameCards !== 78) throw new Error('DUO should render all 78 games; rendered ' + item.duoGameCards);
       }
-      item.interaction = await interact(page);
+      item.interaction = await interact(page, path.join(screenshotDir, app.id + '-launched-app.png'));
       if (!item.interaction.ok) throw new Error('First safe interaction failed: ' + (item.interaction.error || item.interaction.label || item.interaction.method));
       if (pageErrors.length) throw new Error('Uncaught JavaScript error: ' + pageErrors[0]);
       if (localFailures.length) throw new Error('Missing local resource: ' + JSON.stringify(localFailures[0]));
@@ -234,7 +241,19 @@ try {
       if (criticalExternalFailures.length) throw new Error('External app dependency failed: ' + JSON.stringify(criticalExternalFailures[0]));
       const after = await inspect(page);
       if (after.bodyChars < 10 && after.canvases === 0 && after.frames === 0) throw new Error('App became blank after first interaction');
-      item.afterInteraction = { bodyChars: after.bodyChars, controls: after.controls, canvases: after.canvases, url: page.url() };
+      item.afterInteraction = { bodyChars: after.bodyChars, controls: after.controls, canvases: after.canvases, url: page.url(),
+        horizontalOverflow: after.horizontalOverflow, actionChangedBody: !!item.interaction.bodyChanged,
+        actionChangedControls: !!item.interaction.controlsChanged, actionChangedUrl: !!item.interaction.urlChanged };
+      item.screenshots.after = path.join(screenshotDir, app.id + '-after.png');
+      await page.screenshot({path:item.screenshots.after,fullPage:false,animations:'disabled'});
+      await page.setViewportSize({width:390,height:844});
+      await page.waitForTimeout(120);
+      const mobile = await inspect(page);
+      item.mobile = {bodyChars:mobile.bodyChars,controls:mobile.controls,canvases:mobile.canvases,frames:mobile.frames,
+        viewportWidth:mobile.viewportWidth,documentWidth:mobile.documentWidth,horizontalOverflow:mobile.horizontalOverflow};
+      item.screenshots.mobile = path.join(screenshotDir, app.id + '-mobile.png');
+      await page.screenshot({path:item.screenshots.mobile,fullPage:false,animations:'disabled'});
+      if (mobile.bodyChars < 10 && mobile.canvases === 0 && mobile.frames === 0) throw new Error('App became blank at 390px mobile viewport.');
       item.ok = true;
     } catch (e) {
       item.failure = msg(e);
