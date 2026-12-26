@@ -65,7 +65,7 @@ jobs:
             node --check ../../.github/scripts/refine-homepage-output.mjs &&
             node ../../.github/scripts/refine-homepage-output.mjs dist &&
             npx astro check &&
-            node -e "const fs=require('node:fs'); const path=require('node:path'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/app-thumbnails/manifest.json','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); const dir='src/data/experiences'; const ids=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')).map(x=>x.id)); const absent=ids.filter(id=>!fs.existsSync(path.join('dist/app-thumbnails',id+'.webp'))); if(absent.length) throw new Error('Missing app screenshots: '+absent.join(', ')); console.log('Production output verified: '+required.length+' critical paths and '+ids.length+' app screenshots.');" &&
+            node -e "const fs=require('node:fs'); const path=require('node:path'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/homepage-refinement.js','dist/homepage-refinement.css','dist/app-thumbnails/manifest.json','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); const dir='src/data/experiences'; const ids=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')).map(x=>x.id)); const absent=ids.filter(id=>!fs.existsSync(path.join('dist/app-thumbnails',id+'.webp'))); if(absent.length) throw new Error('Missing app screenshots: '+absent.join(', ')); console.log('Production output verified: '+required.length+' critical paths and '+ids.length+' app screenshots.');" &&
             node ../../.github/scripts/verify-curioid-release.mjs .
 
       - name: Install Chromium and run browser acceptance
@@ -178,6 +178,8 @@ jobs:
           assets=(
             "service-worker-current.js"
             "manifest.webmanifest"
+            "homepage-refinement.js"
+            "homepage-refinement.css"
             "generated/doors98.js"
             "generated/umbra-page.js"
             "generated/echonoise-page.js"
@@ -215,6 +217,10 @@ jobs:
             sed -n '1,12p' "$header_file" || true
             [[ "$status" == "200" ]] || { echo "::error::Version probe failed for /${route}"; exit 1; }
             grep -q 'CURIOID v0.3.651' "$tmp_file" || { echo "::error::Current release marker missing from /${route}"; exit 1; }
+            if [[ "$route" == "" ]]; then
+              grep -q 'Latest Updates' "$tmp_file" || { echo "::error::Latest Updates heading is missing from the live homepage."; exit 1; }
+              grep -Fq 'homepage-refinement.js?v=' "$tmp_file" || { echo "::error::Homepage interactions are not using a versioned script URL."; exit 1; }
+            fi
             if grep -q 'CURIOID v0.3.642' "$tmp_file"; then
               echo "::error::Stale release marker still served by /${route}"
               exit 1

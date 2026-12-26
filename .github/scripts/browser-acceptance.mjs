@@ -253,6 +253,15 @@ try {
   if (await page.getByText('Three larger previews per turn.', { exact: false }).count()) {
     recordFailure('The redundant carousel instruction text is still visible.');
   }
+
+  const updatesHeading = await page.locator('#recently-improved-title').textContent().catch(() => '');
+  if (updatesHeading?.trim() !== 'Latest Updates') {
+    recordFailure('The Recently Improved section heading must read Latest Updates.');
+  }
+  const interactionScriptUrl = await page.locator('script[src*="homepage-refinement.js"]').getAttribute('src').catch(() => '');
+  if (!/homepage-refinement\\.js\\?v=[a-f0-9]{16}/.test(interactionScriptUrl || '')) {
+    recordFailure('Homepage interactions must load a content-versioned script to avoid stale cached behavior.');
+  }
   const intentSearch = page.locator('#intent-app-search');
   if (await intentSearch.count() !== 1 || !(await intentSearch.isVisible())) {
     recordFailure('The I WANT TO search field is missing.');
@@ -668,6 +677,38 @@ try {
       } catch {
         const status = await page.locator('[data-doors98-status]').textContent().catch(() => 'status element missing');
         recordFailure('Doors98 desktop did not reach DESKTOP READY; current status: ' + (status || 'empty'));
+      }
+    }
+    if (route === 'apps/duo/') {
+      try {
+        await page.waitForFunction(
+          () => document.querySelectorAll('#catalog .game-card').length === 78,
+          null,
+          { timeout: 10000 },
+        );
+      } catch {
+        const catalogueState = await page.evaluate(() => ({
+          cards: document.querySelectorAll('#catalog .game-card').length,
+          countLabel: document.querySelector('#gameCount')?.textContent || '',
+          catalogueText: (document.querySelector('#catalog')?.textContent || '').trim().slice(0, 180),
+        }));
+        recordFailure('DUO must render all 78 games on entry; actual state: ' + JSON.stringify(catalogueState));
+      }
+      const firstGameButton = page.locator('#catalog .game-card button.primary.play').first();
+      if (await firstGameButton.count() !== 1) {
+        recordFailure('DUO game cards must expose a working Play game action.');
+      } else {
+        await firstGameButton.click();
+        try {
+          await page.waitForFunction(
+            () => document.querySelector('#gameMount')?.children.length > 0
+              && (document.querySelector('#activeTitle')?.textContent || '').trim() !== 'Game',
+            null,
+            { timeout: 8000 },
+          );
+        } catch {
+          recordFailure('DUO did not mount a selected game after the first Play game action.');
+        }
       }
     }
   }

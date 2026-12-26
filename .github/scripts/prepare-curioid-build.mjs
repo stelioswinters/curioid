@@ -110,6 +110,19 @@ function replaceExactly(relativePath, before, after, label) {
 }
 
 replaceExactly(
+  'public/service-worker-current.js',
+  "const CACHE_NAME = 'curioid-v2-runtime-shell-r3';",
+  "const CACHE_NAME = 'curioid-v2-runtime-shell-r4';",
+  'refresh runtime cache after homepage interaction and DUO updates'
+);
+replaceExactly(
+  'public/service-worker-current.js',
+  "  'curioid-v2-runtime-shell-r2',",
+  "  'curioid-v2-runtime-shell-r2',\n  'curioid-v2-runtime-shell-r3',",
+  'remove stale runtime shell cache'
+);
+
+replaceExactly(
   'scripts/build-umbra.mjs',
   "const cleanupMarker='    return()=>{umbraAppSDK.dispose();unregisterUmbraAdapter();uaDispose();disposed=true;';",
   "const cleanupMarker='    return()=>{umbraAppSDK.dispose();unregisterUmbraAdapter?.();uaDispose();disposed=true;';",

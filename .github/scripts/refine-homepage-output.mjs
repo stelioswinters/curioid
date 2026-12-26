@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,10 @@ function replaceOne(source, pattern, replacement, label) {
   assert.match(source, pattern, label + ': required markup was not found.');
   return source.replace(pattern, replacement);
 }
+
+const previousUpdatesTitle = '<h2 id="recently-improved-title">A few things have changed.</h2>';
+assert.ok(homepage.includes(previousUpdatesTitle), 'The Recently Improved heading was not found.');
+homepage = homepage.replace(previousUpdatesTitle, '<h2 id="recently-improved-title">Latest Updates</h2>');
 
 // Replace the previous six-plus-one layout with exactly six final Intent categories.
 const intentCardsMarkup = [
@@ -107,13 +112,32 @@ assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads ass
 assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant featured instruction is still present.');
 await writeFile(homepagePath, homepage, 'utf8');
 
-// Ship the CSP-safe same-origin assets alongside the generated static pages.
+// Ship same-origin assets with content-hash URLs. Query versions bypass stale browser
+// and service-worker caches when an installed site already has the previous script.
 const assetDirectory = path.join(scriptDirectory, 'homepage-assets');
-await copyFile(path.join(assetDirectory, 'homepage-refinement.css'), path.join(dist, 'homepage-refinement.css'));
-await copyFile(path.join(assetDirectory, 'homepage-refinement.js'), path.join(dist, 'homepage-refinement.js'));
+const cssSourcePath = path.join(assetDirectory, 'homepage-refinement.css');
+const jsSourcePath = path.join(assetDirectory, 'homepage-refinement.js');
+const cssOutputPath = path.join(dist, 'homepage-refinement.css');
+const jsOutputPath = path.join(dist, 'homepage-refinement.js');
+await copyFile(cssSourcePath, cssOutputPath);
+await copyFile(jsSourcePath, jsOutputPath);
+const cssVersion = createHash('sha256').update(await readFile(cssSourcePath)).digest('hex').slice(0, 16);
+const jsVersion = createHash('sha256').update(await readFile(jsSourcePath)).digest('hex').slice(0, 16);
 homepage = await readFile(homepagePath, 'utf8');
-homepage = replaceOne(homepage, /<\/head>/, '<link rel="stylesheet" href="/curioid/homepage-refinement.css">\n</head>', 'homepage stylesheet link');
-homepage = replaceOne(homepage, /<\/body>/, '<script type="module" src="/curioid/homepage-refinement.js"></script>\n</body>', 'homepage interaction module');
+homepage = replaceOne(
+  homepage,
+  /<\/head>/,
+  '<link rel="stylesheet" href="/curioid/homepage-refinement.css?v=' + cssVersion + '">' + String.fromCharCode(10) + '</head>',
+  'versioned homepage stylesheet link',
+);
+homepage = replaceOne(
+  homepage,
+  /<\/body>/,
+  '<script type="module" src="/curioid/homepage-refinement.js?v=' + jsVersion + '"></script>' + String.fromCharCode(10) + '</body>',
+  'versioned homepage interaction module',
+);
+assert.ok(homepage.includes('Latest Updates'), 'The Latest Updates heading is missing.');
+assert.match(homepage, /homepage-refinement\.js\?v=[a-f0-9]{16}/, 'Homepage interaction script must have a content-hash URL.');
 await writeFile(homepagePath, homepage, 'utf8');
 
 const workbench = await readFile(workbenchPath, 'utf8');
