@@ -135,7 +135,12 @@ responsiveTextCss = responsiveTextCss.replace(
 if (!responsiveTextCss.includes(':where(.filename,.url,.path,.identifier){')) {
   responsiveTextCss += String.fromCharCode(10) + ':where(.filename,.url,.path,.identifier){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;word-break:normal;}' + String.fromCharCode(10);
 }
-assert.ok(!/:where\(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,legend,summary,figcaption,blockquote,a,button/.test(responsiveTextCss) || !/overflow-wrap:anywhere/.test(responsiveTextCss), 'Ordinary responsive text selectors still use character-level wrapping.');
+const readableSelector = ':where(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,legend,summary,figcaption,blockquote,a,button,[role="button"],output,.description,.help,.status,.message,.readout,.notice,.toast,.eyebrow,.meta){';
+const readableRuleStart = responsiveTextCss.indexOf(readableSelector);
+assert.ok(readableRuleStart >= 0, 'Readable responsive text selector is missing.');
+const readableRuleEnd = responsiveTextCss.indexOf('}', readableRuleStart);
+const readableDeclarations = responsiveTextCss.slice(readableRuleStart, readableRuleEnd);
+assert.ok(!readableDeclarations.includes('overflow-wrap:anywhere') && !readableDeclarations.includes('min-inline-size:0') && !readableDeclarations.includes('min-width:0'), 'Ordinary responsive text still has character-level wrapping or zero minimum sizing.');
 if (responsiveTextCss !== beforeResponsive) await writeFile(responsiveSource, responsiveTextCss, 'utf8');
 
 const catalogueSource = path.join(sourceRoot, 'v2/src/styles/tokens-catalogue.css');
