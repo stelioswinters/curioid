@@ -54,6 +54,30 @@ jobs:
             node -e "const fs=require('node:fs'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); console.log('Production output smoke check passed for '+required.length+' routes/assets.');" &&
             node ../../.github/scripts/verify-curioid-release.mjs .
 
+      - name: Install Chromium and run browser acceptance
+        shell: bash
+        working-directory: website/v2
+        run: |
+          set -Eeuo pipefail
+          node_modules/.bin/playwright install --with-deps chromium
+          npm run preview -- --host 127.0.0.1 --port 4321 > /tmp/curioid-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:4321/curioid/ > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            cat /tmp/curioid-preview.log
+            echo "::error::Astro preview did not become ready."
+            exit 1
+          fi
+          node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/curioid/
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
