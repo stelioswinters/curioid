@@ -113,30 +113,37 @@ await replaceOnce(workbenchPath,
 
 // Restore the original v0.3.629 homepage hierarchy while retaining the
 // modern topbar, Settings gear, Basic/Expert control, wordmarks and screenshots.
+function replaceTextOnce(source, before, after, description) {
+  const count = source.split(before).length - 1;
+  if (count === 0 && source.includes(after)) return source;
+  assert.equal(count, 1, `${description}: expected exactly one text match, found ${count}`);
+  return source.replace(before, after);
+}
+
 let homepage = await readFile(indexPath, 'utf8');
 const homepageBefore = homepage;
-homepage = replaceOnce(homepage,
+homepage = replaceTextOnce(homepage,
   '<p class="sidebar-heading" data-advanced-section hidden>BROWSE COLLECTIONS</p>',
   '<p class="sidebar-heading">BROWSE COLLECTIONS</p>',
   'show original collection heading');
-homepage = replaceOnce(homepage,
+homepage = replaceTextOnce(homepage,
   '<nav class="sidebar-categories" data-advanced-section hidden aria-label="Browse categories">',
   '<nav class="sidebar-categories" aria-label="Browse categories">',
   'show original category navigation');
-homepage = replaceOnce(homepage, 'NO INSTALL REQUIRED · NO ACCOUNT · NO ADS', 'NO DOWNLOADS · NO ACCOUNT · JUST EXPLORE', 'restore original homepage assurance');
-homepage = replaceOnce(homepage,
+homepage = replaceTextOnce(homepage, 'NO INSTALL REQUIRED · NO ACCOUNT · NO ADS', 'NO DOWNLOADS · NO ACCOUNT · JUST EXPLORE', 'restore original homepage assurance');
+homepage = replaceTextOnce(homepage,
   'A collection of games, sounds, stories and creative tools. Pick something that sounds fun and start right here. No setup needed.',
   'Experimental browser games, music, art, and creative tools. Play something unusual, create something original, or get a useful task done, right in your browser.',
   'restore original homepage description');
-homepage = replaceOnce(homepage,
+homepage = replaceTextOnce(homepage,
   '<section class="featured-quickstart" id="featured" data-advanced-section hidden aria-labelledby="featured-title">',
   '<section class="featured-quickstart" id="featured" aria-labelledby="featured-title">',
   'show featured carousel in Basic mode');
-homepage = replaceOnce(homepage,
+homepage = replaceTextOnce(homepage,
   '<p class="eyebrow">EASY PLACES TO START</p><h2 id="featured-title">Try one of these</h2>',
   '<p class="eyebrow">A FEW PLACES TO BEGIN</p><h2 id="featured-title">Featured</h2>',
   'restore 629 featured heading');
-homepage = replaceOnce(homepage,
+homepage = replaceTextOnce(homepage,
   '<p class="section-note">Choose a card to open it. You can always come back and try something else.</p>',
   '<p class="section-note">Four larger previews in each turn. Swipe within a group on smaller screens to see all four.</p>',
   'restore 629 featured note');
@@ -204,7 +211,7 @@ const restoredTimePicks = [
   "  { id: 'espen-pro', time: 'ABOUT 10 MINUTES', label: 'EDIT VIDEO', note: 'Bring in footage or record your screen, then arrange clips, titles and audio.' },",
   "];",
 ].join(String.fromCharCode(10));
-homepage = replaceOnce(homepage, oldTimePicks, restoredTimePicks, 'restore nine original time-based starter cards');
+homepage = replaceTextOnce(homepage, oldTimePicks, restoredTimePicks, 'restore nine original time-based starter cards');
 
 const oldTimeSection = [
   '<section class="time-picks" id="time-picks" data-advanced-section hidden aria-labelledby="time-picks-title">',
@@ -240,12 +247,12 @@ const newTimeSection = [
   '          <p class="section-note">A first step, not a time limit. Every original experience remains available from its own launch link.</p>',
   '        </section>',
 ].join(String.fromCharCode(10));
-homepage = replaceOnce(homepage, oldTimeSection, newTimeSection, 'restore the visible 629 time-pick section');
-homepage = replaceOnce(homepage,
+homepage = replaceTextOnce(homepage, oldTimeSection, newTimeSection, 'restore the visible 629 time-pick section');
+homepage = replaceTextOnce(homepage,
   '<section class="daily-spark" id="daily-spark" data-advanced-section hidden data-daily-spark aria-labelledby="daily-spark-title">',
   '<section class="daily-spark" id="daily-spark" data-daily-spark aria-labelledby="daily-spark-title">',
   'show Daily Spark in Basic mode');
-homepage = replaceOnce(homepage,
+homepage = replaceTextOnce(homepage,
   'id="homepage-show-quick-guide" aria-controls="homepage-quick-guide" aria-expanded="true"',
   'id="homepage-show-quick-guide" aria-controls="homepage-quick-guide" aria-expanded="false"',
   'start the Settings quick-guide control as collapsed');
@@ -267,11 +274,11 @@ if (homepage !== homepageBefore) await writeFile(indexPath, homepage, 'utf8');
 
 let homepageJs = await readFile(homepageJsPath, 'utf8');
 const homepageJsBefore = homepageJs;
-homepageJs = replaceOnce(homepageJs,
+homepageJs = replaceTextOnce(homepageJs,
   "setQuickGuideVisible(window.localStorage.getItem(quickGuideStorageKey) !== 'dismissed', false);",
   'setQuickGuideVisible(false, false);',
   'keep the first visit aligned with the uncluttered 629 homepage');
-homepageJs = replaceOnce(homepageJs,
+homepageJs = replaceTextOnce(homepageJs,
   'setQuickGuideVisible(true, false);' + String.fromCharCode(10) + '}' + String.fromCharCode(10) + 'dismissQuickGuideButton',
   'setQuickGuideVisible(false, false);' + String.fromCharCode(10) + '}' + String.fromCharCode(10) + 'dismissQuickGuideButton',
   'keep the quick guide closed when local storage is unavailable');
@@ -279,7 +286,7 @@ if (homepageJs !== homepageJsBefore) await writeFile(homepageJsPath, homepageJs,
 
 const catalogueStylesPath = path.join(projectRoot, 'src/styles/tokens-catalogue.css');
 let catalogueStyles = await readFile(catalogueStylesPath, 'utf8');
-catalogueStyles = replaceOnce(
+catalogueStyles = replaceTextOnce(
   catalogueStyles,
   '.time-picks-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }' + String.fromCharCode(10) + '.time-pick { min-height: 145px; }',
   '.time-picks-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }' + String.fromCharCode(10) + '.time-pick { min-height: 156px; }',
