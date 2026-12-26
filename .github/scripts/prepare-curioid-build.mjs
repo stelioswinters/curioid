@@ -268,4 +268,94 @@ ${mobileSettingsMarker}
   console.log('Applied viewport-safe mobile settings/topbar layout.');
 }
 
+replaceExactly(
+  'public/homepage.js',
+  'track.style.transform = `translateX(-${activeTurn * 25}%)`;',
+  'track.dataset.activeTurn = String(activeTurn);',
+  'Homepage featured carousel CSP-safe transform state'
+);
+
+const featuredTrackStyles = [
+  '.featured-track[data-active-turn="1"] { transform: translateX(-25%); }',
+  '.featured-track[data-active-turn="2"] { transform: translateX(-50%); }',
+  '.featured-track[data-active-turn="3"] { transform: translateX(-75%); }',
+].join('\\n');
+const heroCssPath = 'src/styles/tokens-hero.css';
+let heroCss = read(heroCssPath);
+const featuredTrackMarker = '/* CURIOID CSP-safe featured carousel state. */';
+if (!heroCss.includes(featuredTrackMarker)) {
+  heroCss += '\\n\\n' + featuredTrackMarker + '\\n' + featuredTrackStyles + '\\n';
+  write(heroCssPath, heroCss);
+  console.log('Moved featured carousel transforms into CSP-safe stylesheet state.');
+}
+
+replaceExactly(
+  'src/components/FeaturedArtwork.astro',
+  '<i style={`--wave:${18 + ((index * 17) % 70)}%`}></i>',
+  '<i></i>',
+  'Featured artwork removal of dynamic inline wave styles'
+);
+const waveValues = Array.from({ length: 25 }, (_, index) => 18 + ((index * 17) % 70));
+const waveCss = waveValues.map((value, index) => '.throat-wave i:nth-child(' + (index + 1) + ') { height: ' + value + '%; }').join('\\n  ');
+replaceExactly(
+  'src/components/FeaturedArtwork.astro',
+  '.throat-wave i { flex: 1; height: var(--wave); border-radius: 4px; background: linear-gradient(#f5b5df,#8f8de0); box-shadow: 0 0 7px #dca4d755; }',
+  '.throat-wave i { flex: 1; height: 18%; border-radius: 4px; background: linear-gradient(#f5b5df,#8f8de0); box-shadow: 0 0 7px #dca4d755; }\\n  ' + waveCss,
+  'Featured artwork stylesheet wave-height rules'
+);
+
+function addInlineStyleCspHashes() {
+  const values = new Set();
+  const sourceRoots = [
+    path.resolve(projectRoot, 'src/pages'),
+    path.resolve(projectRoot, 'src/components'),
+  ];
+  function scan(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const absolute = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        scan(absolute);
+        continue;
+      }
+      if (!entry.name.endsWith('.astro')) continue;
+      const source = fs.readFileSync(absolute, 'utf8');
+      const expression = /\\bstyle\\s*=\\s*(["'])(.*?)\\1/gs;
+      for (const match of source.matchAll(expression)) {
+        const value = match[2].trim();
+        if (value) values.add(value);
+      }
+    }
+  }
+  for (const root of sourceRoots) if (fs.existsSync(root)) scan(root);
+
+  const hashes = [...values].sort().map(value =>
+    "'sha256-" + createHash('sha256').update(value, 'utf8').digest('base64') + "'"
+  );
+  const layoutPath = 'src/layouts/SiteLayout.astro';
+  let layout = read(layoutPath);
+  const styleDirective = layout.match(/style-src-attr 'unsafe-hashes'[^;]*;/);
+  if (!styleDirective) throw new Error('SiteLayout CSP style-src-attr directive is missing.');
+  const existingStyleHashes = new Set(styleDirective[0].match(/'sha256-[^']+'/g) || []);
+  const missingStyleHashes = hashes.filter(hash => !existingStyleHashes.has(hash));
+  if (missingStyleHashes.length) {
+    layout = layout.replace(styleDirective[0], styleDirective[0].replace(/;$/, ' ' + missingStyleHashes.join(' ') + ';'));
+  }
+
+  const scriptHashes = [
+    "'sha256-oIRIuLKhHbNkXDb064cST2RIGcelA5VdG7J0cWDLGMs='",
+    "'sha256-VXZkmj7pczdwHFDSBf00Htha6QQj5msUtIQqWJYurb8='",
+  ];
+  const scriptDirective = layout.match(/script-src 'self'[^;]*;/);
+  if (!scriptDirective) throw new Error('SiteLayout CSP script-src directive is missing.');
+  const existingScriptHashes = new Set(scriptDirective[0].match(/'sha256-[^']+'/g) || []);
+  const missingScriptHashes = scriptHashes.filter(hash => !existingScriptHashes.has(hash));
+  if (missingScriptHashes.length) {
+    layout = layout.replace(scriptDirective[0], scriptDirective[0].replace(/;$/, ' ' + missingScriptHashes.join(' ') + ';'));
+  }
+
+  if (layout !== read(layoutPath)) write(layoutPath, layout);
+  console.log('CSP hash set refreshed for ' + hashes.length + ' static style attributes; added ' + missingStyleHashes.length + ' style hashes and ' + missingScriptHashes.length + ' page-script hashes.');
+}
+addInlineStyleCspHashes();
+
 console.log('CURIOID build source preparation completed.');
