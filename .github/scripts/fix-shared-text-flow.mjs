@@ -79,7 +79,7 @@ for (const file of cssFiles) {
     assert.ok(converted > 0, 'Shared text selector was not narrowed in ' + file);
 
     updated = updated
-      .replace(':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere;}', ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:break-word;}')
+      .replace(':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere;}', ':where(button,[role="button"]){min-inline-size:min-content;overflow-wrap:break-word;}')
       .replace(':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere}', ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:break-word}');
     if (!updated.includes(':where(.filename,.url,.path,.identifier)')) {
       updated += String.fromCharCode(10) + ':where(.filename,.url,.path,.identifier){min-width:0;overflow-wrap:anywhere;word-break:normal;}' + String.fromCharCode(10);
@@ -106,9 +106,36 @@ const beforeResponsive = responsiveTextCss;
 responsiveTextCss = responsiveTextCss
   .replaceAll('overflow-wrap:anywhere;word-break:normal;', 'overflow-wrap:break-word;word-break:normal;')
   .replaceAll('overflow-wrap:anywhere;word-break:normal;text-wrap:pretty;', 'overflow-wrap:break-word;word-break:normal;text-wrap:pretty;');
-if (!responsiveTextCss.includes(':where(.filename,.url,.path,.identifier){overflow-wrap:anywhere;}')) {
-  responsiveTextCss += String.fromCharCode(10) + ':where(.filename,.url,.path,.identifier){overflow-wrap:anywhere;word-break:normal;}' + String.fromCharCode(10);
+
+const textSelectorRule = /:where\\(([^{}]+)\\)\\{([^{}]*overflow-wrap:break-word;word-break:normal[^{}]*)\\}/g;
+responsiveTextCss = responsiveTextCss.replace(textSelectorRule, (whole, selectorList, declarations) => {
+  const selectors = selectorList.split(',').map((item) => item.trim()).filter(Boolean);
+  const identifierNames = new Set(['.filename', '.url', '.path', '.identifier']);
+  const identifiers = selectors.filter((selector) => identifierNames.has(selector));
+  const readable = selectors.filter((selector) => !identifierNames.has(selector));
+  if (!readable.some((selector) => /^(h[1-6]|p|li|dt|dd|label|legend|summary|figcaption|blockquote|a|button|output)$/.test(selector))) return whole;
+  const normalDeclarations = declarations
+    .replace(/min-width:0;?/g, '')
+    .replace(/min-inline-size:0;?/g, '')
+    .replace('overflow-wrap:break-word;', 'min-inline-size:min-content;overflow-wrap:break-word;');
+  const rules = [':where(' + readable.join(',') + '){' + normalDeclarations + '}'];
+  if (identifiers.length) {
+    const identifierDeclarations = declarations
+      .replace(/min-width:0;?/g, 'min-inline-size:0;')
+      .replace(/min-inline-size:0;?/g, '')
+      .replace('overflow-wrap:break-word;', 'min-inline-size:0;overflow-wrap:anywhere;');
+    rules.push(':where(' + identifiers.join(',') + '){' + identifierDeclarations + '}');
+  }
+  return rules.join(String.fromCharCode(10));
+});
+responsiveTextCss = responsiveTextCss.replace(
+  ':where(button,[role="button"]){min-inline-size:0;max-inline-size:100%;white-space:normal;}',
+  ':where(button,[role="button"]){min-inline-size:min-content;max-inline-size:100%;white-space:normal;overflow-wrap:break-word;}',
+);
+if (!responsiveTextCss.includes(':where(.filename,.url,.path,.identifier){')) {
+  responsiveTextCss += String.fromCharCode(10) + ':where(.filename,.url,.path,.identifier){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;word-break:normal;}' + String.fromCharCode(10);
 }
+assert.ok(!/:where\\(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,legend,summary,figcaption,blockquote,a,button/.test(responsiveTextCss) || !/overflow-wrap:anywhere/.test(responsiveTextCss), 'Ordinary responsive text selectors still use character-level wrapping.');
 if (responsiveTextCss !== beforeResponsive) await writeFile(responsiveSource, responsiveTextCss, 'utf8');
 
 const catalogueSource = path.join(sourceRoot, 'v2/src/styles/tokens-catalogue.css');
