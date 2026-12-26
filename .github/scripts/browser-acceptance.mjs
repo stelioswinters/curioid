@@ -49,8 +49,9 @@ try {
     if (await modeToggle.getAttribute('aria-checked') !== 'true') recordFailure('Expert mode did not switch on.');
     if (await page.locator('.app-shell').getAttribute('data-homepage-mode') !== 'advanced') recordFailure('Expert mode did not update the page state.');
     if (await settings.getAttribute('open') === null) await settings.locator('summary').click();
-    await modeToggle.click();
-    if (await modeToggle.getAttribute('aria-checked') !== 'false') recordFailure('Basic mode did not switch back on.');
+    await modeToggle.focus();
+    await page.keyboard.press('Space');
+    if (await modeToggle.getAttribute('aria-checked') !== 'false') recordFailure('Basic mode did not switch back on via keyboard.');
   }
 
   await page.keyboard.press('Tab');
@@ -61,10 +62,12 @@ try {
   const homeOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   if (homeOverflow > 2) recordFailure('Homepage has horizontal overflow at 320px viewport: ' + homeOverflow + 'px.');
 
+  if (await settings.getAttribute('open') === null) await settings.locator('summary').click();
+  await modeToggle.focus();
   await context.setOffline(true);
-  const offlineInteraction = await page.locator('#homepage-settings-mode-toggle').isVisible().catch(() => false);
+  const offlineInteraction = await modeToggle.isVisible().catch(() => false);
   if (!offlineInteraction) recordFailure('Core homepage controls disappeared while offline.');
-  await page.locator('#homepage-settings-mode-toggle').click().catch((error) => recordFailure('Homepage control failed while offline: ' + error.message));
+  await page.keyboard.press('Space').catch((error) => recordFailure('Homepage keyboard control failed while offline: ' + error.message));
   await context.setOffline(false);
 
   await visit('workbench/', 'A place to');
