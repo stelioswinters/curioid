@@ -123,7 +123,7 @@ try {
     }
   }
 
-  await visit('', 'Try one thing, then follow it.');
+  await visit('', 'What would you like to do?');
   // Guard the restored v0.3.629 homepage hierarchy while retaining newer controls.
   for (const [selector, label] of [
     ['.sidebar-categories', 'Always-visible category navigation'],
