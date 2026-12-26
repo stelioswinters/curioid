@@ -8,11 +8,15 @@ const projectRoot = path.resolve(process.argv[2] || 'website/v2');
 const overlayRoot = path.resolve('.github/overlays/site-control-panel');
 
 function decodeAsset(name) {
-  let chunks = null;
-  if (name === 'health-check.js.br.b64' || name === 'control-panel.css.gz.b64') {
-    const prefix = name === 'health-check.js.br.b64'
-      ? 'health-check.js.br.b64.part-'
-      : 'control-panel.css.gz.b64.part-';
+  const prefixes = {
+    'health-check.js.br.b64': 'health-check.js.br.b64.part-',
+    'control-panel.css.gz.b64': 'control-panel.css.gz.b64.part-',
+    'site-control-panel.js.gz.b64': 'site-control-panel.js.gz.b64.part-',
+    'service-worker-current.js.gz.b64': 'service-worker-current.js.gz.b64.part-',
+  };
+  const prefix = prefixes[name];
+  let chunks;
+  if (prefix) {
     chunks = fs.readdirSync(overlayRoot)
       .filter(file => file.startsWith(prefix) && /^[0-9][0-9]$/.test(file.slice(-2)))
       .sort()
