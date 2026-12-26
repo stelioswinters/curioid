@@ -449,8 +449,8 @@ function applyAdvancedDiagnostics() {
         const healthSha256Hex = await digestHex(healthAsset.bytes);
         const healthSha256 = 'sha256-' + toBase64(await crypto.subtle.digest('SHA-256', healthAsset.bytes));
         const healthSha384 = await digest('sha384', healthAsset.bytes);
-        const panelDeclaredSri = (panelScript.integrity || '').trim().split(/\s+/);
-        const healthDeclaredSri = (healthScript.integrity || '').trim().split(/\s+/);
+        const panelDeclaredSri = (panelScript.integrity || '').trim().split(/\\s+/);
+        const healthDeclaredSri = (healthScript.integrity || '').trim().split(/\\s+/);
         const embeddedHealthSri = panelAsset.bytes
           ? new TextDecoder().decode(panelAsset.bytes).match(/script\.integrity\s*=\s*['"](sha(?:256|384)-[A-Za-z0-9+/]+={0,2})['"]/i)?.[1] || ''
           : '';
