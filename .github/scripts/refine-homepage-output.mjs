@@ -40,7 +40,9 @@ homepage = homepage.replace(/<a class="featured-card\b[^>]*>[\s\S]*?<\/a>/g, (ca
   assert.ok(title && artOpening, 'Featured card must contain a title and screenshot region.');
   updated = updated.replace(title[0], '');
   updated = updated.replace(artOpening[0], artOpening[0] + '<h3 class="featured-art-title-overlay">' + title[1] + '</h3>');
-  updated = updated.replace(/(<div class="featured-card-copy"[^>]*>)/, '$1<p class="featured-card-description">' + description[1] + '</p>');
+  const copyCategory = updated.match(/(<div class="featured-card-copy"[^>]*>\s*<div[^>]*>\s*<p[^>]*>[\s\S]*?<\/p>)/);
+  assert.ok(copyCategory, 'Featured card must contain category copy below its title.');
+  updated = updated.replace(copyCategory[0], copyCategory[0] + '<p class="featured-card-description">' + description[1] + '</p>');
   featuredCardsUpdated += 1;
   return updated;
 });
