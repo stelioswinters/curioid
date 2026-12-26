@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const projectRoot = path.resolve(process.argv[2] || 'website/v2');
+const sourceRoot = path.resolve(projectRoot, '..');
 const indexPath = path.join(projectRoot, 'src/pages/index.astro');
 const responsivePath = path.join(projectRoot, 'src/styles/tokens-responsive.css');
 const baseStylesPath = path.join(projectRoot, 'src/styles/tokens-base.css');
@@ -57,15 +59,25 @@ for (const filename of (await readdir(experienceDataDirectory)).filter((name) =>
 }
 
 const responsive = await readFile(responsivePath, 'utf8');
-assert.ok(responsive.includes('  .main-column { margin-left: 0; }'), 'mobile main-column reset must exist before strengthening it');
-await writeFile(responsivePath, responsive.replace(
-  '  .main-column { margin-left: 0; }',
-  '  .main-column { width: 100%; margin-left: 0 !important; margin-inline-start: 0 !important; }',
-), 'utf8');
-
-const oldBaseLayout = '.main-column { min-width: 0; margin-left: var(--sidebar-width); }';
-const newBaseLayout = '.main-column { min-width: 0; }' + String.fromCharCode(10) + '@media (min-width: 851px) { .main-column { margin-left: var(--sidebar-width); } }';
-await replaceOnce(baseStylesPath, oldBaseLayout, newBaseLayout, 'move sidebar offset to desktop-only layout');
+assert.ok(responsive.includes('@media (max-width: 850px)'), 'mobile layout media query must exist');
+const mobileLayoutRule = `
+/* Prevent the fixed desktop sidebar gutter from shifting mobile content off-screen. */
+@media (max-width: 850px) {
+  html body .app-shell > .main-column {
+    margin: 0 !important;
+    margin-inline: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+}
+`;
+const oldMobileRule = '  .main-column { margin-left: 0; }';
+if (responsive.includes(oldMobileRule)) {
+  await writeFile(responsivePath, responsive.replace(oldMobileRule, '  .main-column { margin: 0 !important; margin-inline: 0 !important; width: 100% !important; max-width: 100% !important; }' + mobileLayoutRule), 'utf8');
+} else if (!responsive.includes('html body .app-shell > .main-column')) {
+  await writeFile(responsivePath, responsive + '\n' + mobileLayoutRule, 'utf8');
+}
 
 const baseStyles = await readFile(baseStylesPath, 'utf8');
 const oldIconStyles = '.settings-menu > summary svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }';
@@ -75,7 +87,87 @@ await writeFile(baseStylesPath, baseStyles
   .replace(oldIconStyles, newIconStyles)
   .replace('.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(22deg); }', '.settings-menu > summary:hover svg, .settings-menu[open] > summary svg { transform: rotate(12deg); }'), 'utf8');
 
-const workbenchPath = path.join(projectRoot, 'src/pages/workbench.astro');
+// Correct the shared text-flow regression at its source, then refresh every
+// first-party SRI pin and the DUO protected-blob pin before the app builders run.
+const foundationPath = path.join(sourceRoot, 'assets/curioid-ui-foundation.css');
+const pageFitPath = path.join(sourceRoot, 'assets/curioid-page-content-fit.css');
+const foundationBefore = await readFile(foundationPath, 'utf8');
+const unsafeGlobalWrap = ':where(body *){overflow-wrap:anywhere!important;word-break:normal!important;}';
+const safeTextFlow = `:where(body h1, body h2, body h3, body h4, body h5, body h6, body p, body li, body dt, body dd, body label, body legend, body summary, body figcaption, body blockquote, body a, body button, body [role="button"], body output, body .description, body .help, body .status, body .message, body .readout, body .notice, body .toast, body .eyebrow, body .meta) {
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+:where(body .filename, body .url, body .path, body .identifier, body [data-allow-character-wrap]) {
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}`;
+assert.equal(foundationBefore.split(unsafeGlobalWrap).length - 1, 1, 'unsafe universal character-wrap rule should exist exactly once');
+await writeFile(foundationPath, foundationBefore.replace(unsafeGlobalWrap, safeTextFlow), 'utf8');
+
+const pageFitBefore = await readFile(pageFitPath, 'utf8');
+const pageFitAfter = pageFitBefore
+  .replace('  overflow-wrap:anywhere;\\n  word-break:normal;', '  overflow-wrap:break-word;\\n  word-break:normal;')
+  .replace(':where(button,[role="button"]){min-inline-size:0;overflow-wrap:anywhere;}', ':where(button,[role="button"]){min-inline-size:0;overflow-wrap:break-word;}');
+assert.notEqual(pageFitAfter, pageFitBefore, 'shared page-fit text rules must be narrowed from arbitrary character wrapping');
+await writeFile(pageFitPath, pageFitAfter, 'utf8');
+
+let responsiveTextCss = await readFile(responsivePath, 'utf8');
+responsiveTextCss = responsiveTextCss
+  .replaceAll('overflow-wrap:anywhere;word-break:normal;', 'overflow-wrap:break-word;word-break:normal;')
+  .replaceAll('overflow-wrap:anywhere;word-break:normal;text-wrap:pretty;', 'overflow-wrap:break-word;word-break:normal;text-wrap:pretty;');
+if (!responsiveTextCss.includes(':where(.filename,.url,.path,.identifier){overflow-wrap:anywhere;}')) {
+  responsiveTextCss += '\n:where(.filename,.url,.path,.identifier){overflow-wrap:anywhere;}\n';
+}
+await writeFile(responsivePath, responsiveTextCss, 'utf8');
+
+const builderPath = path.join(sourceRoot, 'scripts/build-duo.mjs');
+let duoBuilder = await readFile(builderPath, 'utf8');
+function gitBlobSha(bytes) {
+  return createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\\0')).update(bytes).digest('hex');
+}
+for (const [assetPath, oldPin] of [
+  ['assets/curioid-ui-foundation.css', '2f397ce51948c50b717d710e794d2991fb9ed8c8'],
+  ['assets/curioid-page-content-fit.css', '2e7d6b3120e4fd63c3da50ed59122eda8b3d8820'],
+]) {
+  const bytes = await readFile(path.join(sourceRoot, assetPath));
+  const nextSha = gitBlobSha(bytes);
+  if (!duoBuilder.includes(oldPin) && !duoBuilder.includes(nextSha)) {
+    throw new Error('Could not locate the protected DUO blob pin for ' + assetPath);
+  }
+  duoBuilder = duoBuilder.replace(oldPin, nextSha);
+}
+await writeFile(builderPath, duoBuilder, 'utf8');
+
+function sri(algorithm, bytes) {
+  return algorithm + '-' + createHash(algorithm).update(bytes).digest('base64');
+}
+const refreshedStyles = {
+  'curioid-ui-foundation.css': await readFile(foundationPath),
+  'curioid-page-content-fit.css': await readFile(pageFitPath),
+};
+for (const htmlName of ['curioids.html', 'chroma-loom.html', 'spark-palace.html', 'duo.html']) {
+  const htmlPath = path.join(sourceRoot, htmlName);
+  let html;
+  try { html = await readFile(htmlPath, 'utf8'); } catch { continue; }
+  let changed = false;
+  for (const [assetName, bytes] of Object.entries(refreshedStyles)) {
+    const escaped = assetName.replace(/[.*+?^${}()|[\\]\\]/g, '\\\\const workbenchPath = path.join(projectRoot, 'src/pages/workbench.astro');');
+    const pattern = new RegExp('<link\\\\b[^>]*href=["\\\\'][^"\\\\']*' + escaped + '(?:\\\\?[^"\\\\']*)?["\\\\'][^>]*>', 'gi');
+    html = html.replace(pattern, (tag) => {
+      const current = tag.match(/\\\\bintegrity=["\\\\'](sha(?:256|384|512))-[^"\\\\']+["\\\\']/i);
+      const algorithm = current?.[1] || (assetName.includes('page-content') ? 'sha384' : 'sha256');
+      const next = sri(algorithm, bytes);
+      if (current && current[0].includes(next)) return tag;
+      changed = true;
+      if (current) return tag.replace(current[0], 'integrity="' + next + '"');
+      return tag.replace(/>$/, ' integrity="' + next + '">');
+    });
+  }
+  if (changed) await writeFile(htmlPath, html, 'utf8');
+}
+console.log('Fixed universal character wrapping and refreshed source integrity pins.');
+
+\nconst workbenchPath = path.join(projectRoot, 'src/pages/workbench.astro');
 await replaceOnce(workbenchPath,
   "const imageFor = (experience: (typeof workspaceExperiences)[number]) => experience.cardDetails.subgroup === 'Creative Studios' ? '✳' : experience.cardDetails.subgroup === 'Production Workflows' ? '◫' : experience.cardDetails.subgroup === 'Personal Workspaces' ? '⌂' : '⌘';",
   "const thumbnailFor = (experience: (typeof workspaceExperiences)[number]) => base + 'app-thumbnails/' + experience.id + '.webp';",
@@ -100,34 +192,5 @@ await replaceOnce(workbenchPath,
   '.workbench-app-card{grid-template-columns:38px minmax(0,1fr)}.workbench-app-symbol{width:38px;height:38px}.workbench-open{grid-column:2;justify-self:start}',
   '.workbench-app-card{grid-template-columns:88px minmax(0,1fr)}.workbench-app-preview{width:88px}.workbench-open{grid-column:2;justify-self:start}',
   'make Workbench screenshot cards responsive');
-
-const homepageJsPath = path.join(projectRoot, 'public/homepage.js');
-const homepageJs = await readFile(homepageJsPath, 'utf8');
-assert.ok(!homepageJs.includes('syncMainColumnForViewport'), 'mobile layout runtime should not already be installed');
-const mobileLayoutRuntime = `
-/* Keep the compact navigation stack aligned with the viewport on mobile. */
-(() => {
-  /** @type {HTMLElement | null} */
-  const main = document.querySelector('.main-column');
-  if (!main || typeof window.matchMedia !== 'function') return;
-  const mobile = window.matchMedia('(max-width: 850px)');
-  const syncMainColumnForViewport = () => {
-    if (mobile.matches) {
-      main.style.setProperty('margin-left', '0px', 'important');
-      main.style.setProperty('margin-inline-start', '0px', 'important');
-      main.style.setProperty('width', '100%', 'important');
-      main.style.setProperty('max-width', '100%', 'important');
-    } else {
-      for (const property of ['margin-left', 'margin-inline-start', 'width', 'max-width']) {
-        main.style.removeProperty(property);
-      }
-    }
-  };
-  syncMainColumnForViewport();
-  mobile.addEventListener?.('change', syncMainColumnForViewport);
-  window.addEventListener('resize', syncMainColumnForViewport, { passive: true });
-})();
-`;
-await writeFile(homepageJsPath, homepageJs.trimEnd() + '\n\n' + mobileLayoutRuntime.trim() + '\n', 'utf8');
 
 console.log('Applied settings copy, cleaner gear icon, and mobile main-column layout fix.');
