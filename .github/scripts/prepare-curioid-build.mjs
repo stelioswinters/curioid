@@ -295,9 +295,15 @@ replaceExactly(
 );
 
 const featuredTrackStyles = [
-  '.featured-track[data-active-turn="1"] { transform: translateX(-25%); }',
-  '.featured-track[data-active-turn="2"] { transform: translateX(-50%); }',
-  '.featured-track[data-active-turn="3"] { transform: translateX(-75%); }',
+  '/* Responsive featured carousel: one full-width group per turn. */',
+  '.featured-track { width: calc(var(--featured-turn-count, 4) * 100%); }',
+  '.featured-turn { flex: 0 0 calc(100% / var(--featured-turn-count, 4)); width: calc(100% / var(--featured-turn-count, 4)); }',
+  '.featured-turn-cards { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }',
+  '.featured-card-art { aspect-ratio: 16 / 9; min-height: 180px; }',
+  '.featured-card-copy { min-height: 82px; padding: 12px 14px; }',
+  '.featured-card-copy h3 { font-size: 15px; line-height: 1.3; }',
+  '.featured-card-copy p { font-size: 9px; letter-spacing: .12em; }',
+  '.featured-controls button { width: 40px; height: 40px; border-radius: 50%; font-size: 22px; }',
 ].join('\n');
 const heroCssPath = 'src/styles/tokens-hero.css';
 let heroCss = read(heroCssPath);
