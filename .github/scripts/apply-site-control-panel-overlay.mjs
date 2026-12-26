@@ -120,6 +120,69 @@ write(healthAssetPath, healthSource);
 
 const panelAssetPath = 'public/site-control-panel.js';
 let patchedPanelSource = rawAssets.get(panelAssetPath).toString('utf8');
+
+// Keep diagnostics recovery independent of the lazy Health Check module itself.
+const healthLoadFallbackMarker = 'CURIOID_HEALTH_CHECK_LOAD_FALLBACK_V1';
+if (!patchedPanelSource.includes(healthLoadFallbackMarker)) {
+  patchedPanelSource += String.raw`
+;(() => {
+  const marker = 'CURIOID_HEALTH_CHECK_LOAD_FALLBACK_V1';
+  document.addEventListener('error', (event) => {
+    const script = event.target;
+    if (!(script instanceof HTMLScriptElement) || !/runtime\/diagnostics\/health-check\.js(?:\?|$)/i.test(script.src || '')) return;
+    queueMicrotask(() => {
+      const panel = document.querySelector('#siteControlCenter');
+      const state = panel?.querySelector('[data-health-state]');
+      const status = panel?.querySelector('[data-health-status]');
+      const download = panel?.querySelector('[data-health-download]');
+      if (state) {
+        state.textContent = 'UNAVAILABLE';
+        state.dataset.state = 'error';
+      }
+      if (status) {
+        status.textContent = 'Diagnostics could not start because the Health Check module could not be loaded from the current deployment. The standalone fallback report is available below.';
+      }
+      if (!download) return;
+      const scriptUrl = (() => {
+        try {
+          const url = new URL(script.src);
+          return url.origin + url.pathname;
+        } catch { return 'unavailable'; }
+      })();
+      const technicalDetails = [
+        'CURIOID HEALTH CHECK MODULE FAILURE',
+        'The Site Control Panel loaded, but the lazy Health Check module did not.',
+        '',
+        'FULL TECHNICAL DETAILS',
+        'Failure: Health Check module could not be loaded.',
+        'Script: ' + scriptUrl,
+        'Document: ' + location.origin + location.pathname,
+        'Online: ' + String(navigator.onLine),
+        'Service worker controller: ' + (navigator.serviceWorker?.controller?.scriptURL || 'none'),
+        'Observed at: ' + new Date().toISOString(),
+        'This report records the browser-visible failure. It does not infer an HTTP response code from a script error event.',
+        '',
+        'PRIVACY',
+        'This report is generated locally in your browser. It contains the page and asset paths above, not your saved project contents, passwords, form entries or browsing history.',
+        'Review the report before sharing it.'
+      ].join('\\n');
+      try {
+        const previousUrl = download.getAttribute('href') || '';
+        if (previousUrl.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
+      } catch { }
+      download.href = URL.createObjectURL(new Blob([technicalDetails], { type: 'text/plain;charset=utf-8' }));
+      download.download = 'curioid-health-check-failure.txt';
+      download.hidden = false;
+      download.style.display = 'inline-flex';
+      download.removeAttribute('aria-hidden');
+      download.setAttribute('aria-label', 'Download Health Check failure report');
+      download.textContent = 'Download failure report';
+      download.dataset.fallback = marker;
+    });
+  }, true);
+})();
+`;
+}
 const previousHealthSri = 'sha384-' + createHash('sha384').update(originalHealthBytes).digest('base64');
 const updatedHealthSri = 'sha384-' + createHash('sha384').update(patchedHealthBytes).digest('base64');
 if (patchedPanelSource.includes(previousHealthSri)) {
