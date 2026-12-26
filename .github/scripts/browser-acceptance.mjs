@@ -30,7 +30,9 @@ try {
   page.on('pageerror', (error) => recordFailure('Unhandled page error at ' + page.url() + ': ' + error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') {
-      const detail = 'Console error at ' + page.url() + ': ' + message.text();
+      const rawMessage = message.text();
+      const compactMessage = /Content Security Policy/i.test(rawMessage) ? rawMessage.slice(-700) : rawMessage.slice(0, 1200);
+      const detail = 'Console error at ' + page.url() + ': ' + compactMessage;
       diagnostics.push(detail);
       if (/\\[CURIOID\\].*failed to mount|desktop is missing a required control|Unhandled page error/i.test(message.text())) {
         recordFailure(detail);
@@ -234,9 +236,11 @@ try {
     recordFailure('The hero STRANGE word must keep its uneven letter treatment.');
   }
   const headerHome = page.locator('.topbar-identity');
+  const expectedHomepagePath = new URL(baseUrl).pathname;
+  const headerHomeTarget = new URL(await headerHome.getAttribute('href') || '', baseUrl).pathname;
   if (await headerHome.evaluate((element) => element.tagName.toLowerCase()) !== 'a'
-    || !(await headerHome.getAttribute('href') || '').endsWith('/curioid/')) {
-    recordFailure('The CURIOID name in the top bar must link to the homepage.');
+    || headerHomeTarget !== expectedHomepagePath) {
+    recordFailure('The CURIOID name in the top bar must link to the current deployment homepage.');
   }
   if (await page.locator('.top-nav').count() !== 0 || await page.locator('#random-experience').count() !== 1) {
     recordFailure('The top bar should keep Random and Settings without the extra navigation choices.');
@@ -621,7 +625,7 @@ try {
 
   // Verify app cards launch the experience in this tab instead of creating a popup.
     // Verify app cards launch the experience in this tab instead of creating a popup.
-  const firstCatalogueApp = page.locator('a.catalogue-card-main[href*="/curioid/apps/"]').first();
+  const firstCatalogueApp = page.locator('a.catalogue-card-main[href*="/apps/"]').first();
   if (await firstCatalogueApp.count() !== 1) {
     recordFailure('The catalogue must expose an app link that can be launched from the homepage.');
   } else {
