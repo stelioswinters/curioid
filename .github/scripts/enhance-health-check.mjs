@@ -577,6 +577,84 @@ health = one(health,
   'use robust registration lookup for offline updates',
 );
 
+
+function applyDiagnosticPrecisionPatch() {
+  health = one(health,
+    "          if (!isRendered(node) || node.children.length || !(node.scrollWidth > node.clientWidth + 2 || node.scrollHeight > node.clientHeight + 3)) return false;",
+    `          if (!isRendered(node) || node.children.length || !(node.scrollWidth > node.clientWidth + 2 || node.scrollHeight > node.clientHeight + 3)) return false;
+          const lazySection = node.closest('[content-visibility="auto"]');
+          if (lazySection) {
+            const sectionRect = lazySection.getBoundingClientRect();
+            if (sectionRect.bottom <= 0 || sectionRect.top >= window.innerHeight) return false;
+          }`,
+    'avoid false clipping candidates in offscreen lazy content',
+  );
+
+  health = one(health,
+    "        return { ok, warning: !hsts, detail };",
+    "        return { ok: ok || localPreview, warning: !hsts && !localPreview, detail };",
+    'treat HSTS as untestable in local HTTP preview',
+  );
+  health = one(health,
+    "          ? 'HSTS policy is present (' + (hsts || 'not exposed') + '); localhost uses HTTP only for the local browser preview.'",
+    "          ? 'HSTS is not verifiable on the local HTTP preview; check the deployed HTTPS response.'",
+    'clarify local HSTS preview limitation',
+  );
+
+  health = one(health,
+    `        const lcp = RENDER_SIGNALS.lcp.length ? Math.max(...RENDER_SIGNALS.lcp.map(item => item.startTime || 0)) : null;
+        const cls = RENDER_SIGNALS.layout.filter(item => !item.hadRecentInput).reduce((sum, item) => sum + (item.value || 0), 0);
+        const durations = RENDER_SIGNALS.events.filter(item => item.interactionId > 0 && Number.isFinite(item.duration)).map(item => item.duration).sort((a,b) => a-b);
+        const p75 = durations.length ? durations[Math.min(durations.length - 1, Math.ceil(durations.length * .75) - 1)] : null;
+        const longFrames = RENDER_SIGNALS.frames.filter(item => item.duration >= 50);`,
+    `        const lcpEntries = RENDER_SIGNALS.lcp.filter(item => item.startTime < started);
+        const layoutEntries = RENDER_SIGNALS.layout.filter(item => item.startTime < started);
+        const eventEntries = RENDER_SIGNALS.events.filter(item => item.startTime < started);
+        const frameEntries = RENDER_SIGNALS.frames.filter(item => item.startTime < started);
+        const lcp = lcpEntries.length ? Math.max(...lcpEntries.map(item => item.startTime || 0)) : null;
+        const cls = layoutEntries.filter(item => !item.hadRecentInput).reduce((sum, item) => sum + (item.value || 0), 0);
+        const durations = eventEntries.filter(item => item.interactionId > 0 && Number.isFinite(item.duration)).map(item => item.duration).sort((a,b) => a-b);
+        const p75 = durations.length ? durations[Math.min(durations.length - 1, Math.ceil(durations.length * .75) - 1)] : null;
+        const longFrames = frameEntries.filter(item => item.duration >= 50);`,
+    'exclude diagnostic workload from browser performance samples',
+  );
+  health = one(health,
+    "        const sampled = lcp !== null || RENDER_SIGNALS.layout.length > 0 || p75 !== null || RENDER_SIGNALS.frames.length > 0;",
+    "        const sampled = lcp !== null || layoutEntries.length > 0 || p75 !== null || frameEntries.length > 0;",
+    'use only pre-diagnostic sample availability',
+  );
+
+  health = one(health,
+    `      await run('Animation frame pacing sample', async () => {
+        const samples = []; let previous = null;
+        await new Promise(resolve => {
+          let count = 0;
+          const frame = timestamp => { if (previous !== null) samples.push(timestamp - previous); previous = timestamp; count++; if (count >= 8) resolve(); else requestAnimationFrame(frame); };
+          requestAnimationFrame(frame);
+        });
+        const average = samples.reduce((sum,value) => sum + value, 0) / Math.max(1, samples.length);
+        return { ok: average < 45, warning: average >= 45, detail: \`\${samples.length} animation-frame interval(s), average \${average.toFixed(1)} ms. This is a brief tab sample, not a hardware benchmark.\` };
+      }, 'Performance');`,
+    "      await run('Animation frame pacing API', () => ({ ok: typeof requestAnimationFrame === 'function', warning: typeof requestAnimationFrame !== 'function', detail: 'Animation frame scheduling is available. The Health Check does not benchmark frame pacing while it is running; pre-diagnostic long-animation-frame observations are included above.' }), 'Performance');",
+    'avoid measuring the diagnostic workload as site frame pacing',
+  );
+
+  const oldRegistrationBlock = `        const registration = await getScopedServiceWorkerRegistration(deployment);
+        const scriptUrl = registration?.active?.scriptURL || registration?.waiting?.scriptURL || registration?.installing?.scriptURL || '';
+        if (!scriptUrl) return { ok:false, warning:true, detail:'No active worker script URL was available for source review.' };`;
+  const newRegistrationBlock = `        const registration = await getScopedServiceWorkerRegistration(deployment);
+        const registeredScriptUrl = registration?.active?.scriptURL || registration?.waiting?.scriptURL || registration?.installing?.scriptURL || '';
+        const scriptUrl = registeredScriptUrl || new URL('service-worker-current.js', deployment).href;
+        if (!scriptUrl) return { ok:false, warning:true, detail:'No worker script URL could be resolved for source review.' };`;
+  health = one(health, oldRegistrationBlock, newRegistrationBlock, 'review published worker source even when registration is unavailable');
+  health = one(health,
+    "        return { ok:missing.length===0, warning:missing.length>0, detail:'Same-origin worker source inspected (' + source.length + ' characters). ' + (checks.length-missing.length) + '/' + checks.length + ' cache-safety patterns found; missing/changed patterns: ' + (missing.join(', ') || 'none') + '. This is a static heuristic, not a proof of worker safety.' };",
+    "        return { ok:missing.length===0, warning:missing.length>0 || !registration, detail:'Same-origin worker source inspected (' + source.length + ' characters) from ' + (registeredScriptUrl ? 'the registered script' : 'the published candidate path; no active registration was found') + '. ' + (checks.length-missing.length) + '/' + checks.length + ' cache-safety patterns found; missing/changed patterns: ' + (missing.join(', ') || 'none') + '. This is a static heuristic, not a proof of worker safety.' };",
+    'distinguish published worker source from live registration state',
+  );
+}
+
+applyDiagnosticPrecisionPatch();
 const healthVersion = createHash('sha256').update(Buffer.from(health)).digest('hex').slice(0, 16);
 panel = one(panel,
   "    const url = new URL('runtime/diagnostics/health-check.js', new URL('.', location.href));",
