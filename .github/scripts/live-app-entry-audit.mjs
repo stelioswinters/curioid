@@ -103,7 +103,6 @@ try {
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
     const page = await context.newPage();
     page.setDefaultTimeout(7000);
-    await page.setCacheEnabled(false);
     const pageErrors = [], localFailures = [], consoleErrors = [];
     page.on('pageerror', function (e) { pageErrors.push(msg(e)); });
     page.on('console', function (m) { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 300)); });
