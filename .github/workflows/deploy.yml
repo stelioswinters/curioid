@@ -139,7 +139,24 @@ jobs:
           set -Eeuo pipefail
           sed -i "s/__POLICY_REVISION__/${GITHUB_SHA}/g" .github/edge-worker/worker.js
 
+      - name: Check Cloudflare edge proxy credentials
+        id: edge_credentials
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare edge credentials are configured."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Cloudflare edge proxy deployment skipped: CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID is missing. Edge-only security headers remain unverified and are not claimed as active."
+          fi
+
       - name: Deploy Cloudflare edge security proxy
+        id: edge_proxy
+        if: steps.edge_credentials.outputs.available == 'true'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -148,9 +165,11 @@ jobs:
           command: deploy
 
       - name: Verify the live website and critical routes
+        if: ${{ always() && steps.deployment.outcome == 'success' }}
         shell: bash
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          EDGE_PROXY_DEPLOYED: ${{ steps.edge_proxy.outcome == 'success' }}
         run: |
           set -Eeuo pipefail
           tmp_file="$(mktemp)"
@@ -212,15 +231,26 @@ jobs:
             fi
             echo "Verified live security header: ${name}"
           }
-          require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
-          require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
-          require_edge_header 'X-Content-Type-Options' 'nosniff'
-          require_edge_header 'X-Frame-Options' 'SAMEORIGIN'
-          require_edge_header 'Referrer-Policy' 'strict-origin-when-cross-origin'
-          require_edge_header 'Permissions-Policy' '.+'
-          require_edge_header 'Content-Security-Policy' '.*object-src[[:space:]]+.*none.*'
-          require_edge_header 'Content-Security-Policy' '.*base-uri[[:space:]]+.*self.*'
-          require_edge_header 'Content-Security-Policy' '.*frame-ancestors[[:space:]]+.*self.*'
+          if [[ "${EDGE_PROXY_DEPLOYED:-false}" == "true" ]]; then
+            require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
+            require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
+            require_edge_header 'X-Content-Type-Options' 'nosniff'
+            require_edge_header 'X-Frame-Options' 'SAMEORIGIN'
+            require_edge_header 'Referrer-Policy' 'strict-origin-when-cross-origin'
+            require_edge_header 'Permissions-Policy' '.+'
+            require_edge_header 'Content-Security-Policy' '.*object-src[[:space:]]+.*none.*'
+            require_edge_header 'Content-Security-Policy' '.*base-uri[[:space:]]+.*self.*'
+            require_edge_header 'Content-Security-Policy' '.*frame-ancestors[[:space:]]+.*self.*'
+          else
+            echo "::warning::Live page routes will be checked, but Cloudflare edge security headers are NOT verified because the edge Worker was not deployed."
+            for name in Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy Permissions-Policy Content-Security-Policy; do
+              if grep -Eiq "^$name:[[:space:]]*.+$" "$header_file"; then
+                echo "Observed live header: $name"
+              else
+                echo "::warning::Missing live response header: $name"
+              fi
+            done
+          fi
 
           routes=(
             "workbench/"
@@ -262,16 +292,37 @@ jobs:
           jq -e 'length == 58' "$manifest_file" > /dev/null || { echo "::error::Expected 58 app routes in the live manifest."; exit 1; }
           mapfile -t app_ids < <(jq -r '.[].id' "$manifest_file")
           mapfile -t app_routes < <(jq -r '.[].route' "$manifest_file")
-          [[ "${#app_ids[@]}" -eq 58 && "${#app_routes[@]}" -eq 58 ]] || { echo "::error::Incomplete live app route manifest."; exit 1; }
+          mapfile -t thumbnail_paths < <(jq -r '.[] | .thumbnail // ("app-thumbnails/" + .id + ".webp")' "$manifest_file")
+          [[ "${#app_ids[@]}" -eq 58 && "${#app_routes[@]}" -eq 58 && "${#thumbnail_paths[@]}" -eq 58 ]] || { echo "::error::Incomplete live app route/thumbnail manifest."; exit 1; }
           for index in "${!app_ids[@]}"; do
             route="${app_routes[$index]}"
-            route_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" --output /dev/null --write-out '%{http_code}' "${site_base}${route}" || true)"
-            echo "Live app route: /${route} -> HTTP ${route_status:-request-failed}"
+            route_result="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" --dump-header "$header_file" --output "$tmp_file" --write-out '%{http_code}|%{content_type}' "${site_base}${route}" || true)"
+            route_status="${route_result%%|*}"
+            route_type="${route_result#*|}"
+            echo "Live app route: /${route} -> HTTP ${route_status:-request-failed} (${route_type:-unknown content type})"
             [[ "$route_status" == "200" ]] || { echo "::error::Live app route failed: /${route}"; exit 1; }
-            thumbnail_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" --output /dev/null --write-out '%{http_code}' "${site_base}app-thumbnails/${app_ids[$index]}.webp" || true)"
-            [[ "$thumbnail_status" == "200" ]] || { echo "::error::Live app thumbnail failed: ${app_ids[$index]}.webp"; exit 1; }
+            [[ "$route_type" == text/html* ]] || { echo "::error::App route did not serve HTML: /${route}"; exit 1; }
+            grep -Eiq '<html([[:space:]>])' "$tmp_file" || { echo "::error::App route HTML shell is empty or invalid: /${route}"; exit 1; }
+            grep -Eiq '<title[^>]*>[[:space:]]*[^<[:space:]]' "$tmp_file" || { echo "::error::App route is missing a non-empty document title: /${route}"; exit 1; }
+
+            thumbnail_asset="${thumbnail_paths[$index]}"
+            case "$thumbnail_asset" in
+              app-thumbnails/*.webp) ;;
+              *) echo "::error::Unsafe or unexpected thumbnail path in manifest: $thumbnail_asset"; exit 1 ;;
+            esac
+            thumb_result="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 2 --retry-all-errors --retry-delay 1 -A "$browser_ua" --dump-header "$header_file" --output "$tmp_file" --write-out '%{http_code}|%{content_type}' "${site_base}${thumbnail_asset}" || true)"
+            thumbnail_status="${thumb_result%%|*}"
+            thumbnail_type="${thumb_result#*|}"
+            thumbnail_bytes="$(wc -c < "$tmp_file" | tr -d ' ')"
+            riff_signature="$(head -c 4 "$tmp_file" 2>/dev/null || true)"
+            webp_signature="$(dd if="$tmp_file" bs=1 skip=8 count=4 2>/dev/null || true)"
+            echo "Live thumbnail: ${app_ids[$index]} -> HTTP ${thumbnail_status:-request-failed}; ${thumbnail_bytes} bytes; ${thumbnail_type:-unknown type}"
+            [[ "$thumbnail_status" == "200" && "$thumbnail_type" == image/webp* && "$thumbnail_bytes" -gt 16 && "$riff_signature" == "RIFF" && "$webp_signature" == "WEBP" ]] || {
+              echo "::error::Live app thumbnail failed MIME/byte/signature validation: $thumbnail_asset"
+              exit 1
+            }
           done
-          echo "Verified all ${#app_ids[@]} live app routes and their real screenshots."
+          echo "Verified all ${#app_ids[@]} live app HTML shells and real WebP thumbnail files."
 
           for route in "apps/dark-looper/" "apps/sound-garden/"; do
             url="${site_base}${route}?curioid_release=${GITHUB_SHA}"
