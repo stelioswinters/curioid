@@ -8,14 +8,18 @@ const projectRoot = path.resolve(process.argv[2] || 'website/v2');
 const overlayRoot = path.resolve('.github/overlays/site-control-panel');
 
 function decodeAsset(name) {
-  const pattern = name === 'health-check.js.br.b64'
-    ? /^health-check\\.js\\.br\\.b64\\.part-\\d{2}$/
-    : name === 'control-panel.css.gz.b64'
-      ? /^control-panel\\.css\\.gz\\.b64\\.part-\\d{2}$/
-      : null;
-  const chunks = pattern
-    ? fs.readdirSync(overlayRoot).filter(file => pattern.test(file)).sort().map(file => fs.readFileSync(path.join(overlayRoot, file), 'utf8').trim())
-    : [fs.readFileSync(path.join(overlayRoot, name), 'utf8').trim()];
+  let chunks = null;
+  if (name === 'health-check.js.br.b64' || name === 'control-panel.css.gz.b64') {
+    const prefix = name === 'health-check.js.br.b64'
+      ? 'health-check.js.br.b64.part-'
+      : 'control-panel.css.gz.b64.part-';
+    chunks = fs.readdirSync(overlayRoot)
+      .filter(file => file.startsWith(prefix) && /^[0-9][0-9]$/.test(file.slice(-2)))
+      .sort()
+      .map(file => fs.readFileSync(path.join(overlayRoot, file), 'utf8').trim());
+  } else {
+    chunks = [fs.readFileSync(path.join(overlayRoot, name), 'utf8').trim()];
+  }
   const encoded = chunks.join('');
   if (!encoded || !/^[A-Za-z0-9+/=]+$/.test(encoded)) throw new Error('Invalid compressed overlay payload: ' + name);
   const bytes = Buffer.from(encoded, 'base64');
@@ -48,7 +52,7 @@ let homepage = read('src/pages/index.astro');
 homepage = replaceOnce(
   homepage,
   "import SiteLayout from '../layouts/SiteLayout.astro';",
-  "import SiteLayout from '../layouts/SiteLayout.astro';\\nimport '../styles/control-panel.css';",
+  "import SiteLayout from '../layouts/SiteLayout.astro';" + String.fromCharCode(10) + "import '../styles/control-panel.css';",
   'Homepage control-panel stylesheet import'
 );
 
@@ -58,11 +62,11 @@ homepage = replaceOnce(homepage, settingsAnchor, buttonMarkup + settingsAnchor, 
 
 const dialogMarker = '      <div hidden aria-hidden="true" id="random-app-targets">';
 const dialogMarkup = decodeAsset('control-panel-dialog.astro.gz.b64').toString('utf8');
-homepage = replaceOnce(homepage, dialogMarker, dialogMarkup + '\\n' + dialogMarker, '11-section Site Control Panel dialog');
+homepage = replaceOnce(homepage, dialogMarker, dialogMarkup + String.fromCharCode(10) + dialogMarker, '11-section Site Control Panel dialog');
 
 const panelBytes = rawAssets.get('public/site-control-panel.js');
 const panelSri = 'sha384-' + createHash('sha384').update(panelBytes).digest('base64');
-const panelScript = '      <script is:inline type="module" src={`' + '${base}' + 'site-control-panel.js`} integrity="' + panelSri + '" crossorigin="anonymous"></script>\\n';
+const panelScript = '      <script is:inline type="module" src={`' + '${base}' + 'site-control-panel.js`} integrity="' + panelSri + '" crossorigin="anonymous"></script>' + String.fromCharCode(10);
 const footerMarker = '      <footer class="site-footer"';
 homepage = replaceOnce(homepage, footerMarker, panelScript + footerMarker, 'SRI-pinned Site Control Panel loader');
 write('src/pages/index.astro', homepage);
