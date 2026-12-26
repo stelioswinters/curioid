@@ -7,7 +7,7 @@ const root = path.resolve(process.argv[2] || 'website/v2/dist');
 const port = Number(process.argv[3] || 4321);
 const requestedBasePath = process.argv[4] || '/curioid';
 const rootBase = requestedBasePath === '/' || requestedBasePath === '';
-const basePath = rootBase ? '' : requestedBasePath.replace(/\\/+$/, '');
+const basePath = rootBase ? '' : (requestedBasePath.endsWith('/') ? requestedBasePath.slice(0, -1) : requestedBasePath);
 const contentTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.css', 'text/css; charset=utf-8'],
