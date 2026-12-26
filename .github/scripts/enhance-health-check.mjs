@@ -735,8 +735,16 @@ function applyDiagnosticCoveragePatch() {
         if (!robotsResponse.ok || !sitemapResponse.ok) return { ok:false, warning:true, detail:'robots.txt HTTP ' + robotsResponse.status + '; sitemap.xml HTTP ' + sitemapResponse.status + '.' };
         const robotsText = await robotsResponse.text();
         const sitemapText = await sitemapResponse.text();
-        const hasSitemapDirective = /^\s*Sitemap:\s*\S+/im.test(robotsText);
-        const blocksAll = /^\s*Disallow:\s*\/\s*$/im.test(robotsText) && !/^\s*Allow:\s*\//im.test(robotsText);
+        const robotsLines = robotsText.split(String.fromCharCode(10)).map(line => line.trim()).filter(Boolean);
+        const compactDirective = line => line.toLowerCase().replaceAll(' ', '').replaceAll(String.fromCharCode(9), '');
+        const sitemapTargets = robotsLines.flatMap(line => {
+          const colon = line.indexOf(':');
+          return colon > 0 && line.slice(0, colon).trim().toLowerCase() === 'sitemap' ? [line.slice(colon + 1).trim()] : [];
+        });
+        const hasSitemapDirective = sitemapTargets.some(value => {
+          try { const url = new URL(value, robotsUrl); return url.origin === location.origin && url.pathname === sitemapUrl.pathname; } catch { return false; }
+        });
+        const blocksAll = robotsLines.some(line => compactDirective(line) === 'disallow:/') && !robotsLines.some(line => compactDirective(line) === 'allow:/');
         let sitemapValid = false, sitemapCount = 0, sitemapInsideScope = true;
         try {
           const xml = new DOMParser().parseFromString(sitemapText, 'application/xml');
