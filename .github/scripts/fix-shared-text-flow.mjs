@@ -107,7 +107,7 @@ responsiveTextCss = responsiveTextCss
   .replaceAll('overflow-wrap:anywhere;word-break:normal;', 'overflow-wrap:break-word;word-break:normal;')
   .replaceAll('overflow-wrap:anywhere;word-break:normal;text-wrap:pretty;', 'overflow-wrap:break-word;word-break:normal;text-wrap:pretty;');
 
-const textSelectorRule = /:where\\(([^{}]+)\\)\\{([^{}]*overflow-wrap:break-word;word-break:normal[^{}]*)\\}/g;
+const textSelectorRule = /:where\(([^{}]+)\)\{([^{}]*overflow-wrap:break-word;word-break:normal[^{}]*)\}/g;
 responsiveTextCss = responsiveTextCss.replace(textSelectorRule, (whole, selectorList, declarations) => {
   const selectors = selectorList.split(',').map((item) => item.trim()).filter(Boolean);
   const identifierNames = new Set(['.filename', '.url', '.path', '.identifier']);
@@ -135,7 +135,7 @@ responsiveTextCss = responsiveTextCss.replace(
 if (!responsiveTextCss.includes(':where(.filename,.url,.path,.identifier){')) {
   responsiveTextCss += String.fromCharCode(10) + ':where(.filename,.url,.path,.identifier){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;word-break:normal;}' + String.fromCharCode(10);
 }
-assert.ok(!/:where\\(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,legend,summary,figcaption,blockquote,a,button/.test(responsiveTextCss) || !/overflow-wrap:anywhere/.test(responsiveTextCss), 'Ordinary responsive text selectors still use character-level wrapping.');
+assert.ok(!/:where\(h1,h2,h3,h4,h5,h6,p,li,dt,dd,label,legend,summary,figcaption,blockquote,a,button/.test(responsiveTextCss) || !/overflow-wrap:anywhere/.test(responsiveTextCss), 'Ordinary responsive text selectors still use character-level wrapping.');
 if (responsiveTextCss !== beforeResponsive) await writeFile(responsiveSource, responsiveTextCss, 'utf8');
 
 const catalogueSource = path.join(sourceRoot, 'v2/src/styles/tokens-catalogue.css');
