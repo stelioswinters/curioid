@@ -199,6 +199,9 @@ for (const file of sourceFiles) {
 const htmlFiles = files.filter((file) => /\.html?$/i.test(file));
 let integrityUpdates = 0;
 for (const file of htmlFiles) {
+  // DUO's protected source document is transformed and integrity-checked by
+  // its dedicated builder later in the pipeline. Leave it byte-identical here.
+  if (path.resolve(file) === path.resolve(sourceRoot, 'duo.html')) continue;
   let html = await readFile(file, 'utf8');
   const before = html;
   html = html.replace(/<link\b[^>]*>/gi, (tag) => {
