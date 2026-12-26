@@ -35,7 +35,41 @@ async function inspect(page) {
       labels: labels, brokenLocalImages: broken };
   });
 }
+async function interactInLaunchedApp(page) {
+  const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|new|mix|record|render|new project|new game)\b/i;
+  const unsafe = /\\b(delete|remove|erase|reset|clear all|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment)\\b/i;
+  const buttons = page.locator('button:visible:not([disabled]):not([type=submit]),[role=button]:visible:not([aria-disabled=true])');
+  let chosen=null,label='';
+  for(let i=0,n=Math.min(await buttons.count(),100);i<n;i++){
+    const b=buttons.nth(i);
+    const t=((await b.innerText().catch(function(){return '';}))||(await b.getAttribute('aria-label').catch(function(){return '';}))||(await b.getAttribute('title').catch(function(){return '';}))).trim().replace(/\\s+/g,' ');
+    if(!t||unsafe.test(t))continue;
+    if(preferred.test(t)){chosen=b;label=t;break;}
+    if(!chosen){chosen=b;label=t;}
+  }
+  if(chosen){
+    const before=await inspect(page);
+    await chosen.click({timeout:3000});
+    await page.waitForTimeout(350);
+    const after=await inspect(page);
+    return {method:'launched-app-click',label:label.slice(0,90),bodyChanged:after.bodyPreview!==before.bodyPreview,urlChanged:page.url()!==before.url,bodyChars:after.bodyChars,controls:after.controls,ok:after.bodyChars>=10||after.canvases>0||after.frames>0};
+  }
+  const fields=page.locator('input:visible:not([disabled]):not([type=file]):not([type=password]),textarea:visible:not([disabled]),[contenteditable=true]:visible');
+  if(await fields.count()){
+    await fields.first().fill('CURIOID interaction check',{timeout:3000});
+    await page.waitForTimeout(200);
+    return {method:'launched-app-fill',ok:true};
+  }
+  const canvas=page.locator('canvas:visible').first();
+  if(await canvas.count()){
+    const bounds=await canvas.boundingBox();
+    if(bounds)await page.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+    return {method:'launched-app-canvas-click',ok:true};
+  }
+  return {method:'none',ok:false,error:'Launched app exposed no safe button, field, or canvas interaction.'};
+}
 async function interact(page) {
+  const before = await inspect(page);
   const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|new project|new game)\b/i;
   const unsafe = /\b(delete|remove|erase|reset|clear all|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment)\b/i;
   const nativeButtons = page.locator('button:visible:not([disabled]):not([type="submit"])');
@@ -50,10 +84,13 @@ async function interact(page) {
     if (!chosen) { chosen = b; label = t; }
   }
   if (chosen) {
-    await chosen.click({ timeout: 2500 });
-    await page.waitForTimeout(300);
+    await chosen.click({ timeout: 3000 });
+    await page.waitForTimeout(350);
     const after = await inspect(page);
-    return { method: 'click', label: label.slice(0, 90), bodyChars: after.bodyChars, controls: after.controls, ok: after.bodyChars >= 10 || after.canvases > 0 || after.frames > 0 };
+    return { method: 'click', label: label.slice(0, 90), bodyChars: after.bodyChars, controls: after.controls,
+      bodyChanged: after.bodyPreview !== before.bodyPreview, urlChanged: page.url() !== before.url,
+      controlsChanged: after.controls !== before.controls,
+      ok: after.bodyChars >= 10 || after.canvases > 0 || after.frames > 0 };
   }
   const fields = page.locator('input:visible:not([disabled]):not([type="file"]):not([type="password"]),textarea:visible:not([disabled]),[contenteditable="true"]:visible');
   if (await fields.count()) {
@@ -103,10 +140,11 @@ async function interact(page) {
       await popup.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(function () {});
       await popup.waitForTimeout(500);
       const popupState = await inspect(popup);
+      const popupInteraction = await interactInLaunchedApp(popup).catch(function(error){return {method:'error',ok:false,error:msg(error)};});
       return { method: 'open-app', label: chosenLabel.slice(0, 90), href: href, popupTitle: popupState.title,
-        popupBodyChars: popupState.bodyChars, popupControls: popupState.controls,
+        popupBodyChars: popupState.bodyChars, popupControls: popupState.controls, popupInteraction: popupInteraction,
         popupErrors: popupErrors, popupResourceFailures: popupFailures,
-        ok: (popupState.bodyChars >= 18 || popupState.canvases > 0 || popupState.frames > 0) && popupErrors.length === 0 && popupFailures.length === 0 };
+        ok: (popupState.bodyChars >= 18 || popupState.canvases > 0 || popupState.frames > 0) && popupInteraction.ok && popupErrors.length === 0 && popupFailures.length === 0 };
     }
     await page.waitForTimeout(200);
     return { method: 'internal-link', label: (chosenLabel || href || '').slice(0, 90), ok: (await inspect(page)).bodyChars >= 10 };
@@ -134,23 +172,37 @@ try {
   const manifest = await mr.json();
   if (!Array.isArray(manifest) || manifest.length !== 58) throw new Error('Expected 58 app entries; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));
   if (new Set(manifest.map(function (a) { return a.id; })).size !== manifest.length) throw new Error('Duplicate app IDs in live manifest');
+  const routesToTest = manifest.map(function(app){return {...app, catalogueEntry:true};});
+  if (!routesToTest.some(function(app){return new URL(app.route,baseUrl).pathname.endsWith('/apps/doors98/');})) {
+    routesToTest.push({id:'doors98-classic',title:'Doors98 classic desktop',route:'apps/doors98/',catalogueEntry:false});
+  }
   browser = await chromium.launch({ headless: true });
-  for (let index = 0; index < manifest.length; index++) {
-    const app = manifest[index], url = new URL(app.route, baseUrl).toString();
+  for (let index = 0; index < routesToTest.length; index++) {
+    const app = routesToTest[index], url = new URL(app.route, baseUrl).toString();
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
     const page = await context.newPage();
     page.setDefaultTimeout(7000);
-    const pageErrors = [], localFailures = [], consoleErrors = [];
+    const pageErrors = [], localFailures = [], consoleErrors = [], requestFailures = [], nonLocalFailures = [];
     page.on('pageerror', function (e) { pageErrors.push(msg(e)); });
     page.on('console', function (m) { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 300)); });
+    page.on('requestfailed', function (request) {
+      const failure = request.failure();
+      const entry = {url:request.url(),type:request.resourceType(),error:failure ? failure.errorText : 'request failed'};
+      try { entry.sameOrigin = new URL(request.url()).origin === new URL(baseUrl).origin; } catch { entry.sameOrigin = false; }
+      requestFailures.push(entry);
+    });
     page.on('response', function (r) {
       try {
         const u = new URL(r.url()), b = new URL(baseUrl);
-        if (u.origin === b.origin && u.pathname.startsWith(b.pathname) && r.status() >= 400) localFailures.push({ status: r.status(), url: r.url() });
+        if (r.status() >= 400) {
+          const failure = {status:r.status(),url:r.url(),type:r.request().resourceType(),sameOrigin:u.origin===b.origin};
+          if (u.origin === b.origin && u.pathname.startsWith(b.pathname)) localFailures.push(failure);
+          else nonLocalFailures.push(failure);
+        }
       } catch {}
     });
     page.on('dialog', function (d) { d.dismiss().catch(function () {}); });
-    const item = { id: app.id, title: app.title, route: app.route, url: url, httpStatus: null, ok: false, entry: null, interaction: null, diagnostics: [] };
+    const item = { id: app.id, title: app.title, route: app.route, url: url, httpStatus: null, ok: false, entry: null, interaction: null, diagnostics: [], pageErrors: pageErrors, consoleErrors: consoleErrors, requestFailures: requestFailures, nonLocalFailures: nonLocalFailures };
     results.push(item);
     try {
       const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -164,7 +216,7 @@ try {
       if (item.entry.brokenLocalImages.length) throw new Error('Broken visible local images: ' + item.entry.brokenLocalImages.join(', '));
       if (app.id === 'duo') {
         item.duoGameCards = await page.locator('.game-card').count();
-        if (item.duoGameCards < 1) throw new Error('DUO game catalogue did not render');
+        if (item.duoGameCards !== 78) throw new Error('DUO should render all 78 games; rendered ' + item.duoGameCards);
       }
       item.interaction = await interact(page);
       if (!item.interaction.ok) throw new Error('First safe interaction failed: ' + (item.interaction.error || item.interaction.label || item.interaction.method));
@@ -179,6 +231,8 @@ try {
       item.diagnostics.push.apply(item.diagnostics, pageErrors.map(function (x) { return 'pageerror: ' + x; }));
       item.diagnostics.push.apply(item.diagnostics, localFailures.map(function (x) { return 'resource ' + x.status + ': ' + x.url; }));
       item.diagnostics.push.apply(item.diagnostics, consoleErrors.slice(0, 8).map(function (x) { return 'console: ' + x; }));
+      item.diagnostics.push.apply(item.diagnostics, requestFailures.slice(0, 8).map(function (x) { return 'requestfailed (' + x.type + '): ' + x.url + ' ' + x.error; }));
+      item.diagnostics.push.apply(item.diagnostics, nonLocalFailures.slice(0, 8).map(function (x) { return 'external resource ' + x.status + ' (' + x.type + '): ' + x.url; }));
       item.screenshot = path.join(out, app.id + '-FAIL.png');
       await page.screenshot({ path: item.screenshot, fullPage: false, animations: 'disabled' }).catch(function () {});
     }
@@ -204,5 +258,5 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   if (report.failed) summary += '\n## Failures\n' + results.filter(function (x) { return !x.ok; }).map(function (x) { return '- **' + x.title + '**: ' + x.failure; }).join('\n') + '\n';
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
-console.log('LIVE APP ENTRY AUDIT: ' + report.passed + '/' + report.testedApps + ' passed; ' + report.failed + ' failed.');
-if (setupFailures.length || report.failed || report.testedApps !== 58) process.exitCode = 1;
+console.log('LIVE APP ENTRY AUDIT: ' + report.passed + '/' + report.testedApps + ' passed; ' + report.failed + ' failed (' + report.catalogueAppsTested + ' catalogue apps plus ' + report.additionalRoutesTested + ' extra route).');
+if (setupFailures.length || report.failed || report.catalogueAppsTested !== 58 || report.testedApps !== report.catalogueAppsTested + report.additionalRoutesTested) process.exitCode = 1;
