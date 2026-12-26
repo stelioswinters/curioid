@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, readdir } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
@@ -79,4 +79,11 @@ try {
 assert.deepEqual(failures, [], `Unhandled app errors during thumbnail capture: ${failures.slice(0, 8).join('; ')}`);
 const generated = (await readdir(outputDir)).filter((name) => name.endsWith('.webp'));
 assert.equal(generated.length, experiences.length, `Generated ${generated.length}/${experiences.length} app screenshots`);
+const manifest = experiences.map((experience) => ({
+  id: experience.id,
+  title: experience.title,
+  route: routeFor(experience),
+  thumbnail: `app-thumbnails/${experience.id}.webp`,
+}));
+await writeFile(path.join(outputDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\\n', 'utf8');
 console.log(`Generated ${generated.length} genuine app screenshots in ${outputDir}.`);
