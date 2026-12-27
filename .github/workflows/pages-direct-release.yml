@@ -70,7 +70,7 @@ jobs:
           name: curioid-pages-root
           path: website/v2/dist/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
           compression-level: 0
 
       - name: Record artifact details
