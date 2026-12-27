@@ -24,29 +24,33 @@ function getCategories(tag) {
     .split(/\s+/).filter(Boolean) || [];
 }
 
+const correctionCounts = [];
 for (const correction of corrections) {
   const matches = getCardTags(html).filter(tag => getCardId(tag) === correction.id);
-  if (matches.length !== 1) {
-    throw new Error('Expected exactly one homepage experience card for ' + correction.id + ', found ' + matches.length);
+  if (!matches.length) {
+    throw new Error('No homepage experience cards found for ' + correction.id);
   }
 
-  const originalTag = matches[0];
-  const categoryAttribute = originalTag.match(/\bdata-intent-categories\s*=\s*(["'])(.*?)\1/i);
-  const categories = getCategories(originalTag);
-  if (!categories.includes(correction.category)) categories.push(correction.category);
-  const categoryValue = categories.join(' ');
-  const updatedTag = categoryAttribute
-    ? originalTag.replace(
-      categoryAttribute[0],
-      'data-intent-categories=' + categoryAttribute[1] + categoryValue + categoryAttribute[1]
-    )
-    : originalTag.replace(/>$/, ' data-intent-categories="' + categoryValue + '">');
+  for (const originalTag of matches) {
+    const categoryAttribute = originalTag.match(/\bdata-intent-categories\s*=\s*(["'])(.*?)\1/i);
+    const categories = getCategories(originalTag);
+    if (!categories.includes(correction.category)) categories.push(correction.category);
+    const categoryValue = categories.join(' ');
+    const updatedTag = categoryAttribute
+      ? originalTag.replace(
+        categoryAttribute[0],
+        'data-intent-categories=' + categoryAttribute[1] + categoryValue + categoryAttribute[1]
+      )
+      : originalTag.replace(/>$/, ' data-intent-categories="' + categoryValue + '">');
 
-  html = html.replace(originalTag, updatedTag);
+    html = html.replace(originalTag, updatedTag);
+  }
+
   const verified = getCardTags(html).filter(tag => getCardId(tag) === correction.id);
-  if (verified.length !== 1 || !getCategories(verified[0]).includes(correction.category)) {
-    throw new Error('Homepage intent correction did not persist for ' + correction.id + ': ' + correction.category);
+  if (verified.length !== matches.length || verified.some(tag => !getCategories(tag).includes(correction.category))) {
+    throw new Error('Homepage intent correction did not persist across every card for ' + correction.id + ': ' + correction.category);
   }
+  correctionCounts.push(correction.id + '=' + correction.category.toUpperCase() + ' (' + verified.length + ' card(s))');
 }
 fs.writeFileSync(homepage, html, 'utf8');
-console.log('Homepage intent categories corrected and verified: Pendulum Choir=LISTEN; Espen Pro=WORK.');
+console.log('Homepage intent categories corrected and verified across all matching cards: ' + correctionCounts.join('; ') + '.');
