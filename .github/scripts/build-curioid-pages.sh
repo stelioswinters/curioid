@@ -127,7 +127,9 @@ node --input-type=module -e "import fs from 'node:fs'; import zlib from 'node:zl
 node --check /tmp/apply-outsider-qol.mjs
 CURIOID_STRATUM_PATCH=/tmp/patch-stratum-v-audio.mjs run_logged "Apply expanded discovery, LISTEN and diagnostics QoL" node /tmp/apply-outsider-qol.mjs dist
 node --check "$ROOT/.github/scripts/fix-homepage-intent-categories.mjs"
-run_logged "Correct homepage LISTEN and WORK intent metadata" node "$ROOT/.github/scripts/fix-homepage-intent-categories.mjs" dist
+run_logged "Correct homepage LISTEN, WORK and EXPERIMENT intent metadata" node "$ROOT/.github/scripts/fix-homepage-intent-categories.mjs" dist
+node --check "$ROOT/.github/scripts/patch-homepage-pointer-targets.mjs"
+run_logged "Raise homepage settings checkbox targets to 24px" node "$ROOT/.github/scripts/patch-homepage-pointer-targets.mjs" dist
 
 node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
 node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"

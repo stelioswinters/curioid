@@ -14,6 +14,9 @@ let script = fs.readFileSync(homepageScript, 'utf8');
 const corrections = [
   { id: 'pendulum-choir', category: 'listen' },
   { id: 'espen-pro', category: 'work' },
+  { id: 'gravity-garden', category: 'experiment' },
+  { id: 'impossible-objects', category: 'experiment' },
+  { id: 'kineta-hyperion', category: 'experiment' },
 ];
 
 function findMembership(source, category) {
