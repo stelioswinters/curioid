@@ -27,14 +27,14 @@ Do not use Wrangler Direct Upload for this Git-integrated Pages project. The man
 
 ## Latest confirmed production release
 
-- Deployment: `20e3ed24-6841-4796-bd09-38c06018512e`
-- Source commit: `bda3c8709f0bf5bdc1a6605d3a3da73804b20b01addb51cda7ef6657cf87c2bb`
+- Deployment: `28f2ee6e-bcdc-4acb-b6b1-6bfd1422d31e`
+- Source commit: `7edf76608b0ea57343b3ab55570092bb8ea3dfcc85b5d0d1898e880292ba226e`
 - Release date: 27 December 2026
 - Site version: `0.3.651`
 - Status: Cloudflare build and production deployment succeeded; this is the canonical Pages deployment.
-- Public deployment alias: https://20e3ed24.curioid.pages.dev/
+- Public deployment alias: https://28f2ee6e.curioid.pages.dev/
 - Pages Functions middleware: detected at repository-root `/functions`, compiled successfully and active in production.
-- Production-session workflow: GitHub Actions run `52139015969`, completed successfully against this exact commit.
+- Production-session workflow: GitHub Actions run `52141041676`, completed successfully against this exact commit.
 
 ### Build and route verification
 
@@ -43,7 +43,7 @@ Do not use Wrangler Direct Upload for this Git-integrated Pages project. The man
 - App route safety: 58 of 58 catalogue routes resolve within the active CURIOID origin and base path.
 - App route delivery: 58 of 58 returned successful HTML responses with titles.
 - Thumbnail integrity: 58 of 58 passed MIME, byte-length, origin and RIFF/WEBP signature checks.
-- Runtime LISTEN/WORK taxonomy: the homepage build helper adds `pendulum-choir` to the LISTEN runtime set and verifies `espen-pro` remains in WORK; all matching HTML card placements are updated and checked.
+- Runtime LISTEN/WORK/EXPERIMENT taxonomy: `pendulum-choir` is in LISTEN, `espen-pro` is in WORK, and `gravity-garden`, `impossible-objects` and `kineta-hyperion` are in EXPERIMENT. The build helper updates and verifies every matching homepage card placement.
 
 ### Latest production-session measurements
 
@@ -51,11 +51,11 @@ Ten synthetic cold and warm Chromium sessions were measured against the live pro
 
 | Route/session | Cold TTFB | Cold LCP | Warm TTFB | Warm LCP |
 | --- | ---: | ---: | ---: | ---: |
-| Homepage desktop | 109 ms | 384 ms | 26 ms | 124 ms |
-| Homepage mobile | 63 ms | 344 ms | 23 ms | 164 ms |
-| Workbench | 42 ms | 196 ms | 20 ms | 60 ms |
-| Doors98 | 43 ms | 168 ms | 41 ms | 108 ms |
-| Stillwater | 26 ms | 128 ms | 22 ms | 236 ms |
+| Homepage desktop | 307 ms | 780 ms | 32 ms | 184 ms |
+| Homepage mobile | 41 ms | 340 ms | 20 ms | 176 ms |
+| Workbench | 49 ms | 184 ms | 56 ms | 108 ms |
+| Doors98 | 68 ms | 208 ms | 23 ms | 116 ms |
+| Stillwater | 21 ms | 128 ms | 52 ms | 104 ms |
 
 - All ten samples recorded CLS 0.000 and zero long tasks.
 - Browser errors: zero console errors, zero page errors, zero failed same-origin requests and zero same-origin HTTP errors.
@@ -100,8 +100,8 @@ The direct Node probe against the primary custom domain received HTTP 403 with `
 
 The production Health Check returned HTTP 200 and recorded:
 
-- 150 of 156 checks passed.
-- 6 warnings.
+- 152 of 156 checks passed.
+- 4 warnings.
 - 0 failures.
 - Duration: approximately 2.1 seconds.
 - 58 of 58 app routes and 58 of 58 thumbnails passed.
@@ -112,10 +112,12 @@ The remaining warnings are:
 
 - WebGPU adapter discovery: the GitHub-hosted browser has no usable adapter. WebGL and CPU fallbacks remain available.
 - WebAssembly compile canary: the global script policy deliberately blocks WebAssembly compilation. JavaScript, WebGL and CPU fallbacks remain available. Keep this restriction unless a real application requirement for WebAssembly is confirmed and the security trade-off is reviewed.
-- Duplicate app IDs across 70 homepage card placements: 57 unique apps are present, and repeated appearances are expected cross-category placements. The diagnostic currently reports these as a warning.
-- Intent placement sanity: the check reports specialist tools correctly placed in WORK (4/4), but reports 0/3 simulations in EXPERIMENT despite those IDs being in the runtime experiment set. Treat this as an outstanding diagnostics/runtime-alignment item until the exact check path is reconciled.
-- Minimum pointer target size: two 15×15 homepage settings checkboxes are below 24 CSS px and require a layout adjustment or documented accessibility exception.
-- Same-origin resource compression evidence: only 3 of 143 measurable resources showed encoded-size savings in this runner's sample. Review resource-level compression and cache effects before changing hosting behavior.
+- Duplicate app IDs across 70 homepage card placements: 57 unique apps are present, and repeated appearances are expected cross-category placements. This is a diagnostic false positive for intentional category placement, not a missing or duplicate route.
+- Same-origin resource compression evidence: 3 of 143 measurable resources showed encoded-size savings (2%) in this runner's sample. Review text-asset delivery separately from already-compressed media before changing hosting behavior.
+
+Resolved in the 27 December release:
+- Intent placement sanity now passes after gravity-garden, impossible-objects and kineta-hyperion were assigned to EXPERIMENT across all matching homepage cards.
+- Minimum pointer target size now passes: the two homepage settings checkboxes are enforced at 24×24 CSS px.
 
 Do not weaken the required response-header policy or CSP just to turn expected capability limitations into green checks.
 
