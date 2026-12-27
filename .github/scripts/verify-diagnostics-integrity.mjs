@@ -56,7 +56,7 @@ if (missingHealthMarkers.length) {
 for (const requiredEvidence of [
   'LCP element=',
   'affected elements=',
-  'long animation frame(s) observed',
+  'long animation frame(s) with >=50 ms main-thread blocking',
   'Duplicate evidence:',
   'Image decode and layout stability',
   'completed image loads are broken',
