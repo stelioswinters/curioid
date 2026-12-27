@@ -198,6 +198,7 @@ try {
     ['#homepage-settings', 'New Settings top control'],
     ['.topbar-identity', 'CURIOID topbar wordmark'],
     ['.sidebar-brand', 'CURIOID sidebar wordmark'],
+    ['.sidebar-footer .sidebar-personal-link', 'Personal website link at the bottom of the sidebar'],
     ['.footer-wordmark', 'CURIOID footer wordmark'],
   ]) {
     const element = page.locator(selector).first();
@@ -205,6 +206,13 @@ try {
       recordFailure(label + ' is missing or hidden in the default homepage.');
     }
   }
+  const personalSiteLink = page.locator('.sidebar-footer .sidebar-personal-link');
+  if (await personalSiteLink.count() !== 1) {
+    recordFailure('The personal website shortcut must appear exactly once at the bottom of the sidebar.');
+  } else if (await personalSiteLink.getAttribute('href') !== 'https://stelioswinters.com/') {
+    recordFailure('The personal website shortcut must point to https://stelioswinters.com/.');
+  }
+
   const legacyIntentCards = page.locator('.intent-grid .intent-card[data-intent-category]');
   const uniqueCatalogue = await page.locator('[data-experience-card][data-experience-id]').evaluateAll(cards => [...new Set(cards.map(card => card.dataset.experienceId))]);
   if (uniqueCatalogue.length !== 57) recordFailure('The public catalogue should expose 57 unique main app cards before the nested Sandbox experience.');

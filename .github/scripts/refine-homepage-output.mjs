@@ -58,6 +58,18 @@ homepage = replaceOne(
   'top-bar identity',
 );
 homepage = homepage.replace(/<nav class="top-nav"[^>]*>[\s\S]*?<\/nav>/, '');
+
+// Restore the personal site shortcut at the bottom of the navigation sidebar.
+const sidebarPersonalLink = '<a class="sidebar-personal-link" href="https://stelioswinters.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit my personal website">STELIOSWINTERS.COM <span aria-hidden="true">↗</span></a>';
+const sidebarFooterPattern = /(<div class="sidebar-footer"[^>]*>[\\s\\S]*?<small>Made to explore, play and create\\.<\\/small>)(\\s*<\\/div>)/;
+if (!homepage.includes('class="sidebar-personal-link"')) {
+  assert.match(homepage, sidebarFooterPattern, 'The sidebar footer personal-link insertion point is missing.');
+  homepage = homepage.replace(sidebarFooterPattern, (_, footerContent, footerEnd) =>
+    footerContent + '\\n        ' + sidebarPersonalLink + footerEnd
+  );
+}
+assert.equal((homepage.match(/class="sidebar-personal-link"/g) || []).length, 1, 'The sidebar must contain exactly one personal-site link.');
+assert.ok(homepage.includes('href="https://stelioswinters.com/"'), 'The sidebar personal-site link must point to stelioswinters.com.');
 homepage = homepage.replace(/<span class="topbar-slash">[\s\S]*?<\/span><span>58 EXPERIENCES<\/span>/, '');
 homepage = homepage.replace('NO DOWNLOADS · NO ACCOUNT · JUST EXPLORE', 'NO DOWNLOADS · NO ACCOUNT · NO ADS');
 

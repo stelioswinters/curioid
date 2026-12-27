@@ -128,3 +128,31 @@
 
 /* Preserve the original catalogue title appearance after promoting card h5 titles to h4. */
 .catalogue-card-copy h4{color:var(--ink)!important;padding-right:0!important;font-size:12px!important;font-weight:800!important;line-height:1.23!important}
+
+
+/* Restore the owner's personal site shortcut at the foot of the sidebar. */
+.sidebar-footer .sidebar-personal-link{
+  box-sizing:border-box;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  max-width:100%;
+  margin-top:12px;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  color:var(--acid)!important;
+  font:600 9px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:.075em;
+  text-decoration:none!important;
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+.sidebar-footer .sidebar-personal-link:hover{
+  border-color:var(--acid);
+  background:var(--acid-soft);
+  color:var(--ink)!important;
+}
+.sidebar-footer .sidebar-personal-link:focus-visible{
+  outline:2px solid var(--acid);
+  outline-offset:3px;
+}
