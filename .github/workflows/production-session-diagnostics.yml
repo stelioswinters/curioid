@@ -6,19 +6,8 @@ on:
       - main
     paths:
       - '.github/workflows/production-session-diagnostics.yml'
-      - '.github/scripts/production-session-audit.mjs'
-      - '.github/scripts/enhance-health-check.mjs'
-      - '.github/scripts/verify-diagnostics-integrity.mjs'
-      - '.github/scripts/write-production-release-marker.mjs'
-      - '.github/scripts/build-curioid-pages.sh'
-      - '.github/scripts/patch-stillwater-csp.mjs'
-      - '.github/scripts/rewrite-curioid-pages-root.mjs'
-      - '.github/scripts/export-edge-security-policy.mjs'
-      - '.github/scripts/write-pages-security-middleware.mjs'
-      - '.github/scripts/audit-source-syntax.mjs'
-      - '.github/scripts/apply-interaction-fixes.mjs'
-      - '.github/scripts/apply-live-qol.mjs'
-      - '.github/fast-patch/enhance-performance-diagnostics.mjs'
+      - '.github/scripts/**'
+      - '.github/fast-patch/**'
       - 'CURIOID.zip'
   workflow_dispatch:
 

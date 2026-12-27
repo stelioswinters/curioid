@@ -187,6 +187,7 @@ if (distMode) {
   if (/style-src-elem[^;]*'unsafe-inline'/i.test(globalCsp)) throw new Error('Global style-src-elem must not use unsafe-inline.');
   const allowedStillwaterStyleHashes = new Set(globalStylePolicy[1].trim().split(/\s+/));
   const stillwaterStylesFound = new Set();
+  let stillwaterMetaCspCount = 0;
   for (const relative of ['apps/stillwater/index.html', 'games/stillwater.html']) {
     const file = path.join(assetRoot, relative);
     if (!fs.existsSync(file)) throw new Error('Stillwater route is missing during CSP verification: ' + relative);
@@ -195,7 +196,24 @@ if (distMode) {
       const hash = "'sha256-" + createHash('sha256').update(match[1], 'utf8').digest('base64') + "'";
       if (stillwaterStyleHashes.includes(hash)) stillwaterStylesFound.add(hash);
     }
+    const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
+    for (const tag of metaTags) {
+      if (!/\bhttp-equiv\s*=\s*(['"])content-security-policy\1/i.test(tag)) continue;
+      const content = tag.match(/\bcontent\s*=\s*(['"])([\s\S]*?)\1/i);
+      if (!content) throw new Error('Stillwater CSP meta tag is missing its content attribute: ' + relative);
+      const metaPolicy = content[2];
+      const metaStylePolicy = metaPolicy.match(/(?:^|;)\s*style-src-elem\s+([^;]*)/i)
+        || metaPolicy.match(/(?:^|;)\s*style-src\s+([^;]*)/i);
+      if (!metaStylePolicy) throw new Error('Stillwater CSP meta policy has no style-src-elem or style-src directive: ' + relative);
+      const metaStyleSources = new Set(metaStylePolicy[1].trim().split(/\s+/));
+      if (metaStyleSources.has("'unsafe-inline'")) throw new Error('Stillwater CSP meta style directive must not use unsafe-inline: ' + relative);
+      for (const hash of stillwaterStyleHashes) {
+        if (!metaStyleSources.has(hash)) throw new Error('Stillwater CSP meta policy is missing an observed style hash in ' + relative + ': ' + hash);
+      }
+      stillwaterMetaCspCount += 1;
+    }
   }
+  if (stillwaterMetaCspCount < 1) throw new Error('No enforced Stillwater CSP meta policy was found in the built app routes.');
   for (const hash of stillwaterStyleHashes) {
     if (!allowedStillwaterStyleHashes.has(hash)) throw new Error('Global CSP is missing an observed Stillwater style hash: ' + hash);
     if (!stillwaterStylesFound.has(hash)) throw new Error('Observed Stillwater style hash no longer matches the built HTML: ' + hash);

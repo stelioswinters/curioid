@@ -695,12 +695,33 @@ try {
   await page.keyboard.press('Space').catch((error) => recordFailure('Homepage keyboard control failed while offline: ' + error.message));
   await context.setOffline(false);
 
-  // Verify app cards launch the experience in this tab instead of creating a popup.
-    // Verify app cards launch the experience in this tab instead of creating a popup.
-  const firstCatalogueApp = page.locator('a.catalogue-card-main[href*="/apps/"]').first();
-  if (await firstCatalogueApp.count() !== 1) {
-    recordFailure('The catalogue must expose an app link that can be launched from the homepage.');
+  // The keyboard accessibility probe toggles back to Basic mode. Reopen ALL
+  // before selecting a card, otherwise the first catalogue entry remains in a
+  // hidden section even though its anchor still exists in the DOM.
+  if (await settings.getAttribute('open') !== null) {
+    await settings.locator('summary').click();
+  }
+  const allShortcutBeforeLaunch = page.locator('#all-experiences');
+  if (await allShortcutBeforeLaunch.count() !== 1) {
+    recordFailure('The ALL shortcut is missing before the homepage app-launch test.');
   } else {
+    await allShortcutBeforeLaunch.click();
+    await page.waitForFunction(() => {
+      const catalogue = document.querySelector('#catalogue');
+      return document.querySelector('.app-shell')?.dataset.homepageMode === 'advanced'
+        && catalogue instanceof HTMLElement && !catalogue.hidden;
+    }, null, { timeout: 10000 });
+  }
+
+  // Select a visible catalogue card, not the first hidden anchor in DOM order.
+  const firstCatalogueApp = page.locator('a.catalogue-card-main[href*="/apps/"]:visible').first();
+  if (await firstCatalogueApp.count() !== 1) {
+    recordFailure('The expanded catalogue must expose a visible app link that can be launched from the homepage.');
+  } else {
+    await firstCatalogueApp.scrollIntoViewIfNeeded({ timeout: 5000 });
+    if (!await firstCatalogueApp.isVisible()) {
+      recordFailure('The first catalogue app link remained hidden after opening ALL.');
+    }
     const firstAppHref = await firstCatalogueApp.evaluate(anchor => anchor.href);
     const expectedAppUrl = new URL(firstAppHref);
     const popupPromise = page.waitForEvent('popup', { timeout: 1200 }).catch(() => null);
