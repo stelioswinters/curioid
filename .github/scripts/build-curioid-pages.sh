@@ -153,7 +153,7 @@ for file in \
   dist/interaction-dismissals.js \
   dist/curioid-release.json \
   dist/.well-known/curioid-release.json \
-  dist/functions/_middleware.js; do
+  "$ROOT/functions/_middleware.js"; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
 done
 
