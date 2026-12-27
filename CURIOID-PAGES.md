@@ -263,3 +263,40 @@ The previous GitHub Actions workflows were not reliable production publishers: t
 - Retained static overrides are now applied inside `.github/scripts/build-curioid-pages.sh` after the Pages hostname-root rewrite and before final asset, Health Check, and browser validation. A retained Health Check override refreshes dependent integrity pins and the offline shell cache.
 
 The current GitHub source already passed its latest full build and Chromium checks on commit `921d598a1db172091c7f31a2cf7f59fe9f1ef9c738e818f2beebeaab21750a96`. That Actions artifact build is validation evidence only; it is not evidence that the current commit is live. A new Cloudflare Pages production deployment must be confirmed separately from the Pages deployment record after the publishing correction is pushed.
+
+
+## Confirmed production release (2026-12-27 09:05 UTC)
+
+The publishing correction is now deployed successfully. This section supersedes the earlier pre-release note above that said a new production deployment was still required.
+
+- GitHub production source: `main`, commit `5141f353699d449997a491a4b1b745734244972aedeaec6204d3682cf1220041`, message: `Apply retained overrides after final output transformations`.
+- Cloudflare Pages deployment: `235b832b-67b0-4e75-babe-162730d713ff`.
+- Deployment stages: queued, initialize, clone, build, and deploy all completed successfully.
+- Cloudflare's project record now reports that exact deployment and commit as both the latest and canonical production deployment.
+- Stable Pages domain remains `https://curioid.pages.dev/`; deployment URL: `https://235b832b.curioid.pages.dev/`.
+- Cloudflare project source and output configuration were preserved: repository `stelioswinters/curioid`, production branch `main`, build command `bash .github/scripts/build-curioid-pages.sh`, output `website/v2/dist`, Node `22.23.5`.
+- Automatic production deployments are enabled. Preview deployments remain disabled. The Pages project has the `curioid.pages.dev` domain.
+
+The successful Cloudflare build log confirms:
+
+- Site Control Panel browser acceptance passed, including Basic/Expert gating, all 11 sections, Overview-first, Quick Find, lazy diagnostics, report download, Basic reset, and the 390px mobile layout.
+- App-entry audit passed 58/58 routes, with 0 failed routes, 0 console errors, and 0 failed requests.
+- The built site uses hostname-root routes: `/apps/*` and `/games/*`; previous `/curioid/*` paths redirect to the root routes.
+- Cloudflare parsed 2 redirect rules and 7 response-header rules, uploaded the changed assets, and reported `Success: Your site was deployed!`.
+
+The earlier first deployment attempt from commit `6ef183f2867cf8cf94c9a8334b665caba59b66a3d8b7daf0f97412ba10c0fb25` failed at the final Health Check integrity gate because the performance-diagnostics transforms had not yet run. The next commit moved retained overrides and the final integrity gate after the diagnostics and interaction transforms. The corrected commit `5141f35...` then completed the production build and deployment successfully. Keep this failure and its fix recorded rather than counting the first attempt as a successful release.
+
+GitHub Actions checks on the final source commit also passed:
+
+- Workflow lint run `52084684606`: success.
+- CodeQL security analysis run `52084684621`: success.
+
+The earlier full Chromium acceptance and 58-app audit were run against the built local Pages preview before deployment. They verify the build output and app behavior, not a separately opened external production browser session. Cloudflare's canonical deployment record confirms production publication; a future hands-on browser session can still be used to catch any CDN, real-device, or user-session-only behavior.
+
+## Current release workflow
+
+- Pushes to `main` trigger Cloudflare Pages Git integration and its full production build.
+- `CURIOID Pages Build and QA` is manual-only artifact verification. It does not publish.
+- `CURIOID Fast Patch Artifact Preflight` is manual-only patch validation. It does not publish.
+- Do not require or add the unused GitHub Actions secret `CLOUDFLARE_API_TOKEN` for the normal Git-integrated Pages release path.
+- Do not use Wrangler Direct Upload against this Git-integrated Pages project.
