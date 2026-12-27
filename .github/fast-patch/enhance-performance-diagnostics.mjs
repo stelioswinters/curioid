@@ -7,6 +7,7 @@ const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const healthPath = path.join(dist, 'runtime/diagnostics/health-check.js');
 const panelPath = path.join(dist, 'site-control-panel.js');
 const workerPath = path.join(dist, 'service-worker-current.js');
+// Fast-lane patch contract: preserve the warning thresholds and expose causal evidence only.
 const marker = 'CURIOID_PERFORMANCE_ATTRIBUTION_V1';
 
 function replaceBlock(source, start, end, replacement, label) {
