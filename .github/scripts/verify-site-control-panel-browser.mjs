@@ -23,12 +23,12 @@ async function openExpertPanel(page) {
   console.log('PANEL TEST: switch Basic to Expert');
   await page.locator('#homepage-settings-mode-toggle').click({timeout:15000});
   await page.waitForFunction(() => document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'true' && document.querySelector('#open-site-control')?.hidden === false, null, { timeout: 6000 });
-  // The Settings disclosure can close as the mode changes. Reopen it before
-  // checking and using its Expert-only entry, just as a visitor would.
   const settings = page.locator('#homepage-settings');
-  if (!(await settings.evaluate(element => element.open))) {
-    await settings.locator('summary').click();
-  }
+  assert(await settings.evaluate(element => element.open), 'Settings must remain open after the mode changes.');
+  assert(await page.locator('[data-settings-mode-label="expert"]').evaluate(element => element.classList.contains('is-active')), 'Expert mode label did not update immediately.');
+  await page.locator('#hero-title').click();
+  await page.waitForFunction(() => !document.querySelector('#homepage-settings')?.open, null, { timeout: 5000 });
+  await settings.locator('summary').click();
   await entry.waitFor({ state: 'visible', timeout: 5000 });
   console.log('PANEL TEST: open Site Control Panel');
   await entry.click({timeout:15000});
@@ -236,10 +236,37 @@ try {
   console.log('PANEL TEST: close desktop dialog');
   await dialog.locator('[data-control-close]').click({timeout:15000});
   await page.waitForFunction(() => !document.querySelector('#siteControlCenter')?.open, null, { timeout: 5000 });
+  console.log('PANEL TEST: close does not reopen Settings');
+  assert(await page.locator('#homepage-settings').evaluate(element => !element.open), 'Closing the Control Panel must leave Settings closed.');
   console.log('PANEL TEST: switch Expert back to Basic');
+  await page.locator('#homepage-settings > summary').click({timeout:15000});
   await page.locator('#homepage-settings-mode-toggle').click({timeout:15000});
   await page.waitForFunction(() => document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'false' && document.querySelector('#open-site-control')?.hidden === true, null, { timeout: 6000 });
+  assert(await page.locator('#homepage-settings').evaluate(element => element.open), 'Settings closed before the user could see the Basic mode change.');
   assert(await page.locator('[data-advanced-section]:visible').count() === 0, 'Advanced homepage surfaces remained visible after switching back to Basic.');
+  await page.locator('#hero-title').click();
+  await page.waitForFunction(() => !document.querySelector('#homepage-settings')?.open, null, { timeout: 5000 });
+
+  console.log('PANEL TEST: Control Panel backdrop dismissal');
+  await page.locator('#homepage-settings > summary').click();
+  await page.locator('#homepage-settings-mode-toggle').click();
+  await page.waitForFunction(() => document.querySelector('#open-site-control')?.hidden === false, null, { timeout: 5000 });
+  await page.locator('#open-site-control').click();
+  await page.locator('#siteControlCenter[open]').waitFor({ state: 'visible', timeout: 5000 });
+  await page.mouse.click(4, 4);
+  await page.waitForFunction(() => !document.querySelector('#siteControlCenter')?.open, null, { timeout: 5000 });
+  assert(await page.locator('#homepage-settings').evaluate(element => !element.open), 'Clicking outside the Control Panel must not reopen Settings.');
+
+  console.log('PANEL TEST: outside click closes disclosure menus on another app route');
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), null, { timeout: 15000 });
+  await page.goto(new URL('/apps/dream-index/', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.waitForFunction(() => window.__CURIOID_INTERACTION_DISMISSALS_V1__ === true, null, { timeout: 10000 });
+  const companionDetails = page.locator('details.companion-details').first();
+  await companionDetails.waitFor({ state: 'attached', timeout: 7000 });
+  await companionDetails.locator('summary').click();
+  assert(await companionDetails.evaluate(element => element.open), 'Dream Index details did not open.');
+  await page.locator('h1').first().click();
+  await page.waitForFunction(() => !document.querySelector('details.companion-details')?.open, null, { timeout: 5000 });
   assert(errors.length === 0, 'Browser page errors: ' + errors.join(' | '));
   assert(failures.length === 0, 'Same-origin failed requests: ' + failures.join(' | '));
   await context.close();

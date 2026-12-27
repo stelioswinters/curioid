@@ -86,7 +86,8 @@ for file in \
   dist/games/stillwater.html \
   dist/apps/doors98/index.html \
   dist/apps/duo/index.html \
-  dist/workbench/index.html; do
+  dist/workbench/index.html \
+  dist/interaction-dismissals.js; do
   test -s "$file" || { echo "Missing or empty production output: $file" >&2; exit 1; }
 done
 
@@ -97,6 +98,11 @@ cp node_modules/axe-core/axe.min.js dist/axe.min.js
 node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite Pages URLs to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
 run_logged "Re-export Pages edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
+node --check ../../.github/scripts/apply-interaction-fixes.mjs
+node --check ../../.github/scripts/assets/interaction-dismissals.js
+run_logged "Apply Basic/Expert and site-wide dismissal fixes" node ../../.github/scripts/apply-interaction-fixes.mjs dist
+node --check dist/interaction-dismissals.js
+
 
 for file in \
   dist/index.html \

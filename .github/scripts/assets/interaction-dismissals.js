@@ -1,0 +1,147 @@
+/* CURIOID global popup dismissal and mode synchronization. */
+(() => {
+  if (window.__CURIOID_INTERACTION_DISMISSALS_V1__) return;
+  Object.defineProperty(window, '__CURIOID_INTERACTION_DISMISSALS_V1__', { value: true });
+
+  const settings = document.querySelector('#homepage-settings');
+  const settingsSummary = settings?.querySelector('summary');
+  const modeToggle = document.querySelector('#homepage-settings-mode-toggle');
+  const shell = document.querySelector('.app-shell');
+  const panel = document.querySelector('#siteControlCenter');
+  const controlPanelButton = document.querySelector('#open-site-control');
+
+  function syncExpertControls() {
+    if (!controlPanelButton) return;
+    const expert = shell
+      ? shell.dataset.homepageMode === 'advanced'
+      : modeToggle?.getAttribute('aria-checked') === 'true';
+    controlPanelButton.hidden = !expert;
+    if (!expert && panel?.open) panel.close('basic-mode');
+  }
+
+  if (shell && typeof MutationObserver === 'function') {
+    new MutationObserver(syncExpertControls).observe(shell, {
+      attributes: true,
+      attributeFilter: ['data-homepage-mode'],
+    });
+  }
+  document.addEventListener('curioid:experience-mode-change', syncExpertControls);
+  window.addEventListener('storage', event => {
+    if (event.key === null || [
+      'curioid.experience-level.v1',
+      'curioid.homepage.experience-level.v1',
+      'curioid-user-mode-v1',
+    ].includes(event.key)) syncExpertControls();
+  });
+  syncExpertControls();
+
+  panel?.addEventListener('close', () => {
+    queueMicrotask(() => {
+      if (settings) settings.open = false;
+      settingsSummary?.focus({ preventScroll: true });
+    });
+  });
+
+  const toElement = target => target instanceof Element
+    ? target
+    : target?.parentElement instanceof Element ? target.parentElement : null;
+
+  function controlledBy(target, panelElement) {
+    const id = panelElement.id;
+    if (!id) return false;
+    const escaped = CSS.escape(id);
+    return !!toElement(target)?.closest(`[aria-controls~="${escaped}"], [aria-owns~="${escaped}"]`);
+  }
+
+  function closeDetailsOutside(target) {
+    document.querySelectorAll('details[open]').forEach(details => {
+      if (details.contains(target) || details.hasAttribute('data-keep-open')) return;
+      details.open = false;
+    });
+  }
+
+  function closeNativePopoversOutside(target) {
+    document.querySelectorAll('[popover]').forEach(popover => {
+      let open = false;
+      try { open = popover.matches(':popover-open'); } catch { }
+      if (!open || popover.contains(target) || controlledBy(target, popover)) return;
+      try { popover.hidePopover(); } catch { }
+    });
+  }
+
+  function closeExpandedPanelsOutside(target) {
+    document.querySelectorAll('[aria-expanded="true"][aria-controls], [aria-expanded="true"][aria-owns]').forEach(trigger => {
+      const ids = `${trigger.getAttribute('aria-controls') || ''} ${trigger.getAttribute('aria-owns') || ''}`
+        .trim().split(/\s+/).filter(Boolean);
+      const panels = ids.map(id => document.getElementById(id)).filter(Boolean);
+      if (!panels.length || trigger.contains(target) || panels.some(element => element.contains(target))) return;
+      trigger.setAttribute('aria-expanded', 'false');
+      panels.forEach(element => {
+        if ('hidden' in element) element.hidden = true;
+        element.removeAttribute('data-open');
+        element.classList.remove('is-open', 'open', 'active');
+      });
+    });
+  }
+
+  function closeManagedMenusOutside(target) {
+    const selectors = [
+      '[data-dismiss-surface][data-open="true"]',
+      '[data-dropdown-open="true"]',
+      '[data-popover-open="true"]',
+      '[data-menu-open="true"]',
+      '[role="menu"][data-state="open"]',
+      '[role="listbox"][data-state="open"]',
+      '.dropdown-menu.is-open',
+      '.popover.is-open',
+      '.context-menu.is-open',
+      '.menu-panel.is-open',
+    ].join(',');
+
+    document.querySelectorAll(selectors).forEach(element => {
+      if (element.contains(target) || controlledBy(target, element)) return;
+      element.removeAttribute('data-open');
+      element.removeAttribute('data-dropdown-open');
+      element.removeAttribute('data-popover-open');
+      element.removeAttribute('data-menu-open');
+      element.dataset.state = 'closed';
+      element.classList.remove('is-open', 'open', 'active');
+      if ('hidden' in element) element.hidden = true;
+      if (element.id) {
+        const escaped = CSS.escape(element.id);
+        document.querySelectorAll(`[aria-controls~="${escaped}"], [aria-owns~="${escaped}"]`)
+          .forEach(trigger => trigger.setAttribute('aria-expanded', 'false'));
+      }
+    });
+  }
+
+  function dismissOutside(event) {
+    const target = toElement(event.target);
+    if (!target) return;
+    closeDetailsOutside(target);
+    closeNativePopoversOutside(target);
+    closeExpandedPanelsOutside(target);
+    closeManagedMenusOutside(target);
+  }
+
+  document.addEventListener('pointerdown', dismissOutside, true);
+  document.addEventListener('click', dismissOutside, true);
+  document.addEventListener('click', event => {
+    if (event.target === panel && panel.open) panel.close('backdrop');
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const openDetails = [...document.querySelectorAll('details[open]')].reverse();
+    if (openDetails.length) {
+      openDetails[0].open = false;
+      return;
+    }
+    const openPopovers = [...document.querySelectorAll('[popover]')].filter(element => {
+      try { return element.matches(':popover-open'); } catch { return false; }
+    });
+    if (openPopovers.length) {
+      try { openPopovers.at(-1).hidePopover(); } catch { }
+    }
+  });
+})();

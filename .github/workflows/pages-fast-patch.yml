@@ -7,6 +7,8 @@ on:
       - ".github/live-overrides/**"
       - ".github/fast-patch/**"
       - ".github/scripts/apply-live-overrides.mjs"
+      - ".github/scripts/apply-interaction-fixes.mjs"
+      - ".github/scripts/assets/**"
       - ".github/scripts/verify-diagnostics-integrity.mjs"
       - ".github/scripts/verify-live-pages-deployment.mjs"
       - ".github/scripts/verify-site-control-panel-browser.mjs"
@@ -46,7 +48,7 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           elif [[ -d .github/live-overrides ]] && find .github/live-overrides -type f ! -name README.md -print -quit | grep -q .; then
             echo "available=true" >> "$GITHUB_OUTPUT"
-          elif printf '%s\n' "$changed_files" | grep -Eq '^(\.github/fast-patch/.*\.(mjs|js)|\.github/scripts/(apply-live-overrides|verify-diagnostics-integrity|verify-live-pages-deployment|verify-site-control-panel-browser)\.mjs)$'; then
+          elif printf '%s\n' "$changed_files" | grep -Eq '^(\.github/fast-patch/.*\.(mjs|js)|\.github/scripts/(apply-live-overrides|apply-interaction-fixes|assets/interaction-dismissals|verify-diagnostics-integrity|verify-live-pages-deployment|verify-site-control-panel-browser)\.mjs)$'; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
