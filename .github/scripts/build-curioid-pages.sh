@@ -124,7 +124,30 @@ const { gunzipSync } = require('node:zlib');
 const scripts = path.resolve('../../.github/scripts');
 function inflate(target, parts) {
   const encoded = parts.map(name => fs.readFileSync(path.join(scripts, name), 'utf8').trim()).join('');
-  const source = gunzipSync(Buffer.from(encoded, 'base64'));
+  // Some source assets are split at byte boundaries and Base64-encoded in
+  // separate chunks. Decode each padded segment before joining the raw bytes.
+  const compressedSegments = [];
+  let segmentStart = 0;
+  for (let index = 0; index < encoded.length; index += 1) {
+    if (encoded[index] !== '=') continue;
+    let segmentEnd = index + 1;
+    if (encoded[segmentEnd] === '=') segmentEnd += 1;
+    const segment = encoded.slice(segmentStart, segmentEnd);
+    if (segment.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(segment)) {
+      throw new Error('Invalid padded Base64 segment in compressed CURIOID helper: ' + target);
+    }
+    compressedSegments.push(Buffer.from(segment, 'base64'));
+    segmentStart = segmentEnd;
+    index = segmentEnd - 1;
+  }
+  if (segmentStart < encoded.length) {
+    const tail = encoded.slice(segmentStart);
+    if (tail.length % 4 !== 0 || !/^[A-Za-z0-9+/]+$/.test(tail)) {
+      throw new Error('Invalid trailing Base64 segment in compressed CURIOID helper: ' + target);
+    }
+    compressedSegments.push(Buffer.from(tail, 'base64'));
+  }
+  const source = gunzipSync(Buffer.concat(compressedSegments));
   if (!source.length) throw new Error('Empty compressed CURIOID helper: ' + target);
   fs.writeFileSync(path.join(scripts, target), source);
   console.log('Materialized ' + target + ' (' + source.length + ' bytes).');
@@ -152,8 +175,8 @@ node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT
 node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
 node "$ROOT/.github/scripts/write-production-release-marker.mjs" dist
 node --check "$ROOT/.github/scripts/write-pages-security-middleware.mjs"
-run_logged "Generate and test Pages security middleware" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
-node --check dist/functions/_middleware.js
+run_logged "Generate and test root Pages security middleware" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist "$ROOT/functions"
+node --check "$ROOT/functions/_middleware.js"
 run_logged "Final production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
 node --check dist/service-worker-current.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
@@ -179,10 +202,10 @@ for file in \
   dist/workbench/index.html \
   dist/interaction-dismissals.js \
   dist/curioid-release.json \
-  dist/.well-known/curioid-release.json \
-  dist/functions/_middleware.js; do
+  dist/.well-known/curioid-release.json; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
 done
+test -s "$ROOT/functions/_middleware.js" || { echo "Pages Functions middleware was not generated at the repository root." >&2; exit 1; }
 
 node -e 'const fs=require("node:fs"); const rows=JSON.parse(fs.readFileSync("dist/app-thumbnails/manifest.json","utf8")); const app=rows.find(x=>x.id==="stillwater"); if (!app || !String(app.route||"").includes("apps/stillwater/")) throw new Error("Stillwater is missing or has an invalid root-based route."); console.log("Pages root output ready: " + rows.length + " app entries, including Stillwater.");'
 node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); const body=h.split("https://stelioswinters.com/curioid/").join(""); if (!h.includes("CURIOID") || body.includes("/curioid/")) throw new Error("Homepage still contains nested /curioid URLs."); if (!h.includes("https://stelioswinters.com/curioid/")) throw new Error("Primary-site canonical URL was not preserved.");'

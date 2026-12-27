@@ -62,7 +62,7 @@ const middleware = [
   '',
 ].join('\n');
 
-const functionDirectory = path.join(dist, 'functions');
+const functionDirectory = path.resolve(process.argv[3] || path.join(path.dirname(dist), '../../functions'));
 fs.mkdirSync(functionDirectory, { recursive: true });
 const output = path.join(functionDirectory, '_middleware.js');
 fs.writeFileSync(output, middleware, 'utf8');
