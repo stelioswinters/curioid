@@ -8,7 +8,10 @@ const textExtensions = new Set([
   '.astro', '.css', '.html', '.js', '.json', '.md', '.mjs', '.sh',
   '.svg', '.toml', '.ts', '.tsx', '.txt', '.webmanifest', '.xml', '.yaml', '.yml',
 ]);
-const specialFile = path.join(root, 'v2/scripts/build-vanta-deck.mjs');
+const specialFiles = new Set([
+  path.resolve(root, 'v2/scripts/build-vanta-deck.mjs'),
+  path.resolve(root, 'website/v2/scripts/build-vanta-deck.mjs'),
+]);
 let scanned = 0;
 let changedFiles = 0;
 let replacedCharacters = 0;
@@ -25,10 +28,13 @@ function walk(directory) {
     const original = fs.readFileSync(file, 'utf8');
     if (original.includes('\0')) continue;
     let content = original;
-    if (file === specialFile) {
+    if (specialFiles.has(path.resolve(file))) {
+      const quote = String.fromCharCode(39);
+      const directDashCall = ".replaceAll(" + quote + emDash + quote + ", " + quote + "-" + quote + ")";
+      const directDashCheck = "source.includes(" + quote + emDash + quote + ")";
       content = content
-        .replaceAll(".replaceAll('—', '-')", ".replaceAll(String.fromCharCode(0x2014), '-')")
-        .replaceAll("source.includes('—')", "source.includes(String.fromCharCode(0x2014))");
+        .replaceAll(directDashCall, ".replaceAll(String.fromCharCode(0x2014), '-')")
+        .replaceAll(directDashCheck, "source.includes(String.fromCharCode(0x2014))");
     }
     const matches = content.split(emDash).length - 1;
     if (matches === 0) continue;

@@ -35,9 +35,9 @@ node --check .github/scripts/enhance-health-check.mjs
 node .github/scripts/enhance-health-check.mjs "$SITE_ROOT"
 
 node --check "$ROOT/.github/scripts/clean-human-copy.mjs"
-node "$ROOT/.github/scripts/clean-human-copy.mjs" "$ROOT/website"
+node "$ROOT/.github/scripts/clean-human-copy.mjs" "$ROOT"
 node --check "$ROOT/.github/scripts/audit-source-syntax.mjs"
-node "$ROOT/.github/scripts/audit-source-syntax.mjs" "$ROOT/website"
+node "$ROOT/.github/scripts/audit-source-syntax.mjs" "$ROOT"
 
 cd "$SITE_ROOT"
 
