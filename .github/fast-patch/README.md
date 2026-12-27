@@ -1,0 +1,15 @@
+# CURIOID fast-patch build helpers
+
+This directory contains transformations applied to the latest verified Cloudflare Pages root artifact without running the Astro build.
+
+The current performance attribution patch extends the existing Health Check with:
+- Long-animation-frame timing plus same-origin script paths, function names and forced-layout duration when the browser exposes attribution.
+- Largest Contentful Paint element and asset path.
+- Layout-shift source elements and slowest Event Timing targets.
+- Duplicate resource paths, initiator types, encoded bytes, repeated transfer bytes and summed request time.
+
+The patch deliberately keeps the existing warning thresholds. It adds evidence instead of hiding warnings or changing them into passes. It reads no input values or page text and does not transmit diagnostic data.
+
+The helper refreshes the lazy Health Check module's SHA-384 pin and cache key, dependent HTML SRI values, and the offline shell cache version. It is run by both the full-release workflow and the fast-patch workflow. Future source releases therefore retain the diagnostic improvements.
+
+For the user-facing release process, see ../live-overrides/README.md and CURIOID-PAGES.md.
