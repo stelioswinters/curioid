@@ -125,7 +125,8 @@ node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
 node "$ROOT/.github/scripts/write-production-release-marker.mjs" dist
 node --check "$ROOT/.github/scripts/write-pages-security-middleware.mjs"
 run_logged "Generate and test Pages security middleware" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
-node --check dist/functions/_middleware.js
+test -s "$ROOT/functions/_middleware.js" || { echo "Generated Pages middleware is missing: $ROOT/functions/_middleware.js" >&2; exit 1; }
+node --check "$ROOT/functions/_middleware.js"
 run_logged "Final production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
 node --check dist/service-worker-current.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
