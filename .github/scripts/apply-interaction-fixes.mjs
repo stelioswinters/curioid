@@ -53,6 +53,21 @@ const interactionBytes = await readFile(interactionSourcePath);
 await mkdir(path.dirname(interactionDestinationPath), { recursive: true });
 await writeFile(interactionDestinationPath, interactionBytes);
 const interactionSri = toSri(interactionBytes);
+
+// Put the controller on the first homepage response as well as service-worker
+// navigations, so first-time visitors do not depend on an already active worker.
+const entryHtmlPath = path.join(dist, 'index.html');
+let entryHtml = await readFile(entryHtmlPath, 'utf8');
+const interactionTag = '<script defer src="/interaction-dismissals.js" integrity="' + interactionSri + '" crossorigin="anonymous"></script>';
+const priorInteractionTag = entryHtml.match(/<script\\b[^>]*src=["']\\/interaction-dismissals\\.js["'][^>]*>/i);
+if (priorInteractionTag) {
+  assert.ok(priorInteractionTag[0].includes('integrity="' + interactionSri + '"'), 'Homepage interaction script SRI does not match the deployed file.');
+  assert.ok(/crossorigin=["']anonymous["']/i.test(priorInteractionTag[0]), 'Homepage interaction script must use anonymous CORS for SRI.');
+} else {
+  assert.match(entryHtml, /<\\/body\\s*>/i, 'Homepage has no closing body tag for the interaction controller.');
+  entryHtml = entryHtml.replace(/<\\/body\\s*>/i, interactionTag + '</body>');
+  await writeFile(entryHtmlPath, entryHtml, 'utf8');
+}
 let worker = await readFile(workerPath, 'utf8');
 if (!worker.includes('async function enhanceNavigationResponse(response)')) {
   worker = replaceOnce(

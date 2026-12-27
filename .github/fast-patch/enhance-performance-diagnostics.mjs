@@ -245,7 +245,6 @@ function applyFrameClassification(source) {
 async function main() {
   let health = await fs.readFile(healthPath, 'utf8');
   health = applyResultBatching(health);
-  health = applyFrameClassification(health);
   let patched = false;
   const imagePaintAnchor = "      await run('Current-session paint and interaction signals', () => {";
       const imageCheck = [
@@ -365,6 +364,7 @@ async function main() {
     health = health.replace('/* CURIOID 2.1 Health Check.', '/* ' + marker + ' */\n/* CURIOID 2.1 Health Check.');
     patched = true;
   }
+  health = applyFrameClassification(health);
   if (!health.includes(marker)) throw new Error('Performance attribution patch did not leave its version marker.');
 
   if (patched) await fs.writeFile(healthPath, health);

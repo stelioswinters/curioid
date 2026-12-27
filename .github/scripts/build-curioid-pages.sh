@@ -102,6 +102,7 @@ node --check ../../.github/scripts/apply-interaction-fixes.mjs
 node --check ../../.github/scripts/assets/interaction-dismissals.js
 run_logged "Apply Basic/Expert and site-wide dismissal fixes" node ../../.github/scripts/apply-interaction-fixes.mjs dist
 node --check dist/interaction-dismissals.js
+run_logged "Verify interaction and diagnostics release integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
 
 
 for file in \
