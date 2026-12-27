@@ -93,6 +93,7 @@ jobs:
             node --check ../../.github/scripts/export-edge-security-policy.mjs &&
             node ../../.github/scripts/export-edge-security-policy.mjs dist &&
             node ../../.github/scripts/fix-curioid-canonical.mjs dist &&
+            node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs &&
             node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist &&
             npx astro check &&
             node -e "const fs=require('node:fs'); const path=require('node:path'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/homepage-refinement.js','dist/homepage-refinement.css','dist/app-thumbnails/manifest.json','dist/edge-security-policy.json','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); const dir='src/data/experiences'; const ids=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')).map(x=>x.id)); const absent=ids.filter(id=>!fs.existsSync(path.join('dist/app-thumbnails',id+'.webp'))); if(absent.length) throw new Error('Missing app screenshots: '+absent.join(', ')); console.log('Production output verified: '+required.length+' critical paths and '+ids.length+' app screenshots.');" &&
@@ -110,6 +111,9 @@ jobs:
             node ../../.github/scripts/fix-health-check-catalogue-identity.mjs dist &&
             node ../../.github/scripts/fix-homepage-intent-categories.mjs dist &&
             node ../../.github/scripts/patch-homepage-pointer-targets.mjs dist &&
+            node --check ../../.github/scripts/apply-protected-output-copy-cleanup.mjs &&
+            node ../../.github/scripts/apply-protected-output-copy-cleanup.mjs . &&
+            node ../../.github/scripts/audit-source-syntax.mjs dist &&
             node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 
       - name: Install Chromium and run browser acceptance
