@@ -216,7 +216,13 @@ fs.writeFileSync(tsconfigPath, JSON.stringify(tsconfig, null, 2) + '\n');
 const sandboxRuntimePath = path.join(projectRoot, 'src/experiences/sandbox-preview-runtime.mjs');
 let sandboxRuntime = fs.readFileSync(sandboxRuntimePath, 'utf8');
 const sandboxHandshakeBefore = "if (event.source !== window.parent || event.data?.type !== 'curioid-sandbox-connect' ||";
-const sandboxHandshakeAfter = "if (event.source !== window.parent || !['https://stelioswinters.com', 'https://www.stelioswinters.com', 'https://stelioswinters.github.io', 'https://curioid.pages.dev', 'http://127.0.0.1:4321', 'http://localhost:4321'].includes(event.origin) || event.data?.type !== 'curioid-sandbox-connect' ||";
+const sandboxHandshakeAfter = "if (event.source !== window.parent || (!['https://stelioswinters.com', 'https://www.stelioswinters.com', 'https://stelioswinters.github.io', 'https://curioid.pages.dev', 'http://127.0.0.1:4321', 'http://localhost:4321'].includes(event.origin) && !/^https:\\/\\/[a-f0-9]{8}\\.curioid\\.pages\\.dev$/.test(event.origin)) || event.data?.type !== 'curioid-sandbox-connect' ||";
+const sandboxPreviewAliasPattern = /^https:\/\/[a-f0-9]{8}\.curioid\.pages\.dev$/;
+if (!sandboxPreviewAliasPattern.test('https://08899151.curioid.pages.dev') ||
+    sandboxPreviewAliasPattern.test('https://untrusted.pages.dev') ||
+    sandboxPreviewAliasPattern.test('https://curioid.pages.dev')) {
+  throw new Error('Cloudflare Pages preview-origin guard regression.');
+}
 if (sandboxRuntime.split(sandboxHandshakeBefore).length - 1 === 1) {
   sandboxRuntime = sandboxRuntime.replace(sandboxHandshakeBefore, sandboxHandshakeAfter);
   fs.writeFileSync(sandboxRuntimePath, sandboxRuntime);
