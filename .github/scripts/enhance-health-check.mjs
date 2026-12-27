@@ -976,7 +976,7 @@ const panelSriPattern = /(data-panel-sri=")sha384-[^"]+(")/;
 if (!panelSriPattern.test(homepage)) throw new Error('Homepage Site Control Panel integrity attribute was not found.');
 homepage = homepage.replace(panelSriPattern, '$1' + panelSri + '$2');
 fs.writeFileSync(homepagePath, homepage);
-if (!homepage.includes('integrity="' + panelSri + '"')) throw new Error('Homepage Site Control Panel SRI refresh failed.');
+if (!homepage.includes('data-panel-sri="' + panelSri + '"')) throw new Error('Homepage lazy Site Control Panel SRI refresh failed.');
 const workerPath = path.join(root, 'public/service-worker-current.js');
 let workerScript = fs.readFileSync(workerPath, 'utf8');
 workerScript = one(workerScript,
