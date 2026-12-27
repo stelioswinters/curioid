@@ -485,8 +485,8 @@ try {
         sectionTop: section?.getBoundingClientRect().top ?? -1,
         topbarBottom: topbar?.getBoundingClientRect().bottom ?? 0,
         version: state?.version ?? 0,
-        sections: state?.sections ?? 0,
-        offset: state?.minimumOffset ?? 0,
+        sections: state?.observedSections ?? 0,
+        offset: state?.scrollOffset ?? 0,
       };
     }, sectionId);
     if (alignment.version !== 2 || alignment.sections < 5 || alignment.offset < 64) recordFailure('Sidebar scrollspy state is incomplete: ' + JSON.stringify(alignment));
