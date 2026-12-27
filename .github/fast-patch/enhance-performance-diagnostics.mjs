@@ -9,6 +9,7 @@ const panelPath = path.join(dist, 'site-control-panel.js');
 const workerPath = path.join(dist, 'service-worker-current.js');
 // Fast-lane patch contract: preserve the warning thresholds and expose causal evidence only.
 const marker = 'CURIOID_PERFORMANCE_ATTRIBUTION_V1';
+const imageDiagnosticsMarker = 'CURIOID_IMAGE_DECODE_DIAGNOSTICS_V1';
 
 function replaceBlock(source, start, end, replacement, label) {
   const from = source.indexOf(start);
@@ -96,26 +97,34 @@ async function refreshHtmlIntegrity() {
 async function main() {
   let health = await fs.readFile(healthPath, 'utf8');
   let patched = false;
-  if (!health.includes(marker)) {
-    const paintStart = "      await run('Current-session paint and interaction signals', () => {";
-    const imageCheck = [
-      "      await run('Image decode and layout stability', () => {",
-      "        const images = [...document.images];",
-      "        const eligible = images.filter(image => image.getAttribute('loading') !== 'eager');",
-      "        const notAsync = eligible.filter(image => image.getAttribute('decoding') !== 'async');",
-      "        const missingDimensions = images.filter(image => !(Number(image.getAttribute('width')) > 0 && Number(image.getAttribute('height')) > 0));",
-      "        const loadedBroken = images.filter(image => image.currentSrc && image.complete && image.naturalWidth === 0);",
-      "        const lazy = images.filter(image => image.getAttribute('loading') === 'lazy').length;",
-      "        const detail = images.length + ' image(s); ' + lazy + ' explicitly lazy-loaded; ' + (eligible.length - notAsync.length) + '/' + eligible.length + ' non-eager images request async decoding; ' + missingDimensions.length + ' lack intrinsic width/height; ' + loadedBroken.length + ' completed image loads are broken. Missing dimensions can cause layout shifts; async decoding can reduce image decode work on the main thread.';",
-      "        return { ok:notAsync.length === 0 && missingDimensions.length === 0 && loadedBroken.length === 0, warning:notAsync.length > 0 || missingDimensions.length > 0 || loadedBroken.length > 0, detail };",
-      "      }, 'Performance');",
-      ""
-    ].join('\n');
+  const imagePaintAnchor = "      await run('Current-session paint and interaction signals', () => {";
+      const imageCheck = [
+        "      await run('Image decode and layout stability', () => {",
+        "        const images = [...document.images];",
+        "        const eligible = images.filter(image => image.getAttribute('loading') !== 'eager');",
+        "        const notAsync = eligible.filter(image => image.getAttribute('decoding') !== 'async');",
+        "        const missingDimensions = images.filter(image => !(Number(image.getAttribute('width')) > 0 && Number(image.getAttribute('height')) > 0));",
+        "        const loadedBroken = images.filter(image => image.currentSrc && image.complete && image.naturalWidth === 0);",
+        "        const lazy = images.filter(image => image.getAttribute('loading') === 'lazy').length;",
+        "        const detail = images.length + ' image(s); ' + lazy + ' explicitly lazy-loaded; ' + (eligible.length - notAsync.length) + '/' + eligible.length + ' non-eager images request async decoding; ' + missingDimensions.length + ' lack intrinsic width/height; ' + loadedBroken.length + ' completed image loads are broken. Missing dimensions can cause layout shifts; async decoding can reduce image decode work on the main thread.';",
+        "        return { ok:notAsync.length === 0 && missingDimensions.length === 0 && loadedBroken.length === 0, warning:notAsync.length > 0 || missingDimensions.length > 0 || loadedBroken.length > 0, detail };",
+        "      }, 'Performance');",
+        ""
+      ].join('\n');
+  if (!health.includes(imageDiagnosticsMarker)) {
     if (!health.includes("await run('Image decode and layout stability'")) {
-      const imageInsert = health.indexOf(paintStart);
-      if (imageInsert < 0 || health.indexOf(paintStart, imageInsert + paintStart.length) >= 0) throw new Error('Could not locate a unique image diagnostics insertion point.');
-      health = health.slice(0, imageInsert) + imageCheck + '\n' + health.slice(imageInsert);
+      const imageInsert = health.indexOf(imagePaintAnchor);
+      if (imageInsert < 0 || health.indexOf(imagePaintAnchor, imageInsert + imagePaintAnchor.length) >= 0) {
+        throw new Error('Could not locate a unique image diagnostics insertion point.');
+      }
+      health = health.slice(0, imageInsert) + '/* ' + imageDiagnosticsMarker + ' */\\n' + imageCheck + '\\n' + health.slice(imageInsert);
+    } else {
+      health = health.replace("      await run('Image decode and layout stability'", "      /* " + imageDiagnosticsMarker + " */\\n      await run('Image decode and layout stability'");
     }
+    patched = true;
+  }
+  if (!health.includes(marker)) {
+    const paintStart = imagePaintAnchor;
     const paintEnd = "      }, 'Performance');";
     const paintBlock = [
       "      await run('Current-session paint and interaction signals', () => {",
