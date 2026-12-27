@@ -15,3 +15,8 @@ The patch deliberately keeps the existing warning thresholds. It adds evidence i
 The helper refreshes the lazy Health Check module's SHA-384 pin and cache key, dependent HTML SRI values, and the offline shell cache version. It is run by both the full-release workflow and the fast-patch workflow. Future source releases therefore retain the diagnostic improvements. The artifact preflight showed that the fast patcher updates the dependent homepage/app HTML, lazy Health Check module, Control Panel loader and service-worker shell as required. Existing thumbnail outputs may also differ between full-build baselines; the fast lane does not rebuild or regenerate thumbnails. All 54 local Subresource Integrity references remained valid.
 
 For the user-facing release process, see ../live-overrides/README.md and CURIOID-PAGES.md.
+
+
+## Current release boundary (2026-12-27)
+
+The fast-patch workflow is now manual-only and creates a validated artifact for inspection. It does not publish to production. Cloudflare Pages Git integration is the sole automatic publisher for the Git-integrated `curioid` project, and builds commits pushed to `main`. Retained static overrides are applied directly by `.github/scripts/build-curioid-pages.sh`, including integrity and offline-shell cache refresh. Do not attempt Wrangler Direct Upload against this Git-integrated project.

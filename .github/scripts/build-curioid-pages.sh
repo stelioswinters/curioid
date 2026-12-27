@@ -96,6 +96,16 @@ node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite Pages URLs to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
 run_logged "Re-export Pages edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
 
+# Apply retained static overrides to the hostname-root output before release checks.
+# This keeps the Pages Git build and manual artifact preflight on the same verified files.
+node --check "$ROOT/.github/scripts/apply-live-overrides.mjs"
+if [[ -d "$ROOT/.github/live-overrides" ]] && find "$ROOT/.github/live-overrides" -type f ! -name README.md -print -quit | grep -q .; then
+  run_logged "Apply retained static live overrides" node "$ROOT/.github/scripts/apply-live-overrides.mjs" dist "$ROOT/.github/live-overrides"
+else
+  echo "No retained static live overrides to apply."
+fi
+run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
+
 node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
 run_logged "Enhance compiled performance and image diagnostics" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
 node --check ../../.github/scripts/apply-interaction-fixes.mjs

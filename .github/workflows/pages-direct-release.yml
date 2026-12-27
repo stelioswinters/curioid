@@ -1,40 +1,14 @@
-name: CURIOID Pages Direct Release
+name: CURIOID Pages Build and QA
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "CURIOID.zip"
-      - ".github/scripts/build-curioid-pages.sh"
-      - ".github/scripts/fix-shared-text-flow.mjs"
-      - ".github/scripts/prepare-curioid-build.mjs"
-      - ".github/scripts/apply-live-polish.mjs"
-      - ".github/scripts/apply-site-control-panel-overlay.mjs"
-      - ".github/scripts/enhance-health-check.mjs"
-      - ".github/scripts/capture-app-thumbnails.mjs"
-      - ".github/scripts/generate-app-thumbnails.mjs"
-      - ".github/scripts/refine-homepage-output.mjs"
-      - ".github/scripts/export-edge-security-policy.mjs"
-      - ".github/scripts/fix-curioid-canonical.mjs"
-      - ".github/scripts/fix-doors98-build-chunk-base.mjs"
-      - ".github/scripts/fix-app-entry-runtime.mjs"
-      - ".github/scripts/rewrite-curioid-pages-root.mjs"
-      - ".github/scripts/homepage-assets/**"
-      - ".github/scripts/apply-interaction-fixes.mjs"
-      - ".github/scripts/verify-diagnostics-integrity.mjs"
-      - ".github/scripts/assets/**"
-      - ".github/scripts/verify-site-control-panel-browser.mjs"
-      - ".github/fast-patch/enhance-performance-diagnostics.mjs"
-      - ".github/workflows/pages-direct-release.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
-  deployments: write
 
 concurrency:
-  group: curioid-pages-production
+  group: curioid-pages-artifact-verification
   cancel-in-progress: false
 
 jobs:
@@ -56,17 +30,13 @@ jobs:
       - name: Build the Cloudflare Pages root output
         run: bash .github/scripts/build-curioid-pages.sh
 
-      - name: Apply any retained fast-patch overrides
+      - name: Verify final artifact integrity
         shell: bash
         run: |
           set -Eeuo pipefail
-          if [[ -d .github/live-overrides ]] && find .github/live-overrides -type f ! -name README.md -print -quit | grep -q .; then
-            node .github/scripts/apply-live-overrides.mjs website/v2/dist .github/live-overrides
-          else
-            echo "No retained fast-patch overrides to apply."
-          fi
           node .github/scripts/verify-diagnostics-integrity.mjs website/v2/dist
           node --check .github/fast-patch/enhance-performance-diagnostics.mjs
+          node --check .github/scripts/apply-live-overrides.mjs
           node --check .github/scripts/verify-live-pages-deployment.mjs
 
       - name: Store the verified root-output artifact
@@ -87,63 +57,5 @@ jobs:
             echo "- Source commit: $GITHUB_SHA"
             echo "- Output: website/v2/dist"
             echo "- Full Astro build and local browser acceptance completed."
-            echo "- The artifact is ready for direct upload and future fast patches."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  release:
-    name: Direct-upload the verified artifact
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out source for release verification
-        uses: actions/checkout@v7
-
-      - name: Download the exact artifact from this run
-        uses: actions/download-artifact@v4
-        with:
-          name: curioid-pages-root
-          path: website/v2/dist
-
-      - name: Check Cloudflare API token availability
-        id: cloudflare
-        shell: bash
-        env:
-          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [[ -n "${CF_API_TOKEN:-}" ]]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "Cloudflare Pages token is configured."
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::The root-output artifact is ready, but production upload is paused because CLOUDFLARE_API_TOKEN is not configured in GitHub Actions."
-          fi
-
-      - name: Publish with Cloudflare Pages Direct Upload
-        id: deploy
-        if: steps.cloudflare.outputs.available == 'true'
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: fb8aec2c7f618f924f45e6bf7c1178d7
-          wranglerVersion: "4"
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
-          command: pages deploy website/v2/dist --project-name=curioid --branch=main --commit-hash=${{ github.sha }} --commit-message="CURIOID Pages direct release" --commit-dirty=false
-
-      - name: Verify the public production site after upload
-        if: steps.cloudflare.outputs.available == 'true'
-        env:
-          CURIOID_LIVE_BASE: https://curioid.pages.dev/
-        run: node .github/scripts/verify-live-pages-deployment.mjs
-
-      - name: Explain the one-time credential requirement
-        if: steps.cloudflare.outputs.available != 'true'
-        shell: bash
-        run: |
-          {
-            echo "## Direct upload is ready, waiting for one credential"
-            echo "The hostname-root Pages artifact was built, validated, and saved. No production deployment was attempted."
-            echo ""
-            echo "Add the repository Actions secret CLOUDFLARE_API_TOKEN using an Account API token with Account / Cloudflare Pages / Edit permission. The account ID is already configured in this workflow."
-            echo "Then run CURIOID Pages Direct Release once manually. Future source releases will build the root artifact and upload it through Wrangler without enabling Cloudflare's Git-triggered Pages builds."
+            echo "- Cloudflare Pages Git integration is the production publisher; this workflow is build and QA only."
           } >> "$GITHUB_STEP_SUMMARY"

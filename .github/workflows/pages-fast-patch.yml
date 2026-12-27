@@ -1,26 +1,14 @@
-name: CURIOID Pages Fast Patch
+name: CURIOID Fast Patch Artifact Preflight
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/live-overrides/**"
-      - ".github/fast-patch/**"
-      - ".github/scripts/apply-live-overrides.mjs"
-      - ".github/scripts/apply-interaction-fixes.mjs"
-      - ".github/scripts/assets/**"
-      - ".github/scripts/verify-diagnostics-integrity.mjs"
-      - ".github/scripts/verify-live-pages-deployment.mjs"
-      - ".github/scripts/verify-site-control-panel-browser.mjs"
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
-  deployments: write
 
 concurrency:
-  group: curioid-pages-production
+  group: curioid-fast-patch-preflight
   cancel-in-progress: false
 
 jobs:
@@ -39,21 +27,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          changed_files="$(git diff --name-only "$GITHUB_SHA^" "$GITHUB_SHA")"
-          source_changes="$(printf '%s\n' "$changed_files" | grep -E '^(CURIOID\.zip|\.github/scripts/(build-curioid-pages\.sh|fix-shared-text-flow\.mjs|prepare-curioid-build\.mjs|apply-live-polish\.mjs|apply-site-control-panel-overlay\.mjs|enhance-health-check\.mjs|capture-app-thumbnails\.mjs|generate-app-thumbnails\.mjs|refine-homepage-output\.mjs|export-edge-security-policy\.mjs|fix-curioid-canonical\.mjs|fix-doors98-build-chunk-base\.mjs|fix-app-entry-runtime\.mjs|rewrite-curioid-pages-root\.mjs)|\.github/scripts/homepage-assets/)' || true)"
-          if [[ -n "$source_changes" ]]; then
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "A site source or output-generating build input changed. The full Pages release owns this commit; the fast lane will not publish a stale artifact."
-          elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          elif [[ -d .github/live-overrides ]] && find .github/live-overrides -type f ! -name README.md -print -quit | grep -q .; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          elif printf '%s\n' "$changed_files" | grep -Eq '^(\.github/fast-patch/.*\.(mjs|js)|\.github/scripts/(apply-live-overrides|apply-interaction-fixes|assets/interaction-dismissals|verify-diagnostics-integrity|verify-live-pages-deployment|verify-site-control-panel-browser)\.mjs)$'; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "Documentation-only change detected. No build or deployment is required."
-          fi
+          echo "available=true" >> "$GITHUB_OUTPUT"
+          echo "Manual fast-patch artifact preflight requested."
 
       - name: Extract the locked browser-test dependencies
         if: steps.patch.outputs.available == 'true'
@@ -156,50 +131,14 @@ jobs:
           retention-days: 14
           compression-level: 0
 
-      - name: Check Cloudflare API token availability
-        if: steps.patch.outputs.available == 'true'
-        id: cloudflare
-        shell: bash
-        env:
-          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [[ -n "${CF_API_TOKEN:-}" ]]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "Cloudflare Pages token is configured."
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::All patch, integrity and Chromium acceptance checks completed, and the patched root artifact was saved. Direct publish was skipped because CLOUDFLARE_API_TOKEN is not configured."
-          fi
-
-      - name: Direct-upload only changed content hashes
-        if: steps.patch.outputs.available == 'true' && steps.cloudflare.outputs.available == 'true'
-        uses: cloudflare/wrangler-action@v4
-        id: deploy
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: fb8aec2c7f618f924f45e6bf7c1178d7
-          wranglerVersion: "4"
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
-          command: pages deploy website/v2/dist --project-name=curioid --branch=main --commit-hash=${{ github.sha }} --commit-message="CURIOID fast static patch" --commit-dirty=false
-
-      - name: Verify the public production site
-        if: steps.patch.outputs.available == 'true' && steps.cloudflare.outputs.available == 'true'
-        env:
-          CURIOID_LIVE_BASE: https://curioid.pages.dev/
-        run: node .github/scripts/verify-live-pages-deployment.mjs
-
-      - name: Summarize the fast release
+      - name: Summarize the fast-patch preflight
         if: steps.patch.outputs.available == 'true'
         shell: bash
         run: |
           {
-            echo "## CURIOID fast patch validation"
+            echo "## CURIOID fast-patch artifact preflight"
             echo "No Astro build was run. The latest verified hostname-root artifact was reused."
             echo "The prepared patch passed local integrity and real Chromium Control Panel/Health Check acceptance."
-            if [[ "${{ steps.cloudflare.outputs.available }}" == "true" ]]; then
-              echo "The direct upload ran and the live homepage, 58 app routes, and 58 WebP thumbnails were verified."
-              echo "Deployment URL: ${{ steps.deploy.outputs.deployment-url }}"
-            else
-              echo "Live publish was skipped: add the GitHub Actions secret CLOUDFLARE_API_TOKEN to enable it."
-            fi
+            echo "The patched artifact was saved for inspection. It is not a production deployment."
+            echo "Cloudflare Pages Git integration is the sole automatic production publisher on main."
           } >> "$GITHUB_STEP_SUMMARY"

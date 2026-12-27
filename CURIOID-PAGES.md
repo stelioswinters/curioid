@@ -239,3 +239,27 @@ The production project's Pages upload-token endpoint and the asset `check-missin
 This was a read-only asset-store check. No files were uploaded and no deployment was created. It confirms the fast content-addressed release can avoid retransferring the whole site. Cloudflare's Direct Upload API requires the short-lived upload JWT for asset checks/uploads and an authenticated API request for deployment creation; the official Pages API also requires leading-slash manifest paths and separate file parts for `_headers` and `_redirects`. See the [Cloudflare Pages API documentation](https://developers.cloudflare.com/pages/configuration/api/).
 
 The only publish blocker remains the missing repository Actions secret `CLOUDFLARE_API_TOKEN`. Cloudflare account access and Pages Write permission are available, but the connected GitHub integration exposes no Actions Secrets write operation. The token must be added once through GitHub repository Settings → Secrets and variables → Actions. Do not put it in source, a normal repository variable, or this chat.
+
+
+## Publishing configuration correction (2026-12-27)
+
+This section supersedes earlier statements in this file that say Cloudflare Pages production deployments are disabled or that the GitHub Actions `CLOUDFLARE_API_TOKEN` secret is required for the normal production path.
+
+The Cloudflare Pages project was updated through the authenticated Cloudflare API and then independently re-read to verify:
+
+- GitHub source: `stelioswinters/curioid`.
+- Production branch: `main`.
+- Automatic production deployments: enabled.
+- Preview deployments: remain disabled.
+- Existing build command and output directory are preserved: `bash .github/scripts/build-curioid-pages.sh` and `website/v2/dist`.
+- Hostname-root routing remains the expected production layout: `/`, `/workbench/`, `/apps/*`, and `/games/*`.
+
+The previous GitHub Actions workflows were not reliable production publishers: they could finish successfully after skipping the Wrangler upload because `CLOUDFLARE_API_TOKEN` was absent. The publishing architecture has been corrected:
+
+- `CURIOID Pages Build and QA` is manual-only and produces a verified hostname-root build artifact. It is not labelled or treated as a live deployment.
+- `CURIOID Fast Patch Artifact Preflight` is manual-only and validates a patch against the latest verified root artifact. Its output is not a live deployment.
+- Cloudflare Pages Git integration is the sole automatic production publisher for commits on `main`. No repository Actions secret is required for that integrated path.
+- Wrangler Direct Upload is not used against the Git-integrated Pages project.
+- Retained static overrides are now applied inside `.github/scripts/build-curioid-pages.sh` after the Pages hostname-root rewrite and before final asset, Health Check, and browser validation. A retained Health Check override refreshes dependent integrity pins and the offline shell cache.
+
+The current GitHub source already passed its latest full build and Chromium checks on commit `921d598a1db172091c7f31a2cf7f59fe9f1ef9c738e818f2beebeaab21750a96`. That Actions artifact build is validation evidence only; it is not evidence that the current commit is live. A new Cloudflare Pages production deployment must be confirmed separately from the Pages deployment record after the publishing correction is pushed.
