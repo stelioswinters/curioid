@@ -69,7 +69,14 @@ jobs:
         with:
           node-version: 22.23.5
           cache: npm
-          cache-dependency-path: CURIOID.zip
+          cache-dependency-path: website/v2/package-lock.json
+
+      - name: Cache Playwright browser binaries
+        if: steps.patch.outputs.available == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-curioid-playwright-${{ hashFiles('website/v2/package-lock.json') }}
 
       - name: Install locked Playwright dependencies without building Astro
         if: steps.patch.outputs.available == 'true'
