@@ -104,6 +104,8 @@ cp node_modules/axe-core/axe.min.js dist/axe.min.js
 # Publish a Pages-specific root URL tree without changing the source or primary site.
 node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite Pages URLs to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
+node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
+run_logged "Restore Cloudflare edge compression for text assets" node "$ROOT/.github/scripts/patch-pages-text-compression.mjs" dist
 node --check ../../.github/scripts/patch-stillwater-csp.mjs
 run_logged "Allow only observed Stillwater style hashes" node ../../.github/scripts/patch-stillwater-csp.mjs dist
 run_logged "Re-export Pages edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist

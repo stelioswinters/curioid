@@ -25,6 +25,13 @@ for (const name of required) {
   if (!globalRule.headers?.[name]) throw new Error('Global security header is missing: ' + name);
 }
 const globalCsp = globalRule.headers['Content-Security-Policy'];
+const rootCacheControlRules = policy.rules.filter(rule =>
+  rule.pattern === '/*' && typeof rule.headers?.['Cache-Control'] === 'string',
+);
+if (!rootCacheControlRules.length) throw new Error('Global Cache-Control rule is missing.');
+if (rootCacheControlRules.some(rule =>
+  /(?:^|,)\s*no-transform\s*(?:,|$)/i.test(rule.headers['Cache-Control']),
+)) throw new Error('Global Cache-Control still includes no-transform and disables edge compression.');
 const repoRoot = path.resolve(dist, '../../..');
 const appStyleAllowlistPath = path.join(repoRoot, '.github/scripts/live-app-style-csp-allowlist.json');
 if (!fs.existsSync(appStyleAllowlistPath)) throw new Error('App style CSP allowlist is missing.');
@@ -149,6 +156,8 @@ async function testPath(pathname) {
 }
 
 const homepage = await testPath('/');
+assert.ok(!/\bno-transform\b/i.test(homepage.headers.get('Cache-Control') || ''),
+  'Homepage response Cache-Control must not disable Cloudflare edge compression.');
 const application = await testPath('/apps/stillwater/');
 const nested = await testPath('/_astro/site.js');
 const serviceWorker = await testPath('/service-worker-current.js');
