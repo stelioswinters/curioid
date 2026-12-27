@@ -55,6 +55,31 @@ jobs:
           AUDIT_OUTPUT_DIR=production-session-report/live-app-entry \
             node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/
 
+      - name: Extract release build patches for focused regression review
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          output="production-session-report/build-source"
+          mkdir -p "$output"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import zlib from 'node:zlib';
+          const output = 'production-session-report/build-source';
+          const patches = [
+            { source: '.github/scripts/patch-stratum-v-audio.mjs.gz', target: 'patch-stratum-v-audio.mjs', decode: zlib.gunzipSync },
+            { source: '.github/scripts/apply-outsider-qol.mjs.br', target: 'apply-outsider-qol.mjs', decode: zlib.brotliDecompressSync },
+          ];
+          for (const patch of patches) {
+            if (!fs.existsSync(patch.source)) throw new Error('Missing build patch: ' + patch.source);
+            const content = patch.decode(fs.readFileSync(patch.source));
+            fs.writeFileSync(path.join(output, patch.target), content);
+            console.log('Extracted ' + patch.source + ' (' + content.length + ' bytes).');
+          }
+          NODE
+          node --check "$output/patch-stratum-v-audio.mjs"
+          node --check "$output/apply-outsider-qol.mjs"
+
       - name: Add diagnostic summary to the workflow run
         if: always()
         shell: bash
