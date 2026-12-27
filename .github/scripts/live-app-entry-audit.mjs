@@ -292,7 +292,13 @@ try {
         });
         const initialStatus = await sandboxStatus.innerText();
         if (/PREVIEW FAILED/i.test(initialStatus)) {
-          throw new Error('Sandbox preview failed during startup: ' + initialStatus);
+          const browserEvidence = [
+            ...pageErrors.slice(0, 2).map(value => 'pageerror: ' + value),
+            ...consoleErrors.slice(0, 3).map(value => 'console: ' + value),
+            ...requestFailures.slice(0, 2).map(value => 'requestfailed (' + value.type + '): ' + value.url + ' ' + value.error)
+          ].join(' | ');
+          throw new Error('Sandbox preview failed during startup: ' + initialStatus +
+            (browserEvidence ? ' Browser evidence: ' + browserEvidence : ' No browser error event was recorded.'));
         }
 
         // Render unique temporary markup to prove that the button is wired and
