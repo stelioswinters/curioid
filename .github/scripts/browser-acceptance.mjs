@@ -421,6 +421,75 @@ try {
     if (await modeToggle.getAttribute('aria-checked') !== 'false') recordFailure('Basic mode did not switch back on via keyboard.');
   }
 
+  // ALL, LISTEN and sidebar navigation are critical discovery paths, not decorative controls.
+  const allButton = page.locator('#all-experiences');
+  const randomButton = page.locator('#random-experience');
+  if (await allButton.count() !== 1) {
+    recordFailure('The ALL catalogue shortcut is missing or duplicated.');
+  } else {
+    const nextToRandom = await randomButton.evaluate(element => element.nextElementSibling?.id === 'all-experiences');
+    if (!nextToRandom) recordFailure('The ALL shortcut is not positioned directly beside RANDOM.');
+    await allButton.click();
+    await page.waitForFunction(() => {
+      const catalogue = document.querySelector('#catalogue');
+      return document.querySelector('.app-shell')?.dataset.homepageMode === 'advanced'
+        && catalogue instanceof HTMLElement && !catalogue.hidden;
+    });
+    const discovery = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('[data-experience-card][data-experience-id]')];
+      const byId = new Map(cards.map(card => [card.dataset.experienceId, new Set((card.dataset.intentCategories || '').split(/\s+/).filter(Boolean))]));
+      const uniqueIds = new Set(cards.map(card => card.dataset.experienceId).filter(Boolean));
+      const listenIds = [...byId].filter(([, categories]) => categories.has('listen')).map(([id]) => id);
+      const requiredListen = ['frequency-garden','resonance','stratum-v','dark-looper','echonoise-os','throat-lab','pendulum-choir'];
+      const wrongSimulationCategories = ['kineta-hyperion','gravity-garden','impossible-objects'].filter(id => byId.get(id)?.has('play') || byId.get(id)?.has('create'));
+      const workTools = ['devtoys','vanta-deck','curioid-exchange','espen-pro'];
+      const missingWorkTools = workTools.filter(id => !byId.get(id)?.has('work'));
+      return {
+        catalogueVisible: !document.querySelector('#catalogue')?.hidden,
+        uniqueApps: uniqueIds.size,
+        listenCount: listenIds.length,
+        missingListen: requiredListen.filter(id => !byId.get(id)?.has('listen')),
+        wrongSimulationCategories,
+        missingWorkTools,
+        settingsClosed: !document.querySelector('#homepage-settings')?.open,
+      };
+    });
+    if (!discovery.catalogueVisible) recordFailure('ALL did not reveal the full catalogue.');
+    if (discovery.uniqueApps !== 57) recordFailure('ALL exposed ' + discovery.uniqueApps + ' unique public apps instead of 57.');
+    if (discovery.listenCount < 7 || discovery.missingListen.length) recordFailure('LISTEN is incomplete: ' + discovery.listenCount + ' entries; missing ' + discovery.missingListen.join(', '));
+    if (discovery.wrongSimulationCategories.length) recordFailure('Simulation apps remain incorrectly listed in PLAY or CREATE: ' + discovery.wrongSimulationCategories.join(', '));
+    if (discovery.missingWorkTools.length) recordFailure('Specialist tools are missing from WORK: ' + discovery.missingWorkTools.join(', '));
+    if (!discovery.settingsClosed) recordFailure('The ALL shortcut left the Settings popover open.');
+  }
+
+  const firstSidebarCategory = page.locator('.sidebar-categories a[href^="#category-"]').first();
+  if (await firstSidebarCategory.count() !== 1) {
+    recordFailure('Sidebar category navigation is missing.');
+  } else {
+    const sectionId = (await firstSidebarCategory.getAttribute('href') || '').slice(1);
+    await firstSidebarCategory.click();
+    await page.waitForFunction(expected => location.hash === '#' + encodeURIComponent(expected), sectionId);
+    await page.waitForFunction(expected => {
+      const link = [...document.querySelectorAll('.sidebar-categories a[href^="#category-"]')]
+        .find(item => decodeURIComponent((item.getAttribute('href') || '').slice(1)) === expected);
+      return link?.getAttribute('aria-current') === 'location';
+    }, sectionId);
+    const alignment = await page.evaluate(expected => {
+      const section = document.getElementById(expected);
+      const topbar = document.querySelector('.topbar');
+      const state = window.__CURIOID_NAV_SCROLLSPY__;
+      return {
+        sectionTop: section?.getBoundingClientRect().top ?? -1,
+        topbarBottom: topbar?.getBoundingClientRect().bottom ?? 0,
+        version: state?.version ?? 0,
+        sections: state?.sections ?? 0,
+        offset: state?.minimumOffset ?? 0,
+      };
+    }, sectionId);
+    if (alignment.version !== 2 || alignment.sections < 5 || alignment.offset < 64) recordFailure('Sidebar scrollspy state is incomplete: ' + JSON.stringify(alignment));
+    if (alignment.sectionTop < alignment.topbarBottom - 1) recordFailure('Sidebar navigation scrolled its category heading underneath the sticky topbar: ' + JSON.stringify(alignment));
+  }
+
   await page.keyboard.press('Tab');
   const focusedTag = await page.evaluate(() => document.activeElement?.tagName?.toLowerCase() ?? '');
   if (!focusedTag || focusedTag === 'body') recordFailure('Keyboard Tab did not move focus to an interactive element.');
