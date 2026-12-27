@@ -466,14 +466,17 @@ try {
   if (await firstSidebarCategory.count() !== 1) {
     recordFailure('Sidebar category navigation is missing.');
   } else {
-    const sectionId = (await firstSidebarCategory.getAttribute('href') || '').slice(1);
+    const categoryHref = await firstSidebarCategory.getAttribute('href') || '';
+    const sectionId = decodeURIComponent(categoryHref.slice(1));
+    if (!sectionId) recordFailure('Sidebar category link has no target section ID.');
     await firstSidebarCategory.click();
-    await page.waitForFunction(expected => location.hash === '#' + encodeURIComponent(expected), sectionId);
+    // The homepage uses a scrollspy controller. It does not need to mutate the
+    // URL hash to navigate, so assert the active category and actual alignment.
     await page.waitForFunction(expected => {
       const link = [...document.querySelectorAll('.sidebar-categories a[href^="#category-"]')]
         .find(item => decodeURIComponent((item.getAttribute('href') || '').slice(1)) === expected);
       return link?.getAttribute('aria-current') === 'location';
-    }, sectionId);
+    }, sectionId, { timeout: 10000 });
     const alignment = await page.evaluate(expected => {
       const section = document.getElementById(expected);
       const topbar = document.querySelector('.topbar');
