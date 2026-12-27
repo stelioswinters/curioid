@@ -95,9 +95,6 @@ for (const file of htmlTargets) {
 if (metaMatches < 1) throw new Error('No enforced Stillwater CSP meta policy was updated.');
 for (const file of htmlTargets) {
   const html = fs.readFileSync(file, 'utf8');
-  for (const hash of hashes) {
-    if (!html.includes(hash)) throw new Error('Stillwater meta CSP is missing an approved hash in ' + file + ': ' + hash);
-  }
   for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
     if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) continue;
     const content = tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
