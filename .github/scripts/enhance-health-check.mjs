@@ -21,7 +21,7 @@ function one(source, before, after, label) {
 // Compare canonical URLs against the configured production host when running on localhost.
 health = one(health,
   "      await run('Canonical URL alignment', () => {\n        const canonical = document.querySelector('link[rel=\"canonical\"]')?.href;\n        if (!canonical) return { ok: false, warning: true, detail: 'No canonical link is present in this document.' };\n        const url = new URL(canonical);\n        return { ok: url.origin === location.origin && url.pathname === location.pathname, warning: url.origin !== location.origin, detail: `Canonical origin ${url.origin === location.origin ? 'matches' : 'differs from'} the active page origin; canonical path ${url.pathname}.` };\n      }, 'Site shell');",
-  "      await run('Canonical URL alignment', () => {\n        const canonical = document.querySelector('link[rel=\"canonical\"]')?.href;\n        if (!canonical) return { ok: false, warning: true, detail: 'No canonical link is present in this document.' };\n        const url = new URL(canonical);\n        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);\n        const expectedOrigin = localPreview ? 'https://stelioswinters.com' : location.origin;\n        const aligned = url.origin === expectedOrigin && url.pathname === location.pathname;\n        const detail = localPreview\n          ? 'Canonical URL ' + (aligned ? 'matches the configured production origin and path' : 'does not match the configured production origin and path') + '; localhost preview origin is intentionally different.'\n          : 'Canonical origin ' + (aligned ? 'matches' : 'differs from') + ' the active page origin; canonical path ' + url.pathname + '.';\n        return { ok: aligned, warning: !aligned, detail };\n      }, 'Site shell');",
+  "      await run('Canonical URL alignment', () => {\n        const canonical = document.querySelector('link[rel=\"canonical\"]')?.href;\n        if (!canonical) return { ok: false, warning: true, detail: 'No canonical link is present in this document.' };\n        const url = new URL(canonical);\n        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);\n        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\.curioid\.pages\.dev$/i.test(location.hostname);\n        const canonicalPreviewOrigin = (localPreview || pagesAlias) && url.origin === 'https://stelioswinters.com';\n        const expectedOrigin = canonicalPreviewOrigin ? 'https://stelioswinters.com' : location.origin;\n        const expectedPath = canonicalPreviewOrigin\n          ? (location.pathname.startsWith('/curioid/') ? location.pathname : '/curioid' + location.pathname)\n          : location.pathname;\n        const aligned = url.origin === expectedOrigin && url.pathname === expectedPath;\n        const detail = canonicalPreviewOrigin\n          ? 'Canonical URL ' + (aligned ? 'matches the configured CURIOID primary host and route' : 'does not match the configured CURIOID primary host and route') + '; this is a Pages or local preview alias.'\n          : 'Canonical origin ' + (aligned ? 'matches' : 'differs from') + ' the active page origin; canonical path ' + url.pathname + '.';\n        return { ok: aligned, warning: !aligned, detail };\n      }, 'Site shell');",
   'configured canonical origin in local preview'
 );
 
@@ -882,8 +882,13 @@ function applyDiagnosticCoveragePatch() {
           } catch { }
         }
         const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
-        const canonicalPreviewOrigin = localPreview && canonical?.protocol === 'https:' && canonical?.hostname === 'stelioswinters.com';
-        const canonicalSafe = Boolean(canonical && canonical.pathname.startsWith(deployment.pathname) && (canonical.origin === location.origin || canonicalPreviewOrigin));
+        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\\.curioid\\.pages\\.dev$/i.test(location.hostname);
+        const canonicalPreviewOrigin = (localPreview || pagesAlias) && canonical?.origin === 'https://stelioswinters.com';
+        const expectedCanonicalPath = canonicalPreviewOrigin
+          ? (location.pathname.startsWith('/curioid/') ? location.pathname : '/curioid' + location.pathname)
+          : location.pathname;
+        const canonicalSafe = Boolean(canonical && canonical.pathname === expectedCanonicalPath &&
+          (canonical.origin === location.origin || canonicalPreviewOrigin));
         const ok = Boolean(title && description && canonicalSafe && ogTitle && ogDescription && ogUrl && ogImage && twitterCard && structuredDataOk);
         const detail = 'title=' + Boolean(title) + ' (' + title.length + ' chars); description=' + Boolean(description) + ' (' + description.length + ' chars); canonical same-origin/in-scope=' + canonicalSafe + '; Open Graph title/description/url/image=' + [ogTitle,ogDescription,ogUrl,ogImage].every(Boolean) + '; Twitter card=' + (twitterCard || 'missing') + '; valid WebSite/Organization JSON-LD=' + structuredDataOk + ' across ' + structuredDataCount + ' structured-data node(s).';
         return { ok, warning:!ok, detail };
@@ -892,13 +897,16 @@ function applyDiagnosticCoveragePatch() {
         const robotsUrl = new URL('robots.txt', deployment);
         const sitemapUrl = new URL('sitemap.xml', deployment);
         const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
+        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\\.curioid\\.pages\\.dev$/i.test(location.hostname);
         let expectedSiteOrigin = location.origin;
-        if (localPreview) {
+        if (localPreview || pagesAlias) {
           try {
             const canonicalUrl = new URL(document.querySelector('link[rel="canonical"]')?.href || '');
             if (canonicalUrl.protocol === 'https:' && canonicalUrl.hostname === 'stelioswinters.com') expectedSiteOrigin = canonicalUrl.origin;
           } catch { }
         }
+        const expectedSitePath = expectedSiteOrigin === 'https://stelioswinters.com' ? '/curioid/' : deployment.pathname;
+        const expectedSitemapPath = expectedSiteOrigin === 'https://stelioswinters.com' ? '/curioid/sitemap.xml' : sitemapUrl.pathname;
         const [robotsResponse, sitemapResponse] = await Promise.all([
           fetch(robotsUrl, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) }),
           fetch(sitemapUrl, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) }),
@@ -913,7 +921,7 @@ function applyDiagnosticCoveragePatch() {
           return colon > 0 && line.slice(0, colon).trim().toLowerCase() === 'sitemap' ? [line.slice(colon + 1).trim()] : [];
         });
         const hasSitemapDirective = sitemapTargets.some(value => {
-          try { const url = new URL(value, robotsUrl); return url.origin === expectedSiteOrigin && url.pathname === sitemapUrl.pathname; } catch { return false; }
+          try { const url = new URL(value, robotsUrl); return url.origin === expectedSiteOrigin && url.pathname === expectedSitemapPath; } catch { return false; }
         });
         const blocksAll = robotsLines.some(line => compactDirective(line) === 'disallow:/') && !robotsLines.some(line => compactDirective(line) === 'allow:/');
         let sitemapValid = false, sitemapCount = 0, sitemapInsideScope = true;
@@ -923,11 +931,16 @@ function applyDiagnosticCoveragePatch() {
           const locations = [...xml.getElementsByTagNameNS('*', 'loc')].map(node => node.textContent.trim()).filter(Boolean);
           sitemapCount = locations.length;
           sitemapInsideScope = locations.every(value => {
-            try { const url = new URL(value); return url.origin === expectedSiteOrigin && url.pathname.startsWith(deployment.pathname); } catch { return false; }
+            try { const url = new URL(value); return url.origin === expectedSiteOrigin && url.pathname.startsWith(expectedSitePath); } catch { return false; }
           });
         } catch { sitemapValid = false; }
-        const ok = hasSitemapDirective && !blocksAll && sitemapValid && sitemapCount > 0 && sitemapInsideScope;
-        return { ok, warning:!ok, detail:'robots.txt HTTP ' + robotsResponse.status + '; sitemap.xml HTTP ' + sitemapResponse.status + '; Sitemap directive=' + hasSitemapDirective + '; blocks all crawlers=' + blocksAll + '; valid XML urlset=' + sitemapValid + '; URLs=' + sitemapCount + '; all URLs remain inside CURIOID=' + sitemapInsideScope + '.' };
+        const catalogueCount = Number(window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY?.expected);
+        const minimumExpectedUrls = Number.isSafeInteger(catalogueCount) && catalogueCount > 0
+          ? 3 + Math.max(0, catalogueCount - 1)
+          : 60;
+        const sitemapCoverage = sitemapCount >= minimumExpectedUrls;
+        const ok = hasSitemapDirective && !blocksAll && sitemapValid && sitemapCoverage && sitemapInsideScope;
+        return { ok, warning:!ok, detail:'robots.txt HTTP ' + robotsResponse.status + '; sitemap.xml HTTP ' + sitemapResponse.status + '; Sitemap directive=' + hasSitemapDirective + '; blocks all crawlers=' + blocksAll + '; valid XML urlset=' + sitemapValid + '; URLs=' + sitemapCount + '; expected at least ' + minimumExpectedUrls + '; catalogue coverage=' + sitemapCoverage + '; all URLs remain inside CURIOID=' + sitemapInsideScope + '.' };
       }, 'SEO');
 `;
   health = one(health, seoAnchor, seoChecks + seoAnchor, "add search discoverability checks");
