@@ -121,6 +121,31 @@ write(healthAssetPath, healthSource);
 const panelAssetPath = 'public/site-control-panel.js';
 let patchedPanelSource = rawAssets.get(panelAssetPath).toString('utf8');
 
+// The Panel's original close handler reopened Settings in Expert mode to return
+// focus to its opener. That left two overlay surfaces open after dismissal.
+// Always leave Settings closed and restore focus to its summary instead.
+const panelCloseBefore = [
+  "  dialog.addEventListener('close', () => {",
+  "    if (!openButton.hidden && advancedMode()) {",
+  "      if (settingsMenu) settingsMenu.open = true;",
+  "      openButton.focus({ preventScroll: true });",
+  "    } else settingsSummary?.focus({ preventScroll: true });",
+  "  });",
+].join(String.fromCharCode(10));
+const panelCloseAfter = [
+  "  dialog.addEventListener('close', () => {",
+  "    if (settingsMenu) settingsMenu.open = false;",
+  "    settingsSummary?.focus({ preventScroll: true });",
+  "  });",
+].join(String.fromCharCode(10));
+if (patchedPanelSource.includes(panelCloseBefore)) {
+  if (patchedPanelSource.split(panelCloseBefore).length - 1 !== 1) throw new Error('Control Panel close handler is ambiguous.');
+  patchedPanelSource = patchedPanelSource.replace(panelCloseBefore, panelCloseAfter);
+  console.log('Fixed Control Panel close handler: Settings stays closed and focus returns to its summary.');
+} else if (!patchedPanelSource.includes(panelCloseAfter)) {
+  throw new Error('Could not locate the original Settings-reopening Control Panel close handler.');
+}
+
 // Keep diagnostics recovery independent of the lazy Health Check module itself.
 const healthLoadFallbackMarker = 'CURIOID_HEALTH_CHECK_LOAD_FALLBACK_V1';
 if (!patchedPanelSource.includes(healthLoadFallbackMarker)) {
