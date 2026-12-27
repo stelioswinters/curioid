@@ -383,6 +383,19 @@ async function main() {
   panel = panel.replace(panelVersion, "url.searchParams.set('v', '" + newVersion + "')");
   await fs.writeFile(panelPath, panel);
 
+  // The homepage pins this loader with Subresource Integrity. Refresh that
+  // pin immediately after updating the loader, before any integrity gate runs.
+  const homepagePath = path.join(dist, 'index.html');
+  let homepage = await fs.readFile(homepagePath, 'utf8');
+  const homepagePanelSri = sri(Buffer.from(panel));
+  const homepagePanelTag = /(<script\\b(?=[^>]*site-control-panel\\.js)[^>]*\\bintegrity\\s*=\\s*)(["'])(.*?)\\2/i;
+  const homepagePanelMatch = homepage.match(homepagePanelTag);
+  if (!homepagePanelMatch) throw new Error('Homepage Site Control Panel SRI pin was not found after the performance patch.');
+  if (homepagePanelMatch[3] !== homepagePanelSri) {
+    homepage = homepage.replace(homepagePanelTag, (_match, prefix, quote) => prefix + quote + homepagePanelSri + quote);
+    await fs.writeFile(homepagePath, homepage);
+  }
+
   // Invalidate the protected offline shell and install a fresh copy of the
   // homepage, Control Panel and Health Check module for returning visitors.
   let worker = await fs.readFile(workerPath, 'utf8');
