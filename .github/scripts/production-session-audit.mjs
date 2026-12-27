@@ -20,6 +20,59 @@ function detailText(value) {
   try { return cleanError(JSON.stringify(value)); } catch { return cleanError(value); }
 }
 
+const securityHeaderNames = [
+  'strict-transport-security',
+  'x-frame-options',
+  'referrer-policy',
+  'permissions-policy',
+  'content-security-policy',
+  'x-content-type-options',
+];
+
+async function probeResponseHeaders(label, target) {
+  const requested = new URL(target);
+  requested.searchParams.set('curioid-header-probe', String(Date.now()));
+  try {
+    const response = await fetch(requested.href, {
+      method: 'GET',
+      headers: {
+        'cache-control': 'no-cache',
+        pragma: 'no-cache',
+        range: 'bytes=0-0',
+      },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(20000),
+    });
+    const headers = Object.fromEntries(securityHeaderNames.map(name => [
+      name, response.headers.get(name),
+    ]));
+    const missing = securityHeaderNames.filter(name => !headers[name]);
+    const result = {
+      label,
+      requestedUrl: requested.origin + requested.pathname,
+      finalUrl: new URL(response.url).origin + new URL(response.url).pathname,
+      status: response.status,
+      ok: response.ok || response.status === 206,
+      headers,
+      missing,
+      allPresent: missing.length === 0,
+    };
+    await response.body?.cancel().catch(() => {});
+    return result;
+  } catch (error) {
+    return {
+      label,
+      requestedUrl: requested.origin + requested.pathname,
+      status: null,
+      ok: false,
+      headers: {},
+      missing: securityHeaderNames,
+      allPresent: false,
+      error: cleanError(error.message || error),
+    };
+  }
+}
+
 async function waitForExpectedRelease() {
   const started = Date.now();
   let last = null;
@@ -309,6 +362,10 @@ try {
     { route: '/apps/stillwater/', viewport: { width: 1365, height: 900 }, label: 'stillwater-desktop' },
   ];
   for (const item of performanceRoutes) await measureRoute(item.route, item.viewport, item.label);
+  const securityHeaderProbes = await Promise.all([
+    probeResponseHeaders('Cloudflare Pages', baseUrl.href),
+    probeResponseHeaders('Primary custom domain', 'https://stelioswinters.com/curioid/'),
+  ]);
   const health = await runHealthCheck();
   report = {
     generatedAt: new Date().toISOString(),
@@ -320,6 +377,7 @@ try {
     browser: { name: 'Chromium', version: browser.version() },
     sampleCount: samples.length,
     samples,
+    securityHeaderProbes,
     health,
     diagnostics,
   };
@@ -385,6 +443,15 @@ const lines = [
   '| Route/session | Load | TTFB ms | FCP ms | LCP ms | CLS | Same-origin transfer bytes | Long tasks |',
   '|---|---|---:|---:|---:|---:|---:|---:|',
   ...metricRows,
+  '',
+  '## Direct production response-header probe',
+  '',
+  ...(report.securityHeaderProbes || []).flatMap(item => [
+    '- **' + item.label + '**: HTTP ' + (item.status ?? 'no response') +
+    '; ' + (item.allPresent ? 'all six required headers present' : 'missing: ' + (item.missing || []).join(', ')) +
+    (item.error ? '; ' + item.error : ''),
+    ...Object.entries(item.headers || {}).map(([name,value]) => '  - ' + name + ': ' + (value || 'not returned')),
+  ]),
   '',
   '## Health Check result',
   '',

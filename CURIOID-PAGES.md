@@ -59,6 +59,10 @@ The live session report was generated against this exact commit with Chromium. I
 
 These are synthetic browser measurements from a GitHub-hosted runner. They describe the production response and assets from that runner's location; they are not field-user percentiles or real-user monitoring.
 
+### Independent production response-header probe
+
+The production-session report performs a direct Node HTTP GET with a one-byte range request against both public origins. This runs outside the page's service worker and browser CORS rules. It records the actual returned values for HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, Content-Security-Policy and X-Content-Type-Options. Compare these results with the in-page Health Check when diagnosing header visibility warnings.
+
 ### Health Check findings
 
 The first production Health Check recorded 115 of 121 checks passed, 6 warnings and 0 failures. The 58 app routes and 58 thumbnails all passed.
