@@ -55,7 +55,17 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pages-direct-release.yml --branch main --limit 30 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
+          source_changes="$(git show --format= --name-only "$GITHUB_SHA" | grep -E '^(CURIOID\.zip|\.github/scripts/)' || true)"
+          if [[ -n "$source_changes" ]]; then
+            run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pages-direct-release.yml --branch main --commit "$GITHUB_SHA" --limit 10 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
+            if [[ -z "$run_id" ]]; then
+              echo "::error::This commit changes CURIOID.zip or a build script, but there is no successful matching full-release artifact yet. The fast lane refuses to publish an older site. Let CURIOID Pages Direct Release finish, then rerun this workflow."
+              exit 1
+            fi
+            echo "Using the full root artifact produced from this same source commit."
+          else
+            run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pages-direct-release.yml --branch main --limit 30 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
+          fi
           if [[ -z "$run_id" ]]; then
             echo "::error::No successful CURIOID Pages root artifact exists yet. Run CURIOID Pages Direct Release once to establish the verified baseline."
             exit 1
