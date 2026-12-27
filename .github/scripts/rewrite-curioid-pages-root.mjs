@@ -42,6 +42,30 @@ async function walk(directory, relative = '') {
 
 await walk(dist);
 
+// The Health Check is lazy-loaded by site-control-panel.js, which carries
+// its SHA-384 pin as a runtime string rather than an HTML integrity attribute.
+// Root rewriting can change health-check.js bytes, so refresh that embedded pin
+// before the HTML SRI pass below (which will then repin site-control-panel.js).
+const healthCheckAsset = path.join(dist, 'runtime/diagnostics/health-check.js');
+const controlPanelAsset = path.join(dist, 'site-control-panel.js');
+const healthCheckBytes = await readFile(healthCheckAsset);
+const expectedHealthSri = 'sha384-' + createHash('sha384').update(healthCheckBytes).digest('base64');
+const controlPanelSource = await readFile(controlPanelAsset, 'utf8');
+const healthSriPattern = /script\\.integrity\\s*=\\s*(['"])sha384-[A-Za-z0-9+/=]+\\1/g;
+const healthSriMatches = [...controlPanelSource.matchAll(healthSriPattern)];
+if (healthSriMatches.length !== 1) {
+  throw new Error('Expected exactly one embedded lazy Health Check SRI assignment in site-control-panel.js; found ' + healthSriMatches.length + '.');
+}
+const nextControlPanelSource = controlPanelSource.replace(
+  healthSriPattern,
+  "script.integrity = '" + expectedHealthSri + "'",
+);
+if (nextControlPanelSource === controlPanelSource && !controlPanelSource.includes("script.integrity = '" + expectedHealthSri + "'")) {
+  throw new Error('Could not update the embedded Health Check integrity pin.');
+}
+await writeFile(controlPanelAsset, nextControlPanelSource, 'utf8');
+console.log('Refreshed lazy Health Check SRI after Pages root rewrite: ' + expectedHealthSri + '.');
+
 // Refresh Subresource Integrity after rewriting JavaScript and CSS assets.
 let refreshedIntegrity = 0;
 for (const page of htmlFiles) {
