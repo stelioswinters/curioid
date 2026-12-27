@@ -117,9 +117,9 @@ async function main() {
       if (imageInsert < 0 || health.indexOf(imagePaintAnchor, imageInsert + imagePaintAnchor.length) >= 0) {
         throw new Error('Could not locate a unique image diagnostics insertion point.');
       }
-      health = health.slice(0, imageInsert) + '/* ' + imageDiagnosticsMarker + ' */\\n' + imageCheck + '\\n' + health.slice(imageInsert);
+      health = health.slice(0, imageInsert) + '/* ' + imageDiagnosticsMarker + ' */\n' + imageCheck + '\n' + health.slice(imageInsert);
     } else {
-      health = health.replace("      await run('Image decode and layout stability'", "      /* " + imageDiagnosticsMarker + " */\\n      await run('Image decode and layout stability'");
+      health = health.replace("      await run('Image decode and layout stability'", "      /* " + imageDiagnosticsMarker + " */\n      await run('Image decode and layout stability'");
     }
     patched = true;
   }
