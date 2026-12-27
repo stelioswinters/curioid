@@ -61,7 +61,7 @@ These are synthetic browser measurements from a GitHub-hosted runner. They descr
 
 ### Independent production response-header probe
 
-The production-session report performs a direct Node HTTP GET with a one-byte range request against both public origins. This runs outside the page's service worker and browser CORS rules. It records the actual returned values for HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, Content-Security-Policy and X-Content-Type-Options. Compare these results with the in-page Health Check when diagnosing header visibility warnings.
+The production-session report performs direct Node HTTP requests outside the browser and its service worker. It compares a one-byte range request with an ordinary GET on the stable Pages hostname, checks the unique deployment alias, and probes the primary custom domain. It records the actual returned values for HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, Content-Security-Policy and X-Content-Type-Options, plus Cloudflare edge status headers. It also retrieves the public edge-policy JSON so the expected configuration can be compared with the headers actually sent.
 
 ### Health Check findings
 

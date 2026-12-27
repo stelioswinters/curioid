@@ -29,17 +29,18 @@ const securityHeaderNames = [
   'x-content-type-options',
 ];
 
-async function probeResponseHeaders(label, target) {
+async function probeResponseHeaders(label, target, useRange = true) {
   const requested = new URL(target);
   requested.searchParams.set('curioid-header-probe', String(Date.now()));
   try {
+    const headersToSend = {
+      'cache-control': 'no-cache',
+      pragma: 'no-cache',
+    };
+    if (useRange) headersToSend.range = 'bytes=0-0';
     const response = await fetch(requested.href, {
       method: 'GET',
-      headers: {
-        'cache-control': 'no-cache',
-        pragma: 'no-cache',
-        range: 'bytes=0-0',
-      },
+      headers: headersToSend,
       redirect: 'follow',
       signal: AbortSignal.timeout(20000),
     });
@@ -47,12 +48,17 @@ async function probeResponseHeaders(label, target) {
       name, response.headers.get(name),
     ]));
     const missing = securityHeaderNames.filter(name => !headers[name]);
+    const edge = Object.fromEntries([
+      'server', 'cf-ray', 'cf-cache-status', 'cf-mitigated',
+    ].map(name => [name, response.headers.get(name)]));
     const result = {
       label,
+      requestType: useRange ? 'GET with one-byte Range' : 'ordinary GET',
       requestedUrl: requested.origin + requested.pathname,
       finalUrl: new URL(response.url).origin + new URL(response.url).pathname,
       status: response.status,
       ok: response.ok || response.status === 206,
+      edge,
       headers,
       missing,
       allPresent: missing.length === 0,
@@ -62,14 +68,40 @@ async function probeResponseHeaders(label, target) {
   } catch (error) {
     return {
       label,
+      requestType: useRange ? 'GET with one-byte Range' : 'ordinary GET',
       requestedUrl: requested.origin + requested.pathname,
       status: null,
       ok: false,
+      edge: {},
       headers: {},
       missing: securityHeaderNames,
       allPresent: false,
       error: cleanError(error.message || error),
     };
+  }
+}
+
+async function fetchEdgePolicy(base) {
+  const url = new URL('edge-security-policy.json', base);
+  url.searchParams.set('curioid-policy-probe', String(Date.now()));
+  try {
+    const response = await fetch(url.href, {
+      headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(20000),
+    });
+    const text = await response.text();
+    let policy = null;
+    try { policy = JSON.parse(text); } catch {}
+    return {
+      status: response.status,
+      ok: response.ok,
+      finalUrl: response.url,
+      policy,
+      textPreview: policy ? null : cleanError(text),
+    };
+  } catch (error) {
+    return { status: null, ok: false, error: cleanError(error.message || error) };
   }
 }
 
@@ -363,9 +395,14 @@ try {
   ];
   for (const item of performanceRoutes) await measureRoute(item.route, item.viewport, item.label);
   const securityHeaderProbes = await Promise.all([
-    probeResponseHeaders('Cloudflare Pages', baseUrl.href),
-    probeResponseHeaders('Primary custom domain', 'https://stelioswinters.com/curioid/'),
+    probeResponseHeaders('Cloudflare Pages stable origin, Range GET', baseUrl.href, true),
+    probeResponseHeaders('Cloudflare Pages stable origin, ordinary GET', baseUrl.href, false),
+    ...(release.record?.deploymentUrl && release.record.deploymentUrl !== baseUrl.href
+      ? [probeResponseHeaders('Cloudflare Pages deployment alias', release.record.deploymentUrl, true)]
+      : []),
+    probeResponseHeaders('Primary custom domain', 'https://stelioswinters.com/curioid/', true),
   ]);
+  const edgePolicy = await fetchEdgePolicy(baseUrl);
   const health = await runHealthCheck();
   report = {
     generatedAt: new Date().toISOString(),
@@ -378,6 +415,7 @@ try {
     sampleCount: samples.length,
     samples,
     securityHeaderProbes,
+    edgePolicy,
     health,
     diagnostics,
   };
