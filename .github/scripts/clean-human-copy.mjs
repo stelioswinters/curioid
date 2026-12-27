@@ -24,7 +24,7 @@ function walk(directory) {
     const original = fs.readFileSync(file, 'utf8');
     if (original.includes('\\0')) continue;
     let content = original;
-    if (file.replaceAll(path.sep, '/').endsWith('/v2/scripts/build-vanta-deck.mjs')) {
+    if (file.endsWith(path.join('v2', 'scripts', 'build-vanta-deck.mjs'))) {
       let convertedCalls = 0;
       let convertedChecks = 0;
       for (const quote of [String.fromCharCode(39), String.fromCharCode(34)]) {
