@@ -206,9 +206,46 @@ function applyResultBatching(source) {
   return '/* ' + marker + ' */\n' + source;
 }
 
+function applyFrameClassification(source) {
+  const marker = 'CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1';
+  if (source.includes(marker)) return source;
+
+  const oldFrames = "        const longFrames = frameEntries.filter(item => item.duration >= 50).sort((a,b) => b.duration - a.duration);";
+  const newFrames = oldFrames + "\n" +
+    "        const scriptBlockingFrames = longFrames.filter(frame => Number(frame.blockingDuration || 0) >= 50);\n" +
+    "        const renderingHeavyFrames = longFrames.length - scriptBlockingFrames.length;\n" +
+    "        const forcedLayoutMs = longFrames.reduce((sum, frame) => sum + Array.from(frame.scripts || []).reduce((value, script) => value + (Number(script.forcedStyleAndLayoutDuration) || 0), 0), 0);";
+  if (source.split(oldFrames).length - 1 !== 1) throw new Error('Expected one long-animation-frame classifier anchor.');
+  source = source.replace(oldFrames, newFrames);
+
+  const oldScripts =
+    "            const source = script.sourceURL ? safePath(script.sourceURL) || '[external script]' : '[source unavailable]';\n" +
+    "            const name = clampText(script.sourceFunctionName || script.invoker || 'anonymous', 70);";
+  const newScripts =
+    "            const invoker = String(script.invoker || '');\n" +
+    "            const inferredUrl = invoker.match(/SCRIPT\\\\[src=[\\\"']([^\\\"']+)[\\\"']\\\\]/i)?.[1];\n" +
+    "            const source = script.sourceURL ? safePath(script.sourceURL) || '[external script]' : inferredUrl ? safePath(inferredUrl) || '[external script]' : '[source unavailable]';\n" +
+    "            const name = clampText(script.sourceFunctionName || (inferredUrl ? 'script evaluation' : invoker || 'anonymous'), 70);";
+  if (source.split(oldScripts).length - 1 !== 1) throw new Error('Expected one long-frame script attribution block.');
+  source = source.replace(oldScripts, newScripts);
+
+  const oldDetail = "          '; long animation frames=' + longFrames.length + '; attribution=' + (frameDetails.join(' | ') || 'none observed') +";
+  const newDetail = "          '; long animation frames=' + longFrames.length + ' (' + scriptBlockingFrames.length + ' with >=50 ms main-thread blocking; ' + renderingHeavyFrames + ' with <50 ms blocking; ' + Math.round(forcedLayoutMs) + ' ms attributed forced layout); attribution=' + (frameDetails.join(' | ') || 'none observed') +";
+  if (source.split(oldDetail).length - 1 !== 1) throw new Error('Expected one long-frame diagnostic detail line.');
+  source = source.replace(oldDetail, newDetail);
+
+  const oldEvidence = "        window.__CURIOID_HEALTH_V2_PERFORMANCE_EVIDENCE = { lcpMs:lcp, lcpTarget, lcpAsset, cls, shiftSources, interactionP75Ms:p75, slowInteractions, longFrames:longFrames.length, frameDetails };";
+  const newEvidence = "        window.__CURIOID_HEALTH_V2_PERFORMANCE_EVIDENCE = { lcpMs:lcp, lcpTarget, lcpAsset, cls, shiftSources, interactionP75Ms:p75, slowInteractions, longFrames:longFrames.length, scriptBlockingFrames:scriptBlockingFrames.length, renderingHeavyFrames, forcedLayoutMs, frameDetails };";
+  if (source.split(oldEvidence).length - 1 !== 1) throw new Error('Expected one performance evidence export.');
+  source = source.replace(oldEvidence, newEvidence);
+
+  return '/* ' + marker + ' */\n' + source;
+}
+
 async function main() {
   let health = await fs.readFile(healthPath, 'utf8');
   health = applyResultBatching(health);
+  health = applyFrameClassification(health);
   let patched = false;
   const imagePaintAnchor = "      await run('Current-session paint and interaction signals', () => {";
       const imageCheck = [
