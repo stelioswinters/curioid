@@ -42,6 +42,20 @@ async function walk(directory, relative = '') {
 
 await walk(dist);
 
+// The Health Check validates the primary custom-domain canonical path from the
+// Pages hostname root. Keep that expected prefix as concatenated string parts:
+// a literal "/curioid" would be rewritten to "/" by the Pages root transform.
+const diagnosticHealthPath = path.join(dist, 'runtime/diagnostics/health-check.js');
+const diagnosticHealthSource = await readFile(diagnosticHealthPath, 'utf8');
+const canonicalPathPrefixToken = "const canonicalPathPrefix = '/' + 'curioid' + '/';";
+const canonicalPathPrefixCount = diagnosticHealthSource.split(canonicalPathPrefixToken).length - 1;
+if (canonicalPathPrefixCount !== 3 ||
+    !diagnosticHealthSource.includes('const expectedPath = canonicalPreviewOrigin') ||
+    !diagnosticHealthSource.includes('const expectedCanonicalPath = canonicalPreviewOrigin') ||
+    !diagnosticHealthSource.includes('const expectedSitePath = expectedSiteOrigin')) {
+  throw new Error('Pages root rewrite damaged the canonical URL, SEO, or sitemap validation paths in the Health Check.');
+}
+
 // The Health Check is lazy-loaded by site-control-panel.js, which carries
 // its SHA-384 pin as a runtime string rather than an HTML integrity attribute.
 // Root rewriting can change health-check.js bytes, so refresh that embedded pin
