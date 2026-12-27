@@ -42,16 +42,6 @@ jobs:
             echo "Documentation-only change detected. No build or deployment is required."
           fi
 
-      - name: Check Cloudflare API token
-        if: steps.patch.outputs.available == 'true'
-        env:
-          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [[ -z "${CF_API_TOKEN:-}" ]]; then
-            echo "::error::Fast upload requires the GitHub Actions secret CLOUDFLARE_API_TOKEN. Add a Cloudflare Account API token with Account / Cloudflare Pages / Edit permission."
-            exit 1
-          fi
-
       - name: Set up Node
         if: steps.patch.outputs.available == 'true'
         uses: actions/setup-node@v6
@@ -84,8 +74,33 @@ jobs:
           node .github/scripts/verify-diagnostics-integrity.mjs website/v2/dist
           node --check .github/fast-patch/enhance-performance-diagnostics.mjs
 
-      - name: Direct-upload only changed content hashes
+      - name: Save the patched artifact for inspection or retry
         if: steps.patch.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-pages-fast-patch
+          path: website/v2/dist/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Check Cloudflare API token availability
+        if: steps.patch.outputs.available == 'true'
+        id: cloudflare
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -n "${CF_API_TOKEN:-}" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare Pages token is configured."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::All patch and integrity checks completed, and the patched root artifact was saved. Direct publish was skipped because CLOUDFLARE_API_TOKEN is not configured."
+          fi
+
+      - name: Direct-upload only changed content hashes
+        if: steps.patch.outputs.available == 'true' && steps.cloudflare.outputs.available == 'true'
         uses: cloudflare/wrangler-action@v4
         id: deploy
         with:
@@ -96,18 +111,24 @@ jobs:
           command: pages deploy website/v2/dist --project-name=curioid --branch=main --commit-hash=${{ github.sha }} --commit-message="CURIOID fast static patch" --commit-dirty=false
 
       - name: Verify the public production site
-        if: steps.patch.outputs.available == 'true'
+        if: steps.patch.outputs.available == 'true' && steps.cloudflare.outputs.available == 'true'
         env:
           CURIOID_LIVE_BASE: https://curioid.pages.dev/
         run: node .github/scripts/verify-live-pages-deployment.mjs
 
       - name: Summarize the fast release
         if: steps.patch.outputs.available == 'true'
+        shell: bash
         run: |
           {
-            echo "## CURIOID fast patch deployed"
+            echo "## CURIOID fast patch validation"
             echo "No Astro build was run. The latest verified hostname-root artifact was reused."
-            echo "Changed assets were published using the Pages Direct Upload content-addressed asset workflow."
-            echo "The public homepage, 58 app routes, and 58 WebP thumbnails passed the live verification."
-            echo "Deployment URL: ${{ steps.deploy.outputs.deployment-url }}"
+            echo "Changed assets were prepared using Cloudflare Pages content-addressed deployment."
+            echo "Local diagnostic integrity checks passed; the patched artifact is attached to this run."
+            if [[ "${{ steps.cloudflare.outputs.available }}" == "true" ]]; then
+              echo "The direct upload ran and the live homepage, 58 app routes, and 58 WebP thumbnails were verified."
+              echo "Deployment URL: ${{ steps.deploy.outputs.deployment-url }}"
+            else
+              echo "Live publish was skipped: add the GitHub Actions secret CLOUDFLARE_API_TOKEN to enable it."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
