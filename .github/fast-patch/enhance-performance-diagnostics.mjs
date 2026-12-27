@@ -223,7 +223,7 @@ function applyFrameClassification(source) {
     "            const name = clampText(script.sourceFunctionName || script.invoker || 'anonymous', 70);";
   const newScripts =
     "            const invoker = String(script.invoker || '');\n" +
-    "            const inferredUrl = invoker.match(/SCRIPT\\\\[src=[\\\"']([^\\\"']+)[\\\"']\\\\]/i)?.[1];\n" +
+    "            const inferredUrl = invoker.split('src=')[1]?.split(' ')[0]?.replaceAll(String.fromCharCode(34), '').replaceAll(String.fromCharCode(39), '');\n" +
     "            const source = script.sourceURL ? safePath(script.sourceURL) || '[external script]' : inferredUrl ? safePath(inferredUrl) || '[external script]' : '[source unavailable]';\n" +
     "            const name = clampText(script.sourceFunctionName || (inferredUrl ? 'script evaluation' : invoker || 'anonymous'), 70);";
   if (source.split(oldScripts).length - 1 !== 1) throw new Error('Expected one long-frame script attribution block.');
