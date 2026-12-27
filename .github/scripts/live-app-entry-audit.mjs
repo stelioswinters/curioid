@@ -294,6 +294,38 @@ try {
       if (!response || !response.ok()) throw new Error('Route HTTP status ' + item.httpStatus);
       await page.waitForTimeout(app.id === 'duo' ? 2200 : 1100);
       if (app.id === 'duo') await page.locator('#catalog .game-card,.game-card').first().waitFor({ state: 'visible', timeout: 15000 });
+      if (app.id === 'spark-palace') {
+        await page.waitForFunction(() => {
+          const status = document.getElementById('spark-palace-host-status');
+          return !!status && /House Chips connected/i.test(status.textContent || '');
+        }, null, { timeout: 15000 });
+        const palaceFrame = page.frames().find(frame => {
+          try { return new URL(frame.url()).pathname.endsWith('/games/spark-palace.html'); }
+          catch { return false; }
+        });
+        if (!palaceFrame) throw new Error('Spark Palace game iframe did not load its bundled game document.');
+        await palaceFrame.waitForFunction(() => {
+          const root = document.getElementById('app-root');
+          return !!root && root.children.length > 0 &&
+            !/Connect to Spark Palace House Chips/i.test(root.innerText || '');
+        }, null, { timeout: 10000 });
+        const palaceState = await palaceFrame.locator('#app-root').evaluate(root => ({
+          heading: root.querySelector('h1,h2,.stage-title')?.textContent?.trim() || '',
+          bodyText: (root.innerText || '').slice(0, 1000),
+          childElements: root.children.length,
+          gateVisible: /Connect to Spark Palace House Chips/i.test(root.innerText || '')
+        }));
+        if (palaceState.gateVisible || palaceState.childElements === 0) {
+          throw new Error('Spark Palace House Chips wallet bridge did not unlock the game.');
+        }
+        item.sparkPalaceWalletHandshake = {
+          hostStatus: await page.locator('#spark-palace-host-status').innerText(),
+          frameUrl: palaceFrame.url(),
+          gameHeading: palaceState.heading,
+          gameBodyPreview: palaceState.bodyText,
+          gameElements: palaceState.childElements
+        };
+      }
       item.entry = await inspect(page);
       item.screenshots = {};
       item.screenshots.entry = path.join(screenshotDir, app.id + '-entry.png');

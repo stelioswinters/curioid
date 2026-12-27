@@ -63,9 +63,13 @@ run_logged() {
   return "$status"
 }
 
+node --check "$ROOT/.github/scripts/patch-spark-palace-pages-origin.mjs"
+run_logged "Trust canonical Pages origin in Spark Palace wallet bridge" node "$ROOT/.github/scripts/patch-spark-palace-pages-origin.mjs" "$ROOT/website/spark-palace.html"
 run_logged "Install dependencies" npm install --save-dev @types/node@^22
 run_logged "Dependency security audit" npm audit --audit-level=low
 run_logged "Astro production build" npm run build
+node --check "$ROOT/.github/scripts/verify-spark-palace-pages-origin.mjs"
+run_logged "Verify Spark Palace wallet handshake origin and CSP pin" node "$ROOT/.github/scripts/verify-spark-palace-pages-origin.mjs" dist
 run_logged "Install Playwright Chromium" npx playwright install chromium
 run_logged "Capture app thumbnails" node ../../.github/scripts/capture-app-thumbnails.mjs
 run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-output.mjs dist
