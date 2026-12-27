@@ -53,3 +53,39 @@ The GitHub source remains connected as the code source of record. Cloudflare Pag
 A Cloudflare Pages Direct Upload API smoke test successfully created and removed a temporary preview deployment. The API sequence is: obtain a project upload token, check which manifest hashes are missing, upload only missing assets, then create a deployment with a manifest and the Pages `_headers` / `_redirects` configuration. For future release batches, prefer this direct-upload path over repeated Git-connected rebuilds. Keep the existing GitHub source connected for source history and recovery.
 
 The Cloudflare Pages project must remain on the hostname-root output. Do not deploy the primary `/curioid/` output artifact directly to `curioid.pages.dev` without the Pages root rewrite and refreshed SRI/CSP values.
+
+## Final correction deployment (2026-12-27)
+
+The follow-up diagnostic-path correction is now deployed and canonical on Cloudflare Pages:
+
+- Deployment: `79904093-cb94-4caf-9902-9dbe7c1e32d6`
+- URL: https://79904093.curioid.pages.dev
+- Source commit: `7bca9dfefc396d81e9db69b1e939f4c554f8c96d345cd4d2a9268946d4376e31`
+- Build and deploy stages: successful; this is the current canonical production deployment.
+- GitHub Actions source build: completed with successful production build and CodeQL.
+
+The public Health Check was rerun on `https://curioid.pages.dev/` after this deployment:
+
+- 120 checks total; 112 passed, 8 warnings, 0 failures.
+- 58/58 public app routes passed.
+- 58/58 thumbnail HTTP, MIME type and WebP signature checks passed.
+- 58/58 HTML, title, safe route and release metadata checks passed.
+- Health Check completed in 2.9 seconds; no uncaught page errors, console errors or HTTP-error responses were recorded.
+- The three false positives for canonical URL alignment, SEO canonical metadata and sitemap scope are gone.
+
+The remaining 8 warnings are:
+
+- Response-header observability: `frame-ancestors`, `Permissions-Policy` and HSTS are not exposed to this browser check.
+- Browser environment: WebGL/WebGPU capability probes are unavailable in the headless browser, and WebAssembly compilation is intentionally restricted by the site's CSP.
+- Performance observations: two long animation frames and one duplicate resource URL were observed in this session. Measured LCP was 908 ms, CLS 0.000 and interaction p75 80 ms. These are warnings, not failed checks.
+
+## Automatic deployment controls and future releases
+
+To prevent every source change from initiating a full deployment:
+
+- Cloudflare Pages Git-triggered production deployments are disabled.
+- Cloudflare Pages Git-triggered preview deployments are disabled.
+- The GitHub source connection remains intact for source history and recovery.
+- `.github/workflows/deploy.yml` is now manual-dispatch only; it no longer runs a second GitHub Pages build/publish for every push. CodeQL remains separately triggered by source changes.
+
+The Cloudflare Pages Direct Upload API has been smoke-tested successfully: project upload token acquisition, asset upload, direct preview deployment creation and deletion were verified. The BLAKE3 content-hash manifest for the current Pages output was also checked against the Pages asset store; unchanged assets can be reused, so a small direct release need not transfer the full site. A complete production release through the Direct Upload API has not yet been executed; use it for the next deliberate batch after verifying its final manifest and changed asset set. Do not claim a full direct release until one succeeds.
