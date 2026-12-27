@@ -667,7 +667,8 @@ const lines = [
   '## Browser errors and failed requests',
   '',
   '- Console errors: ' + diagnostics.consoleErrors.length,
-  '- CSP violation events: ' + diagnostics.cspViolations.length,
+  '- Stillwater CSP violation events: ' + diagnostics.cspViolations.filter(item => item.page === 'stillwater-desktop').length,
+  '- CSP events across all audited sessions (includes intentional capability probes): ' + diagnostics.cspViolations.length,
   ...diagnostics.cspViolations.map(item =>
     '  - ' + item.page + ' (' + item.loadType + '): ' + item.effectiveDirective +
     '; blocked=' + item.blockedURI + (item.sourceFile ? '; source=' + item.sourceFile : ''),
@@ -681,8 +682,9 @@ const lines = [
 ];
 await writeFile(markdownPath, lines.join('\n'), 'utf8');
 console.log(lines.join('\n'));
+const stillwaterCspViolationCount = diagnostics.cspViolations.filter(item => item.page === 'stillwater-desktop').length;
 if (report.fatalError || !health?.summary || health.summary.failures > 0 ||
-    !report.stillwaterCsp?.passed || diagnostics.cspViolations.length ||
+    !report.stillwaterCsp?.passed || stillwaterCspViolationCount > 0 ||
     diagnostics.pageErrors.length || diagnostics.failedRequests.length || diagnostics.httpErrors.length) {
   process.exitCode = 1;
 }
