@@ -1,0 +1,127 @@
+name: CURIOID Pages Direct Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CURIOID.zip"
+      - ".github/scripts/**"
+      - ".github/workflows/pages-direct-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  deployments: write
+
+concurrency:
+  group: curioid-pages-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and verify hostname-root artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22.23.5
+          cache: npm
+          cache-dependency-path: CURIOID.zip
+
+      - name: Build the Cloudflare Pages root output
+        run: bash .github/scripts/build-curioid-pages.sh
+
+      - name: Apply any retained fast-patch overrides
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if [[ -d .github/live-overrides ]] && find .github/live-overrides -type f ! -name README.md -print -quit | grep -q .; then
+            node .github/scripts/apply-live-overrides.mjs website/v2/dist .github/live-overrides
+          else
+            echo "No retained fast-patch overrides to apply."
+          fi
+          node .github/scripts/verify-diagnostics-integrity.mjs website/v2/dist
+          node --check .github/scripts/verify-live-pages-deployment.mjs
+
+      - name: Store the verified root-output artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-pages-root
+          path: website/v2/dist/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+      - name: Record artifact details
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          echo "## CURIOID Pages root artifact" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Source commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Output: website/v2/dist" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Full Astro build and local browser acceptance completed." >> "$GITHUB_STEP_SUMMARY"
+          echo "- The artifact is ready for direct upload and future fast patches." >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Direct-upload the verified artifact
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source for release verification
+        uses: actions/checkout@v7
+
+      - name: Download the exact artifact from this run
+        uses: actions/download-artifact@v4
+        with:
+          name: curioid-pages-root
+          path: website/v2/dist
+
+      - name: Check Cloudflare API token availability
+        id: cloudflare
+        shell: bash
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [[ -n "${CF_API_TOKEN:-}" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare Pages token is configured."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The root-output artifact is ready, but production upload is paused because CLOUDFLARE_API_TOKEN is not configured in GitHub Actions."
+          fi
+
+      - name: Publish with Cloudflare Pages Direct Upload
+        id: deploy
+        if: steps.cloudflare.outputs.available == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: fb8aec2c7f618f924f45e6bf7c1178d7
+          wranglerVersion: "4"
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          command: pages deploy website/v2/dist --project-name=curioid --branch=main --commit-hash=${{ github.sha }} --commit-message="CURIOID Pages direct release" --commit-dirty=false
+
+      - name: Verify the public production site after upload
+        if: steps.cloudflare.outputs.available == 'true'
+        env:
+          CURIOID_LIVE_BASE: https://curioid.pages.dev/
+        run: node .github/scripts/verify-live-pages-deployment.mjs
+
+      - name: Explain the one-time credential requirement
+        if: steps.cloudflare.outputs.available != 'true'
+        shell: bash
+        run: |
+          {
+            echo "## Direct upload is ready, waiting for one credential"
+            echo "The hostname-root Pages artifact was built, validated, and saved. No production deployment was attempted."
+            echo ""
+            echo "Add the repository Actions secret CLOUDFLARE_API_TOKEN using an Account API token with Account / Cloudflare Pages / Edit permission. The account ID is already configured in this workflow."
+            echo "Then run CURIOID Pages Direct Release once manually. Future source releases will build the root artifact and upload it through Wrangler without enabling Cloudflare's Git-triggered Pages builds."
+          } >> "$GITHUB_STEP_SUMMARY"
