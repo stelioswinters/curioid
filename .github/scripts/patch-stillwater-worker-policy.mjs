@@ -20,7 +20,7 @@ function addExactHashes(policy, preferredDirective, allowFallback = false) {
     if (match) directive = 'style-src';
   }
   if (!match) throw new Error('The active CSP is missing ' + preferredDirective + '.');
-  const sources = match[2].trim().split(/\\s+/).filter(Boolean)
+  const sources = match[2].trim().split(/\s+/).filter(Boolean)
     .filter(source => source !== "'unsafe-inline'");
   let added = 0;
   for (const hash of hashes) {
@@ -76,12 +76,12 @@ let metaMatches = 0;
 let metaAdditions = 0;
 for (const file of htmlTargets) {
   let html = fs.readFileSync(file, 'utf8');
-  html = html.replace(/<meta\\b[^>]*>/gi, tag => {
-    if (!/\\bhttp-equiv\\s*=\\s*(["'])content-security-policy\\1/i.test(tag)) return tag;
+  html = html.replace(/<meta\b[^>]*>/gi, tag => {
+    if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) return tag;
     let foundContent = false;
-    const updatedTag = tag.replace(/(\\bcontent\\s*=\\s*)(["'])([\\s\\S]*?)\\2/i, (whole, prefix, quote, value) => {
+    const updatedTag = tag.replace(/(\bcontent\s*=\s*)(["'])([\s\S]*?)\2/i, (whole, prefix, quote, value) => {
       foundContent = true;
-      if (!/style-src(?:-elem)?\\s+/i.test(value)) return whole;
+      if (!/style-src(?:-elem)?\s+/i.test(value)) return whole;
       const updated = addExactHashes(value, 'style-src-elem', true);
       metaMatches += 1;
       metaAdditions += updated.added;
@@ -98,10 +98,10 @@ for (const file of htmlTargets) {
   for (const hash of hashes) {
     if (!html.includes(hash)) throw new Error('Stillwater meta CSP is missing an approved hash in ' + file + ': ' + hash);
   }
-  for (const tag of html.match(/<meta\\b[^>]*>/gi) || []) {
-    if (!/\\bhttp-equiv\\s*=\\s*(["'])content-security-policy\\1/i.test(tag)) continue;
-    const content = tag.match(/\\bcontent\\s*=\\s*(["'])([\\s\\S]*?)\\1/i);
-    const style = content?.[2].match(/(?:^|;)\\s*style-src(?:-elem)?\\s+([^;]*)/i);
+  for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
+    if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) continue;
+    const content = tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
+    const style = content?.[2].match(/(?:^|;)\s*style-src(?:-elem)?\s+([^;]*)/i);
     if (!style || style[1].includes("'unsafe-inline'")) {
       throw new Error('Stillwater meta CSP has no valid restrictive style directive in ' + file);
     }
@@ -115,7 +115,7 @@ policy.source = '_headers plus exact Stillwater style hash allowlist';
 policy.fingerprint = createHash('sha256')
   .update(JSON.stringify({ version: policy.version, source: policy.source, rules: policy.rules }))
   .digest('hex');
-fs.writeFileSync(policyPath, JSON.stringify(policy) + '\\n', 'utf8');
+fs.writeFileSync(policyPath, JSON.stringify(policy) + '\n', 'utf8');
 console.log(
   'Worker-backed Stillwater CSP verified: ' + updatedGlobal.added +
   ' global style hash additions; ' + metaAdditions +
