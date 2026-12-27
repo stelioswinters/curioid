@@ -125,15 +125,16 @@ const panelBootstrapStart = pageSource.lastIndexOf('<script', panelMarkerIndex);
 const panelBootstrapEnd = pageSource.indexOf('</script>', panelMarkerIndex);
 if (panelBootstrapStart < 0 || panelBootstrapEnd < 0) throw new Error('Lazy Site Control Panel bootstrap is malformed.');
 const panelBootstrap = pageSource.slice(panelBootstrapStart, panelBootstrapEnd + 9);
-for (const required of [\"script.crossOrigin = 'anonymous'\", 'script.integrity = integrity', \"script.type = 'module'\"]) {
+for (const required of ["script.crossOrigin = 'anonymous'", 'script.integrity = integrity', "script.type = 'module'"]) {
   if (!panelBootstrap.includes(required)) throw new Error('Lazy Control Panel bootstrap is missing: ' + required);
 }
-const headerMarker = \"await run('Homepage response headers'\";
+const headerMarker = "await run('Homepage response headers'";
 const headerStart = healthSource.indexOf(headerMarker);
-const headerEnd = healthSource.indexOf(\"}, 'Security');\", headerStart);
+const headerEnding = "}, 'Security');";
+const headerEnd = healthSource.indexOf(headerEnding, headerStart);
 if (headerStart < 0 || headerEnd < 0) throw new Error('Live homepage response-header probe is missing.');
-const headerProbe = healthSource.slice(headerStart, headerEnd + 17);
-if (!headerProbe.includes(\"method: 'GET'\") || !headerProbe.includes(\"Range: { Range: 'bytes=0-0' }\") && !headerProbe.includes(\"headers: { Range: 'bytes=0-0' }\") || headerProbe.includes(\"method: 'HEAD'\")) {
+const headerProbe = healthSource.slice(headerStart, headerEnd + headerEnding.length);
+if (!headerProbe.includes("method: 'GET'") || !headerProbe.includes("headers: { Range: 'bytes=0-0' }") || headerProbe.includes("method: 'HEAD'")) {
   throw new Error('Health Check must inspect live security headers with a same-origin GET range request, not HEAD.');
 }
 if (!workerSource.includes('CURIOID_CACHE_FIRST_STATIC_V1')) throw new Error('Service worker does not contain the tested cache-first static asset strategy.');
@@ -141,7 +142,9 @@ const shellStart = workerSource.indexOf('const SHELL_ASSETS = [');
 const shellEnd = workerSource.indexOf('];', shellStart);
 if (shellStart < 0 || shellEnd < 0) throw new Error('Offline shell asset list was not found.');
 const shellAssets = workerSource.slice(shellStart, shellEnd);
-if (shellAssets.includes('site-control-panel.js') || shellAssets.includes('runtime/diagnostics/health-check.js')) throw new Error('Expert-only Control Panel assets must remain lazy and out of the first-visit shell.');
+if (shellAssets.includes('site-control-panel.js') || shellAssets.includes('runtime/diagnostics/health-check.js')) {
+  throw new Error('Expert-only Control Panel assets must remain lazy and out of the first-visit shell.');
+}
 
 const healthManifestMatch = workerSource.match(/const EXPECTED_SHA256\s*=\s*Object\.freeze\((\{[\s\S]*?\})\);/);
 let manifestStatus = 'no embedded SHA-256 release manifest in this worker';
