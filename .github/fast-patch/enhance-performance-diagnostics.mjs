@@ -94,8 +94,121 @@ async function refreshHtmlIntegrity() {
   return { integrityUpdates, imageDecodeHints };
 }
 
+function applyResultBatching(source) {
+  const marker = 'CURIOID_DIAGNOSTICS_BATCHING_V1';
+  if (source.includes(marker)) return source;
+  const registry = "    const resultGroupNodes = new Map();";
+  if (source.split(registry).length - 1 !== 1) throw new Error('Expected one Health Check result-group registry.');
+  source = source.replace(registry, registry + "\n    let deferResultRows = false;\n    const deferredResultRows = [];\n    let checksSinceYield = 0;");
+  const signature = "    function addRow(rows, label, result) {";
+  const renderFunction = String.raw`    function renderResultRows(batch) {
+      if (!results || !batch.length) return;
+      const fragment = document.createDocumentFragment();
+      for (const row of batch) {
+        let group = resultGroupNodes.get(row.group);
+        if (!group) {
+          const item = document.createElement('li'); item.className = 'health-result-group';
+          const disclosure = document.createElement('details');
+          const heading = document.createElement('summary');
+          const label = document.createElement('b'); label.textContent = row.group;
+          const counts = document.createElement('span'); counts.className = 'health-result-counts';
+          const nested = document.createElement('ul'); nested.className = 'health-result-items';
+          heading.append(label, counts); disclosure.append(heading, nested); item.append(disclosure); fragment.append(item);
+          group = { disclosure, nested, counts, passed: 0, warnings: 0, failures: 0 };
+          resultGroupNodes.set(row.group, group);
+        }
+        if (row.ok) group.passed++; else if (row.warning) group.warnings++; else group.failures++;
+        group.counts.textContent = group.passed + ' passed · ' + group.warnings + ' warnings · ' + group.failures + ' issues';
+        if (!row.ok && !row.warning) group.disclosure.open = true;
+        const item = document.createElement('li'); item.dataset.state = row.ok ? 'ok' : row.warning ? 'warning' : 'error';
+        const title = document.createElement('b'); title.textContent = row.label;
+        const description = document.createElement('span'); description.textContent = row.detail;
+        item.append(title, description); group.nested.append(item);
+      }
+      results.append(fragment);
+    }`;
+  if (source.split(signature).length - 1 !== 1) throw new Error('Expected one Health Check addRow function.');
+  source = source.replace(signature, renderFunction + "\n" + signature);
+  const oldRender = String.raw`      if (results) {
+        let group = resultGroupNodes.get(row.group);
+        if (!group) {
+          const item = document.createElement('li'); item.className = 'health-result-group';
+          const disclosure = document.createElement('details');
+          const heading = document.createElement('summary');
+          const label = document.createElement('b'); label.textContent = row.group;
+          const counts = document.createElement('span'); counts.className = 'health-result-counts';
+          const nested = document.createElement('ul'); nested.className = 'health-result-items';
+          heading.append(label, counts); disclosure.append(heading, nested); item.append(disclosure); results.append(item);
+          group = { disclosure, nested, counts, passed: 0, warnings: 0, failures: 0 };
+          resultGroupNodes.set(row.group, group);
+        }
+        if (row.ok) group.passed++; else if (row.warning) group.warnings++; else group.failures++;
+        group.counts.textContent = group.passed + ' passed · ' + group.warnings + ' warnings · ' + group.failures + ' issues';
+        if (!row.ok && !row.warning) group.disclosure.open = true;
+        const item = document.createElement('li'); item.dataset.state = row.ok ? 'ok' : row.warning ? 'warning' : 'error';
+        const title = document.createElement('b'); title.textContent = row.label;
+        const description = document.createElement('span'); description.textContent = row.detail;
+        item.append(title, description); group.nested.append(item);
+      }
+      if (status) status.textContent = `Running diagnostics · \${rows.length} checks completed…`;`;
+  const newRender = String.raw`      if (results) {
+        if (deferResultRows) deferredResultRows.push(row);
+        else renderResultRows([row]);
+      }
+      if (status && (!deferResultRows || deferredResultRows.length % 12 === 0)) {
+        status.textContent = 'Running diagnostics · ' + rows.length + ' checks completed…';
+      }`;
+  if (source.split(oldRender).length - 1 !== 1) throw new Error('Expected one grouped result rendering block.');
+  source = source.replace(oldRender, newRender);
+  const reset = "      const rows = [];\n      const assetsChecked = [];";
+  if (source.split(reset).length - 1 !== 1) throw new Error('Expected one runSuite row initialization.');
+  source = source.replace(reset, reset + "\n      deferResultRows = true;\n      deferredResultRows.length = 0;\n      checksSinceYield = 0;");
+  const oldPromise = "      runPromise = runSuite().finally(() => { runPromise = null; });";
+  const newPromise = String.raw`      runPromise = runSuite().finally(() => {
+        flushDeferredResultRows();
+        deferResultRows = false;
+        checksSinceYield = 0;
+        runPromise = null;
+      });`;
+  if (source.split(oldPromise).length - 1 !== 1) throw new Error('Expected one runSafe promise cleanup.');
+  source = source.replace(oldPromise, newPromise);
+  const runEnd = String.raw`        } catch (error) {
+          add(rows, label, false, safeError(error), false, group);
+          return { ok: false, error };
+        }
+      };`;
+  const runEndNext = String.raw`        } catch (error) {
+          add(rows, label, false, safeError(error), false, group);
+          return { ok: false, error };
+        } finally {
+          if (deferResultRows && ++checksSinceYield >= 12) {
+            checksSinceYield = 0;
+            if (status) status.textContent = 'Running diagnostics · ' + rows.length + ' checks completed…';
+            await new Promise(resolve => requestAnimationFrame(() => window.setTimeout(resolve, 0)));
+          }
+        }
+      };`;
+  if (source.split(runEnd).length - 1 !== 1) throw new Error('Expected one run() error-handling block.');
+  source = source.replace(runEnd, runEndNext);
+  const summaryAnchor = "      const passed = rows.filter(row => row.ok).length;";
+  if (source.split(summaryAnchor).length - 1 !== 1) throw new Error('Expected one summary calculation.');
+  source = source.replace(summaryAnchor, "      flushDeferredResultRows();\n      deferResultRows = false;\n" + summaryAnchor);
+  const flushFunction = String.raw`    function flushDeferredResultRows() {
+      if (!deferredResultRows.length) return;
+      const pending = deferredResultRows.splice(0);
+      renderResultRows(pending);
+    }
+
+`;
+  const runSafeAnchor = "    async function runSafe() {";
+  if (source.split(runSafeAnchor).length - 1 !== 1) throw new Error('Expected one runSafe function.');
+  source = source.replace(runSafeAnchor, flushFunction + runSafeAnchor);
+  return '/* ' + marker + ' */\n' + source;
+}
+
 async function main() {
   let health = await fs.readFile(healthPath, 'utf8');
+  health = applyResultBatching(health);
   let patched = false;
   const imagePaintAnchor = "      await run('Current-session paint and interaction signals', () => {";
       const imageCheck = [
