@@ -56,20 +56,13 @@
   function closeNativeDialogsOutside(event) {
     const target = toElement(event.target);
     document.querySelectorAll('dialog[open]').forEach(dialog => {
-      // Some dialogs use a full-viewport wrapper with a smaller visible panel.
-      // Determine the actual interactive surface rather than relying only on
-      // event.target, which can be retargeted to the wrapper.
-      const closeControl = dialog.querySelector('[data-control-close]');
-      const surface = dialog.querySelector('[data-dialog-surface], [role="document"], .site-control-panel-content, .control-panel-content')
-        || closeControl?.closest('section, article, form')
-        || closeControl?.parentElement?.parentElement
-        || dialog.firstElementChild
-        || dialog;
-      const rect = surface.getBoundingClientRect();
-      const withinSurface = target && surface.contains(target);
-      const withinSurfaceBounds = event.clientX >= rect.left && event.clientX <= rect.right
+      // The dialog element itself is the visible panel. Its rectangle excludes
+      // the native ::backdrop, even when the browser retargets the pointer.
+      const rect = dialog.getBoundingClientRect();
+      const withinBounds = event.clientX >= rect.left && event.clientX <= rect.right
         && event.clientY >= rect.top && event.clientY <= rect.bottom;
-      if (withinSurface || withinSurfaceBounds) return;
+      const insideDialog = target && dialog.contains(target) && target !== dialog;
+      if (insideDialog || withinBounds) return;
       try {
         dialog.close('outside');
       } catch {
@@ -90,7 +83,6 @@
       }
     });
   }
-
   function closeDetailsOutside(target) {
     document.querySelectorAll('details[open]').forEach(details => {
       if (details.contains(target) || details.hasAttribute('data-keep-open')) return;
