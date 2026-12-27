@@ -29,22 +29,30 @@ Do not remove the Pages build helper or point this project back to the retired `
 
 ## Live production verification (2026-12-27)
 
-The canonical Cloudflare Pages production deployment is:
+The latest canonical Cloudflare Pages production deployment is:
 
-- Deployment: `6dee4b1b-6ac8-4aa9-bdae-f1080bf72963`
-- Source commit: `e2d9b369a7860f73e98776243bc09a059c3ade66e403400d005f265a9c64f3af`
-- URL: https://curioid.pages.dev/
-- Build and deploy stages: successful
+- Deployment: `79904093-cb94-4caf-9902-9dbe7c1e32d6`
+- Source commit: `7bca9dfefc396d81e9db69b1e939f4c554f8c96d345cd4d2a9268946d4376e31`
+- Public site: https://curioid.pages.dev/
+- Build and deploy stages: successful.
 
-Independent public-host browser verification confirmed:
+Independent public-host verification confirmed the hostname-root structure, old `/curioid/*` bookmark redirects, and Sandbox OS reaching `SANDBOX READY`. An unsaved Sandbox render succeeded inside an opaque iframe with `sandbox="allow-scripts"`; no page errors, console errors, failed requests, or HTTP error responses occurred during that live Sandbox test.
 
-- Homepage and app entry routes return HTTP 200 from the hostname root.
-- The root homepage has one main landmark and no nested `/curioid/` internal asset links.
-- Sandbox OS reaches `SANDBOX READY`; an unsaved render test succeeds inside the isolated iframe with `sandbox="allow-scripts"`.
-- No page errors, console errors, failed requests or HTTP error responses occurred during that live Sandbox test.
-- Full public Health Check: 120 checks, 109 passed, 11 warnings, 0 failures; 58/58 routes, 58/58 thumbnails, 58/58 HTML/title/safe-route/release checks.
+The latest public Health Check on the Pages hostname recorded:
 
-The 11 remaining live Health Check warnings are browser-environment or observability warnings, plus three canonical-path false positives found in the Health Check itself. Those three checks were corrected in the latest source change by composing the primary `/curioid/` canonical prefix from separate string parts so the Pages root rewrite cannot accidentally remove it. The Pages root rewrite also now has a fail-closed regression guard for all three checks. This correction is awaiting the next production build.
+- 120 checks total; 112 passed, 8 warnings, 0 failures.
+- 58/58 public app routes passed.
+- 58/58 thumbnail HTTP, MIME type and WebP signature checks passed.
+- 58/58 HTML, title, safe-route and release metadata checks passed.
+- Health Check completed in about 2.9 seconds with no uncaught page errors, console errors or HTTP-error responses.
+- The previous canonical-path, SEO canonical and sitemap-scope false positives are fixed.
+
+The remaining 8 warnings are real observations and must not be hidden or relabelled as passes:
+
+- Three response-header visibility checks for HSTS, Permissions-Policy and `frame-ancestors` are specific to the Pages alias. The custom-domain security Worker is attached to `stelioswinters.com/curioid` and `stelioswinters.com/curioid/*`, not `curioid.pages.dev`. A separate public response check confirmed the expected security headers on the primary custom domain.
+- WebGL/WebGPU are unavailable in the headless diagnostic browser.
+- WebAssembly compilation is intentionally restricted by the site's strict CSP; application fallbacks remain.
+- Two long animation frames and one duplicate resource URL were seen in the earlier performance sample. That sample measured LCP at about 908 ms, CLS 0.000 and interaction p75 at 80 ms. These are performance warnings, not broken-route failures. The new diagnostic attribution work is described below; it has not yet been published to the public site.
 
 ## Publishing workflow
 
@@ -120,6 +128,32 @@ The Pages output artifact is deliberately produced by .github/scripts/build-curi
 
 The fast patch utility only permits replacements of existing static files in the hostname-root output. It does not accept HTML, _headers, _redirects, service-worker source, or new routes. A Health Check replacement automatically receives a fresh SHA-384 loader pin, cache key, dependent HTML SRI, and service-worker shell cache version. Retained overrides are reapplied by future full releases until migrated into CURIOID.zip.
 
+The fast-patch workflow has been exercised end to end against the verified root artifact. Run 52059394218 (run number 7) completed successfully: it downloaded the root artifact, applied a harmless temporary robots.txt test override, transformed the Health Check performance output, verified the dependent integrity declarations, and saved a patched artifact. The temporary test override has since been deleted from the repository. The resulting test artifact must not be treated as a production release.
+
 Cloudflare Wrangler uses the Pages direct-upload content-hash workflow, so it can reuse unchanged assets instead of retransferring the full site. A full production Direct Upload has not yet been confirmed. Earlier API smoke testing confirmed the upload token, asset upload, and temporary preview deployment lifecycle, but did not prove a full production release.
 
 One required credential remains: the GitHub repository Actions secret CLOUDFLARE_API_TOKEN. It must contain a Cloudflare Account API token with Account / Cloudflare Pages / Edit permission. The account ID is already configured in both workflows. The full-release workflow can build and archive the verified hostname-root artifact without this secret, but will not publish it. The fast-patch workflow stops with an explicit error rather than claiming the change is live. Add the secret, then run CURIOID Pages Direct Release once to establish the root artifact and perform the first full direct production release. The fast patch lane is then ready for subsequent small changes.
+
+
+## Direct release and performance diagnostic preflight (2026-12-27)
+
+The first root-output build workflow completed successfully:
+
+- GitHub Actions run: 52058692562.
+- Build job: full Pages root build and browser acceptance passed.
+- Control Panel browser acceptance passed, including Basic/Expert gating, 11 sections, Overview-first, Quick Find, lazy diagnostics, report download, Basic reset and 390px mobile layout.
+- Live app-entry audit: 58/58 passed; 0 failed; 0 console errors; 0 failed requests.
+- The correct Pages hostname-root artifact was saved as `curioid-pages-root`, artifact ID 17955787412, 351 files, 16,081,051 bytes, retained until 2027-01-26.
+- The production direct-upload step was skipped because the GitHub Actions secret `CLOUDFLARE_API_TOKEN` is not configured. Therefore the public deployment remains 79904093 and no new production release is claimed.
+
+The dedicated fast-patch workflow was then exercised using that verified artifact:
+
+- GitHub Actions run: 52059394218, run number 7, succeeded.
+- It reused the root artifact, without running Astro.
+- The static override applicator and performance attribution patch completed successfully.
+- The patched artifact was saved as `curioid-pages-fast-patch`, artifact ID 17955592706, 351 files, 16,085,352 bytes.
+- The patched Health Check module passed Node syntax validation. Its live lazy-loader SHA-384 matched the exact module bytes, its cache query matched the module's SHA-256 prefix, and the HTML SRI and offline shell cache were refreshed. The resulting service-worker cache in this test artifact is `curioid-v2-runtime-shell-r6`.
+- The performance report now attributes long animation frames to script URL/function and forced-layout time when the browser provides those details. It also names the LCP element/asset, layout-shift elements, slow interaction event targets, and duplicate resource URLs with initiator types and repeated-transfer sizes. Existing warning thresholds are preserved.
+- These improvements are part of the current GitHub source and fast/full release workflows, but the patched artifact was not published. Do not describe the new diagnostics as live until a later direct-upload run succeeds.
+
+The only outstanding release prerequisite is the repository Actions secret `CLOUDFLARE_API_TOKEN`. Add a Cloudflare Account API token with Account / Cloudflare Pages / Edit permission under GitHub repository Settings, Secrets and variables, Actions. Both workflows already contain the account ID. Once the secret exists, run `CURIOID Pages Direct Release` once for the first complete Direct Upload production release. Subsequent small static changes are placed under `.github/live-overrides/<path-relative-to-Pages-root>`; a push to main runs `CURIOID Pages Fast Patch`, reuses the latest verified root artifact, and uploads via Wrangler without rebuilding Astro.
