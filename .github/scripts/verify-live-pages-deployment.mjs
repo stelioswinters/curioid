@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+
+const base = new URL(process.env.CURIOID_LIVE_BASE || 'https://curioid.pages.dev/');
+if (!['https:', 'http:'].includes(base.protocol)) throw new Error('Invalid live base URL.');
+if (!base.pathname.endsWith('/')) base.pathname += '/';
+
+async function fetchChecked(path, label, options = {}) {
+  const url = new URL(path.replace(/^\/+/, ''), base);
+  let lastError;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        redirect: 'follow',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(20000),
+        ...options,
+      });
+      if (response.ok) return response;
+      lastError = new Error(label + ' returned HTTP ' + response.status + ' at ' + url.href);
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+  }
+  throw lastError || new Error(label + ' failed.');
+}
+
+const homeResponse = await fetchChecked('', 'Homepage');
+const home = await homeResponse.text();
+assert.match(home, /<title\b[^>]*>[\s\S]*?\S[\s\S]*?<\/title>/i, 'Homepage title is missing.');
+assert.match(home, /<main\b/i, 'Homepage main landmark is missing.');
+assert.ok(!/(?:src|href)=["']\/curioid\//i.test(home), 'Pages homepage contains an obsolete nested /curioid/ asset or route.');
+
+const manifestResponse = await fetchChecked('app-thumbnails/manifest.json', 'App thumbnail manifest');
+const manifest = await manifestResponse.json();
+assert.ok(Array.isArray(manifest), 'App thumbnail manifest is not an array.');
+assert.equal(manifest.length, 58, 'Expected exactly 58 public app entries.');
+const ids = new Set();
+
+async function verifyEntry(item) {
+  assert.ok(item && typeof item.id === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(item.id), 'Invalid app ID in live manifest.');
+  assert.ok(!ids.has(item.id), 'Duplicate app ID in live manifest: ' + item.id);
+  ids.add(item.id);
+  const route = String(item.route || '');
+  assert.ok(route.startsWith('apps/') && !route.includes('..') && !route.startsWith('/'), 'Unsafe or non-root app route: ' + route);
+  const page = await fetchChecked(route, 'App route ' + item.id);
+  const contentType = page.headers.get('content-type') || '';
+  assert.match(contentType, /text\/html/i, 'App route did not serve HTML: ' + item.id);
+  const html = await page.text();
+  assert.match(html, /<html\b/i, 'App HTML shell is invalid: ' + item.id);
+  assert.match(html, /<title\b[^>]*>[\s\S]*?\S[\s\S]*?<\/title>/i, 'App title is missing: ' + item.id);
+
+  const rawThumbnail = item.thumbnail || ('app-thumbnails/' + item.id + '.webp');
+  const thumbnail = String(rawThumbnail).replace(/^\/+/, '');
+  assert.ok(thumbnail.startsWith('app-thumbnails/') && !thumbnail.includes('..'), 'Unsafe thumbnail path for ' + item.id);
+  const image = await fetchChecked(thumbnail, 'Thumbnail ' + item.id);
+  assert.match(image.headers.get('content-type') || '', /image\/webp/i, 'Thumbnail MIME type is incorrect: ' + item.id);
+  const bytes = Buffer.from(await image.arrayBuffer());
+  assert.ok(bytes.length > 16, 'Thumbnail is empty or truncated: ' + item.id);
+  assert.equal(bytes.subarray(0, 4).toString('ascii'), 'RIFF', 'Thumbnail has no RIFF signature: ' + item.id);
+  assert.equal(bytes.subarray(8, 12).toString('ascii'), 'WEBP', 'Thumbnail has no WebP signature: ' + item.id);
+}
+
+let cursor = 0;
+const workers = Array.from({ length: 10 }, async () => {
+  while (cursor < manifest.length) {
+    const index = cursor++;
+    await verifyEntry(manifest[index]);
+  }
+});
+await Promise.all(workers);
+
+const workbench = await fetchChecked('workbench/', 'Workbench route');
+assert.match(workbench.headers.get('content-type') || '', /text\/html/i, 'Workbench did not return HTML.');
+await fetchChecked('games/stillwater.html', 'Stillwater game asset');
+await fetchChecked('404.html', 'Custom 404 document');
+
+const legacy = await fetch(new URL('curioid/apps/stillwater/', base), {
+  redirect: 'manual',
+  cache: 'no-store',
+  signal: AbortSignal.timeout(15000),
+});
+assert.ok([301, 302, 307, 308].includes(legacy.status), 'Legacy /curioid/ bookmark did not redirect; got HTTP ' + legacy.status);
+const location = legacy.headers.get('location') || '';
+assert.ok(location.includes('/apps/stillwater/'), 'Legacy route redirects to an unexpected destination: ' + location);
+
+console.log('Live Pages verification passed: homepage, Workbench, game asset, 404, legacy redirect, 58/58 app HTML routes and 58/58 WebP thumbnails.');
