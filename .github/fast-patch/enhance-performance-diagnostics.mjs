@@ -255,3 +255,5 @@ await main().catch(error => {
   console.error(error?.stack || error);
   process.exitCode = 1;
 });
+
+// Keep this patcher in the no-Astro Pages lane; static changes must not require a full site rebuild.
