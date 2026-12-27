@@ -230,14 +230,14 @@ try {
     recordFailure('Intent categories must use the exact six final names and order.');
   }
 
-  const requiredListenExperiences = ['frequency-garden','resonance','pendulum-choir','stratum-v','dark-looper','echonoise-os'];
+  const requiredListenExperiences = ['frequency-garden','resonance','stratum-v','dark-looper','echonoise-os','throat-lab','pendulum-choir'];
   const liveListenMembership = await page.locator('[data-experience-card][data-experience-id]').evaluateAll(cards =>
-    [...new Set(cards.filter(card => (card.dataset.intentCategories || '').split(/\\s+/).includes('listen'))
+    [...new Set(cards.filter(card => (card.dataset.intentCategories || '').split(/\s+/).includes('listen'))
       .map(card => card.dataset.experienceId))],
   );
   const missingListenExperiences = requiredListenExperiences.filter(id => !liveListenMembership.includes(id));
   if (missingListenExperiences.length || liveListenMembership.length < requiredListenExperiences.length) {
-    recordFailure('LISTEN must expose all six sound and music experiences. Found ' +
+    recordFailure('LISTEN must expose all seven sound and music experiences. Found ' +
       liveListenMembership.length + ': ' + liveListenMembership.join(', ') +
       '. Missing: ' + missingListenExperiences.join(', ') + '.');
   }
@@ -320,6 +320,17 @@ try {
       }
       if (await page.locator('#intent-search-results .intent-search-card-description').count() !== await page.locator('#intent-search-results .intent-search-card').count()) {
         recordFailure(expectedName + ' results must each include a visible description.');
+      }
+      if (category === 'listen') {
+        const listenRoutes = await page.locator('#intent-search-results .intent-search-card')
+          .evaluateAll(cards => cards.map(card => new URL(card.href).pathname));
+        const missingListenRoutes = requiredListenExperiences.filter(id =>
+          !listenRoutes.some(route => route.includes('/apps/' + id + '/')),
+        );
+        if (listenRoutes.length !== requiredListenExperiences.length || missingListenRoutes.length) {
+          recordFailure('LISTEN must render all seven distinct app routes. Found ' +
+            listenRoutes.length + '; missing: ' + missingListenRoutes.join(', ') + '.');
+        }
       }
       await page.locator('#intent-search-results .intent-results-back').click();
       if (!(await page.locator('.intent-grid').isVisible())) {

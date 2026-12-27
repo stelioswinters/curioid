@@ -78,6 +78,8 @@ run_logged "Fix standalone app entry runtime" node ../../.github/scripts/fix-app
 node --input-type=module -e "import fs from 'node:fs'; import zlib from 'node:zlib'; fs.writeFileSync('/tmp/patch-stratum-v-audio.mjs', zlib.gunzipSync(fs.readFileSync('../../.github/scripts/patch-stratum-v-audio.mjs.gz')))"
 node --check /tmp/patch-stratum-v-audio.mjs
 run_logged "Stabilize STRATUM V high-Z stereo audio" node /tmp/patch-stratum-v-audio.mjs dist
+node --check ../../.github/scripts/verify-stratum-v-audio-regression.mjs
+run_logged "Verify STRATUM V high-pitch/high-Z audio stability" node ../../.github/scripts/verify-stratum-v-audio-regression.mjs dist
 
 for file in \
   dist/index.html \
@@ -126,6 +128,8 @@ run_logged "Apply live performance, accessibility and diagnostics QoL pass" node
 node --input-type=module -e "import fs from 'node:fs'; import zlib from 'node:zlib'; fs.writeFileSync('/tmp/apply-outsider-qol.mjs', zlib.brotliDecompressSync(fs.readFileSync('../../.github/scripts/apply-outsider-qol.mjs.br')))"
 node --check /tmp/apply-outsider-qol.mjs
 CURIOID_STRATUM_PATCH=/tmp/patch-stratum-v-audio.mjs run_logged "Apply expanded discovery, LISTEN and diagnostics QoL" node /tmp/apply-outsider-qol.mjs dist
+node --check "$ROOT/.github/scripts/fix-health-check-catalogue-identity.mjs"
+run_logged "Count unique catalogue apps without flagging cross-category placements" node "$ROOT/.github/scripts/fix-health-check-catalogue-identity.mjs" dist
 node --check "$ROOT/.github/scripts/fix-homepage-intent-categories.mjs"
 run_logged "Correct homepage LISTEN, WORK and EXPERIMENT intent metadata" node "$ROOT/.github/scripts/fix-homepage-intent-categories.mjs" dist
 node --check "$ROOT/.github/scripts/patch-homepage-pointer-targets.mjs"

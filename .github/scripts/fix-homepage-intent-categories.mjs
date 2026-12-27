@@ -12,10 +12,13 @@ for (const file of [homepage, homepageScript]) {
 let html = fs.readFileSync(homepage, 'utf8');
 let script = fs.readFileSync(homepageScript, 'utf8');
 const corrections = [
-  { id: 'pendulum-choir', category: 'listen' },
+  { id: 'frequency-garden', category: 'listen' },
+  { id: 'resonance', category: 'listen' },
   { id: 'stratum-v', category: 'listen' },
   { id: 'dark-looper', category: 'listen' },
   { id: 'echonoise-os', category: 'listen' },
+  { id: 'throat-lab', category: 'listen' },
+  { id: 'pendulum-choir', category: 'listen' },
   { id: 'espen-pro', category: 'work' },
   { id: 'gravity-garden', category: 'experiment' },
   { id: 'impossible-objects', category: 'experiment' },

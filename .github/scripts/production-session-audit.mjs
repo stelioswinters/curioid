@@ -194,24 +194,37 @@ function isCompressibleTextContentType(value) {
   return /^(?:text\/|application\/(?:javascript|x-javascript|ecmascript|json|[^;]+\+json|xml|[^;]+\+xml)|image\/svg\+xml)/i.test(value || '');
 }
 
-function rawHttpsGet(target, acceptEncoding) {
+function rawHttpsGet(target, acceptEncoding, bypassCache = false) {
   return new Promise(resolve => {
     let request;
     try {
+      const headers = {
+        'accept-encoding': acceptEncoding,
+        'user-agent': 'CURIOID-Production-Compression-Audit/1.0',
+      };
+      if (bypassCache) {
+        headers['cache-control'] = 'no-cache';
+        headers.pragma = 'no-cache';
+      }
       request = https.request(new URL(target), {
         method: 'GET',
-        headers: {
-          'accept-encoding': acceptEncoding,
-          'cache-control': 'no-cache',
-          pragma: 'no-cache',
-          'user-agent': 'CURIOID-Production-Compression-Audit/1.0',
-        },
+        headers,
       }, response => {
         const chunks = [];
         response.on('data', chunk => chunks.push(Buffer.from(chunk)));
         response.on('end', () => {
           const body = Buffer.concat(chunks);
           const contentEncoding = String(response.headers['content-encoding'] || 'identity').trim().toLowerCase();
+          const responseHeaders = {
+            cacheControl: response.headers['cache-control'] || null,
+            cacheStatus: response.headers['cf-cache-status'] || null,
+            server: response.headers.server || null,
+            cfRay: response.headers['cf-ray'] || null,
+            age: response.headers.age || null,
+            vary: response.headers.vary || null,
+            etag: response.headers.etag || null,
+            lastModified: response.headers['last-modified'] || null,
+          };
           let decodedBytes = null;
           let decodedHash = null;
           let decodeError = null;
@@ -232,8 +245,7 @@ function rawHttpsGet(target, acceptEncoding) {
             status: response.statusCode || null,
             contentType: response.headers['content-type'] || null,
             contentEncoding,
-            cacheStatus: response.headers['cf-cache-status'] || null,
-            vary: response.headers.vary || null,
+            responseHeaders,
             declaredBytes: Number.parseInt(response.headers['content-length'] || '', 10) || null,
             bytes: body.length,
             decodedBytes,
@@ -241,31 +253,19 @@ function rawHttpsGet(target, acceptEncoding) {
             decodeError,
           });
         });
-        response.on('error', error => resolve({
-          status: response.statusCode || null,
-          contentType: response.headers['content-type'] || null,
-          contentEncoding: response.headers['content-encoding'] || null,
-          cacheStatus: response.headers['cf-cache-status'] || null,
-          vary: response.headers.vary || null,
-          declaredBytes: null,
-          bytes: 0,
-          decodedBytes: null,
-          decodedHash: null,
-          decodeError: cleanError(error.message || error),
-        }));
       });
       request.setTimeout(20000, () => request.destroy(new Error('Request timed out after 20 seconds')));
       request.on('error', error => resolve({
-        status: null, contentType: null, contentEncoding: null, cacheStatus: null,
-        vary: null, declaredBytes: null, bytes: 0, decodedBytes: null,
-        decodedHash: null, decodeError: cleanError(error.message || error),
+        status: null, contentType: null, contentEncoding: null, responseHeaders: {},
+        declaredBytes: null, bytes: 0, decodedBytes: null, decodedHash: null,
+        decodeError: cleanError(error.message || error),
       }));
       request.end();
     } catch (error) {
       resolve({
-        status: null, contentType: null, contentEncoding: null, cacheStatus: null,
-        vary: null, declaredBytes: null, bytes: 0, decodedBytes: null,
-        decodedHash: null, decodeError: cleanError(error.message || error),
+        status: null, contentType: null, contentEncoding: null, responseHeaders: {},
+        declaredBytes: null, bytes: 0, decodedBytes: null, decodedHash: null,
+        decodeError: cleanError(error.message || error),
       });
     }
   });
@@ -309,16 +309,20 @@ async function probeTextAssetCompression() {
     }
   }
 
-  const results = await Promise.all(selected.map(async (item, index) => {
+  const results = await Promise.all(selected.map(async item => {
     const target = new URL(item.url);
-    target.searchParams.set('curioid-wire-probe', String(Date.now()) + '-' + index);
-    const [compressed, identity] = await Promise.all([
+    const [compressed, identity, bypassCompressed, bypassIdentity] = await Promise.all([
       rawHttpsGet(target.href, 'br, gzip'),
       rawHttpsGet(target.href, 'identity'),
+      rawHttpsGet(target.href, 'br, gzip', true),
+      rawHttpsGet(target.href, 'identity', true),
     ]);
     const comparable = compressed.status === 200 && identity.status === 200 &&
       compressed.bytes > 0 && identity.bytes > 0;
     const savedBytes = comparable ? identity.bytes - compressed.bytes : null;
+    const bypassComparable = bypassCompressed.status === 200 && bypassIdentity.status === 200 &&
+      bypassCompressed.bytes > 0 && bypassIdentity.bytes > 0;
+    const bypassSavedBytes = bypassComparable ? bypassIdentity.bytes - bypassCompressed.bytes : null;
     return {
       path: item.path,
       observedContentType: item.contentType,
@@ -331,13 +335,26 @@ async function probeTextAssetCompression() {
       decodedBodiesMatch: compressed.decodedHash && identity.decodedHash
         ? compressed.decodedHash === identity.decodedHash
         : null,
+      cacheBypass: {
+        compressed: bypassCompressed,
+        identity: bypassIdentity,
+        comparable: bypassComparable,
+        savedBytes: bypassSavedBytes,
+        savingsPercent: bypassComparable ? round((bypassSavedBytes / bypassIdentity.bytes) * 100) : null,
+        decodedBodiesMatch: bypassCompressed.decodedHash && bypassIdentity.decodedHash
+          ? bypassCompressed.decodedHash === bypassIdentity.decodedHash
+          : null,
+      },
     };
   }));
   const comparableRows = results.filter(item => item.comparable);
   const identityBytes = comparableRows.reduce((sum, item) => sum + item.identity.bytes, 0);
   const compressedBytes = comparableRows.reduce((sum, item) => sum + item.compressed.bytes, 0);
+  const bypassRows = results.filter(item => item.cacheBypass.comparable);
+  const bypassIdentityBytes = bypassRows.reduce((sum, item) => sum + item.cacheBypass.identity.bytes, 0);
+  const bypassCompressedBytes = bypassRows.reduce((sum, item) => sum + item.cacheBypass.compressed.bytes, 0);
   return {
-    method: 'Raw Node HTTPS response bodies. No automatic decompression. Compared Accept-Encoding: br, gzip with identity using the same cache-busted URL.',
+    method: 'Raw Node HTTPS response bodies. No automatic decompression. Normal requests and Cache-Control: no-cache requests compare the same exact asset URLs without adding query parameters.',
     sampleCount: results.length,
     comparableCount: comparableRows.length,
     compressedResponseCount: comparableRows.filter(item => item.compressed.contentEncoding !== 'identity').length,
@@ -345,6 +362,9 @@ async function probeTextAssetCompression() {
     totalCompressedBytes: compressedBytes,
     totalSavedBytes: comparableRows.length ? identityBytes - compressedBytes : null,
     overallSavingsPercent: identityBytes ? round(((identityBytes - compressedBytes) / identityBytes) * 100) : null,
+    cacheBypassComparableCount: bypassRows.length,
+    cacheBypassCompressedResponseCount: bypassRows.filter(item => item.cacheBypass.compressed.contentEncoding !== 'identity').length,
+    cacheBypassSavingsPercent: bypassIdentityBytes ? round(((bypassIdentityBytes - bypassCompressedBytes) / bypassIdentityBytes) * 100) : null,
     decodedBodiesMatch: comparableRows.filter(item => item.decodedBodiesMatch === true).length,
     results,
   };
@@ -830,17 +850,22 @@ const lines = [
   '',
   '## Wire-level text asset compression probe',
   '',
-  '- Method: raw HTTPS response-body byte counts, compared with and without Accept-Encoding on the same cache-busted URLs. The Node HTTPS client does not automatically decompress the response.',
+  '- Method: raw HTTPS response-body byte counts, comparing normal browser-style requests and Cache-Control: no-cache requests on the same exact asset URLs. The Node HTTPS client does not automatically decompress the response.',
   '- Samples: ' + (report.wireCompression?.sampleCount ?? 0) +
-    '; comparable HTTP 200 pairs: ' + (report.wireCompression?.comparableCount ?? 0) +
-    '; compressed responses: ' + (report.wireCompression?.compressedResponseCount ?? 0) +
-    '; aggregate savings: ' + (report.wireCompression?.overallSavingsPercent ?? 'n/a') + '%',
+    '; normal compressed responses: ' + (report.wireCompression?.compressedResponseCount ?? 0) +
+    '; normal savings: ' + (report.wireCompression?.overallSavingsPercent ?? 'n/a') + '%' +
+    '; cache-bypass compressed responses: ' + (report.wireCompression?.cacheBypassCompressedResponseCount ?? 0) +
+    '; cache-bypass savings: ' + (report.wireCompression?.cacheBypassSavingsPercent ?? 'n/a') + '%',
   ...((report.wireCompression?.results || []).map(item =>
-    '- **' + item.path + '** (' + item.observedContentType + '): compressed HTTP ' +
-    (item.compressed.status ?? 'no response') + ', ' + (item.compressed.contentEncoding || 'unknown encoding') +
-    ', ' + item.compressed.bytes + ' bytes; identity HTTP ' +
-    (item.identity.status ?? 'no response') + ', ' + item.identity.bytes +
-    ' bytes; saved ' + (item.savingsPercent ?? 'n/a') + '%; decoded bodies match: ' +
+    '- **' + item.path + '** (' + item.observedContentType + '): normal compressed response ' +
+    (item.compressed.contentEncoding || 'unknown encoding') + ', ' + item.compressed.bytes + ' bytes; identity ' +
+    item.identity.bytes + ' bytes; saved ' + (item.savingsPercent ?? 'n/a') + '%; response Cache-Control=' +
+    (item.compressed.responseHeaders?.cacheControl || '(none)') + '; Vary=' +
+    (item.compressed.responseHeaders?.vary || '(none)') + '; cache-bypass encoding=' +
+    (item.cacheBypass.compressed.contentEncoding || 'unknown encoding') + ', saved ' +
+    (item.cacheBypass.savingsPercent ?? 'n/a') + '%; cache-bypass Cache-Control=' +
+    (item.cacheBypass.compressed.responseHeaders?.cacheControl || '(none)') +
+    '; decoded bodies match: ' +
     (item.decodedBodiesMatch === null ? 'unverified' : item.decodedBodiesMatch ? 'yes' : 'no') +
     (item.compressed.decodeError ? '; compressed decode: ' + item.compressed.decodeError : '') +
     (item.identity.decodeError ? '; identity decode: ' + item.identity.decodeError : '')
