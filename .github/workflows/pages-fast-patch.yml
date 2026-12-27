@@ -108,9 +108,12 @@ jobs:
           set -Eeuo pipefail
           node .github/scripts/apply-live-overrides.mjs website/v2/dist .github/live-overrides
           node .github/fast-patch/enhance-performance-diagnostics.mjs website/v2/dist
+          node .github/scripts/apply-interaction-fixes.mjs website/v2/dist
           node .github/scripts/verify-diagnostics-integrity.mjs website/v2/dist
           node --check .github/scripts/apply-live-overrides.mjs
           node --check .github/fast-patch/enhance-performance-diagnostics.mjs
+          node --check .github/scripts/apply-interaction-fixes.mjs
+          node --check .github/scripts/assets/interaction-dismissals.js
           node --check .github/scripts/verify-diagnostics-integrity.mjs
           node --check .github/scripts/verify-site-control-panel-browser.mjs
 

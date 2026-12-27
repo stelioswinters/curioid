@@ -103,6 +103,7 @@ node --check ../../.github/scripts/assets/interaction-dismissals.js
 run_logged "Apply Basic/Expert and site-wide dismissal fixes" node ../../.github/scripts/apply-interaction-fixes.mjs dist
 node --check dist/interaction-dismissals.js
 run_logged "Verify interaction and diagnostics release integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
+node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
 
 
 for file in \
