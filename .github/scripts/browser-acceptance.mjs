@@ -229,6 +229,18 @@ try {
   if (intentNames.join('|') !== 'PLAY|CREATE|LISTEN|READ|WORK|EXPERIMENT') {
     recordFailure('Intent categories must use the exact six final names and order.');
   }
+
+  const requiredListenExperiences = ['frequency-garden','resonance','pendulum-choir','stratum-v','dark-looper','echonoise-os'];
+  const liveListenMembership = await page.locator('[data-experience-card][data-experience-id]').evaluateAll(cards =>
+    [...new Set(cards.filter(card => (card.dataset.intentCategories || '').split(/\\s+/).includes('listen'))
+      .map(card => card.dataset.experienceId))],
+  );
+  const missingListenExperiences = requiredListenExperiences.filter(id => !liveListenMembership.includes(id));
+  if (missingListenExperiences.length || liveListenMembership.length < requiredListenExperiences.length) {
+    recordFailure('LISTEN must expose all six sound and music experiences. Found ' +
+      liveListenMembership.length + ': ' + liveListenMembership.join(', ') +
+      '. Missing: ' + missingListenExperiences.join(', ') + '.');
+  }
   if (await page.locator('.intent-grid [data-intent-category="work"]').count() !== 1) {
     recordFailure('WORK must be one of the six category filters.');
   }

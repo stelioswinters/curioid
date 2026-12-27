@@ -52,6 +52,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           node .github/scripts/production-session-audit.mjs https://curioid.pages.dev/
+          AUDIT_OUTPUT_DIR=production-session-report/live-app-entry \
+            node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/
 
       - name: Add diagnostic summary to the workflow run
         if: always()

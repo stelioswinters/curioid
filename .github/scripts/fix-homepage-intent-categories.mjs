@@ -13,6 +13,9 @@ let html = fs.readFileSync(homepage, 'utf8');
 let script = fs.readFileSync(homepageScript, 'utf8');
 const corrections = [
   { id: 'pendulum-choir', category: 'listen' },
+  { id: 'stratum-v', category: 'listen' },
+  { id: 'dark-looper', category: 'listen' },
+  { id: 'echonoise-os', category: 'listen' },
   { id: 'espen-pro', category: 'work' },
   { id: 'gravity-garden', category: 'experiment' },
   { id: 'impossible-objects', category: 'experiment' },

@@ -213,7 +213,7 @@ const normalize=value=>String(value||'').toLowerCase().normalize('NFD').replace(
 const intentMembership={
 play:new Set(['borrowed-gravity','curioids','duo','food-alchemy','moth-census','one-button-ritual','pocket-universe','spark-palace','last-corridor','room-remembers','unreliable-lift','liminal-vault','resonance','until-0559','quiet-wing','tethered-void','threshold','pale-canopy','stillwater','chroma-loom','kineta-hyperion']),
 create:new Set(['espen-pro','sprite-sheet-studio','chroma-loom','chromatic-fossils','color-alchemist','layout-composer','faultline-portrait','texture-press','motion-residue','negative-space','organic-errors','umbra-os','vector-mark-studio','velvet-weather','stratum-v','dark-looper','echonoise-os','pendulum-choir','throat-lab','oddity-lab','gravity-garden','impossible-objects','idea-tumbler']),
-listen:new Set(['frequency-garden','resonance']),
+listen:new Set(['frequency-garden','resonance','pendulum-choir','stratum-v','dark-looper','echonoise-os']),
 read:new Set(['atlas-unclaimed','museum-almost','missing-minutes','unreturned-doors','unbuilt-tomorrow','dream-index','quiet-wing','until-0559']),
 work:new Set(['aether-os','contact-sheet','devtoys','hypnograft','idea-tumbler','vanta-deck','curioid-exchange','espen-pro','sandbox-os']),
 experiment:new Set(['dead-interface','sandbox-os','gravity-garden','impossible-objects','kineta-hyperion','pocket-universe','dream-index','hypnograft','throat-lab','pendulum-choir','stratum-v'])
