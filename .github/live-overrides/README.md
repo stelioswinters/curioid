@@ -28,13 +28,13 @@ Wrangler uses Pages content hashes, so unchanged assets can be reused rather tha
 - Only replace an existing file in the latest full-release output.
 - Allowed files: JavaScript, CSS, JSON, web manifests, SVG, common raster images, text/XML and font files.
 - Maximum 10 MiB per file and 20 MiB per patch batch.
-- HTML, _headers, _redirects, service-worker source, new routes, and structural changes are intentionally excluded. Put those changes in the source/archive and use the full direct-release workflow.
+- HTML, _headers, _redirects, service-worker source, new routes, and structural changes are intentionally excluded. The applicator rejects service-worker JavaScript, _headers and _redirects even where their filename extension would otherwise be allowed. Put those changes in the source/archive and use the full direct-release workflow.
 - Do not put credentials, visitor information, or private data in this directory.
 - Keep an override here until its change is merged into the main CURIOID source archive. Full builds reapply retained overrides, so the hotfix does not silently disappear.
 
 ## One-time release credential
 
-GitHub Actions needs a repository secret named CLOUDFLARE_API_TOKEN. Create a Cloudflare Account API token with Account / Cloudflare Pages / Edit permission and add it under the repository's Settings, Secrets and variables, Actions. The account ID is already configured in the workflows. Without this secret, the full-release workflow can still build and save its verified root artifact, but it does not deploy. The fast-patch workflow still validates and saves the patched artifact, then clearly skips the publish step. It never claims a change is live until Wrangler deploy and public verification succeed.
+GitHub Actions needs a repository secret named CLOUDFLARE_API_TOKEN. These static overrides use the fast artifact workflow; they do not invoke the full Astro build. Create a Cloudflare Account API token with Account / Cloudflare Pages / Edit permission and add it under the repository's Settings, Secrets and variables, Actions. The account ID is already configured in the workflows. Without this secret, the full-release workflow can still build and save its verified root artifact, but it does not deploy. The fast-patch workflow still validates and saves the patched artifact, then clearly skips the publish step. It never claims a change is live until Wrangler deploy and public verification succeed.
 
 See the repository workflows:
 - .github/workflows/pages-direct-release.yml for full source releases.
