@@ -96,8 +96,15 @@ node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite Pages URLs to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
 run_logged "Re-export Pages edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
 
-# Apply retained static overrides to the hostname-root output before release checks.
-# This keeps the Pages Git build and manual artifact preflight on the same verified files.
+node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
+run_logged "Enhance compiled performance and image diagnostics" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
+node --check ../../.github/scripts/apply-interaction-fixes.mjs
+node --check ../../.github/scripts/assets/interaction-dismissals.js
+run_logged "Apply Basic/Expert and site-wide dismissal fixes" node ../../.github/scripts/apply-interaction-fixes.mjs dist
+node --check dist/interaction-dismissals.js
+
+# Apply retained static overrides after all output transforms, then validate their
+# Health Check SRI/cache pins and the offline shell before browser acceptance.
 node --check "$ROOT/.github/scripts/apply-live-overrides.mjs"
 if [[ -d "$ROOT/.github/live-overrides" ]] && find "$ROOT/.github/live-overrides" -type f ! -name README.md -print -quit | grep -q .; then
   run_logged "Apply retained static live overrides" node "$ROOT/.github/scripts/apply-live-overrides.mjs" dist "$ROOT/.github/live-overrides"
@@ -105,13 +112,6 @@ else
   echo "No retained static live overrides to apply."
 fi
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
-
-node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
-run_logged "Enhance compiled performance and image diagnostics" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
-node --check ../../.github/scripts/apply-interaction-fixes.mjs
-node --check ../../.github/scripts/assets/interaction-dismissals.js
-run_logged "Apply Basic/Expert and site-wide dismissal fixes" node ../../.github/scripts/apply-interaction-fixes.mjs dist
-node --check dist/interaction-dismissals.js
 run_logged "Verify interaction and diagnostics release integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
 node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
 

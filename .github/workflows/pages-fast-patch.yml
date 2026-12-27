@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   patch:
-    name: Apply static patch and direct upload
+    name: Apply static patch and run preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -81,9 +81,9 @@ jobs:
         if: steps.patch.outputs.available == 'true'
         run: |
           set -Eeuo pipefail
-          node .github/scripts/apply-live-overrides.mjs website/v2/dist .github/live-overrides
           node .github/fast-patch/enhance-performance-diagnostics.mjs website/v2/dist
           node .github/scripts/apply-interaction-fixes.mjs website/v2/dist
+          node .github/scripts/apply-live-overrides.mjs website/v2/dist .github/live-overrides
           node .github/scripts/verify-diagnostics-integrity.mjs website/v2/dist
           node --check .github/scripts/apply-live-overrides.mjs
           node --check .github/fast-patch/enhance-performance-diagnostics.mjs
