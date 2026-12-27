@@ -175,4 +175,4 @@ for (const appRule of appStyleAllowlist.rules) {
   }
 }
 console.log('Pages security middleware generated and verified: global policy unchanged, Doors98 CSP preserved, and ' +
-  appStyleCspAllowlist.length + ' exact app route overrides. No unsafe-inline style directives.');
+  appStyleAllowlist.rules.length + ' exact app route overrides. No unsafe-inline style directives.');
