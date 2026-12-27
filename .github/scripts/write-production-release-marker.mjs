@@ -28,7 +28,13 @@ const record = {
   environment: isPagesBuild && branch === 'main' ? 'production' : 'build',
   deploymentUrl: pagesUrl || null,
 };
-const output = path.join(dist, '.well-known', 'curioid-release.json');
-fs.mkdirSync(path.dirname(output), { recursive: true });
-fs.writeFileSync(output, JSON.stringify(record, null, 2) + '\n', 'utf8');
+const serialized = JSON.stringify(record, null, 2) + '\n';
+const outputs = [
+  path.join(dist, 'curioid-release.json'),
+  path.join(dist, '.well-known', 'curioid-release.json'),
+];
+for (const output of outputs) {
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  fs.writeFileSync(output, serialized, 'utf8');
+}
 console.log('Production release marker written for ' + (record.commit || 'local build') + ' (' + record.environment + ').');

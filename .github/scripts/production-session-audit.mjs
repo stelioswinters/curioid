@@ -24,26 +24,31 @@ async function waitForExpectedRelease() {
   const started = Date.now();
   let last = null;
   let attempts = 0;
+  const markerPaths = ['curioid-release.json', '.well-known/curioid-release.json'];
   while (Date.now() - started < waitBudgetMs) {
     attempts += 1;
-    const url = new URL('.well-known/curioid-release.json', baseUrl);
-    url.searchParams.set('probe', String(Date.now()));
-    try {
-      const response = await fetch(url, {
-        headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
-        signal: AbortSignal.timeout(15000),
-      });
-      if (response.ok) {
-        const record = await response.json();
-        last = { status: response.status, record };
-        if (!expectedCommit || record.commit === expectedCommit) {
-          return { record, attempts, waitMs: Date.now() - started };
+    for (const markerPath of markerPaths) {
+      const url = new URL(markerPath, baseUrl);
+      url.searchParams.set('probe', String(Date.now()));
+      try {
+        const response = await fetch(url, {
+          headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
+          signal: AbortSignal.timeout(15000),
+        });
+        if (response.ok) {
+          const record = await response.json();
+          last = { path: markerPath, status: response.status, record };
+          const matchesCommit = !expectedCommit || record.commit === expectedCommit;
+          const isProduction = record.branch === 'main' && record.environment === 'production';
+          if (matchesCommit && isProduction) {
+            return { record, path: markerPath, attempts, waitMs: Date.now() - started };
+          }
+        } else {
+          last = { path: markerPath, status: response.status };
         }
-      } else {
-        last = { status: response.status };
+      } catch (error) {
+        last = { path: markerPath, error: cleanError(error.message || error) };
       }
-    } catch (error) {
-      last = { error: cleanError(error.message || error) };
     }
     await sleep(10000);
   }
@@ -346,16 +351,22 @@ const metricRows = report.samples.map(sample => {
     (m.sameOriginTransferBytes ?? 'n/a') + ' | ' + (m.longTaskCount ?? 'n/a') + ' |';
 });
 const health = report.health;
-const warningRows = (health?.warnings || []).map(item =>
-  '- **' + item.label + '**: ' + detailText(item.detail || item.message || 'Warning') + '.'
-);
-const failureRows = (health?.failures || []).map(item =>
-  '- **' + item.label + '**: ' + detailText(item.detail || item.message || 'Failure') + '.'
-);
-const performanceRows = (health?.performanceEvidence || []).map(item =>
-  '- **' + item.label + '** (' + (item.ok ? 'pass' : item.warning ? 'warning' : 'issue') + '): ' +
-  detailText(item.detail || 'No detail returned') + '.'
-);
+const warningRows = health?.summary
+  ? health.warnings.map(item =>
+    '- **' + item.label + '**: ' + detailText(item.detail || item.message || 'Warning') + '.'
+  )
+  : ['- Not evaluated because the Health Check did not complete.'];
+const failureRows = health?.summary
+  ? health.failures.map(item =>
+    '- **' + item.label + '**: ' + detailText(item.detail || item.message || 'Failure') + '.'
+  )
+  : ['- Not evaluated because the Health Check did not complete.'];
+const performanceRows = health?.summary
+  ? health.performanceEvidence.map(item =>
+    '- **' + item.label + '** (' + (item.ok ? 'pass' : item.warning ? 'warning' : 'issue') + '): ' +
+    detailText(item.detail || 'No detail returned') + '.'
+  )
+  : ['- Not collected because the Health Check did not complete.'];
 const lines = [
   '# CURIOID production session report',
   '',

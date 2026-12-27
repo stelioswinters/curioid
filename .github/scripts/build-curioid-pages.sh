@@ -147,14 +147,14 @@ for file in \
   dist/apps/duo/index.html \
   dist/workbench/index.html \
   dist/interaction-dismissals.js \
-  dist/.well-known/curioid-release.json; do
+  dist/curioid-release.json \\\n  dist/.well-known/curioid-release.json; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
 done
 
 node -e 'const fs=require("node:fs"); const rows=JSON.parse(fs.readFileSync("dist/app-thumbnails/manifest.json","utf8")); const app=rows.find(x=>x.id==="stillwater"); if (!app || !String(app.route||"").includes("apps/stillwater/")) throw new Error("Stillwater is missing or has an invalid root-based route."); console.log("Pages root output ready: " + rows.length + " app entries, including Stillwater.");'
 node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); const body=h.split("https://stelioswinters.com/curioid/").join(""); if (!h.includes("CURIOID") || body.includes("/curioid/")) throw new Error("Homepage still contains nested /curioid URLs."); if (!h.includes("https://stelioswinters.com/curioid/")) throw new Error("Primary-site canonical URL was not preserved.");'
 node -e 'const fs=require("node:fs"); const r=fs.readFileSync("dist/_redirects","utf8"); if (!r.includes("/curioid/* /:splat 301")) throw new Error("Legacy route redirects are missing.");'
-node -e 'const fs=require("node:fs"); const marker=JSON.parse(fs.readFileSync("dist/.well-known/curioid-release.json","utf8")); const expected=process.env.CF_PAGES_COMMIT_SHA; if (!expected || marker.commit!==expected || marker.branch!=="main" || marker.environment!=="production") throw new Error("The published release marker does not identify this exact Cloudflare production commit."); console.log("Release marker verified for " + marker.commit + ".");'
+node -e 'const fs=require("node:fs"); for (const file of ["dist/curioid-release.json","dist/.well-known/curioid-release.json"]) { const marker=JSON.parse(fs.readFileSync(file,"utf8")); const expected=process.env.CF_PAGES_COMMIT_SHA; if (!expected || marker.commit!==expected || marker.branch!=="main" || marker.environment!=="production") throw new Error("The published release marker does not identify this exact Cloudflare production commit: " + file); } console.log("Root and well-known release markers verified for " + process.env.CF_PAGES_COMMIT_SHA + ".");'
 
 node --check ../../.github/scripts/static-preview-server.mjs
 node ../../.github/scripts/static-preview-server.mjs dist 4321 / > /tmp/curioid-pages-preview.log 2>&1 &

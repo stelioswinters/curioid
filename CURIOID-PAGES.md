@@ -52,7 +52,7 @@ These browser and route checks ran against the production build in Cloudflare's 
 
 The production session diagnostics workflow runs Playwright against `https://curioid.pages.dev/`. It waits until the public release marker identifies the exact Git commit being tested, then records cold and warm desktop/mobile homepage loads plus focused Workbench, Doors98 and Stillwater loads. It also runs the live Site Control Panel Health Check and stores the full check inventory, warnings, failures and performance evidence as a workflow artifact.
 
-The marker is published at `/.well-known/curioid-release.json`. It includes the Pages commit, branch, site version and build timestamp so a report can be matched to the deployed release.
+The marker is published at `/curioid-release.json` and also at `/.well-known/curioid-release.json`. The root-level copy is the primary check. Both include the Pages commit, branch, site version and build timestamp so a report can be matched to the deployed release.
 
 These are synthetic browser sessions against the live production site. They measure real production assets and responses from the GitHub-hosted runner's location, but they are not field-user percentiles or real-user monitoring. No visitor form data or saved project content is collected.
 
