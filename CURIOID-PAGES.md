@@ -56,7 +56,7 @@ The remaining 8 warnings are real observations and must not be hidden or relabel
 
 ## Publishing workflow
 
-The GitHub source remains connected as the code source of record. Cloudflare Pages preview and production Git-triggered deployments are disabled. Publishing is handled by the dedicated direct-upload workflows described in the current publishing architecture below.
+The GitHub source remains connected as the code source of record. Cloudflare Pages preview and production Git-triggered deployments are disabled. Publishing is handled by the dedicated direct-upload workflows described in the current publishing architecture below. Full Astro builds trigger only for CURIOID.zip or the explicitly enumerated output-generating scripts and homepage assets. Static patches, diagnostic-helper changes, integrity-check updates and live-verification changes use the fast artifact lane and do not rebuild Astro.
 
 A Cloudflare Pages Direct Upload API smoke test successfully created and removed a temporary preview deployment. The API sequence is: obtain a project upload token, check which manifest hashes are missing, upload only missing assets, then create a deployment with a manifest and the Pages `_headers` / `_redirects` configuration. For future release batches, prefer this direct-upload path over repeated Git-connected rebuilds. Keep the existing GitHub source connected for source history and recovery.
 
