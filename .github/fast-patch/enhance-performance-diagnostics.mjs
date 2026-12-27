@@ -319,7 +319,8 @@ async function main() {
       "        if (lcp !== null && lcp > 2500) warnings.push('LCP sample exceeds 2.5 s');",
       "        if (cls > .1) warnings.push('CLS sample exceeds 0.1');",
       "        if (p75 !== null && p75 > 200) warnings.push('interaction p75 exceeds 200 ms');",
-      "        if (longFrames.length) warnings.push(longFrames.length + ' long animation frame(s) observed');",
+      "        if (scriptBlockingFrames.length) warnings.push(scriptBlockingFrames.length + ' long animation frame(s) with >=50 ms main-thread blocking');
+        if (forcedLayoutMs >= 50) warnings.push('forced style/layout activity exceeds 50 ms');",
       "        const sampled = lcp !== null || layoutEntries.length > 0 || p75 !== null || frameEntries.length > 0;",
       "        const detail = 'Current-session only, not field Web Vitals: LCP=' + (lcp === null ? 'not sampled' : Math.round(lcp) + ' ms') +",
       "          '; LCP element=' + lcpTarget + (lcpAsset ? ' (' + lcpAsset + ')' : '') +",

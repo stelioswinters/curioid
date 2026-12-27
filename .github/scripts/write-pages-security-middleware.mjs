@@ -24,6 +24,19 @@ if (!globalRule) throw new Error('Global /* security rule is missing.');
 for (const name of required) {
   if (!globalRule.headers?.[name]) throw new Error('Global security header is missing: ' + name);
 }
+const globalCsp = globalRule.headers['Content-Security-Policy'];
+const stillwaterStyleHashes = [
+  "'sha256-KvYH/VodB6ayGDmCQrwMMEpqZJnbZMkpxbn1nJAtLMQ='",
+  "'sha256-hSAkS972ubaRwtEpBEPMgN5cJKBdC67q8RZrPRQX0fo='",
+  "'sha256-LdMsu9tk+yDOKYcyX412RG3lRHN7NNKeDrnqAdiWfGc='",
+];
+const styleElementPolicy = globalCsp.split(';').find(part => /^\s*style-src-elem\s+/i.test(part)) || '';
+if (!stillwaterStyleHashes.every(hash => styleElementPolicy.includes(hash))) {
+  throw new Error('Global CSP is missing one or more exact observed Stillwater style hashes.');
+}
+if (/style-src-elem[^;]*'unsafe-inline'/i.test(globalCsp)) {
+  throw new Error('Global style-src-elem policy must not use unsafe-inline.');
+}
 for (const rule of policy.rules) {
   if (typeof rule.pattern !== 'string' || !rule.pattern.startsWith('/')) {
     throw new Error('Unsupported Pages header pattern: ' + String(rule.pattern));
