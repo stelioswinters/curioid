@@ -38,15 +38,21 @@ async function refreshHtmlIntegrity() {
     }
   }
   await walk(dist);
-  let updates = 0;
+  let integrityUpdates = 0;
+  let imageDecodeHints = 0;
   for (const page of pages) {
     const original = await fs.readFile(page.absolute, 'utf8');
+    const prepared = original.replace(/<img\b[^>]*>/gi, tag => {
+      if (/\bdecoding\s*=/i.test(tag) || /\bloading\s*=\s*(["'])eager\1/i.test(tag)) return tag;
+      imageDecodeHints += 1;
+      return tag.replace(/\s*\/?>$/, ending => ' decoding="async"' + ending);
+    });
     const pageDirectory = path.posix.dirname('/' + page.relative) + '/';
-    const tags = [...original.matchAll(/<(?:script|link|img|audio|video|source)\b[^>]*>/gi)];
+    const tags = [...prepared.matchAll(/<(?:script|link|img|audio|video|source)\b[^>]*>/gi)];
     let updated = '';
     let cursor = 0;
     for (const match of tags) {
-      updated += original.slice(cursor, match.index);
+      updated += prepared.slice(cursor, match.index);
       let tag = match[0];
       const integrity = tag.match(/\bintegrity\s*=\s*(["'])(.*?)\1/i);
       const source = tag.match(/\b(?:src|href)\s*=\s*(["'])(.*?)\1/i);
@@ -64,7 +70,7 @@ async function refreshHtmlIntegrity() {
                 const next = algorithms.map(name => sri(bytes, name)).join(' ');
                 if (next !== integrity[2]) {
                   tag = tag.replace(integrity[0], 'integrity=' + integrity[1] + next + integrity[1]);
-                  updates += 1;
+                  integrityUpdates += 1;
                 }
               }
             } catch (error) {
@@ -76,10 +82,10 @@ async function refreshHtmlIntegrity() {
       updated += tag;
       cursor = match.index + match[0].length;
     }
-    updated += original.slice(cursor);
+    updated += prepared.slice(cursor);
     if (updated !== original) await fs.writeFile(page.absolute, updated);
   }
-  return updates;
+  return { integrityUpdates, imageDecodeHints };
 }
 
 async function main() {
@@ -87,6 +93,24 @@ async function main() {
   let patched = false;
   if (!health.includes(marker)) {
     const paintStart = "      await run('Current-session paint and interaction signals', () => {";
+    const imageCheck = [
+      "      await run('Image decode and layout stability', () => {",
+      "        const images = [...document.images];",
+      "        const eligible = images.filter(image => image.getAttribute('loading') !== 'eager');",
+      "        const notAsync = eligible.filter(image => image.getAttribute('decoding') !== 'async');",
+      "        const missingDimensions = images.filter(image => !(Number(image.getAttribute('width')) > 0 && Number(image.getAttribute('height')) > 0));",
+      "        const loadedBroken = images.filter(image => image.currentSrc && image.complete && image.naturalWidth === 0);",
+      "        const lazy = images.filter(image => image.getAttribute('loading') === 'lazy').length;",
+      "        const detail = images.length + ' image(s); ' + lazy + ' explicitly lazy-loaded; ' + (eligible.length - notAsync.length) + '/' + eligible.length + ' non-eager images request async decoding; ' + missingDimensions.length + ' lack intrinsic width/height; ' + loadedBroken.length + ' completed image loads are broken. Missing dimensions can cause layout shifts; async decoding can reduce image decode work on the main thread.';",
+      "        return { ok:notAsync.length === 0 && missingDimensions.length === 0 && loadedBroken.length === 0, warning:notAsync.length > 0 || missingDimensions.length > 0 || loadedBroken.length > 0, detail };",
+      "      }, 'Performance');",
+      ""
+    ].join('\\n');
+    if (!health.includes("await run('Image decode and layout stability'")) {
+      const imageInsert = health.indexOf(paintStart);
+      if (imageInsert < 0 || health.indexOf(paintStart, imageInsert + paintStart.length) >= 0) throw new Error('Could not locate a unique image diagnostics insertion point.');
+      health = health.slice(0, imageInsert) + imageCheck + '\n' + health.slice(imageInsert);
+    }
     const paintEnd = "      }, 'Performance');";
     const paintBlock = [
       "      await run('Current-session paint and interaction signals', () => {",
@@ -213,13 +237,13 @@ async function main() {
   }
   await fs.writeFile(workerPath, worker);
 
-  const integrityUpdates = await refreshHtmlIntegrity();
+  const { integrityUpdates, imageDecodeHints } = await refreshHtmlIntegrity();
   for (const file of [healthPath, panelPath, workerPath]) {
     const { spawnSync } = await import('node:child_process');
     const check = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
     if (check.status !== 0) throw new Error('JavaScript syntax check failed for ' + file + ': ' + (check.stderr || check.stdout));
   }
-  console.log((patched ? 'Added ' + marker : 'Attribution marker already present') + '; refreshed lazy Health Check pin and URL key; updated ' + integrityUpdates + ' HTML SRI reference(s); bumped offline cache to ' + nextCache + '.');
+  console.log((patched ? 'Added ' + marker : 'Attribution marker already present') + '; refreshed lazy Health Check pin and URL key; updated ' + integrityUpdates + ' HTML SRI reference(s); added async decode hints to ' + imageDecodeHints + ' non-eager image(s); bumped offline cache to ' + nextCache + '.');
 }
 
 await main().catch(error => {
