@@ -322,14 +322,30 @@ try {
         recordFailure(expectedName + ' results must each include a visible description.');
       }
       if (category === 'listen') {
-        const listenRoutes = await page.locator('#intent-search-results .intent-search-card')
-          .evaluateAll(cards => cards.map(card => new URL(card.href).pathname));
-        const missingListenRoutes = requiredListenExperiences.filter(id =>
-          !listenRoutes.some(route => route.includes('/apps/' + id + '/')),
+        const listenEntries = await page.locator('#intent-search-results .intent-search-card')
+          .evaluateAll(cards => cards.map(card => {
+            let url = null;
+            try { url = new URL(card.href, location.href); } catch {}
+            return {
+              id: card.dataset.experienceId || '',
+              path: url ? url.pathname : '',
+              sameOrigin: Boolean(url && url.origin === location.origin),
+            };
+          }));
+        const missingListenApps = requiredListenExperiences.filter(id =>
+          !listenEntries.some(entry => entry.id === id),
         );
-        if (listenRoutes.length !== requiredListenExperiences.length || missingListenRoutes.length) {
-          recordFailure('LISTEN must render all seven distinct app routes. Found ' +
-            listenRoutes.length + '; missing: ' + missingListenRoutes.join(', ') + '.');
+        const invalidListenRoutes = listenEntries.filter(entry =>
+          !entry.sameOrigin || !entry.path.startsWith('/apps/'),
+        );
+        const distinctListenRoutes = new Set(listenEntries.map(entry => entry.path).filter(Boolean));
+        if (listenEntries.length !== requiredListenExperiences.length ||
+            missingListenApps.length || invalidListenRoutes.length ||
+            distinctListenRoutes.size !== requiredListenExperiences.length) {
+          recordFailure('LISTEN must render all seven distinct app cards with valid same-origin app routes. Found ' +
+            listenEntries.length + '; missing app IDs: ' + missingListenApps.join(', ') +
+            '; invalid routes: ' + invalidListenRoutes.map(entry => entry.id + '=' + entry.path).join(', ') +
+            '; entries: ' + JSON.stringify(listenEntries) + '.');
         }
       }
       await page.locator('#intent-search-results .intent-results-back').click();

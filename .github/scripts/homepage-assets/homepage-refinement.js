@@ -262,6 +262,7 @@ function buildSearchCard(source){
   const anchor=document.createElement('a');
   anchor.className='intent-search-card';
   anchor.href=link.href;
+  anchor.dataset.experienceId=source.dataset.experienceId||'';
   const art=document.createElement('span');
   art.className='intent-search-card-art';
   const thumbnail=document.createElement('img');
