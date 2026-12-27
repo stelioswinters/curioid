@@ -170,9 +170,13 @@ async function main() {
       "      }, 'Performance');"
     ].join('\n');
     health = replaceBlock(health, duplicateStart, duplicateEnd, duplicateBlock, 'duplicate resource attribution');
+    if (!health.includes('/* CURIOID 2.1 Health Check.')) {
+      throw new Error('Could not place the performance attribution version marker in the Health Check module.');
+    }
     health = health.replace('/* CURIOID 2.1 Health Check.', '/* ' + marker + ' */\n/* CURIOID 2.1 Health Check.');
     patched = true;
   }
+  if (!health.includes(marker)) throw new Error('Performance attribution patch did not leave its version marker.');
 
   if (patched) await fs.writeFile(healthPath, health);
 
