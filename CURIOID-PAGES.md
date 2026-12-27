@@ -354,3 +354,60 @@ None of those failed builds reached the deploy stage or replaced production.
 2. On build success, verify the lazy Basic/Expert Panel browser acceptance, live Health Check header read, homepage target sizes, Stories title, and the full 58/58 app-entry audit.
 3. Confirm the same deployment ID and commit are both latest and canonical in Cloudflare before describing these changes as live.
 4. Check CodeQL for `2fb3fb8...` and retain any real warnings as warnings rather than suppressing them.
+
+
+## Confirmed homepage diagnostics and QOL production release (2026-12-27 11:32 UTC)
+
+This section supersedes the earlier candidate/pending status in the previous QOL handover. The release completed successfully and was independently confirmed as the canonical production deployment in the Cloudflare Pages project record.
+
+- Production repository branch: `main`.
+- Deployed source commit: `7ea917d0f53e36bb033edb5b4d856bfd64ed2eae98bf0a4064675954c802512b` (`Assert the Control Panel leaves Settings closed`).
+- Cloudflare Pages deployment: `320e8a96-3b91-4a53-aa2b-3d013adc4c09`.
+- Final deployment status: queued, initialize, clone, build, and deploy all successful.
+- Cloudflare's project record reports this same deployment ID and source commit as both the latest and canonical production deployment.
+- Stable production domain: `https://curioid.pages.dev/`.
+- Deployment URL: `https://320e8a96.curioid.pages.dev/`.
+- Pages build command/output remain `bash .github/scripts/build-curioid-pages.sh` and `website/v2/dist`; production branch remains `main`, previews remain disabled.
+
+### Delivered QOL and debugging changes
+
+- The Expert-only Site Control Panel is lazy-loaded. Basic-mode visitors do not download the full Panel module on first load. The module is fetched after Expert mode is selected, or when the Panel entry is focused, hovered, or activated. Exact SHA-384 SRI and anonymous CORS are retained, with a visible load-failure message.
+- The Health Check remains lazy and SRI-pinned. Its failure path retains a local downloadable fallback report.
+- Fixed the actual Settings/Control Panel dismissal defect. The original Panel close listener reopened Settings in Expert mode. The build overlay now replaces that exact listener so dismissal leaves Settings closed and returns focus to the Settings summary. The build also asserts the old reopen handler is absent, preventing a future overlay refresh from silently restoring it.
+- Improved the global close handling and browser acceptance so Settings and the Panel are both confirmed closed after dismissal.
+- The 17 homepage card links identified in the supplied report now have a 32px minimum height. The Stories heading is allowed to wrap inside its layout track instead of clipping.
+- Updated the Health Check homepage response-header probe from HEAD to a same-origin GET with a one-byte Range request and retries. Production header requirements remain enforced: HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, and the required CSP directives are not weakened to silence preview-only warnings.
+- Optimized repeat visits: versioned static scripts, styles, workers, and fonts can use cache-first responses with a cache name derived from shipped static asset contents. HTML page navigation remains network-first with offline fallback.
+- Removed the Expert Control Panel and Health Check bundles from the initial offline-shell pre-cache. The shared dismissal controller remains available in the offline shell.
+- Added a narrowly scoped cleanup for the old `/curioid/` service-worker registration on the `curioid.pages.dev` root homepage. It unregisters only that exact obsolete scope and does not delete Cache Storage or application data.
+- Enhanced image decoding diagnostics and applied asynchronous decoding hints to 90 non-eager images.
+
+### Final release verification
+
+All required Cloudflare build stages and gates passed:
+
+- Dependency installation and npm security audit.
+- Astro production build, type/accessibility checks, release checks, route-root rewrite, and edge-policy export.
+- Final Health Check, Control Panel and site-wide interaction integrity.
+- Final Pages asset/SRI integrity: 81 HTML pages, 100 images (100/100 non-eager async), 134 local SRI references, 0 missing local assets/mismatches, and 0 malformed HTML closing tags.
+- Browser acceptance: homepage, Basic/Expert, keyboard focus, 320px layout, offline interactions, Workbench search, Escape recovery, and 10 core app routes.
+- Control Panel browser acceptance: Basic/Expert gating, all 11 sections, Overview-first, Quick Find, lazy diagnostics, report download, Basic reset, and 390px mobile layout.
+- WCAG 2.1 A/AA audit on tested pages: no violations detected.
+- Live app-entry audit: 58/58 routes passed, 0 failed routes, 0 console errors, and 0 failed requests.
+- Cloudflare parsed 2 redirect rules and 7 response-header rules, uploaded the changed assets, and reported `Success: Your site was deployed!`.
+- GitHub CodeQL security analysis for commit `7ea917d...` completed successfully.
+
+The supplied baseline report showed 111/121 passing checks, 10 warnings, 0 issues, a clipped Stories heading, 17 small targets, and 16.9-second current-session LCP. The later browser preview runs recorded much faster current-session LCP observations (132–156 ms on those runs), 0 slow resources, 0 duplicate resource URLs, and no document layout shifts. These are local browser-session observations, not field Web Vitals or a production-user percentile; do not present them as such.
+
+### Deployment/test boundary
+
+The Chromium, Control Panel, WCAG, and 58-app entry checks ran against the generated Pages build in Cloudflare's build environment before asset upload. Cloudflare independently confirmed successful publication and the same deployment as canonical production. This release log does not claim a separate, manually operated external browser session against the public domain.
+
+Earlier candidate builds failed before upload while stale eager-SRI assumptions and the Panel Settings-reopen behavior were being corrected. Those attempts did not replace production. The final candidate above passed all gates and became canonical.
+
+### Ongoing production release rules
+
+- Commits affecting site source and build scripts on `main` trigger Cloudflare Pages production publishing.
+- Markdown-only changes matching `*.md` are excluded from Pages builds.
+- `CURIOID Pages Build and QA` and `CURIOID Fast Patch Artifact Preflight` remain manual QA/preflight workflows, not production publishers.
+- Do not use Wrangler Direct Upload against this Git-integrated Pages project.
