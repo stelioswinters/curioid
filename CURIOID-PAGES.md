@@ -27,23 +27,23 @@ Do not use Wrangler Direct Upload for this Git-integrated Pages project. The man
 
 ## Latest confirmed production release
 
-- Deployment: `9320453a-60e0-46f0-9b30-0e137f796bb9`
-- Source commit: `76822ba280655cfff7d8dfba591f68bbd62dc36b34ca1f325f822a4e09ea2dee`
+- Deployment: `20e3ed24-6841-4796-bd09-38c06018512e`
+- Source commit: `bda3c8709f0bf5bdc1a6605d3a3da73804b20b01addb51cda7ef6657cf87c2bb`
 - Release date: 27 December 2026
 - Site version: `0.3.651`
 - Status: Cloudflare build and production deployment succeeded; this is the canonical Pages deployment.
-- Public deployment alias: https://9320453a.curioid.pages.dev/
+- Public deployment alias: https://20e3ed24.curioid.pages.dev/
 - Pages Functions middleware: detected at repository-root `/functions`, compiled successfully and active in production.
-- Production-session workflow: GitHub Actions run `52130882805`, completed successfully against this exact commit.
+- Production-session workflow: GitHub Actions run `52139015969`, completed successfully against this exact commit.
 
 ### Build and route verification
 
 - The build's interactive live app-entry audit passed 58 of 58 catalogue apps, with zero failed entries, zero console errors and zero failed requests.
-- The production-session browser report independently completed against the exact deployed commit.
+- Browser acceptance passed for homepage navigation, Basic/Expert mode, keyboard focus, 320px layout, offline interaction, Workbench search, Escape recovery and 10 core app routes.
 - App route safety: 58 of 58 catalogue routes resolve within the active CURIOID origin and base path.
 - App route delivery: 58 of 58 returned successful HTML responses with titles.
 - Thumbnail integrity: 58 of 58 passed MIME, byte-length, origin and RIFF/WEBP signature checks.
-- STRATUM V audio-stability patch passed its DSP canary: 20,480 stereo frames, finite output, distinct left/right channels and peak amplitude 0.788. The production patch adds smoother per-voice gains, output protection, error fallback and telemetry.
+- Runtime LISTEN/WORK taxonomy: the homepage build helper adds `pendulum-choir` to the LISTEN runtime set and verifies `espen-pro` remains in WORK; all matching HTML card placements are updated and checked.
 
 ### Latest production-session measurements
 
@@ -51,18 +51,37 @@ Ten synthetic cold and warm Chromium sessions were measured against the live pro
 
 | Route/session | Cold TTFB | Cold LCP | Warm TTFB | Warm LCP |
 | --- | ---: | ---: | ---: | ---: |
-| Homepage desktop | 59 ms | 292 ms | 24 ms | 164 ms |
-| Homepage mobile | 32 ms | 252 ms | 23 ms | 140 ms |
-| Workbench | 45 ms | 160 ms | 38 ms | 72 ms |
-| Doors98 | 36 ms | 196 ms | 25 ms | 88 ms |
-| Stillwater | 67 ms | 164 ms | 17 ms | 52 ms |
+| Homepage desktop | 109 ms | 384 ms | 26 ms | 124 ms |
+| Homepage mobile | 63 ms | 344 ms | 23 ms | 164 ms |
+| Workbench | 42 ms | 196 ms | 20 ms | 60 ms |
+| Doors98 | 43 ms | 168 ms | 41 ms | 108 ms |
+| Stillwater | 26 ms | 128 ms | 22 ms | 236 ms |
 
 - All ten samples recorded CLS 0.000 and zero long tasks.
 - Browser errors: zero console errors, zero page errors, zero failed same-origin requests and zero same-origin HTTP errors.
-- The Stillwater style-policy issue is resolved. Its three observed inline-style hashes are explicitly authorized in `style-src-elem`; no `unsafe-inline` allowance was added.
-- No CSP violation events were observed in the production Health Check session.
+- The Stillwater CSP verification passed on both cold and warm sessions, and no Stillwater CSP violation events were recorded.
 
 These are synthetic browser measurements from a GitHub-hosted runner. They describe the production response and assets from that runner's location; they are not field-user percentiles or real-user monitoring.
+
+### Stillwater Content Security Policy verification
+
+The production audit independently verified the exact three observed style hashes against both the actual response header and Stillwater's own CSP meta policy:
+
+- Cold response: HTTP 200, effective directive `style-src-elem`, all 3 of 3 hashes present; one meta policy, all hashes present.
+- Warm response: HTTP 200, effective directive `style-src-elem`, all 3 of 3 hashes present; one meta policy, all hashes present.
+- Neither effective style directive contains `unsafe-inline`.
+- Stillwater-specific CSP violations: 0.
+- Stillwater console errors: 0.
+
+The approved hashes are:
+
+- `sha256-KvYH/VodB6ayGDmCQrwMMEpqZJnbZMkpxbn1nJAtLMQ=`
+- `sha256-hSAkS972ubaRwtEpBEPMgN5cJKBdC67q8RZrPRQX0fo=`
+- `sha256-LdMsu9tk+yDOKYcyX412RG3lRHN7NNKeDrnqAdiWfGc=`
+
+The global Pages response middleware applies the generated edge policy to actual outgoing responses. Its build-time tests preserve route-specific policies, including the restrictive Doors98 preview CSP. Builds fail if the approved Stillwater inline-style hashes disappear from the built styles, response policy or Stillwater meta policy, or if `unsafe-inline` is introduced into the relevant style directive.
+
+The two CSP events recorded elsewhere in the production session came from the deliberate WebAssembly compile canary in the Health Check page. The production gate counts Stillwater route violations separately and does not misclassify that intentional capability test as a Stillwater regression.
 
 ### Production response-header verification
 
@@ -75,27 +94,28 @@ The Pages stable hostname returned HTTP 200 with all six required security heade
 - `Content-Security-Policy` with restrictive script, object, base, form and frame directives, including the three exact Stillwater style hashes
 - `X-Content-Type-Options: nosniff`
 
-The Pages response middleware applies the generated edge policy to actual outgoing responses. Its build-time tests preserve route-specific policies, including the restrictive Doors98 preview CSP.
-
-The direct Node probe against the primary custom domain received HTTP 403 with `cf-mitigated: challenge` from the GitHub-hosted runner. That challenge response is not the site's application response, so its HSTS value is inconclusive. The custom-domain homepage, Stillwater, Doors98 and Workbench pages were independently retrievable as HTML. Do not treat the automated challenge response as proof that the custom-domain application is unavailable or weaken bot protections to bypass this test.
+The direct Node probe against the primary custom domain received HTTP 403 with `cf-mitigated: challenge` from the GitHub-hosted runner. That challenge response is not the site's application response, so its HSTS value is inconclusive. Do not treat the automated challenge response as proof that the custom-domain application is unavailable or weaken bot protections to bypass this test.
 
 ### Latest Health Check findings
 
 The production Health Check returned HTTP 200 and recorded:
 
-- 119 of 121 checks passed.
-- 2 warnings.
+- 150 of 156 checks passed.
+- 6 warnings.
 - 0 failures.
-- Duration: approximately 2.2 seconds.
+- Duration: approximately 2.1 seconds.
 - 58 of 58 app routes and 58 of 58 thumbnails passed.
 - Image decode and layout stability passed: 95 images, 94 lazy-loaded, all 95 non-eager images request async decoding, zero missing intrinsic dimensions and zero broken images.
 - Resource budget passed: 21 initial resource entries, approximately 755 KB measurable transfer, zero slow resources and zero duplicate URLs.
-- The frame warning is corrected to identify actual main-thread blocking and forced layout. A frame was observed, but no frame attributed 50 ms or more of main-thread blocking and forced layout was 0 ms.
 
-The two remaining warnings are environment or policy limitations, not application failures:
+The remaining warnings are:
 
-- WebGPU adapter discovery: WebGPU is exposed, but the GitHub-hosted browser has no usable adapter. WebGL and CPU fallbacks remain available.
+- WebGPU adapter discovery: the GitHub-hosted browser has no usable adapter. WebGL and CPU fallbacks remain available.
 - WebAssembly compile canary: the global script policy deliberately blocks WebAssembly compilation. JavaScript, WebGL and CPU fallbacks remain available. Keep this restriction unless a real application requirement for WebAssembly is confirmed and the security trade-off is reviewed.
+- Duplicate app IDs across 70 homepage card placements: 57 unique apps are present, and repeated appearances are expected cross-category placements. The diagnostic currently reports these as a warning.
+- Intent placement sanity: the check reports specialist tools correctly placed in WORK (4/4), but reports 0/3 simulations in EXPERIMENT despite those IDs being in the runtime experiment set. Treat this as an outstanding diagnostics/runtime-alignment item until the exact check path is reconciled.
+- Minimum pointer target size: two 15×15 homepage settings checkboxes are below 24 CSS px and require a layout adjustment or documented accessibility exception.
+- Same-origin resource compression evidence: only 3 of 143 measurable resources showed encoded-size savings in this runner's sample. Review resource-level compression and cache effects before changing hosting behavior.
 
 Do not weaken the required response-header policy or CSP just to turn expected capability limitations into green checks.
 
