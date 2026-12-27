@@ -34,7 +34,7 @@ Wrangler uses Pages content hashes, so unchanged assets can be reused rather tha
 
 ## One-time release credential
 
-GitHub Actions needs a repository secret named CLOUDFLARE_API_TOKEN. Create a Cloudflare Account API token with Account / Cloudflare Pages / Edit permission and add it under the repository's Settings, Secrets and variables, Actions. The account ID is already configured in the workflows. Without this secret, the full-release workflow can still build and save its verified root artifact, but it does not deploy. The fast-patch workflow stops rather than pretending a patch went live.
+GitHub Actions needs a repository secret named CLOUDFLARE_API_TOKEN. Create a Cloudflare Account API token with Account / Cloudflare Pages / Edit permission and add it under the repository's Settings, Secrets and variables, Actions. The account ID is already configured in the workflows. Without this secret, the full-release workflow can still build and save its verified root artifact, but it does not deploy. The fast-patch workflow still validates and saves the patched artifact, then clearly skips the publish step. It never claims a change is live until Wrangler deploy and public verification succeed.
 
 See the repository workflows:
 - .github/workflows/pages-direct-release.yml for full source releases.
