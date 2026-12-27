@@ -66,6 +66,9 @@ run_logged() {
 run_logged "Install dependencies" npm install --save-dev @types/node@^22
 run_logged "Dependency security audit" npm audit --audit-level=low
 run_logged "Astro production build" npm run build
+node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
+node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
+run_logged "Production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
 run_logged "Install Playwright Chromium" npx playwright install chromium
 run_logged "Capture app thumbnails" node ../../.github/scripts/capture-app-thumbnails.mjs
 run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-output.mjs dist

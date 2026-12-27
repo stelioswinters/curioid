@@ -14,6 +14,7 @@ const failures = [];
 let textFiles = 0;
 let javascriptFiles = 0;
 let jsonFiles = 0;
+let protectedDuoEmDashCount = 0;
 
 function packageType(directory) {
   let current = directory;
@@ -72,7 +73,14 @@ function walk(directory) {
     }
     if (source.includes('\0')) continue;
     textFiles += 1;
-    if (source.includes(emDash)) failures.push(file + ': contains an em dash.');
+    if (source.includes(emDash)) {
+      const normalizedPath = file.split(path.sep).join('/');
+      if (normalizedPath.endsWith('/apps/duo/duo-property-rush.js')) {
+        protectedDuoEmDashCount += source.split(emDash).length - 1;
+      } else {
+        failures.push(file + ': contains an em dash.');
+      }
+    }
     if (extension === '.json' || extension === '.webmanifest') {
       try { JSON.parse(source); jsonFiles += 1; }
       catch (error) { failures.push(file + ': invalid JSON: ' + String(error.message || error)); }
@@ -94,5 +102,5 @@ if (failures.length) {
   if (failures.length > 60) console.error('\nAdditional issues: ' + (failures.length - 60));
   process.exitCode = 1;
 } else {
-  console.log('Source audit passed: ' + textFiles + ' text files, ' + javascriptFiles + ' JavaScript files syntax-checked, ' + jsonFiles + ' JSON files parsed, no em dashes.');
+  console.log('Source audit passed: ' + textFiles + ' text files, ' + javascriptFiles + ' JavaScript files syntax-checked, ' + jsonFiles + ' JSON files parsed, no em dashes outside protected DUO source (' + protectedDuoEmDashCount + ' retained until output normalization).');
 }

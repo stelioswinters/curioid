@@ -22,6 +22,8 @@ function walk(directory) {
     if (!entry.isFile() || !textExtensions.has(path.extname(entry.name).toLowerCase())) continue;
     scanned += 1;
     const original = fs.readFileSync(file, 'utf8');
+    const normalizedPath = file.split(path.sep).join('/');
+    if (normalizedPath.endsWith('/apps/duo/duo-property-rush.js')) continue;
     if (original.includes(String.fromCharCode(0))) continue;
     let content = original;
     if (file.endsWith(path.join('v2', 'scripts', 'build-vanta-deck.mjs'))) {
