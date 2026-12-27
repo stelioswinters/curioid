@@ -45,7 +45,7 @@ function walk(directory) {
       }
     }
     const matches = content.split(emDash).length - 1;
-    if (matches === 0) continue;
+    if (matches === 0 && content === original) continue;
     content = content.replaceAll(emDash, '-');
     fs.writeFileSync(file, content, 'utf8');
     changedFiles += 1;
