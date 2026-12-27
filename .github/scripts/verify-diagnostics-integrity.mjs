@@ -44,7 +44,9 @@ const healthSri = sri(healthBytes);
 
 const panelSri = sri(panelBytes);
 if (!healthSource.includes('CURIOID_PERFORMANCE_ATTRIBUTION_V1')
-  || !healthSource.includes('CURIOID_IMAGE_DECODE_DIAGNOSTICS_V1')) {
+  || !healthSource.includes('CURIOID_IMAGE_DECODE_DIAGNOSTICS_V1')
+  || !healthSource.includes('CURIOID_DIAGNOSTICS_BATCHING_V1')
+  || !healthSource.includes('CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1')) {
   throw new Error('Performance attribution or image-decode diagnostics marker is missing from the built Health Check module.');
 }
 for (const requiredEvidence of [
@@ -54,6 +56,8 @@ for (const requiredEvidence of [
   'Duplicate evidence:',
   'Image decode and layout stability',
   'completed image loads are broken',
+  'with >=50 ms main-thread blocking',
+  'forced layout)',
 ]) {
   if (!healthSource.includes(requiredEvidence)) {
     throw new Error('Built Health Check module is missing performance evidence: ' + requiredEvidence);
