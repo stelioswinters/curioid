@@ -89,3 +89,19 @@ To prevent every source change from initiating a full deployment:
 - `.github/workflows/deploy.yml` is now manual-dispatch only; it no longer runs a second GitHub Pages build/publish for every push. CodeQL remains separately triggered by source changes.
 
 The Cloudflare Pages Direct Upload API has been smoke-tested successfully: project upload token acquisition, asset upload, direct preview deployment creation and deletion were verified. The BLAKE3 content-hash manifest for the current Pages output was also checked against the Pages asset store; unchanged assets can be reused, so a small direct release need not transfer the full site. A complete production release through the Direct Upload API has not yet been executed; use it for the next deliberate batch after verifying its final manifest and changed asset set. Do not claim a full direct release until one succeeds.
+
+## Primary-domain edge security verification
+
+The GitHub deployment job's direct public-response smoke test against `https://stelioswinters.com/curioid/` returned HTTP 200 and independently confirmed the following response headers:
+
+- `X-CURIOID-Edge-Policy: v1`
+- `Strict-Transport-Security: max-age=31536000`
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: SAMEORIGIN`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy`
+- `Content-Security-Policy`, including `object-src 'none'`, `base-uri 'self'`, and `frame-ancestors 'self'`
+
+Cloudflare API inspection independently confirms the `curioid-edge-security` Worker is deployed (version 1) and attached to both primary-domain routes `stelioswinters.com/curioid` and `stelioswinters.com/curioid/*`. The Worker loads the generated `/curioid/edge-security-policy.json` and fails closed if the policy or mandatory security directives are absent.
+
+The 3 header-visibility warnings in the Pages-hosted Health Check are expected for the alternate `curioid.pages.dev` hostname: it is not covered by the primary-domain Worker routes. They do not mean the primary `stelioswinters.com/curioid/` response is missing those headers; the primary-host public smoke test above confirmed them. Keep these warnings visible when diagnosing the Pages alias rather than reporting them as passes or hiding them.
