@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: curioid-production-session-diagnostics
+  group: curioid-production-session-diagnostics-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
