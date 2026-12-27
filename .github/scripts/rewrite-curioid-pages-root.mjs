@@ -51,7 +51,7 @@ const controlPanelAsset = path.join(dist, 'site-control-panel.js');
 const healthCheckBytes = await readFile(healthCheckAsset);
 const expectedHealthSri = 'sha384-' + createHash('sha384').update(healthCheckBytes).digest('base64');
 const controlPanelSource = await readFile(controlPanelAsset, 'utf8');
-const healthSriPattern = /script\\.integrity\\s*=\\s*(['"])sha384-[A-Za-z0-9+/=]+\\1/g;
+const healthSriPattern = /script[.]integrity\s*=\s*(['"])sha384-[A-Za-z0-9+/=]+\1/g;
 const healthSriMatches = [...controlPanelSource.matchAll(healthSriPattern)];
 if (healthSriMatches.length !== 1) {
   throw new Error('Expected exactly one embedded lazy Health Check SRI assignment in site-control-panel.js; found ' + healthSriMatches.length + '.');
