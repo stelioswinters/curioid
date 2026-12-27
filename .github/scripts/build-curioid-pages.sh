@@ -151,7 +151,8 @@ for file in \
   dist/workbench/index.html \
   dist/interaction-dismissals.js \
   dist/curioid-release.json \
-  dist/.well-known/curioid-release.json \\\n  dist/functions/_middleware.js; do
+  dist/.well-known/curioid-release.json \
+  dist/functions/_middleware.js; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
 done
 
