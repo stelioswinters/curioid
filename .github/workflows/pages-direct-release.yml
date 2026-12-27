@@ -5,7 +5,21 @@ on:
     branches: [main]
     paths:
       - "CURIOID.zip"
-      - ".github/scripts/**"
+      - ".github/scripts/build-curioid-pages.sh"
+      - ".github/scripts/fix-shared-text-flow.mjs"
+      - ".github/scripts/prepare-curioid-build.mjs"
+      - ".github/scripts/apply-live-polish.mjs"
+      - ".github/scripts/apply-site-control-panel-overlay.mjs"
+      - ".github/scripts/enhance-health-check.mjs"
+      - ".github/scripts/capture-app-thumbnails.mjs"
+      - ".github/scripts/generate-app-thumbnails.mjs"
+      - ".github/scripts/refine-homepage-output.mjs"
+      - ".github/scripts/export-edge-security-policy.mjs"
+      - ".github/scripts/fix-curioid-canonical.mjs"
+      - ".github/scripts/fix-doors98-build-chunk-base.mjs"
+      - ".github/scripts/fix-app-entry-runtime.mjs"
+      - ".github/scripts/rewrite-curioid-pages-root.mjs"
+      - ".github/scripts/homepage-assets/**"
   workflow_dispatch:
 
 permissions:
