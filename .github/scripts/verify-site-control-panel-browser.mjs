@@ -251,8 +251,10 @@ try {
   await page.locator('#homepage-settings > summary').click();
   await page.locator('#homepage-settings-mode-toggle').click();
   await page.waitForFunction(() => document.querySelector('#open-site-control')?.hidden === false, null, { timeout: 5000 });
+  console.log('PANEL TEST: Expert entry visible');
   await page.locator('#open-site-control').click();
   await page.locator('#siteControlCenter[open]').waitFor({ state: 'visible', timeout: 5000 });
+  console.log('PANEL TEST: Control Panel opened, click outside backdrop');
   await page.mouse.click(4, 4);
   await page.waitForFunction(() => !document.querySelector('#siteControlCenter')?.open, null, { timeout: 5000 });
   assert(await page.locator('#homepage-settings').evaluate(element => !element.open), 'Clicking outside the Control Panel must not reopen Settings.');

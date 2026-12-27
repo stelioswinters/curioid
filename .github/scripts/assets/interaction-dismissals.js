@@ -53,6 +53,32 @@
     return !!toElement(target)?.closest(`[aria-controls~="${escaped}"], [aria-owns~="${escaped}"]`);
   }
 
+  function closeNativeDialogsOutside(target) {
+    document.querySelectorAll('dialog[open]').forEach(dialog => {
+      // For a native dialog, a backdrop press targets the dialog element itself.
+      // Any other descendant press is an intentional interaction inside it.
+      if (dialog.contains(target) && target !== dialog) return;
+      try {
+        dialog.close('outside');
+      } catch {
+        dialog.removeAttribute('open');
+      }
+    });
+
+    document.querySelectorAll('[role="dialog"][data-state="open"], [role="dialog"][data-modal-open="true"], .modal.is-open, .modal-overlay.is-open').forEach(dialog => {
+      if (dialog.contains(target) || controlledBy(target, dialog)) return;
+      dialog.setAttribute('data-state', 'closed');
+      dialog.removeAttribute('data-modal-open');
+      dialog.classList.remove('is-open', 'open', 'active');
+      if ('hidden' in dialog) dialog.hidden = true;
+      if (dialog.id) {
+        const escaped = CSS.escape(dialog.id);
+        document.querySelectorAll(`[aria-controls~="${escaped}"], [aria-owns~="${escaped}"]`)
+          .forEach(trigger => trigger.setAttribute('aria-expanded', 'false'));
+      }
+    });
+  }
+
   function closeDetailsOutside(target) {
     document.querySelectorAll('details[open]').forEach(details => {
       if (details.contains(target) || details.hasAttribute('data-keep-open')) return;
@@ -118,6 +144,7 @@
   function dismissOutside(event) {
     const target = toElement(event.target);
     if (!target) return;
+    closeNativeDialogsOutside(target);
     closeDetailsOutside(target);
     closeNativePopoversOutside(target);
     closeExpandedPanelsOutside(target);
@@ -126,10 +153,6 @@
 
   document.addEventListener('pointerdown', dismissOutside, true);
   document.addEventListener('click', dismissOutside, true);
-  document.addEventListener('click', event => {
-    if (event.target === panel && panel.open) panel.close('backdrop');
-  });
-
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     const openDetails = [...document.querySelectorAll('details[open]')].reverse();
