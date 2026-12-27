@@ -61,8 +61,6 @@ run_logged() {
 run_logged "Install dependencies" npm install --save-dev @types/node@^22
 run_logged "Dependency security audit" npm audit --audit-level=low
 run_logged "Astro production build" npm run build
-node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
-run_logged "Enhance compiled performance and image diagnostics" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
 run_logged "Install Playwright Chromium" npx playwright install chromium
 run_logged "Capture app thumbnails" node ../../.github/scripts/capture-app-thumbnails.mjs
 run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-output.mjs dist
@@ -97,6 +95,9 @@ cp node_modules/axe-core/axe.min.js dist/axe.min.js
 node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite Pages URLs to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
 run_logged "Re-export Pages edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
+
+node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
+run_logged "Enhance compiled performance and image diagnostics" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
 node --check ../../.github/scripts/apply-interaction-fixes.mjs
 node --check ../../.github/scripts/assets/interaction-dismissals.js
 run_logged "Apply Basic/Expert and site-wide dismissal fixes" node ../../.github/scripts/apply-interaction-fixes.mjs dist
