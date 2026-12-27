@@ -87,12 +87,17 @@ let refreshedMetaPolicies = 0;
 const projectRoot = path.resolve(dist, '..');
 const sandboxRuntimePath = path.join(projectRoot, 'src/experiences/sandbox-preview-runtime.mjs');
 const sandboxRuntimeSource = await readFile(sandboxRuntimePath, 'utf8');
-const sandboxRuntimeMatches = [...sandboxRuntimeSource.matchAll(/export const SANDBOX_PREVIEW_RUNTIME\\s*=\\s*String\\.raw`([\\s\\S]*?)`;/g)];
-if (sandboxRuntimeMatches.length !== 1) {
-  throw new Error('Exactly one Sandbox preview runtime source is required to preserve its CSP authorization.');
+const sandboxRuntimePrefix = 'export const SANDBOX_PREVIEW_RUNTIME = String.raw`';
+const sandboxRuntimeStart = sandboxRuntimeSource.indexOf(sandboxRuntimePrefix);
+const sandboxRuntimeBodyStart = sandboxRuntimeStart + sandboxRuntimePrefix.length;
+const sandboxRuntimeBodyEnd = sandboxRuntimeSource.indexOf('`;');
+if (sandboxRuntimeStart < 0 || sandboxRuntimeBodyEnd < sandboxRuntimeBodyStart ||
+    sandboxRuntimeSource.indexOf(sandboxRuntimePrefix, sandboxRuntimeBodyStart) >= 0) {
+  throw new Error('Exactly one raw Sandbox preview runtime source is required to preserve its CSP authorization.');
 }
+const sandboxRuntimeBody = sandboxRuntimeSource.slice(sandboxRuntimeBodyStart, sandboxRuntimeBodyEnd);
 const sandboxRuntimeScriptHash = "'sha256-" +
-  createHash('sha256').update(sandboxRuntimeMatches[0][1], 'utf8').digest('base64') + "'";
+  createHash('sha256').update(sandboxRuntimeBody, 'utf8').digest('base64') + "'";
 hashes.add(sandboxRuntimeScriptHash);
 let doors98SandboxPolicyUpdated = false;
 for (const page of htmlFiles) {
