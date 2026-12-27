@@ -35,11 +35,17 @@
   });
   syncExpertControls();
 
+  // Close the Settings disclosure before the panel's close handler runs.
+  // This avoids leaving two stacked overlays open, including on slow browsers.
+  const panelCloseButton = panel?.querySelector('[data-control-close]');
+  panelCloseButton?.addEventListener('click', () => {
+    if (settings) settings.open = false;
+  }, true);
+
+  // Also cover Escape, backdrop and programmatic dialog close paths.
   panel?.addEventListener('close', () => {
-    queueMicrotask(() => {
-      if (settings) settings.open = false;
-      settingsSummary?.focus({ preventScroll: true });
-    });
+    if (settings) settings.open = false;
+    settingsSummary?.focus({ preventScroll: true });
   });
 
   const toElement = target => target instanceof Element
