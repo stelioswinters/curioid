@@ -58,7 +58,7 @@ async function applyOverrides() {
     }
     const parts = item.relative.split('/');
     const leaf = parts.at(-1).toLowerCase();
-    if (leaf === '_headers' || leaf === '_redirects' || /^(?:service-worker(?:-[a-z0-9-]+)?|sw)\\.(?:js|mjs)$/.test(leaf)) {
+    if (leaf === '_headers' || leaf === '_redirects' || /^(?:service-worker(?:-[a-z0-9-]+)?|sw)\.(?:js|mjs)$/.test(leaf)) {
       throw new Error('Hosting headers, redirects and service-worker source require a full release: ' + item.relative);
     }
     if (parts.some(part => !part || part === '.' || part === '..')) {
