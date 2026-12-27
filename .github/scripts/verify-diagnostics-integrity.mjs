@@ -174,6 +174,20 @@ if (distMode) {
     }
   }
   walkHtml(assetRoot);
+  const headerLines = fs.readFileSync(path.join(assetRoot, '_headers'), 'utf8').split(/\r?\n/);
+  const globalHeaderIndex = headerLines.findIndex(line => line.trim() === '/*' && !/^\s/.test(line));
+  if (globalHeaderIndex < 0) throw new Error('Global Pages header rule is missing during inline-style CSP verification.');
+  let globalCsp = '';
+  for (let index = globalHeaderIndex + 1; index < headerLines.length && /^\s/.test(headerLines[index]); index += 1) {
+    const match = headerLines[index].match(/^\s*Content-Security-Policy\s*:\s*(.+)$/i);
+    if (match) { globalCsp = match[1]; break; }
+  }
+  if (!globalCsp) throw new Error('Global Content-Security-Policy is missing during inline-style CSP verification.');
+  const globalStyleDirective = globalCsp.match(/(?:^|;)\s*style-src-elem\s+([^;]*)/i);
+  if (!globalStyleDirective) throw new Error('Global CSP has no style-src-elem directive.');
+  const allowedInlineStyleHashes = new Set(globalStyleDirective[1].trim().split(/\s+/));
+  let inlineStyleBlockCount = 0;
+  const missingInlineStyleHashes = [];
   let imageCount = 0;
   let nonEagerImageCount = 0;
   let asyncImages = 0;
@@ -189,6 +203,11 @@ if (distMode) {
   for (const htmlFile of htmlFiles) {
     const html = fs.readFileSync(htmlFile, 'utf8');
     const pageRelative = path.relative(assetRoot, htmlFile).split(path.sep).join('/');
+    for (const match of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) {
+      inlineStyleBlockCount += 1;
+      const hash = "'sha256-" + createHash('sha256').update(match[1], 'utf8').digest('base64') + "'";
+      if (!allowedInlineStyleHashes.has(hash)) missingInlineStyleHashes.push(pageRelative + ' -> ' + hash);
+    }
     const pageUrl = new URL('/' + pageRelative, origin);
     if (/<\/(?:script|style)\s+[^>]+>/i.test(html)) {
       badClosingTags += (html.match(/<\/(?:script|style)\s+[^>]+>/gi) || []).length;
@@ -236,6 +255,7 @@ if (distMode) {
       if (!matches) invalidSri += 1;
     }
   }
+  if (missingInlineStyleHashes.length) throw new Error('Global style-src-elem does not authorize ' + missingInlineStyleHashes.length + ' compiled inline style block(s): ' + missingInlineStyleHashes.slice(0, 12).join(' | '));
   if (badClosingTags) throw new Error('Compiled HTML contains ' + badClosingTags + ' malformed script/style closing tag(s).');
   if (missingDimensions) throw new Error('Compiled HTML has ' + missingDimensions + ' image(s) without explicit intrinsic width and height.');
   if (imageDecodePolicyFailures) throw new Error('Compiled HTML has ' + imageDecodePolicyFailures + ' non-eager image(s) without decoding="async".');
@@ -243,7 +263,7 @@ if (distMode) {
   if (invalidSri) throw new Error('Compiled HTML contains ' + invalidSri + ' local SRI mismatch(es).');
   if (!localSriReferences) throw new Error('No local SRI references were checked in compiled HTML.');
   outputAudit = htmlFiles.length + ' HTML pages, ' + imageCount + ' images (' + asyncImages + '/' + nonEagerImageCount + ' non-eager async), ' +
-    localSriReferences + ' local SRI references, 0 missing assets/mismatches, 0 malformed closing tags.';
+    localSriReferences + ' local SRI references, ' + inlineStyleBlockCount + ' inline style blocks allowed by global CSP, 0 missing assets/mismatches, 0 malformed closing tags.';
 }
 
 console.log(
