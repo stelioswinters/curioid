@@ -300,3 +300,57 @@ The earlier full Chromium acceptance and 58-app audit were run against the built
 - `CURIOID Fast Patch Artifact Preflight` is manual-only patch validation. It does not publish.
 - Do not require or add the unused GitHub Actions secret `CLOUDFLARE_API_TOKEN` for the normal Git-integrated Pages release path.
 - Do not use Wrangler Direct Upload against this Git-integrated Pages project.
+
+
+## Homepage diagnostics and QOL pass (2026-12-27)
+
+Source changes are committed through `2fb3fb83542062f6925b0604cf29e9ba215e81de8034144773f18440219d5844`. This is a source-state record, not proof that the changes are live. The build/deployment status is listed below.
+
+### Diagnostic baseline supplied for this pass
+
+The uploaded homepage Health Check report recorded **111/121 passed, 10 warnings, 0 issues** in a 39.8-second run. Its material findings were:
+
+- 58/58 catalogue routes and 58/58 thumbnails passed; no app-route failures, console errors, or failed requests.
+- 17 homepage card links were below 24×24 CSS pixels.
+- The `#stories-title` heading was a likely text-clipping candidate.
+- Homepage response-header inspection did not expose frame embedding restrictions, Permissions-Policy, or HSTS. The probe used HEAD and could produce inconclusive findings.
+- The Expert Control Panel loader and Health Check module were being loaded before they were needed, contributing to the first-visit request budget.
+- The report also recorded slow first-session resources and high LCP/interaction timings. Those are single-session observations, not field Web Vitals.
+- WebGPU adapter discovery, the CSP-blocked WebAssembly canary, and persistent-storage permission are capability/permission observations, not defects to suppress or bypass.
+
+### Implemented source changes
+
+- The Expert Control Panel is now loaded only after Expert mode is selected, or when the Expert entry is focused, hovered, or activated. The actual module still receives exact SHA-384 SRI verification and reports a clear load failure. Basic-mode visits do not fetch the full Control Panel bundle.
+- The full Control Panel and Health Check module were removed from the first-visit offline-shell asset list. The normal navigation remains network-first with offline fallback.
+- Versioned static scripts, styles, workers, and fonts now use a cache-first path on repeat visits. Static query keys are accepted only for recognized version parameters. The runtime-shell cache name is derived from the content of shipped static code/styles/fonts, and only obsolete CURIOID runtime-shell caches are removed on activation. User/application Cache Storage data is not deleted.
+- A narrowly scoped cleanup unregisters only the obsolete `/curioid/` service-worker registration on the `curioid.pages.dev` root homepage. It does not delete caches or app data.
+- Homepage catalogue links receive a 32px minimum height, and the Stories title is allowed to wrap inside its grid/flex column.
+- The Health Check homepage response-header probe now uses a same-origin GET with a one-byte Range request and retries, instead of relying on HEAD. It inspects the actual response headers without retaining the document body.
+- Browser acceptance now explicitly verifies that the Panel module is absent in Basic mode, loads after switching to Expert, and has an SRI digest matching the returned module bytes. It also checks the Stories heading and homepage card link sizes.
+
+### Release-chain debugging during this pass
+
+The lazy Control Panel required updates to several downstream SRI assumptions. These were found by actual Cloudflare build attempts, not hidden or counted as successes:
+
+- Commit `0dcf252...` failed because the Health Check enhancer still required an eager HTML `integrity` attribute.
+- Commit `5f3dbb1...` corrected that Health Check assertion, but the performance-diagnostics enhancer still expected the old eager tag.
+- Commit `7b0de22...` updated the performance enhancer to refresh the lazy metadata SRI. Its build passed the source compilation, hostname-root rewrite, performance patch, and live QOL transform, but the final verifier then failed with an escaped-quote syntax error.
+- Commit `2fb3fb8...` corrected the final verifier's JavaScript syntax and is the current Pages production build candidate.
+
+None of those failed builds reached the deploy stage or replaced production.
+
+### Current deployment truth
+
+- Candidate commit: `2fb3fb83542062f6925b0604cf29e9ba215e81de8034144773f18440219d5844`.
+- Candidate Pages deployment: `0687df9e-067a-4ee1-b56a-0937f259e82f`.
+- The last Cloudflare API read reported its build stage as **active**; it had not reached deploy.
+- The current canonical production deployment is still `8c1923a6-583b-4104-a544-5ae9cb9f285e`, from commit `4a516d1ea2551d0f2971d9232600ed38c6593689c984c6a62fe1b2d92aadd6c6`.
+- Therefore the QOL changes above must not be described as live until deployment `0687df9e...` reaches successful build and deploy stages and becomes the project's canonical deployment.
+- GitHub CodeQL for candidate commit `2fb3fb8...` was still running at the last check.
+
+### Next release checks
+
+1. Re-read Pages deployment `0687df9e-067a-4ee1-b56a-0937f259e82f` and its build log. If it fails, fix the exact logged issue without discarding the earlier QOL work.
+2. On build success, verify the lazy Basic/Expert Panel browser acceptance, live Health Check header read, homepage target sizes, Stories title, and the full 58/58 app-entry audit.
+3. Confirm the same deployment ID and commit are both latest and canonical in Cloudflare before describing these changes as live.
+4. Check CodeQL for `2fb3fb8...` and retain any real warnings as warnings rather than suppressing them.
