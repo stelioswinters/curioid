@@ -29,6 +29,111 @@ const securityHeaderNames = [
   'x-content-type-options',
 ];
 
+const stillwaterStyleHashes = [
+  "'sha256-KvYH/VodB6ayGDmCQrwMMEpqZJnbZMkpxbn1nJAtLMQ='",
+  "'sha256-hSAkS972ubaRwtEpBEPMgN5cJKBdC67q8RZrPRQX0fo='",
+  "'sha256-LdMsu9tk+yDOKYcyX412RG3lRHN7NNKeDrnqAdiWfGc='"
+];
+
+function effectiveStyleDirective(policy) {
+  const match = policy.match(/(?:^|;)\\s*style-src-elem\\s+([^;]*)/i)
+    || policy.match(/(?:^|;)\\s*style-src\\s+([^;]*)/i);
+  if (!match) return null;
+  const directive = match[0].replace(/^;/, '').trim().split(/\\s+/)[0].toLowerCase();
+  return { directive, sources: match[1].trim().split(/\\s+/).filter(Boolean) };
+}
+
+async function verifyStillwaterCsp(page, response, loadType) {
+  const errors = [];
+  const responsePolicy = response?.headers()?.['content-security-policy'] || '';
+  const responseStyle = effectiveStyleDirective(responsePolicy);
+  if (!responsePolicy) {
+    errors.push('The Stillwater response has no Content-Security-Policy header.');
+  } else if (!responseStyle) {
+    errors.push('The Stillwater response CSP has no effective style-src-elem or style-src directive.');
+  } else {
+    if (responseStyle.sources.includes("'unsafe-inline'")) {
+      errors.push('The Stillwater response CSP allows unsafe-inline for ' + responseStyle.directive + '.');
+    }
+    for (const hash of stillwaterStyleHashes) {
+      if (!responseStyle.sources.includes(hash)) {
+        errors.push('The Stillwater response CSP is missing exact hash ' + hash + '.');
+      }
+    }
+  }
+
+  const metaPolicies = await page.locator('meta[http-equiv]').evaluateAll(nodes =>
+    nodes.filter(node =>
+      (node.getAttribute('http-equiv') || '').trim().toLowerCase() === 'content-security-policy',
+    ).map(node => node.getAttribute('content') || ''),
+  );
+  if (!metaPolicies.length) {
+    errors.push('No enforced Stillwater CSP meta policy was found.');
+  }
+  const metaResults = metaPolicies.map((policy, index) => {
+    const style = effectiveStyleDirective(policy);
+    const metaErrors = [];
+    if (!style) {
+      metaErrors.push('No effective style-src-elem or style-src directive.');
+    } else {
+      if (style.sources.includes("'unsafe-inline'")) {
+        metaErrors.push('unsafe-inline is present in ' + style.directive + '.');
+      }
+      for (const hash of stillwaterStyleHashes) {
+        if (!style.sources.includes(hash)) metaErrors.push('Missing exact hash ' + hash + '.');
+      }
+    }
+    for (const error of metaErrors) errors.push('Meta policy ' + (index + 1) + ': ' + error);
+    return { index: index + 1, directive: style?.directive || null, errors: metaErrors };
+  });
+
+  return {
+    loadType,
+    status: response?.status() ?? null,
+    responseDirective: responseStyle?.directive || null,
+    responseHashesPresent: responseStyle
+      ? stillwaterStyleHashes.filter(hash => responseStyle.sources.includes(hash)).length
+      : 0,
+    metaPolicyCount: metaPolicies.length,
+    metaPolicies: metaResults,
+    ok: errors.length === 0,
+    errors,
+  };
+}
+
+async function installSecurityPolicyObserver(page) {
+  await page.addInitScript(() => {
+    const events = [];
+    Object.defineProperty(window, '__CURIOID_CSP_VIOLATIONS__', {
+      value: events,
+      configurable: true,
+    });
+    document.addEventListener('securitypolicyviolation', event => {
+      events.push({
+        blockedURI: event.blockedURI || '',
+        effectiveDirective: event.effectiveDirective || '',
+        violatedDirective: event.violatedDirective || '',
+        disposition: event.disposition || '',
+        sourceFile: event.sourceFile || '',
+        lineNumber: event.lineNumber || 0,
+        columnNumber: event.columnNumber || 0,
+        sample: event.sample || '',
+      });
+    }, true);
+  });
+}
+
+async function collectSecurityPolicyViolations(page, label, loadType) {
+  const events = await page.evaluate(() => {
+    const queue = window.__CURIOID_CSP_VIOLATIONS__ || [];
+    return queue.splice(0);
+  });
+  for (const event of events) {
+    diagnostics.cspViolations.push({ page: label, loadType, ...event });
+  }
+  return events;
+}
+
 async function probeResponseHeaders(label, target, useRange = true) {
   const requested = new URL(target);
   requested.searchParams.set('curioid-header-probe', String(Date.now()));
@@ -148,8 +253,10 @@ const diagnostics = {
   pageErrors: [],
   failedRequests: [],
   httpErrors: [],
+  cspViolations: [],
 };
 const samples = [];
+const stillwaterCspAudits = [];
 
 function watchPage(page, label) {
   page.on('console', message => {
@@ -308,18 +415,35 @@ async function measureRoute(route, viewport, label) {
   });
   const page = await context.newPage();
   watchPage(page, label);
+  await installSecurityPolicyObserver(page);
   await installPerformanceObservers(page);
   const target = new URL(route.replace(/^\//, ''), baseUrl);
   const firstResponse = await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
   if (!firstResponse?.ok()) throw new Error(label + ' cold navigation failed: HTTP ' + (firstResponse?.status() ?? 'no response'));
   await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
   await page.waitForTimeout(2200);
-  samples.push(await collectMetrics(page, firstResponse, label, route, viewport, 'cold'));
+  const coldViolations = await collectSecurityPolicyViolations(page, label, 'cold');
+  const coldSample = await collectMetrics(page, firstResponse, label, route, viewport, 'cold');
+  coldSample.securityPolicyViolations = coldViolations;
+  if (route === '/apps/stillwater/') {
+    const csp = await verifyStillwaterCsp(page, firstResponse, 'cold');
+    stillwaterCspAudits.push(csp);
+    coldSample.stillwaterCsp = csp;
+  }
+  samples.push(coldSample);
   const warmResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
   if (!warmResponse?.ok()) throw new Error(label + ' warm navigation failed: HTTP ' + (warmResponse?.status() ?? 'no response'));
   await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
   await page.waitForTimeout(1400);
-  samples.push(await collectMetrics(page, warmResponse, label, route, viewport, 'warm'));
+  const warmViolations = await collectSecurityPolicyViolations(page, label, 'warm');
+  const warmSample = await collectMetrics(page, warmResponse, label, route, viewport, 'warm');
+  warmSample.securityPolicyViolations = warmViolations;
+  if (route === '/apps/stillwater/') {
+    const csp = await verifyStillwaterCsp(page, warmResponse, 'warm');
+    stillwaterCspAudits.push(csp);
+    warmSample.stillwaterCsp = csp;
+  }
+  samples.push(warmSample);
   await context.close();
 }
 
@@ -331,6 +455,7 @@ async function runHealthCheck() {
   });
   const page = await context.newPage();
   watchPage(page, 'health-check');
+  await installSecurityPolicyObserver(page);
   const response = await page.goto(baseUrl.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
   if (!response?.ok()) throw new Error('Production homepage returned HTTP ' + (response?.status() ?? 'no response'));
   await page.locator('#homepage-settings > summary').click({ timeout: 15000 });
@@ -380,6 +505,7 @@ async function runHealthCheck() {
     };
   });
   health.moduleHttpStatus = healthResponse?.status() ?? null;
+  health.securityPolicyViolations = await collectSecurityPolicyViolations(page, 'health-check', 'health-check');
   await context.close();
   return health;
 }
@@ -417,6 +543,12 @@ try {
     securityHeaderProbes,
     edgePolicy,
     health,
+    stillwaterCsp: {
+      expectedHashes: stillwaterStyleHashes,
+      auditCount: stillwaterCspAudits.length,
+      passed: stillwaterCspAudits.length === 2 && stillwaterCspAudits.every(item => item.ok),
+      audits: stillwaterCspAudits,
+    },
     diagnostics,
   };
 } catch (error) {
@@ -428,6 +560,12 @@ try {
     release: release.record,
     releaseWait: { attempts: release.attempts, milliseconds: release.waitMs },
     samples,
+    stillwaterCsp: {
+      expectedHashes: stillwaterStyleHashes,
+      auditCount: stillwaterCspAudits.length,
+      passed: false,
+      audits: stillwaterCspAudits,
+    },
     diagnostics,
     fatalError: cleanError(error.stack || error.message || error),
   };
@@ -482,6 +620,18 @@ const lines = [
   '|---|---|---:|---:|---:|---:|---:|---:|',
   ...metricRows,
   '',
+  '## Stillwater CSP verification',
+  '',
+  '- Result: ' + (report.stillwaterCsp?.passed ? 'PASS' : 'FAIL'),
+  '- Cold/warm route audits: ' + (report.stillwaterCsp?.auditCount ?? 0) + '/2',
+  '- Exact approved style hashes: ' + stillwaterStyleHashes.length,
+  ...((report.stillwaterCsp?.audits || []).flatMap(item => [
+    '- **' + item.loadType + '**: ' + (item.ok ? 'pass' : 'fail') +
+      '; response hashes present ' + item.responseHashesPresent + '/' + stillwaterStyleHashes.length +
+      '; meta policies ' + item.metaPolicyCount,
+    ...item.errors.map(error => '  - ' + error),
+  ])),
+  '',
   '## Direct production response-header probe',
   '',
   ...(report.securityHeaderProbes || []).flatMap(item => [
@@ -517,6 +667,11 @@ const lines = [
   '## Browser errors and failed requests',
   '',
   '- Console errors: ' + diagnostics.consoleErrors.length,
+  '- CSP violation events: ' + diagnostics.cspViolations.length,
+  ...diagnostics.cspViolations.map(item =>
+    '  - ' + item.page + ' (' + item.loadType + '): ' + item.effectiveDirective +
+    '; blocked=' + item.blockedURI + (item.sourceFile ? '; source=' + item.sourceFile : ''),
+  ),
   '- Page errors: ' + diagnostics.pageErrors.length,
   '- Failed same-origin requests: ' + diagnostics.failedRequests.length,
   '- Same-origin HTTP errors: ' + diagnostics.httpErrors.length,
@@ -527,6 +682,7 @@ const lines = [
 await writeFile(markdownPath, lines.join('\n'), 'utf8');
 console.log(lines.join('\n'));
 if (report.fatalError || !health?.summary || health.summary.failures > 0 ||
+    !report.stillwaterCsp?.passed || diagnostics.cspViolations.length ||
     diagnostics.pageErrors.length || diagnostics.failedRequests.length || diagnostics.httpErrors.length) {
   process.exitCode = 1;
 }

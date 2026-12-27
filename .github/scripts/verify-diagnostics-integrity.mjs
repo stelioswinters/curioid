@@ -194,7 +194,7 @@ if (distMode) {
     const html = fs.readFileSync(file, 'utf8');
     for (const match of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) {
       const hash = "'sha256-" + createHash('sha256').update(match[1], 'utf8').digest('base64') + "'";
-      if (stillwaterStyleHashes.includes(hash)) stillwaterStylesFound.add(hash);
+      stillwaterStylesFound.add(hash);
     }
     const metaTags = html.match(/<meta\b[^>]*>/gi) || [];
     for (const tag of metaTags) {
@@ -211,6 +211,11 @@ if (distMode) {
         if (!metaStyleSources.has(hash)) throw new Error('Stillwater CSP meta policy is missing an observed style hash in ' + relative + ': ' + hash);
       }
       stillwaterMetaCspCount += 1;
+    }
+  }
+  for (const hash of stillwaterStylesFound) {
+    if (!stillwaterStyleHashes.includes(hash)) {
+      throw new Error('Unreviewed Stillwater inline style hash found; review it before changing the exact CSP allowlist: ' + hash);
     }
   }
   if (stillwaterMetaCspCount < 1) throw new Error('No enforced Stillwater CSP meta policy was found in the built app routes.');
