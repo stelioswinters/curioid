@@ -27,26 +27,48 @@ Do not use Wrangler Direct Upload for this Git-integrated Pages project. The man
 
 ## Latest confirmed production release
 
-- Deployment: `320e8a96-3b91-4a53-aa2b-3d013adc4c09`
-- Source commit: `7ea917d0f53e36bb033edb5b4d856bfd64ed2eae98bf0a4064675954c802512b`
-- Release date: 27 December 2026, 11:32 UTC
+- Deployment: `bc611217-744e-4ed3-b76d-7e74dcad0e74`
+- Source commit: `e7c0dbae36e7c99941ee942efe41faa113c46da765e35a96fdc8cea1c0ccb56c`
+- Release date: 27 December 2026
 - Status: build and deployment succeeded; Cloudflare marked this deployment as canonical.
+- Public deployment alias: `https://bc611217.curioid.pages.dev/`
 
-The release included the homepage usability changes, lazy loading for the Expert Control Panel, Health Check recovery, safer static caching, and the Settings/Control Panel dismissal fix.
+The release includes the homepage and Control Panel fixes, the root-based release marker, the source and compiled-output audits, and the production-session diagnostics workflow.
 
-### Checks completed for that release
+### Build and route verification
 
+- Source audit: 492 text files, 209 JavaScript files syntax-checked, 24 JSON/map files parsed, no em dashes outside the protected DUO originals.
 - Dependency audit: 0 reported vulnerabilities.
 - Astro build: 64 pages generated.
-- Astro checks: 351 files, 0 errors, 0 warnings, and 155 hints.
-- Final HTML and asset integrity: 81 HTML pages, 134 local SRI references, and no missing local assets or SRI mismatches.
-- Browser acceptance: homepage, Basic/Expert mode, keyboard focus, narrow-screen layout, offline interactions, and 10 core app routes passed.
-- Control Panel browser checks passed, including lazy loading, all 11 sections, search, report download, mode changes, and mobile layout.
-- WCAG audit: no rule violations on the tested pages.
+- Astro checks: 351 files, 0 errors, 0 warnings, 155 hints.
+- Browser acceptance and Control Panel checks passed.
 - App-entry audit: 58 of 58 routes passed, with 0 console errors and 0 failed requests.
-- CodeQL completed successfully for the deployed commit.
+- CodeQL completed successfully.
 
-These browser and route checks ran against the production build in Cloudflare's build environment before upload. The release record confirms publication; it does not represent a separate manual browser session against every live route.
+### First production-session measurements
+
+The live session report was generated against this exact commit with Chromium. It contains 10 cold and warm samples across the homepage (desktop and mobile), Workbench, Doors98 and Stillwater.
+
+- Homepage desktop: cold TTFB 95 ms, LCP 464 ms; warm TTFB 17 ms, LCP 160 ms.
+- Homepage mobile: cold TTFB 41 ms, LCP 228 ms; warm TTFB 17 ms, LCP 160 ms.
+- Workbench: cold TTFB 79 ms, LCP 228 ms; warm TTFB 34 ms, LCP 68 ms.
+- Doors98: cold TTFB 173 ms, LCP 340 ms; warm TTFB 22 ms, LCP 72 ms.
+- Stillwater: cold TTFB 104 ms, LCP 220 ms; warm TTFB 19 ms, LCP 52 ms.
+- All sampled CLS values were 0.000. The route sessions recorded no long tasks.
+- Browser errors: 0 console errors, 0 page errors, 0 failed same-origin requests and 0 same-origin HTTP errors.
+
+These are synthetic browser measurements from a GitHub-hosted runner. They describe the production response and assets from that runner's location; they are not field-user percentiles or real-user monitoring.
+
+### Health Check findings
+
+The first production Health Check recorded 115 of 121 checks passed, 6 warnings and 0 failures. The 58 app routes and 58 thumbnails all passed.
+
+- Three security-header warnings reported that frame-embedding restrictions, Permissions-Policy and HSTS were not visible to the probe. The build-time policy validator already requires all three. The Health Check was fetching the canonical URL instead of the active page URL, which could make this a cross-origin header-visibility problem. The next release changes the probe to fetch the current page URL from the same origin and verifies that behavior in the build.
+- WebGPU returned no adapter in the test browser. WebGPU is optional and WebGL/software rendering remains available.
+- The WebAssembly compile canary was blocked by the site's restrictive CSP. This is expected policy behavior; the fallback remains available.
+- The performance warning captured one 54 ms animation frame during the diagnostics interaction, with 0 ms reported main-thread blocking. This is a synthetic current-session observation, not an app-route long task or field INP result.
+
+The latest warning correction should be considered resolved only after the next live Health Check confirms the three security headers are readable. Do not weaken CSP or the required response-header policy just to suppress capability warnings.
 
 ## Production session measurements
 

@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/production-session-diagnostics.yml'
       - '.github/scripts/production-session-audit.mjs'
+      - '.github/scripts/enhance-health-check.mjs'
+      - '.github/scripts/verify-diagnostics-integrity.mjs'
       - '.github/scripts/write-production-release-marker.mjs'
       - '.github/scripts/build-curioid-pages.sh'
       - 'CURIOID.zip'

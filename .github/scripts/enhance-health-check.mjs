@@ -237,7 +237,7 @@ function applyDiagnosticReliabilityPatch() {
         headerResponse = null;
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
-            headerResponse = await fetch(deployment.href, {
+            headerResponse = await fetch(location.href, {
               method: 'GET', cache: 'no-store', credentials: 'same-origin',
               signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS), redirect: 'follow',
               headers: { Range: 'bytes=0-0' },

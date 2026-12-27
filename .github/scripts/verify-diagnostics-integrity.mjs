@@ -134,8 +134,12 @@ const headerEnding = "}, 'Security');";
 const headerEnd = healthSource.indexOf(headerEnding, headerStart);
 if (headerStart < 0 || headerEnd < 0) throw new Error('Live homepage response-header probe is missing.');
 const headerProbe = healthSource.slice(headerStart, headerEnd + headerEnding.length);
-if (!headerProbe.includes("method: 'GET'") || !headerProbe.includes("headers: { Range: 'bytes=0-0' }") || headerProbe.includes("method: 'HEAD'")) {
-  throw new Error('Health Check must inspect live security headers with a same-origin GET range request, not HEAD.');
+if (!headerProbe.includes("method: 'GET'")
+  || !headerProbe.includes("fetch(location.href,")
+  || !headerProbe.includes("headers: { Range: 'bytes=0-0' }")
+  || headerProbe.includes("fetch(deployment.href,")
+  || headerProbe.includes("method: 'HEAD'")) {
+  throw new Error('Health Check must inspect security headers from the active page origin with a same-origin GET range request, not the canonical URL or HEAD.');
 }
 if (!workerSource.includes('CURIOID_CACHE_FIRST_STATIC_V1')) throw new Error('Service worker does not contain the tested cache-first static asset strategy.');
 const shellStart = workerSource.indexOf('const SHELL_ASSETS = [');
