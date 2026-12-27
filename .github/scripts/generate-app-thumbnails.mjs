@@ -52,12 +52,26 @@ try {
     await page.evaluate(async () => {
       if (document.fonts?.ready) await document.fonts.ready;
     });
-    await page.waitForTimeout(650);
+    // A few experiences assemble their canvas, font set or welcome state after the first paint.
+    // Give those pages a little more time so catalogue cards do not capture half-initialized screens.
+    const extendedSettle = new Set(['hypnograft', 'kineta-hyperion', 'contact-sheet', 'pale-canopy', 'resonance']);
+    await page.waitForTimeout(extendedSettle.has(experience.id) ? 1800 : 850);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.waitForFunction(() => {
+      const visible = element => {
+        const rect = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return rect.width > 2 && rect.height > 2 && style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity || 1) > 0.02;
+      };
+      return ![...document.querySelectorAll('[aria-busy="true"],[data-loading="true"],.loading-screen,.loading-overlay')].some(visible);
+    }, null, { timeout: 1800 }).catch(() => {});
     await page.addStyleTag({ content: `
       /* Thumbnail-only cleanup: omit transient hints and overlays, not app UI. */
       #toast, #zt-toast, [id*="toast" i], [class*="toast" i],
       [role="tooltip"], .tooltip, .snackbar, .notification-toast,
       .coachmark, [data-coachmark], [data-onboarding-popover],
+      .welcome-modal, .welcome-backdrop, .onboarding-modal, .onboarding-backdrop,
+      .modal-backdrop, .dialog-backdrop, [data-thumbnail-transient],
       [data-transient-notice], [aria-modal="true"], dialog[open] {
         visibility: hidden !important;
         opacity: 0 !important;

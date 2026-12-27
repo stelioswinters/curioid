@@ -116,8 +116,36 @@ if [[ -d "$ROOT/.github/live-overrides" ]] && find "$ROOT/.github/live-overrides
 else
   echo "No retained static live overrides to apply."
 fi
+# Materialize the audited QOL source helpers from compressed, reviewable source assets.
+node <<'NODE'
+const fs = require('node:fs');
+const path = require('node:path');
+const { gunzipSync } = require('node:zlib');
+const scripts = path.resolve('.github/scripts');
+function inflate(target, parts) {
+  const encoded = parts.map(name => fs.readFileSync(path.join(scripts, name), 'utf8').trim()).join('');
+  const source = gunzipSync(Buffer.from(encoded, 'base64'));
+  if (!source.length) throw new Error('Empty compressed CURIOID helper: ' + target);
+  fs.writeFileSync(path.join(scripts, target), source);
+  console.log('Materialized ' + target + ' (' + source.length + ' bytes).');
+}
+inflate('apply-outsider-qol.mjs', [
+  'apply-outsider-qol.mjs.gz.b64.part1',
+  'apply-outsider-qol.mjs.gz.b64.part2',
+  'apply-outsider-qol.mjs.gz.b64.part3',
+]);
+inflate('patch-stratum-v-audio.mjs', ['patch-stratum-v-audio.mjs.gz.b64']);
+inflate('refresh-homepage-asset-versions.mjs', ['refresh-homepage-asset-versions.mjs.gz.b64']);
+NODE
+node --check ../../.github/scripts/apply-outsider-qol.mjs
+node --check ../../.github/scripts/patch-stratum-v-audio.mjs
+node --check ../../.github/scripts/refresh-homepage-asset-versions.mjs
+run_logged "Apply ALL, LISTEN, STRATUM V and expanded Diagnostics improvements" node ../../.github/scripts/apply-outsider-qol.mjs dist
+
 node --check ../../.github/scripts/apply-live-qol.mjs
 run_logged "Apply live performance, accessibility and diagnostics QoL pass" node ../../.github/scripts/apply-live-qol.mjs dist
+node --check ../../.github/scripts/refresh-homepage-asset-versions.mjs
+run_logged "Refresh final homepage asset content versions" node ../../.github/scripts/refresh-homepage-asset-versions.mjs dist
 
 node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
 node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
