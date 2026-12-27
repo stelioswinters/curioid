@@ -25,14 +25,23 @@ function walk(directory) {
     if (original.includes('\\0')) continue;
     let content = original;
     if (file.replaceAll(path.sep, '/').endsWith('/v2/scripts/build-vanta-deck.mjs')) {
-      const directDashCall = new RegExp("\\\\.replaceAll\\\\(\\\\s*['\\\"]" + emDash + "['\\\"]\\\\s*,\\\\s*['\\\"]-['\\\"]\\\\s*\\\\)", 'g');
-      const directDashCheck = new RegExp("source\\\\.includes\\\\(\\\\s*['\\\"]" + emDash + "['\\\"]\\\\s*\\\\)", 'g');
-      content = content
-        .replace(directDashCall, ".replaceAll(String.fromCharCode(0x2014), '-')")
-        .replace(directDashCheck, "source.includes(String.fromCharCode(0x2014))");
-      if (content.includes(".replaceAll('" + emDash + "'")
-        || content.includes('source.includes(\'' + emDash + '\')')) {
-        throw new Error('Could not safely remove direct em-dash checks from ' + file);
+      let convertedCalls = 0;
+      let convertedChecks = 0;
+      for (const quote of [String.fromCharCode(39), String.fromCharCode(34)]) {
+        const literal = quote + emDash + quote;
+        const call = '.replaceAll(' + literal + ', ' + quote + '-' + quote + ')';
+        const check = 'source.includes(' + literal + ')';
+        const nextContent = content
+          .replaceAll(call, ".replaceAll(String.fromCharCode(0x2014), '-')")
+          .replaceAll(check, 'source.includes(String.fromCharCode(0x2014))');
+        if (nextContent !== content) {
+          if (nextContent.includes(".replaceAll(String.fromCharCode(0x2014), '-')")) convertedCalls = 1;
+          if (nextContent.includes('source.includes(String.fromCharCode(0x2014))')) convertedChecks = 1;
+        }
+        content = nextContent;
+      }
+      if (convertedCalls !== 1 || convertedChecks !== 1) {
+        throw new Error('Expected direct em-dash normalization and validation in ' + file);
       }
     }
     const matches = content.split(emDash).length - 1;
