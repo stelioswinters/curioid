@@ -149,17 +149,17 @@ function applyResultBatching(source) {
         const title = document.createElement('b'); title.textContent = row.label;
         const description = document.createElement('span'); description.textContent = row.detail;
         item.append(title, description); group.nested.append(item);
-      }
-      if (status) status.textContent = `Running diagnostics · \${rows.length} checks completed…`;`;
+      }`;
   const newRender = String.raw`      if (results) {
         if (deferResultRows) deferredResultRows.push(row);
         else renderResultRows([row]);
-      }
-      if (status && (!deferResultRows || deferredResultRows.length % 12 === 0)) {
-        status.textContent = 'Running diagnostics · ' + rows.length + ' checks completed…';
       }`;
   if (source.split(oldRender).length - 1 !== 1) throw new Error('Expected one grouped result rendering block.');
   source = source.replace(oldRender, newRender);
+  const oldStatus = "      if (status) status.textContent = " + String.fromCharCode(96) + "Running diagnostics · \${rows.length} checks completed…" + String.fromCharCode(96) + ";";
+  const newStatus = "      if (status && (!deferResultRows || deferredResultRows.length % 12 === 0)) status.textContent = 'Running diagnostics · ' + rows.length + ' checks completed…';";
+  if (source.split(oldStatus).length - 1 !== 1) throw new Error('Expected one diagnostic progress status update.');
+  source = source.replace(oldStatus, newStatus);
   const reset = "      const rows = [];\n      const assetsChecked = [];";
   if (source.split(reset).length - 1 !== 1) throw new Error('Expected one runSuite row initialization.');
   source = source.replace(reset, reset + "\n      deferResultRows = true;\n      deferredResultRows.length = 0;\n      checksSinceYield = 0;");
