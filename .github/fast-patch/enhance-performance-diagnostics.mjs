@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const dist = path.resolve(process.argv[2] || 'website/v2/dist');
+const healthPath = path.join(dist, 'runtime/diagnostics/health-check.js');
+const panelPath = path.join(dist, 'site-control-panel.js');
+const workerPath = path.join(dist, 'service-worker-current.js');
+const marker = 'CURIOID_PERFORMANCE_ATTRIBUTION_V1';
+
+function replaceBlock(source, start, end, replacement, label) {
+  const from = source.indexOf(start);
+  if (from < 0) throw new Error(label + ': start anchor not found.');
+  const finish = source.indexOf(end, from + start.length);
+  if (finish < 0) throw new Error(label + ': end anchor not found.');
+  if (source.indexOf(start, from + start.length) >= 0) throw new Error(label + ': start anchor is not unique.');
+  return source.slice(0, from) + replacement + source.slice(finish + end.length);
+}
+function sha256(bytes) {
+  return crypto.createHash('sha256').update(bytes).digest('hex');
+}
+function sri(bytes, algorithm = 'sha384') {
+  return algorithm + '-' + crypto.createHash(algorithm).update(bytes).digest('base64');
+}
+function inside(root, file) {
+  return file !== root && file.startsWith(root + path.sep);
+}
+async function refreshHtmlIntegrity() {
+  const pages = [];
+  async function walk(directory, relative = '') {
+    for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+      const absolute = path.join(directory, entry.name);
+      const rel = path.posix.join(relative, entry.name);
+      if (entry.isDirectory()) await walk(absolute, rel);
+      else if (entry.isFile() && /\.html?$/i.test(entry.name)) pages.push({ absolute, relative: rel });
+    }
+  }
+  await walk(dist);
+  let updates = 0;
+  for (const page of pages) {
+    const original = await fs.readFile(page.absolute, 'utf8');
+    const pageDirectory = path.posix.dirname('/' + page.relative) + '/';
+    const tags = [...original.matchAll(/<(?:script|link|img|audio|video|source)\b[^>]*>/gi)];
+    let updated = '';
+    let cursor = 0;
+    for (const match of tags) {
+      updated += original.slice(cursor, match.index);
+      let tag = match[0];
+      const integrity = tag.match(/\bintegrity\s*=\s*(["'])(.*?)\1/i);
+      const source = tag.match(/\b(?:src|href)\s*=\s*(["'])(.*?)\1/i);
+      if (integrity && source) {
+        const url = new URL(source[2].trim(), 'https://curioid.invalid' + pageDirectory);
+        if (url.origin === 'https://curioid.invalid') {
+          const assetPath = path.resolve(dist, '.' + decodeURIComponent(url.pathname));
+          if (inside(dist, assetPath)) {
+            try {
+              const bytes = await fs.readFile(assetPath);
+              const algorithms = [...new Set(integrity[2].trim().split(/\s+/)
+                .map(token => token.split('-', 1)[0])
+                .filter(name => ['sha256', 'sha384', 'sha512'].includes(name)))];
+              if (algorithms.length) {
+                const next = algorithms.map(name => sri(bytes, name)).join(' ');
+                if (next !== integrity[2]) {
+                  tag = tag.replace(integrity[0], 'integrity=' + integrity[1] + next + integrity[1]);
+                  updates += 1;
+                }
+              }
+            } catch (error) {
+              if (error?.code !== 'ENOENT') throw error;
+            }
+          }
+        }
+      }
+      updated += tag;
+      cursor = match.index + match[0].length;
+    }
+    updated += original.slice(cursor);
+    if (updated !== original) await fs.writeFile(page.absolute, updated);
+  }
+  return updates;
+}
+
+async function main() {
+  let health = await fs.readFile(healthPath, 'utf8');
+  let patched = false;
+  if (!health.includes(marker)) {
+    const paintStart = "      await run('Current-session paint and interaction signals', () => {";
+    const paintEnd = "      }, 'Performance');";
+    const paintBlock = [
+      "      await run('Current-session paint and interaction signals', () => {",
+      "        const lcpEntries = RENDER_SIGNALS.lcp.filter(item => item.startTime < started);",
+      "        const layoutEntries = RENDER_SIGNALS.layout.filter(item => item.startTime < started);",
+      "        const eventEntries = RENDER_SIGNALS.events.filter(item => item.startTime < started);",
+      "        const frameEntries = RENDER_SIGNALS.frames.filter(item => item.startTime < started);",
+      "        const lcp = lcpEntries.length ? Math.max(...lcpEntries.map(item => item.startTime || 0)) : null;",
+      "        const clsEntries = layoutEntries.filter(item => !item.hadRecentInput);",
+      "        const cls = clsEntries.reduce((sum, item) => sum + (item.value || 0), 0);",
+      "        const durations = eventEntries.filter(item => item.interactionId > 0 && Number.isFinite(item.duration)).map(item => item.duration).sort((a,b) => a-b);",
+      "        const p75 = durations.length ? durations[Math.min(durations.length - 1, Math.ceil(durations.length * .75) - 1)] : null;",
+      "        const longFrames = frameEntries.filter(item => item.duration >= 50).sort((a,b) => b.duration - a.duration);",
+      "        const describeNode = node => {",
+      "          if (!node || !node.tagName) return 'target unavailable';",
+      "          const tag = String(node.tagName).toLowerCase();",
+      "          const id = typeof node.id === 'string' && node.id ? '#' + clampText(node.id, 60) : '';",
+      "          const classes = typeof node.className === 'string' ? node.className.trim().split(/\\s+/).filter(Boolean).slice(0,2).map(name => '.' + clampText(name, 32)).join('') : '';",
+      "          return (tag + id + classes).slice(0, 130);",
+      "        };",
+      "        const latestLcp = lcpEntries.slice().sort((a,b) => b.startTime - a.startTime)[0];",
+      "        const lcpTarget = latestLcp ? describeNode(latestLcp.element) : 'not sampled';",
+      "        const lcpAsset = latestLcp?.url ? safePath(latestLcp.url) || '[external asset]' : '';",
+      "        const shiftSources = clsEntries.flatMap(item => Array.from(item.sources || []).map(source => describeNode(source.node))).filter(Boolean).slice(0,6);",
+      "        const slowInteractions = eventEntries.filter(item => item.interactionId > 0 && Number.isFinite(item.duration)).sort((a,b) => b.duration - a.duration).slice(0,4).map(item =>",
+      "          (item.name || 'event') + ' ' + Math.round(item.duration) + ' ms on ' + describeNode(item.target));",
+      "        const frameDetails = longFrames.slice(0,4).map((frame,index) => {",
+      "          const scripts = Array.from(frame.scripts || []).sort((a,b) => (b.duration || 0) - (a.duration || 0)).slice(0,3);",
+      "          const scriptDetails = scripts.map(script => {",
+      "            const source = script.sourceURL ? safePath(script.sourceURL) || '[external script]' : '[source unavailable]';",
+      "            const name = clampText(script.sourceFunctionName || script.invoker || 'anonymous', 70);",
+      "            const forced = Number(script.forcedStyleAndLayoutDuration) || 0;",
+      "            return source + '::' + name + ' ' + Math.round(script.duration || 0) + ' ms' + (forced ? ' (' + Math.round(forced) + ' ms forced layout)' : '');",
+      "          });",
+      "          return 'frame ' + (index + 1) + ' at ' + Math.round(frame.startTime || 0) + ' ms: ' + Math.round(frame.duration) + ' ms total, ' + Math.round(frame.blockingDuration || 0) + ' ms blocking; ' + (scriptDetails.join(' | ') || 'script attribution not exposed by this browser');",
+      "        });",
+      "        const warnings = [];",
+      "        if (lcp !== null && lcp > 2500) warnings.push('LCP sample exceeds 2.5 s');",
+      "        if (cls > .1) warnings.push('CLS sample exceeds 0.1');",
+      "        if (p75 !== null && p75 > 200) warnings.push('interaction p75 exceeds 200 ms');",
+      "        if (longFrames.length) warnings.push(longFrames.length + ' long animation frame(s) observed');",
+      "        const sampled = lcp !== null || layoutEntries.length > 0 || p75 !== null || frameEntries.length > 0;",
+      "        const detail = 'Current-session only, not field Web Vitals: LCP=' + (lcp === null ? 'not sampled' : Math.round(lcp) + ' ms') +",
+      "          '; LCP element=' + lcpTarget + (lcpAsset ? ' (' + lcpAsset + ')' : '') +",
+      "          '; CLS=' + cls.toFixed(3) + ' from ' + clsEntries.length + ' shift(s); affected elements=' + (shiftSources.join(', ') || 'none exposed') +",
+      "          '; interaction p75=' + (p75 === null ? 'not sampled' : Math.round(p75) + ' ms') + ' across ' + durations.length + ' events; slowest=' + (slowInteractions.join(' | ') || 'no interaction targets exposed') +",
+      "          '; long animation frames=' + longFrames.length + '; attribution=' + (frameDetails.join(' | ') || 'none observed') +",
+      "          '. ' + (warnings.join('; ') || 'No threshold candidates in this sample.');",
+      "        window.__CURIOID_HEALTH_V2_PERFORMANCE_EVIDENCE = { lcpMs:lcp, lcpTarget, lcpAsset, cls, shiftSources, interactionP75Ms:p75, slowInteractions, longFrames:longFrames.length, frameDetails };",
+      "        return { ok: sampled && warnings.length === 0, warning: !sampled || warnings.length > 0, detail };",
+      "      }, 'Performance');"
+    ].join('\n');
+    health = replaceBlock(health, paintStart, paintEnd, paintBlock, 'paint and interaction attribution');
+
+    const duplicateStart = "      await run('Resource transfer and duplicate-load budget', () => {";
+    const duplicateEnd = "      }, 'Performance');";
+    const duplicateBlock = [
+      "      await run('Resource transfer and duplicate-load budget', () => {",
+      "        const entries = resources.filter(item => item.name && item.startTime >= 0);",
+      "        const transfer = entries.reduce((sum,item) => sum + (item.transferSize || 0),0);",
+      "        const slow = entries.filter(item => item.duration > 1500);",
+      "        const counts = new Map();",
+      "        for (const item of entries) counts.set(item.name,(counts.get(item.name)||0)+1);",
+      "        const duplicates = [...counts].filter(([,count]) => count > 1).map(([name,count]) => ({ name, path:safePath(name), count }));",
+      "        const warnings = [];",
+      "        if (transfer > 5 * 1024 * 1024) warnings.push('initial measurable transfer exceeds 5 MB');",
+      "        if (slow.length) warnings.push(slow.length + ' resource(s) exceed 1.5 s');",
+      "        if (duplicates.length) warnings.push(duplicates.length + ' duplicate resource URL(s)');",
+      "        const duplicateDetails = duplicates.sort((a,b) => b.count - a.count).slice(0,8).map(group => {",
+      "          const matching = entries.filter(item => item.name === group.name);",
+      "          const initiators = [...new Set(matching.map(item => item.initiatorType || 'unknown'))];",
+      "          const encoded = matching.reduce((sum,item) => sum + (item.encodedBodySize || 0),0);",
+      "          const duplicatedTransfer = matching.slice(1).reduce((sum,item) => sum + (item.transferSize || 0),0);",
+      "          const elapsed = matching.reduce((sum,item) => sum + (item.duration || 0),0);",
+      "          return (group.path || '[resource]') + ' x' + group.count + ' via ' + initiators.join('/') + '; encoded ' + formatBytes(encoded) + '; repeated transfer ' + formatBytes(duplicatedTransfer) + '; summed duration ' + Math.round(elapsed) + ' ms';",
+      "        });",
+      "        const detail = entries.length + ' initial resource entries; ' + formatBytes(transfer) + ' measurable transfer; ' + slow.length + ' slow resources; ' + duplicates.length + ' duplicate URLs. ' +",
+      "          (duplicateDetails.length ? 'Duplicate evidence: ' + duplicateDetails.join(' | ') + '. ' : '') +",
+      "          (warnings.join('; ') || 'No candidates detected.') + ' Cross-origin byte sizes may be hidden unless Timing-Allow-Origin is exposed.';",
+      "        window.__CURIOID_HEALTH_V2_RESOURCE_EVIDENCE = { entries:entries.length, transferBytes:transfer, slowResources:slow.length, duplicates:duplicateDetails };",
+      "        return { ok: warnings.length === 0, warning: warnings.length > 0, detail };",
+      "      }, 'Performance');"
+    ].join('\n');
+    health = replaceBlock(health, duplicateStart, duplicateEnd, duplicateBlock, 'duplicate resource attribution');
+    health = health.replace('/* CURIOID 2.1 Health Check.', '/* ' + marker + ' */\n/* CURIOID 2.1 Health Check.');
+    patched = true;
+  }
+
+  if (patched) await fs.writeFile(healthPath, health);
+
+  // The Health Check is lazy-loaded from the Control Panel with a pinned digest
+  // and a content-addressed URL version. Refresh both for the new module bytes.
+  const healthBytes = await fs.readFile(healthPath);
+  let panel = await fs.readFile(panelPath, 'utf8');
+  const panelIntegrity = /script\.integrity\s*=\s*(['"])sha384-[A-Za-z0-9+/=]+\1/g;
+  const panelVersion = /url\.searchParams\.set\(\s*(['"])v\1\s*,\s*(['"])[a-f0-9]{16}\2\s*\)/g;
+  if ([...panel.matchAll(panelIntegrity)].length !== 1) throw new Error('Expected exactly one Health Check SRI pin in the lazy loader.');
+  if ([...panel.matchAll(panelVersion)].length !== 1) throw new Error('Expected exactly one Health Check cache key in the lazy loader.');
+  const newSri = sri(healthBytes);
+  const newVersion = sha256(healthBytes).slice(0, 16);
+  panel = panel.replace(panelIntegrity, "script.integrity = '" + newSri + "'");
+  panel = panel.replace(panelVersion, "url.searchParams.set('v', '" + newVersion + "')");
+  await fs.writeFile(panelPath, panel);
+
+  // Invalidate the protected offline shell and install a fresh copy of the
+  // homepage, Control Panel and Health Check module for returning visitors.
+  let worker = await fs.readFile(workerPath, 'utf8');
+  const cacheMatch = worker.match(/const CACHE_NAME\s*=\s*(['"])curioid-v2-runtime-shell-r(\d+)\1;/);
+  if (!cacheMatch) throw new Error('Could not identify the versioned offline shell cache.');
+  const oldCache = 'curioid-v2-runtime-shell-r' + cacheMatch[2];
+  const nextCache = 'curioid-v2-runtime-shell-r' + (Number(cacheMatch[2]) + 1);
+  worker = worker.replace(cacheMatch[0], "const CACHE_NAME = '" + nextCache + "';");
+  const obsoletePattern = /const OBSOLETE_CACHE_NAMES\s*=\s*new Set\(\[([\s\S]*?)\]\);/;
+  const obsoleteMatch = worker.match(obsoletePattern);
+  if (!obsoleteMatch) throw new Error('Could not identify obsolete offline shell caches.');
+  if (!obsoleteMatch[1].includes("'" + oldCache + "'") && !obsoleteMatch[1].includes('"' + oldCache + '"')) {
+    worker = worker.replace(obsoletePattern, (whole, entries) =>
+      "const OBSOLETE_CACHE_NAMES = new Set([\n  '" + oldCache + "'," + entries + ']);'
+    );
+  }
+  await fs.writeFile(workerPath, worker);
+
+  const integrityUpdates = await refreshHtmlIntegrity();
+  for (const file of [healthPath, panelPath, workerPath]) {
+    const { spawnSync } = await import('node:child_process');
+    const check = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+    if (check.status !== 0) throw new Error('JavaScript syntax check failed for ' + file + ': ' + (check.stderr || check.stdout));
+  }
+  console.log((patched ? 'Added ' + marker : 'Attribution marker already present') + '; refreshed lazy Health Check pin and URL key; updated ' + integrityUpdates + ' HTML SRI reference(s); bumped offline cache to ' + nextCache + '.');
+}
+
+await main().catch(error => {
+  console.error(error?.stack || error);
+  process.exitCode = 1;
+});
