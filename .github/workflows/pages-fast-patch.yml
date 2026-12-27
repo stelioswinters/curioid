@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/live-overrides/**"
       - ".github/fast-patch/**"
+      - ".github/scripts/apply-live-overrides.mjs"
+      - ".github/scripts/verify-diagnostics-integrity.mjs"
+      - ".github/scripts/verify-live-pages-deployment.mjs"
   workflow_dispatch:
 
 permissions:
@@ -31,11 +34,15 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          source_changes="$(git show --format= --name-only "$GITHUB_SHA" | grep -E '^(CURIOID\.zip|\.github/scripts/(build-curioid-pages\.sh|fix-shared-text-flow\.mjs|prepare-curioid-build\.mjs|apply-live-polish\.mjs|apply-site-control-panel-overlay\.mjs|enhance-health-check\.mjs|capture-app-thumbnails\.mjs|generate-app-thumbnails\.mjs|refine-homepage-output\.mjs|export-edge-security-policy\.mjs|fix-curioid-canonical\.mjs|fix-doors98-build-chunk-base\.mjs|fix-app-entry-runtime\.mjs|rewrite-curioid-pages-root\.mjs)|\.github/scripts/homepage-assets/)' || true)"
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
+          elif [[ -n "$source_changes" ]]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "A site source or output-generating build input changed. The full Pages release owns this commit; the fast lane will not publish a stale artifact."
           elif [[ -d .github/live-overrides ]] && find .github/live-overrides -type f ! -name README.md -print -quit | grep -q .; then
             echo "available=true" >> "$GITHUB_OUTPUT"
-          elif git show --format= --name-only "$GITHUB_SHA" | grep -Eq '^\.github/fast-patch/.*\.(mjs|js)$'; then
+          elif git show --format= --name-only "$GITHUB_SHA" | grep -Eq '^(\.github/fast-patch/.*\.(mjs|js)|\.github/scripts/(apply-live-overrides|verify-diagnostics-integrity|verify-live-pages-deployment)\.mjs)$'; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -55,22 +62,12 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          source_changes="$(git show --format= --name-only "$GITHUB_SHA" | grep -E '^(CURIOID\.zip|\.github/scripts/)' || true)"
-          if [[ -n "$source_changes" ]]; then
-            run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pages-direct-release.yml --branch main --commit "$GITHUB_SHA" --limit 10 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
-            if [[ -z "$run_id" ]]; then
-              echo "::error::This commit changes CURIOID.zip or a build script, but there is no successful matching full-release artifact yet. The fast lane refuses to publish an older site. Let CURIOID Pages Direct Release finish, then rerun this workflow."
-              exit 1
-            fi
-            echo "Using the full root artifact produced from this same source commit."
-          else
-            run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pages-direct-release.yml --branch main --limit 30 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
-          fi
+          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow pages-direct-release.yml --branch main --limit 30 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
           if [[ -z "$run_id" ]]; then
             echo "::error::No successful CURIOID Pages root artifact exists yet. Run CURIOID Pages Direct Release once to establish the verified baseline."
             exit 1
           fi
-          echo "Using verified root artifact from workflow run $run_id."
+          echo "Using latest verified root artifact from workflow run $run_id."
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name curioid-pages-root --dir website/v2/dist
           test -s website/v2/dist/index.html
           test -s website/v2/dist/app-thumbnails/manifest.json
