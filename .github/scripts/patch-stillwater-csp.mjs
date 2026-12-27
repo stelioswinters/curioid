@@ -34,7 +34,6 @@ function addExactHashes(policy, preferredDirective, allowFallback = false) {
     };
   }
 
-  const sources = match[2].trim().split(/\s+/).filter(Boolean);
   const sources = match[2].trim().split(/\s+/).filter(Boolean)
     .filter(source => source !== "'unsafe-inline'");
   let added = 0;
