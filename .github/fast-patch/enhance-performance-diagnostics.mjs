@@ -43,6 +43,9 @@ async function refreshHtmlIntegrity() {
   for (const page of pages) {
     const original = await fs.readFile(page.absolute, 'utf8');
     const normalized = original.replace(/<\/(script|style)\s+decoding\s*=\s*(["'])async\2\s*>/gi, (_match, tag) => '</' + tag + '>');
+    if (/<\/(?:script|style)\s+[^>]+>/i.test(normalized)) {
+      throw new Error('Unsupported script/style end-tag attributes in ' + page.relative + '; refusing to emit malformed HTML.');
+    }
     const prepared = normalized.replace(/<script\b[\s\S]*?<\/script\s*>|<style\b[\s\S]*?<\/style\s*>|<img\b[^>]*>/gi, tag => {
       if (!/^<img\b/i.test(tag)) return tag;
       if (/\bdecoding\s*=/i.test(tag) || /\bloading\s*=\s*(["'])eager\1/i.test(tag)) return tag;
