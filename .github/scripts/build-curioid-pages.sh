@@ -193,7 +193,7 @@ const outsiderQolReady = inflate('apply-outsider-qol.mjs', [
 inflate('patch-stratum-v-audio.mjs', ['patch-stratum-v-audio.mjs.gz.b64']);
 inflate('refresh-homepage-asset-versions.mjs', ['refresh-homepage-asset-versions.mjs.gz.b64']);
 NODE
-if [[ "$outsiderQolReady" == "true" ]] && [[ -s ../../.github/scripts/apply-outsider-qol.mjs ]]; then
+if [[ -s ../../.github/scripts/apply-outsider-qol.mjs ]]; then
   node --check ../../.github/scripts/apply-outsider-qol.mjs
   run_logged "Apply ALL, LISTEN, STRATUM V and expanded Diagnostics improvements" node ../../.github/scripts/apply-outsider-qol.mjs dist
 else
