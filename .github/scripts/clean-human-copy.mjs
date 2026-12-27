@@ -6,7 +6,7 @@ const root = path.resolve(process.argv[2] || 'website');
 const emDash = String.fromCharCode(0x2014);
 const textExtensions = new Set([
   '.astro', '.css', '.html', '.js', '.json', '.md', '.mjs', '.sh',
-  '.svg', '.toml', '.ts', '.tsx', '.txt', '.webmanifest', '.xml', '.yaml', '.yml',
+  '.map', '.svg', '.toml', '.ts', '.tsx', '.txt', '.webmanifest', '.xml', '.yaml', '.yml',
 ]);
 let scanned = 0;
 let changedFiles = 0;

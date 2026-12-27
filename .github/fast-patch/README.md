@@ -12,7 +12,7 @@ The current performance attribution patch extends the existing Health Check with
 
 The patch deliberately keeps the existing warning thresholds. It adds evidence instead of hiding warnings or changing them into passes. It reads no input values or page text and does not transmit diagnostic data.
 
-The helper refreshes the lazy Health Check module's SHA-384 pin and cache key, dependent HTML SRI values, and the offline shell cache version. It is run by both the full-release workflow and the fast-patch workflow. Future source releases therefore retain the diagnostic improvements. The artifact preflight showed that the fast patcher updates the dependent homepage/app HTML, lazy Health Check module, Control Panel loader and service-worker shell as required. Existing thumbnail outputs may also differ between full-build baselines; the fast lane does not rebuild or regenerate thumbnails. All 54 local Subresource Integrity references remained valid.
+The helper refreshes the lazy Health Check module's SHA-384 pin and cache key, dependent HTML SRI values, and the offline shell cache version. It is run by both the full-release workflow and the fast-patch workflow. Future source releases therefore retain the diagnostic improvements. The preflight checks the dependent homepage and app HTML, lazy Health Check module, Control Panel loader and offline service-worker shell. It does not rebuild thumbnails, so thumbnail output can differ from a full-build baseline. A patch is accepted only when the affected integrity pins and dependent files still match.
 
 For the user-facing release process, see ../live-overrides/README.md and CURIOID-PAGES.md.
 

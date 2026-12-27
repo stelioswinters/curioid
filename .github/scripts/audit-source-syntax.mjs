@@ -7,13 +7,14 @@ const root = path.resolve(process.argv[2] || 'website');
 const emDash = String.fromCharCode(0x2014);
 const textExtensions = new Set([
   '.astro', '.css', '.html', '.js', '.json', '.md', '.mjs', '.sh',
-  '.svg', '.toml', '.ts', '.tsx', '.txt', '.webmanifest', '.xml', '.yaml', '.yml',
+  '.map', '.svg', '.toml', '.ts', '.tsx', '.txt', '.webmanifest', '.xml', '.yaml', '.yml',
 ]);
 const jsExtensions = new Set(['.js', '.mjs', '.cjs']);
 const failures = [];
 let textFiles = 0;
 let javascriptFiles = 0;
 let jsonFiles = 0;
+let shellFiles = 0;
 let protectedDuoEmDashCount = 0;
 
 function packageType(directory) {
@@ -55,6 +56,17 @@ function checkJavaScript(file, source) {
   failures.push(file + ': JavaScript syntax error\n' + lastError);
 }
 
+function checkShell(file) {
+  const result = spawnSync('bash', ['-n', file], {
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (result.status !== 0) {
+    const details = (result.stderr || result.stdout || 'Bash syntax check failed').trim().split('\\n').slice(-5).join('\\n');
+    failures.push(file + ': shell syntax error\\n' + details);
+  }
+}
+
 function walk(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name);
@@ -81,13 +93,17 @@ function walk(directory) {
         failures.push(file + ': contains an em dash.');
       }
     }
-    if (extension === '.json' || extension === '.webmanifest') {
+    if (extension === '.json' || extension === '.webmanifest' || extension === '.map') {
       try { JSON.parse(source); jsonFiles += 1; }
       catch (error) { failures.push(file + ': invalid JSON: ' + String(error.message || error)); }
     }
     if (jsExtensions.has(extension)) {
       javascriptFiles += 1;
       checkJavaScript(file, source);
+    }
+    if (extension === '.sh') {
+      shellFiles += 1;
+      checkShell(file);
     }
   }
 }
@@ -102,5 +118,5 @@ if (failures.length) {
   if (failures.length > 60) console.error('\nAdditional issues: ' + (failures.length - 60));
   process.exitCode = 1;
 } else {
-  console.log('Source audit passed: ' + textFiles + ' text files, ' + javascriptFiles + ' JavaScript files syntax-checked, ' + jsonFiles + ' JSON files parsed, no em dashes outside protected DUO source (' + protectedDuoEmDashCount + ' retained until output normalization).');
+  console.log('Source audit passed: ' + textFiles + ' text files, ' + javascriptFiles + ' JavaScript files syntax-checked, ' + shellFiles + ' shell files checked, ' + jsonFiles + ' JSON/map files parsed, no em dashes outside protected DUO source (' + protectedDuoEmDashCount + ' retained until output normalization).');
 }

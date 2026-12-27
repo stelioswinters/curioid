@@ -21,4 +21,28 @@ for (const file of targets) {
   fs.writeFileSync(file, updated, 'utf8');
   replacements += count;
 }
-console.log('DUO output cleanup complete: ' + replacements + ' protected display separators normalized across ' + targets.length + ' copies.');
+const textExtensions = new Set([
+  '.astro', '.css', '.html', '.js', '.json', '.map', '.md', '.mjs', '.sh',
+  '.svg', '.toml', '.ts', '.tsx', '.txt', '.webmanifest', '.xml', '.yaml', '.yml',
+]);
+let generatedReplacements = 0;
+let generatedFiles = 0;
+function normalizeDist(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (!['node_modules', '.astro', 'coverage'].includes(entry.name)) normalizeDist(file);
+      continue;
+    }
+    if (!entry.isFile() || !textExtensions.has(path.extname(entry.name).toLowerCase())) continue;
+    const source = fs.readFileSync(file, 'utf8');
+    if (source.includes(String.fromCharCode(0))) continue;
+    const count = source.split(emDash).length - 1;
+    if (count === 0) continue;
+    fs.writeFileSync(file, source.replaceAll(emDash, '-'), 'utf8');
+    generatedReplacements += count;
+    generatedFiles += 1;
+  }
+}
+normalizeDist(path.join(root, 'dist'));
+console.log('Production copy cleanup complete: ' + replacements + ' protected DUO separators normalized; ' + generatedReplacements + ' generated em dashes removed from ' + generatedFiles + ' output files.');
