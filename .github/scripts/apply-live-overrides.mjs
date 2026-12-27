@@ -112,10 +112,13 @@ async function applyOverrides() {
   // a pre-patch version of the homepage, Control Panel, or diagnostics module.
   const workerPath = path.join(dist, 'service-worker-current.js');
   let worker = await fs.readFile(workerPath, 'utf8');
-  const cacheMatch = worker.match(/const CACHE_NAME\s*=\s*(['"])curioid-v2-runtime-shell-r(\d+)\1;/);
+  const cacheMatch = worker.match(/const CACHE_NAME\s*=\s*(['"])curioid-v2-runtime-shell-([^'"]+)\1;/);
   if (!cacheMatch) throw new Error('Could not identify the versioned CURIOID service-worker cache.');
-  const oldCache = 'curioid-v2-runtime-shell-r' + cacheMatch[2];
-  const nextCache = 'curioid-v2-runtime-shell-r' + (Number(cacheMatch[2]) + 1);
+  const oldCache = 'curioid-v2-runtime-shell-' + cacheMatch[2];
+  const numericCacheVersion = /^r(\d+)$/.exec(cacheMatch[2]);
+  const nextCache = 'curioid-v2-runtime-shell-' + (numericCacheVersion
+    ? 'r' + (Number(numericCacheVersion[1]) + 1)
+    : 'r1');
   worker = worker.replace(cacheMatch[0], "const CACHE_NAME = '" + nextCache + "';");
   const obsoletePattern = /const OBSOLETE_CACHE_NAMES\s*=\s*new Set\(\[([\s\S]*?)\]\);/;
   const obsoleteMatch = worker.match(obsoletePattern);
