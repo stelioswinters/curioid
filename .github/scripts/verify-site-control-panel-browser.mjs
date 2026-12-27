@@ -253,8 +253,12 @@ try {
 
   console.log('PANEL TEST: close desktop dialog');
   await dialog.locator('[data-control-close]').click({timeout:15000});
-  await page.waitForFunction(() => !document.querySelector('#siteControlCenter')?.open, null, { timeout: 5000 });
-  console.log('PANEL TEST: close does not reopen Settings');
+  await page.waitForFunction(() => {
+    const panel = document.querySelector('#siteControlCenter');
+    const settings = document.querySelector('#homepage-settings');
+    return !panel?.open && !settings?.open;
+  }, null, { timeout: 7000 });
+  console.log('PANEL TEST: both the Control Panel and Settings closed');
   assert(await page.locator('#homepage-settings').evaluate(element => !element.open), 'Closing the Control Panel must leave Settings closed.');
   console.log('PANEL TEST: switch Expert back to Basic');
   await page.locator('#homepage-settings > summary').click({timeout:15000});

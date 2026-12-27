@@ -35,17 +35,21 @@
   });
   syncExpertControls();
 
-  // Close the Settings disclosure before the panel's close handler runs.
-  // This avoids leaving two stacked overlays open, including on slow browsers.
-  const panelCloseButton = panel?.querySelector('[data-control-close]');
-  panelCloseButton?.addEventListener('click', () => {
-    if (settings) settings.open = false;
+  // Close the Settings disclosure as soon as the Panel's close action enters
+  // the dialog. Capture on the dialog, not the button, so delegated handlers
+  // cannot intercept the event before Settings is closed.
+  panel?.addEventListener('click', event => {
+    const clicked = event.target instanceof Element ? event.target : event.target?.parentElement;
+    if (clicked?.closest('[data-control-close]') && settings) settings.open = false;
   }, true);
 
-  // Also cover Escape, backdrop and programmatic dialog close paths.
+  // Also cover Escape, backdrop and programmatic dialog close paths. The
+  // microtask runs after the native dialog close event and its focus handling.
   panel?.addEventListener('close', () => {
-    if (settings) settings.open = false;
-    settingsSummary?.focus({ preventScroll: true });
+    queueMicrotask(() => {
+      if (settings) settings.open = false;
+      settingsSummary?.focus({ preventScroll: true });
+    });
   });
 
   const toElement = target => target instanceof Element
