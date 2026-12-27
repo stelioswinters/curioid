@@ -122,6 +122,8 @@
       '.modal-overlay.open',
       '.rec-popup-overlay.open',
       '[role="dialog"][aria-modal="true"][aria-hidden="false"]',
+      '[role="dialog"]:not([hidden])',
+      '.window-list-menu:not([hidden])',
       '[class*="menu-popover"].open',
       '[class*="menu"].open',
       '[class*="popover"].open',
@@ -135,11 +137,14 @@
       if (element.hasAttribute('data-keep-open') || controlledBy(target, element)) return;
       const isModal = /modal|overlay|dialog/i.test(String(element.className || ''))
         || element.getAttribute('role') === 'dialog';
-      const surface = isModal
-        ? element.querySelector('[data-popup-surface], [role="document"], .modal-content, .rec-popup-content, .modal, .card')
-          || element.firstElementChild
-          || element
-        : element;
+      const nonModalDialog = element.matches('[role="dialog"]:not([aria-modal="true"])');
+      const surface = nonModalDialog
+        ? element
+        : isModal
+          ? element.querySelector('[data-popup-surface], [role="document"], .modal-content, .rec-popup-content, .modal, .card')
+            || element.firstElementChild
+            || element
+          : element;
       const rect = surface.getBoundingClientRect();
       const withinBounds = event.clientX >= rect.left && event.clientX <= rect.right
         && event.clientY >= rect.top && event.clientY <= rect.bottom;

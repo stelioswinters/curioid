@@ -281,6 +281,13 @@ try {
   await page.locator('h1').first().click();
   await page.waitForFunction(() => !document.querySelector('#headerTools')?.open, null, { timeout: 5000 });
 
+  console.log('PANEL TEST: outside click closes HYPNOGRAFT Start menu');
+  await page.goto(new URL('/hypnograft/', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.locator('#startButton').click();
+  await page.waitForFunction(() => document.querySelector('#startMenu')?.hidden === false, null, { timeout: 5000 });
+  await page.mouse.click(4, 4);
+  await page.waitForFunction(() => document.querySelector('#startMenu')?.hidden === true, null, { timeout: 5000 });
+
   console.log('PANEL TEST: outside click closes a game modal overlay');
   await page.goto(new URL('/games/stillwater.html', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#startModal.open').waitFor({ state: 'visible', timeout: 10000 });
