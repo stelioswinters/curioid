@@ -70,18 +70,19 @@ if (priorInteractionTag) {
 }
 let worker = await readFile(workerPath, 'utf8');
 if (!worker.includes('async function enhanceNavigationResponse(response)')) {
-  worker = replaceOnce(
-    worker,
-    `const CACHE_NAME = 'curioid-v2-runtime-shell-r4';`,
-    `const CACHE_NAME = 'curioid-v2-runtime-shell-r5';`,
-    'advance the offline interaction shell cache',
-  );
-  worker = replaceOnce(
-    worker,
-    `  'curioid-v2-runtime-shell-r3',`,
-    `  'curioid-v2-runtime-shell-r3',\n  'curioid-v2-runtime-shell-r4',`,
-    'clean up the previous offline shell cache',
-  );
+  const cacheMatch = worker.match(/const CACHE_NAME\\s*=\\s*(['"])curioid-v2-runtime-shell-r(\\d+)\\1;/);
+  if (!cacheMatch) throw new Error('Could not identify the versioned CURIOID service-worker cache.');
+  const oldCache = 'curioid-v2-runtime-shell-r' + cacheMatch[2];
+  const nextCache = 'curioid-v2-runtime-shell-r' + (Number(cacheMatch[2]) + 1);
+  worker = worker.replace(cacheMatch[0], "const CACHE_NAME = '" + nextCache + "';");
+  const obsoletePattern = /const OBSOLETE_CACHE_NAMES\\s*=\\s*new Set\\(\\[([\\s\\S]*?)\\]\\);/;
+  const obsoleteMatch = worker.match(obsoletePattern);
+  if (!obsoleteMatch) throw new Error('Could not identify the obsolete service-worker cache list.');
+  if (!obsoleteMatch[1].includes("'" + oldCache + "'") && !obsoleteMatch[1].includes('"' + oldCache + '"')) {
+    worker = worker.replace(obsoletePattern, (whole, entries) =>
+      "const OBSOLETE_CACHE_NAMES = new Set([\\n  '" + oldCache + "'," + entries + ']);'
+    );
+  }
   worker = replaceOnce(
     worker,
     `  SCOPE_PATH + 'site-control-panel.js',`,
