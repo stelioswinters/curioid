@@ -131,6 +131,7 @@ async function installPerformanceObservers(page) {
 async function collectMetrics(page, response, label, route, viewport, loadType) {
   const metrics = await page.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0];
+    const roundMetric = value => Number.isFinite(value) ? Math.round(value * 10) / 10 : null;
     const paints = Object.fromEntries(performance.getEntriesByType('paint').map(entry => [
       entry.name, Math.round(entry.startTime),
     ]));
@@ -157,7 +158,9 @@ async function collectMetrics(page, response, label, route, viewport, loadType) 
       : null;
     return {
       navigation: nav ? {
-        ttfbMs: nav.responseStart,
+        requestStartMs: nav.requestStart,
+        responseStartMs: nav.responseStart,
+        ttfbMs: roundMetric(nav.responseStart - nav.requestStart),
         responseMs: nav.responseEnd - nav.responseStart,
         domContentLoadedMs: nav.domContentLoadedEventEnd,
         loadEventMs: nav.loadEventEnd,
@@ -166,13 +169,13 @@ async function collectMetrics(page, response, label, route, viewport, loadType) 
       } : null,
       paint: paints,
       lcp: perf.lcp ? { ...perf.lcp, ms: Math.round(perf.lcp.ms) } : null,
-      cls: round(perf.cls || 0),
+      cls: roundMetric(perf.cls || 0),
       longTaskCount: (perf.longTasks || []).length,
-      longTaskTotalMs: round((perf.longTasks || []).reduce((sum, item) => sum + item.duration, 0)),
-      longestLongTaskMs: round(Math.max(0, ...(perf.longTasks || []).map(item => item.duration))),
+      longTaskTotalMs: roundMetric((perf.longTasks || []).reduce((sum, item) => sum + item.duration, 0)),
+      longestLongTaskMs: roundMetric(Math.max(0, ...(perf.longTasks || []).map(item => item.duration))),
       observedEventCount: eventRows.length,
-      observedEventP75Ms: round(eventP75),
-      observedEventMaxMs: round(Math.max(0, ...sortedEvents)),
+      observedEventP75Ms: roundMetric(eventP75),
+      observedEventMaxMs: roundMetric(Math.max(0, ...sortedEvents)),
       resourceCount: resources.length,
       sameOriginResourceCount: sameOrigin.length,
       sameOriginTransferBytes: sameOrigin.reduce((sum, item) => sum + (item.transfer || 0), 0),
@@ -218,10 +221,12 @@ async function measureRoute(route, viewport, label) {
   await installPerformanceObservers(page);
   const target = new URL(route.replace(/^\//, ''), baseUrl);
   const firstResponse = await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  if (!firstResponse?.ok()) throw new Error(label + ' cold navigation failed: HTTP ' + (firstResponse?.status() ?? 'no response'));
   await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
   await page.waitForTimeout(2200);
   samples.push(await collectMetrics(page, firstResponse, label, route, viewport, 'cold'));
   const warmResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+  if (!warmResponse?.ok()) throw new Error(label + ' warm navigation failed: HTTP ' + (warmResponse?.status() ?? 'no response'));
   await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
   await page.waitForTimeout(1400);
   samples.push(await collectMetrics(page, warmResponse, label, route, viewport, 'warm'));
