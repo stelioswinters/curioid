@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "source": "Exact SHA-256 CSP hashes extracted from 58-app live browser interaction violations on 2026-12-27. Each rule is scoped to the app path that produced the blocked style. No unsafe-inline permissions.",
+  "rules": [
+    {
+      "path": "/apps/chroma-loom/*",
+      "appIds": [
+        "chroma-loom"
+      ],
+      "styleElementHashes": [
+        "GOo7rZGpyQRfvNF0l1MuhiApcn6wlsTVijOZ5dN0Nsw=",
+        "OuBsd9Z3pjkWEBNbWsaLAS6fG1hPqcLcclo6O/qbOMk=",
+        "sj1VmSMaEtTcK4F94cTxBfBl28UwvFw91NNWFoWSJnM="
+      ],
+      "styleAttributeHashes": [
+        "SqOuWTRGzg+ldake9lrcNTQUlzH8UW2RpoLZEHwztM4="
+      ]
+    },
+    {
+      "path": "/apps/chromatic-fossils/*",
+      "appIds": [
+        "chromatic-fossils"
+      ],
+      "styleElementHashes": [
+        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/curioids/*",
+      "appIds": [
+        "curioids"
+      ],
+      "styleElementHashes": [
+        "22DqnMP1TKgTP30Vx7ALgocEnMCJ7PWHYtYwVlZ306g=",
+        "DVeBricHxZy7SOTua0EErm3c7T8nG3XPHwuo/sGW2zE=",
+        "jVT4pUufX1DttlG86/zbMRuIbb3cHvmuziPKJRAzsTY=",
+        "xnflYwKqVNal3EvSasAfq8FdCyLejBBF1X8XCMz1Rsk="
+      ],
+      "styleAttributeHashes": [
+        "0EZqoz+oBhx7gF4nvY2bSqoGyy4zLjNF+SDQXGp/ZrY=",
+        "EpRRn8UTeRTYku6zLrvPMbhfG04OfGpeku3jtDP/CLc=",
+        "GR7Vg7w111T+xOgU3tltyho3rHuv3Nbz41+VJzvfIUo=",
+        "H6uoDEW7LJ8x6dKSRHe1Vyi4YHBCoao5KaRhIK3WljM=",
+        "OJZfmxjKcyB8jYAH0fsVx8gg9uQT/wo70OhSWBGrI2Y=",
+        "dpd8yfJCMWPr8AcEBnAp5lQvVCkf37RcSr5lAnbF4NQ=",
+        "i82ToJxUW9zhnjzxCWCEBXpg00Ue0nUK9MAZ932EnA0=",
+        "jYQpkDCaJDAtvSwWgwYbFjrHZ9PxLzGKxSOL6bb0/qw=",
+        "nUJA4sSM92ZU99pHGPjTva1sjDyhwRGTrALlSAfZ3hE=",
+        "oPJthaVc6EFyaFF2YeOCFN8PgWX+OP7rEiJ9YSizSiw=",
+        "ozuPwv93gGhip1xyJjz11Brp9Kvn+VSA8OluSNIDrx8=",
+        "qBtAPwZr2n0swfBjvV53tNQ/A+l1Fg/JmBOfWVeoXLY=",
+        "qforv3HE1Wi4mevChc3NvAmJE4/eWjvGiF1wAXy9XfY=",
+        "tteBy7wQpOgt93FoLMPUYsZ1cjZGCBrtz4oHNqMlq0o=",
+        "xnbp3+ltrUne1bgCf5NomWt0Tdo5d5CsykpTgJKo0Uo=",
+        "zS4Zxn9RcN6xm1w7Q1f308hjdNYO6Y+LLAT+dXLjtx0="
+      ]
+    },
+    {
+      "path": "/apps/dark-looper/*",
+      "appIds": [
+        "dark-looper"
+      ],
+      "styleElementHashes": [
+        "jEroD9YenFu5p3eXsEjjB7JYodO87OafkFkdZtXiEWQ="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/duo/*",
+      "appIds": [
+        "duo"
+      ],
+      "styleElementHashes": [],
+      "styleAttributeHashes": [
+        "6yzapV6fkFlL23ys5ScspuIzho9Jfg7H7zRqNl4/f9Y=",
+        "Q6l/5JQ8gS4/hmb/iuI7UP6nV9T9k4kqc1rFNxUTXG0="
+      ]
+    },
+    {
+      "path": "/apps/echonoise/*",
+      "appIds": [
+        "echonoise-os"
+      ],
+      "styleElementHashes": [
+        "jEroD9YenFu5p3eXsEjjB7JYodO87OafkFkdZtXiEWQ="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/espen-pro/*",
+      "appIds": [
+        "espen-pro"
+      ],
+      "styleElementHashes": [
+        "Ih/ULCVcLhQcqqONO9akc+BruWSUz/TtjPPrzz9uHxM="
+      ],
+      "styleAttributeHashes": [
+        "1W4+O8F3xwaOhY1XMezVkaN79t64yyOG5WkqqC6FRHo=",
+        "FJej2vx9fjmFo0hM248zMt0lBrxLZlMhOtBIyaDRnCE=",
+        "Fld/ZxQ4iGq6mXiiTLjPkAftowXVluM12nJpZhvZvzA=",
+        "e2/5H2axNeoz3M747MDSxCG30zU7DgnCsuPkmJyMVcA="
+      ]
+    },
+    {
+      "path": "/apps/faultline-portrait/*",
+      "appIds": [
+        "faultline-portrait"
+      ],
+      "styleElementHashes": [
+        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/hypnograft/*",
+      "appIds": [
+        "hypnograft"
+      ],
+      "styleElementHashes": [
+        "YBj8Omto08X+dloY4PQIciMCnlEHrDADEAWYUgz/API="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/kineta-hyperion/*",
+      "appIds": [
+        "kineta-hyperion"
+      ],
+      "styleElementHashes": [
+        "y8X/6x3bMqXJpBYGfU+xAEq4XeLjED3GuABCOFDqDBg="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/last-corridor/*",
+      "appIds": [
+        "last-corridor"
+      ],
+      "styleElementHashes": [
+        "OnWO/ajj7HYK3IvjaK4ZZlhdl87qa1fP76ypxxoTtn8="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/liminal-vault/*",
+      "appIds": [
+        "liminal-vault"
+      ],
+      "styleElementHashes": [
+        "XVLfQrR0x/z5phkB68mXnD8VMbl4k87hYqMTVl8bpGY="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/motion-residue/*",
+      "appIds": [
+        "motion-residue"
+      ],
+      "styleElementHashes": [
+        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/negative-space/*",
+      "appIds": [
+        "negative-space"
+      ],
+      "styleElementHashes": [
+        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/organic-errors/*",
+      "appIds": [
+        "organic-errors"
+      ],
+      "styleElementHashes": [
+        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/pale-canopy/*",
+      "appIds": [
+        "pale-canopy"
+      ],
+      "styleElementHashes": [
+        "omrkavpqe5ve/kIDcmYz2EzdNBCz6UgAvsgin/n3l6U="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/pocket-universe/*",
+      "appIds": [
+        "pocket-universe"
+      ],
+      "styleElementHashes": [
+        "OnWO/ajj7HYK3IvjaK4ZZlhdl87qa1fP76ypxxoTtn8="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/quiet-wing/*",
+      "appIds": [
+        "quiet-wing"
+      ],
+      "styleElementHashes": [
+        "+XaM6YID+RDA9jmj0mD0rmL8jEDDDNEJoULNw0C9YZ8="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/resonance/*",
+      "appIds": [
+        "resonance"
+      ],
+      "styleElementHashes": [
+        "deEqTWzqyB69A2k6LZVfOY1IGmMH50Uva9FYJRoTy50="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/sound-garden/*",
+      "appIds": [
+        "frequency-garden"
+      ],
+      "styleElementHashes": [
+        "jEroD9YenFu5p3eXsEjjB7JYodO87OafkFkdZtXiEWQ="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/spark-palace/*",
+      "appIds": [
+        "spark-palace"
+      ],
+      "styleElementHashes": [
+        "8+WeR9lazB9aKzytiG0LLSOE3/7cFGvQPx7NisbVubw=",
+        "A3tV5or08RBKmkUAiVaZladaBSLVcfFJn48luhUZB0M=",
+        "dwViplpIWxO+vfK1qdxOIvLL+f2LOTWI95601zwm9HI=",
+        "hqob+SoMk1kl0l/jS7Aifa3BuXJVwOa6vLcVBdu0sXE=",
+        "rquxAu5n/iC+DMvNh294GdFBtRUQUpqSwCV8icOb6hI="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/stratum-v/*",
+      "appIds": [
+        "stratum-v"
+      ],
+      "styleElementHashes": [
+        "LrptS3XdiaBX9ZP6pL9Cd6GD2Na46L2blxeu2nsUULU=",
+        "Z7VZlpwPGSp/fcjYHMx+vbHFEys6J9o/FOJVu46I9Ng="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/tethered-void/*",
+      "appIds": [
+        "tethered-void"
+      ],
+      "styleElementHashes": [
+        "MHGh+AMADhamDLP1mT25WViFsCF0jan/wN/cXG51epQ="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/threshold/*",
+      "appIds": [
+        "threshold"
+      ],
+      "styleElementHashes": [
+        "lr/xMiYJfD/ru8EEPkPHMaQ064rJfvtt10kE7hbXFo0="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/throat-lab/*",
+      "appIds": [
+        "throat-lab"
+      ],
+      "styleElementHashes": [
+        "jEroD9YenFu5p3eXsEjjB7JYodO87OafkFkdZtXiEWQ="
+      ],
+      "styleAttributeHashes": [
+        "Ne7PPoMRWtUeyrgxzeR14e4YIa52zkeYCm/kHcjzUGI="
+      ]
+    },
+    {
+      "path": "/apps/umbra/*",
+      "appIds": [
+        "umbra-os"
+      ],
+      "styleElementHashes": [
+        "q8deC/HV4wvFBSoZEnJOlmTl12AOxxLu5TOLPOQ8wao="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/unreliable-lift/*",
+      "appIds": [
+        "unreliable-lift"
+      ],
+      "styleElementHashes": [
+        "OnWO/ajj7HYK3IvjaK4ZZlhdl87qa1fP76ypxxoTtn8="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/until-0559/*",
+      "appIds": [
+        "until-0559"
+      ],
+      "styleElementHashes": [
+        "EndlMP/2rSjfsrWdiFCbkFL81BMWEqB58NcAOsRvmCM="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/apps/vanta-deck/*",
+      "appIds": [
+        "vanta-deck"
+      ],
+      "styleElementHashes": [],
+      "styleAttributeHashes": [
+        "5NGo5UefCW8cnHXa0fUgZq8t0bUs3EAtpakGsft+enA=",
+        "EpRRn8UTeRTYku6zLrvPMbhfG04OfGpeku3jtDP/CLc=",
+        "HUNu/B+IX8Ijz50biWW0v3RjXHoGSCMlzH2BnOV0TJc=",
+        "MeTiolJg8YCXql3V1QPaqBkKZiBy9/6fOoJTMfC6E4E=",
+        "No92I/jEjaB3OCMD/7ptPTPEQcK0Vkhy0sq/mWJvjrw=",
+        "OJZfmxjKcyB8jYAH0fsVx8gg9uQT/wo70OhSWBGrI2Y=",
+        "fimehXIC8bu21TuSvlWRWFmUMZo157RnUN/p3ByUU30=",
+        "iVJ0JTUGOSXdHfSsZTgvJQ9g159l6mVahS3LeynHlWA=",
+        "noobRckxL3Cl+r6HiU/g9k9YG3rTZbOtdZCM4l2KSu8=",
+        "o5WfYIkzfPb1wKa+LYMZPVjy4WGeV7mK0BXIh1yx9y4="
+      ]
+    }
+  ]
+}

@@ -25,6 +25,21 @@ for (const name of required) {
   if (!globalRule.headers?.[name]) throw new Error('Global security header is missing: ' + name);
 }
 const globalCsp = globalRule.headers['Content-Security-Policy'];
+const repoRoot = path.resolve(dist, '../../..');
+const appStyleAllowlistPath = path.join(repoRoot, '.github/scripts/live-app-style-csp-allowlist.json');
+if (!fs.existsSync(appStyleAllowlistPath)) throw new Error('App style CSP allowlist is missing.');
+const appStyleAllowlist = JSON.parse(fs.readFileSync(appStyleAllowlistPath, 'utf8'));
+if (appStyleAllowlist.schemaVersion !== 1 || !Array.isArray(appStyleAllowlist.rules) || appStyleAllowlist.rules.length !== 29) {
+  throw new Error('App style CSP allowlist has an unsupported schema or route count.');
+}
+for (const appRule of appStyleAllowlist.rules) {
+  if (typeof appRule.path !== 'string' || !appRule.path.startsWith('/') || !appRule.path.endsWith('/*')) {
+    throw new Error('Unsupported app style CSP path: ' + String(appRule.path));
+  }
+  for (const hash of [...(appRule.styleElementHashes || []), ...(appRule.styleAttributeHashes || [])]) {
+    if (!/^[A-Za-z0-9+/]{43}=$/.test(hash)) throw new Error('Malformed app style CSP hash: ' + hash);
+  }
+}
 const stillwaterStyleHashes = [
   "'sha256-KvYH/VodB6ayGDmCQrwMMEpqZJnbZMkpxbn1nJAtLMQ='",
   "'sha256-hSAkS972ubaRwtEpBEPMgN5cJKBdC67q8RZrPRQX0fo='",
@@ -52,6 +67,24 @@ for (const rule of policy.rules) {
 const middleware = [
   '// Generated from edge-security-policy.json. Do not edit by hand.',
   'const policy = ' + JSON.stringify(policy) + ';',
+  'const appStyleCspAllowlist = ' + JSON.stringify(appStyleAllowlist.rules) + ';',
+  '',
+  'function extendStyleDirective(policyText, directiveName, hashes, requireUnsafeHashes) {',
+  '  const directives = policyText.split(";").map(value => value.trim()).filter(Boolean);',
+  '  const matches = directives.map((value, index) => ({ value, index })).filter(item => item.value.split(/\\s+/, 1)[0].toLowerCase() === directiveName);',
+  '  if (matches.length !== 1) throw new Error("Expected exactly one " + directiveName + " CSP directive, found " + matches.length + ".");',
+  '  const match = matches[0];',
+  '  const sources = match.value.split(/\\s+/).slice(1);',
+  '  if (sources.includes("\'unsafe-inline\'")) throw new Error(directiveName + " must not contain unsafe-inline.");',
+  '  if (requireUnsafeHashes && !sources.includes("\'unsafe-hashes\'")) sources.unshift("\'unsafe-hashes\'");',
+  '  for (const hash of hashes || []) {',
+  '    if (!/^[A-Za-z0-9+/]{43}=$/.test(hash)) throw new Error("Malformed CSP SHA-256 hash: " + hash);',
+  '    const token = "\'sha256-" + hash + "\'";',
+  '    if (!sources.includes(token)) sources.push(token);',
+  '  }',
+  '  directives[match.index] = [directiveName, ...sources].join(" ");',
+  '  return directives.join("; ");',
+  '}',
   '',
   'function matchesPath(pathname, pattern) {',
   "  if (pattern.endsWith('/*')) return pathname.startsWith(pattern.slice(0, -1));",
@@ -69,6 +102,15 @@ const middleware = [
   "      if (name.toLowerCase() === 'strict-transport-security' && url.protocol !== 'https:') continue;",
   '      updated.headers.set(name, value);',
   '    }',
+  '  }',
+  '  let responseCsp = updated.headers.get("Content-Security-Policy");',
+  '  if (responseCsp) {',
+  '    for (const appRule of appStyleCspAllowlist) {',
+  '      if (!matchesPath(url.pathname, appRule.path)) continue;',
+  '      if (appRule.styleElementHashes?.length) responseCsp = extendStyleDirective(responseCsp, "style-src-elem", appRule.styleElementHashes, false);',
+  '      if (appRule.styleAttributeHashes?.length) responseCsp = extendStyleDirective(responseCsp, "style-src-attr", appRule.styleAttributeHashes, true);',
+  '    }',
+  '    updated.headers.set("Content-Security-Policy", responseCsp);',
   '  }',
   '  return updated;',
   '}',
@@ -116,4 +158,21 @@ assert.match(serviceWorker.headers.get('Cache-Control') || '', /no-store/,
 assert.equal(homepage.headers.get('Content-Security-Policy'), application.headers.get('Content-Security-Policy'),
   'Global pages must receive the same published CSP.');
 assert.ok(nested.headers.has('Strict-Transport-Security'), 'Nested static assets must receive HSTS.');
-console.log('Pages security middleware generated and verified: six required headers, four route classes, response header preservation, and Doors98-specific CSP.');
+for (const appRule of appStyleAllowlist.rules) {
+  const probePath = appRule.path.slice(0, -1) + '__csp-verification__';
+  const response = await testPath(probePath);
+  const csp = response.headers.get('Content-Security-Policy') || '';
+  for (const hash of appRule.styleElementHashes || []) {
+    assert.ok(csp.includes("'sha256-" + hash + "'"), probePath + ' is missing an exact style-element CSP hash.');
+  }
+  for (const hash of appRule.styleAttributeHashes || []) {
+    assert.ok(csp.includes("'sha256-" + hash + "'"), probePath + ' is missing an exact style-attribute CSP hash.');
+  }
+  assert.ok(!/style-src-elem[^;]*'unsafe-inline'/i.test(csp), probePath + ' contains unsafe-inline in style-src-elem.');
+  assert.ok(!/style-src-attr[^;]*'unsafe-inline'/i.test(csp), probePath + ' contains unsafe-inline in style-src-attr.');
+  if ((appRule.styleAttributeHashes || []).length) {
+    assert.ok(/style-src-attr[^;]*'unsafe-hashes'/i.test(csp), probePath + ' is missing unsafe-hashes for exact style attributes.');
+  }
+}
+console.log('Pages security middleware generated and verified: global policy unchanged, Doors98 CSP preserved, and ' +
+  appStyleCspAllowlist.length + ' exact app route overrides. No unsafe-inline style directives.');

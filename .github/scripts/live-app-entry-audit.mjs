@@ -222,6 +222,48 @@ try {
   for (let index = 0; index < routesToTest.length; index++) {
     const app = routesToTest[index], url = new URL(app.route, baseUrl).toString();
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    await context.addInitScript(function () {
+      if (Object.prototype.hasOwnProperty.call(window, '__curioidCspCapture')) return;
+      const capture = { events: [], styleElements: [], styleAttributes: [] };
+      const seenElements = new Set(), seenAttributes = new Set();
+      function classText(element) {
+        return typeof element.className === 'string' ? element.className :
+          (element.className && element.className.baseVal) || '';
+      }
+      function snapshotStyles() {
+        document.querySelectorAll('style').forEach(function (element) {
+          const content = element.textContent || '';
+          if (!content || seenElements.has(content)) return;
+          seenElements.add(content);
+          capture.styleElements.push({
+            content: content.slice(0, 120000), tag: element.tagName.toLowerCase(),
+            id: element.id || '', className: String(classText(element)).slice(0, 300),
+            outerHTML: element.outerHTML.slice(0, 120500)
+          });
+        });
+        document.querySelectorAll('[style]').forEach(function (element) {
+          const content = element.getAttribute('style') || '';
+          if (!content || seenAttributes.has(content)) return;
+          seenAttributes.add(content);
+          capture.styleAttributes.push({
+            content: content.slice(0, 4000), tag: element.tagName.toLowerCase(),
+            id: element.id || '', className: String(classText(element)).slice(0, 300),
+            outerHTML: element.outerHTML.slice(0, 4500)
+          });
+        });
+      }
+      document.addEventListener('securitypolicyviolation', function (event) {
+        if (!String(event.violatedDirective || '').includes('style-src')) return;
+        snapshotStyles();
+        capture.events.push({
+          violatedDirective: event.violatedDirective || '', effectiveDirective: event.effectiveDirective || '',
+          blockedURI: event.blockedURI || '', sample: event.sample || '', sourceFile: event.sourceFile || '',
+          lineNumber: event.lineNumber || 0, columnNumber: event.columnNumber || 0,
+          disposition: event.disposition || ''
+        });
+      }, true);
+      Object.defineProperty(window, '__curioidCspCapture', { value: capture, configurable: true });
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(7000);
     const pageErrors = [], localFailures = [], consoleErrors = [], requestFailures = [], nonLocalFailures = [];
@@ -327,6 +369,16 @@ try {
         };
       }
       item.interaction = await interact(page, path.join(screenshotDir, app.id + '-launched-app.png'));
+      item.cspEvidence = await Promise.all(context.pages().map(async function (observedPage) {
+        return observedPage.evaluate(function () {
+          const capture = window.__curioidCspCapture;
+          if (!capture) return { url: location.href, missingCapture: true };
+          return { url: location.href, events: capture.events,
+            styleElements: capture.styleElements, styleAttributes: capture.styleAttributes };
+        }).catch(function (error) {
+          return { url: observedPage.url(), captureError: msg(error) };
+        });
+      }));
       if (!item.interaction.ok) throw new Error('First safe interaction failed: ' + (item.interaction.error || item.interaction.label || item.interaction.method));
       if (pageErrors.length) throw new Error('Uncaught JavaScript error: ' + pageErrors[0]);
       const cspViolations = consoleErrors.filter(function(x){return /content security policy|violates the following/i.test(x);});
