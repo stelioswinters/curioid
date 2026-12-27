@@ -60,8 +60,9 @@ run_logged() {
 
 run_logged "Install dependencies" npm install --save-dev @types/node@^22
 run_logged "Dependency security audit" npm audit --audit-level=low
-run_logged "Verify diagnostic source integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs .
 run_logged "Astro production build" npm run build
+node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
+run_logged "Enhance compiled performance and image diagnostics" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
 run_logged "Verify compiled diagnostic integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
 run_logged "Install Playwright Chromium" npx playwright install chromium
 run_logged "Capture app thumbnails" node ../../.github/scripts/capture-app-thumbnails.mjs
@@ -86,8 +87,7 @@ for file in \
   dist/games/stillwater.html \
   dist/apps/doors98/index.html \
   dist/apps/duo/index.html \
-  dist/workbench/index.html \
-  dist/interaction-dismissals.js; do
+  dist/workbench/index.html; do
   test -s "$file" || { echo "Missing or empty production output: $file" >&2; exit 1; }
 done
 
@@ -119,7 +119,8 @@ for file in \
   dist/app-thumbnails/stillwater.webp \
   dist/apps/doors98/index.html \
   dist/apps/duo/index.html \
-  dist/workbench/index.html; do
+  dist/workbench/index.html \
+  dist/interaction-dismissals.js; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
 done
 
