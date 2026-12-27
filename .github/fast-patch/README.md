@@ -7,6 +7,8 @@ The current performance attribution patch extends the existing Health Check with
 - Largest Contentful Paint element and asset path.
 - Layout-shift source elements and slowest Event Timing targets.
 - Duplicate resource paths, initiator types, encoded bytes, repeated transfer bytes and summed request time.
+- Image decode and layout stability: intrinsic image dimensions, async decode coverage, lazy-loading counts and completed broken images.
+- The build helper adds `decoding="async"` to non-eager static images that do not already declare a decoding policy. It leaves explicitly eager images untouched and avoids rewriting inline script/style content.
 
 The patch deliberately keeps the existing warning thresholds. It adds evidence instead of hiding warnings or changing them into passes. It reads no input values or page text and does not transmit diagnostic data.
 
