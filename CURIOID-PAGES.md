@@ -162,3 +162,32 @@ The only outstanding release prerequisite is the repository Actions secret `CLOU
 ### Image decoding preflight details
 
 The verified root output contains 89 homepage image elements across 58 unique thumbnail URLs. The 88 catalogue thumbnails are already lazy-loaded and all 89 homepage images declare intrinsic width and height. The latest fast-patch preflight adds asynchronous decode hints to the non-eager images (90 image tags across the complete output), without changing their dimensions, source URLs, loading policy, or visual layout. The Health Check adds an Image decode and layout stability row to report async decoding coverage, images missing intrinsic dimensions, and completed broken image loads. This targets possible main-thread decode pressure while preserving the original long-frame thresholds. It is a safe performance improvement, but no live performance reduction is claimed until it has been published and measured in a real browser session.
+
+
+## Latest no-rebuild Chromium preflight (2026-12-27)
+
+Fast-patch run #31 completed successfully: GitHub Actions run 52063252482, artifact 17956493927 (`curioid-pages-fast-patch`, 16,090,662 bytes). It reused the verified hostname-root artifact, applied the diagnostics optimizations, refreshed SRI and the offline cache, ran the expanded integrity gate, and completed Chromium Control Panel/Health Check acceptance. It did not run Astro.
+
+The browser acceptance produced 121 checks, 112 passed, 9 warnings and 0 failures. It also verified 58/58 app routes and 58/58 thumbnails. The 9 warnings were:
+- Local-preview header visibility and missing local service-worker registration (the static preview server does not execute Cloudflare Pages `_headers` or reproduce the production custom-domain Worker route).
+- No WebGPU adapter in the headless Chromium runner.
+- WebAssembly compilation blocked by the site's intentional CSP.
+- One current-session performance warning for long animation frames. The sample recorded 7 frames above 50 ms total duration, but 0 exceeded 50 ms of main-thread blocking; attributed forced layout was 1 ms.
+
+Performance evidence from this specific browser session:
+- LCP: 184 ms; observed LCP element was the homepage screenshot image.
+- CLS: 0.000 across the sample.
+- Event Timing p75: 112 ms across 12 events; slowest observed events were 152 ms.
+- 7 long animation frames, 0 with at least 50 ms main-thread blocking, 1 ms aggregate forced layout.
+- 19 initial resource entries, about 1,012 KB measurable transfer, 0 resources above the 1.5 s slow-resource threshold and 0 duplicate resource URLs.
+- Image decode and layout check passed: 95 images, 94 explicitly lazy-loaded, 95/95 non-eager images requesting async decoding, 0 missing intrinsic dimensions and 0 completed broken image loads.
+
+The result batching change was motivated by the preceding Chromium run, which showed a 49 ms forced-layout contribution from the Health Check. After batching result rows into a DocumentFragment and yielding every 12 completed checks, the next comparable run showed 1 ms attributed forced layout and interaction p75 improved from 152 ms to 56 ms. Subsequent samples varied in total long-frame count (3 to 7), but did not show a frame with 50 ms or more of main-thread blocking. Treat these numbers as controlled headless-browser samples, not real-user field measurements.
+
+Current performance diagnostic capabilities:
+- Report the LCP element and URL, layout-shift source elements, slow interaction targets, long-frame scripts/functions, forced-layout duration, and duplicate resource URLs/initiators/transfer sizes.
+- Separately classify frames with at least 50 ms of main-thread blocking from frames whose total duration is high but blocking time stays below 50 ms.
+- Check lazy loading, asynchronous decoding, intrinsic image dimensions and broken completed image loads.
+- Keep existing warning thresholds and preserve the warning evidence rather than relabelling it as a pass.
+
+The new batching, image decoding and frame classification helpers are version-marked and are required by the compiled-output integrity gate. The fast lane now includes real Chromium acceptance after patching. This preflight artifact is still not a production deployment because `CLOUDFLARE_API_TOKEN` is missing from GitHub Actions; the live Pages deployment remains 79904093. Add that single repository secret to enable the direct upload and the post-deploy public smoke test. Do not treat artifact 17956493927 as live.
