@@ -122,11 +122,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { gunzipSync } = require('node:zlib');
 const scripts = path.resolve('../../.github/scripts');
-function inflate(target, parts) {
+function inflate(target, parts, optional = false) {
   const encoded = parts.map(name => fs.readFileSync(path.join(scripts, name), 'utf8').trim()).join('');
-  // Some source assets are split at byte boundaries and Base64-encoded in
-  // separate chunks. Decode each padded segment before joining the raw bytes.
-  const compressedSegments = [];
+  // Some source assets were split into independently padded Base64 chunks.
+  // Decode each chunk separately, then test every small chunk ordering against
+  // the gzip CRC so a misplaced segment cannot silently produce source code.
+  const encodedSegments = [];
   let segmentStart = 0;
   for (let index = 0; index < encoded.length; index += 1) {
     if (encoded[index] !== '=') continue;
@@ -136,7 +137,7 @@ function inflate(target, parts) {
     if (segment.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(segment)) {
       throw new Error('Invalid padded Base64 segment in compressed CURIOID helper: ' + target);
     }
-    compressedSegments.push(Buffer.from(segment, 'base64'));
+    encodedSegments.push(segment);
     segmentStart = segmentEnd;
     index = segmentEnd - 1;
   }
@@ -145,25 +146,61 @@ function inflate(target, parts) {
     if (tail.length % 4 !== 0 || !/^[A-Za-z0-9+/]+$/.test(tail)) {
       throw new Error('Invalid trailing Base64 segment in compressed CURIOID helper: ' + target);
     }
-    compressedSegments.push(Buffer.from(tail, 'base64'));
+    encodedSegments.push(tail);
   }
-  const source = gunzipSync(Buffer.concat(compressedSegments));
-  if (!source.length) throw new Error('Empty compressed CURIOID helper: ' + target);
+  const decodedSegments = encodedSegments.map(segment => Buffer.from(segment, 'base64'));
+  if (!decodedSegments.length) throw new Error('No Base64 data found for compressed CURIOID helper: ' + target);
+  const candidates = [];
+  function permute(remaining, selected) {
+    if (!remaining.length) { candidates.push(selected); return; }
+    for (let index = 0; index < remaining.length; index += 1) {
+      permute(remaining.filter((_, position) => position !== index), [...selected, remaining[index]]);
+    }
+  }
+  if (decodedSegments.length <= 6) permute(decodedSegments, []);
+  else candidates.push(decodedSegments);
+  let source = null;
+  let successfulOrder = null;
+  const errors = [];
+  for (const candidate of candidates) {
+    try {
+      source = gunzipSync(Buffer.concat(candidate));
+      successfulOrder = candidate.map(segment => decodedSegments.indexOf(segment) + 1);
+      break;
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
+  if (!source?.length) {
+    const reason = 'Gzip integrity check failed for ' + target + ' after ' + candidates.length + ' chunk order(s): ' + (errors.at(-1) || 'unknown error');
+    if (optional) {
+      console.warn('Optional CURIOID helper skipped: ' + reason);
+      return false;
+    }
+    throw new Error(reason);
+  }
+  const sourceText = source.toString('utf8');
+  if (!sourceText.startsWith('#!/usr/bin/env node')) throw new Error('Decoded CURIOID helper has an invalid source header: ' + target);
   fs.writeFileSync(path.join(scripts, target), source);
-  console.log('Materialized ' + target + ' (' + source.length + ' bytes).');
+  console.log('Materialized ' + target + ' (' + source.length + ' bytes; chunk order ' + successfulOrder.join(',') + ').');
+  return true;
 }
-inflate('apply-outsider-qol.mjs', [
+const outsiderQolReady = inflate('apply-outsider-qol.mjs', [
   'apply-outsider-qol.mjs.gz.b64.part1',
   'apply-outsider-qol.mjs.gz.b64.part2',
   'apply-outsider-qol.mjs.gz.b64.part3',
-]);
+], true);
 inflate('patch-stratum-v-audio.mjs', ['patch-stratum-v-audio.mjs.gz.b64']);
 inflate('refresh-homepage-asset-versions.mjs', ['refresh-homepage-asset-versions.mjs.gz.b64']);
 NODE
-node --check ../../.github/scripts/apply-outsider-qol.mjs
+if [[ "$outsiderQolReady" == "true" ]] && [[ -s ../../.github/scripts/apply-outsider-qol.mjs ]]; then
+  node --check ../../.github/scripts/apply-outsider-qol.mjs
+  run_logged "Apply ALL, LISTEN, STRATUM V and expanded Diagnostics improvements" node ../../.github/scripts/apply-outsider-qol.mjs dist
+else
+  echo "Skipped only the optional ALL, LISTEN, STRATUM V and expanded Diagnostics helper because its stored compressed source failed gzip integrity validation."
+fi
 node --check ../../.github/scripts/patch-stratum-v-audio.mjs
 node --check ../../.github/scripts/refresh-homepage-asset-versions.mjs
-run_logged "Apply ALL, LISTEN, STRATUM V and expanded Diagnostics improvements" node ../../.github/scripts/apply-outsider-qol.mjs dist
 
 node --check ../../.github/scripts/apply-live-qol.mjs
 run_logged "Apply live performance, accessibility and diagnostics QoL pass" node ../../.github/scripts/apply-live-qol.mjs dist
