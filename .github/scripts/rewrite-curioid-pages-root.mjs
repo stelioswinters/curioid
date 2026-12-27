@@ -128,7 +128,6 @@ for (const page of htmlFiles) {
 // for both the response header and each page's independent meta CSP policy.
 const hashes = new Set();
 const pageHashes = new Map();
-const styleHashes = new Set();
 let refreshedMetaPolicies = 0;
 
 // The Sandbox preview runtime is injected into an opaque Blob iframe at run
@@ -167,12 +166,6 @@ for (const page of htmlFiles) {
     currentPageHashes.add(hash);
     hashes.add(hash);
   }
-  const currentPageStyleHashes = new Set();
-  for (const match of html.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style\s*>/gi)) {
-    const hash = "'sha256-" + createHash('sha256').update(match[2], 'utf8').digest('base64') + "'";
-    currentPageStyleHashes.add(hash);
-    styleHashes.add(hash);
-  }
   pageHashes.set(page.relative, currentPageHashes);
 
   const updated = html.replace(/<meta\b[^>]*>/gi, (tag) => {
@@ -191,21 +184,7 @@ for (const page of htmlFiles) {
     const preservedSources = scriptSource[1].trim().split(/\s+/)
       .filter((source) => !/^'sha(?:256|384|512)-/i.test(source));
     const nextScriptSource = [...new Set([...preservedSources, ...currentPageHashes])].join(' ');
-    let nextPolicy = policy.replace(scriptSource[0], scriptSource[0].replace(scriptSource[1], nextScriptSource));
-    const styleDirective = nextPolicy.match(/(?:^|;)\s*style-src-elem\s+([^;]*)/i);
-    if (styleDirective) {
-      const preservedStyleSources = styleDirective[1].trim().split(/\s+/)
-        .filter((source) => source !== "'unsafe-inline'" && !/^'sha(?:256|384|512)-/i.test(source));
-      const nextStyleSource = [...new Set([...preservedStyleSources, ...currentPageStyleHashes])].join(' ');
-      nextPolicy = nextPolicy.replace(styleDirective[0], styleDirective[0].replace(styleDirective[1], nextStyleSource));
-    } else {
-      const styleFallback = nextPolicy.match(/(?:^|;)\s*style-src\s+([^;]*)/i);
-      const fallbackSources = styleFallback
-        ? styleFallback[1].trim().split(/\s+/).filter((source) => source !== "'unsafe-inline'" && !/^'sha(?:256|384|512)-/i.test(source))
-        : ["'self'"];
-      const nextStyleSource = [...new Set([...fallbackSources, ...currentPageStyleHashes])].join(' ');
-      nextPolicy = nextPolicy.trimEnd() + '; style-src-elem ' + nextStyleSource;
-    }
+    const nextPolicy = policy.replace(scriptSource[0], scriptSource[0].replace(scriptSource[1], nextScriptSource));
     if (nextPolicy === policy) return tag;
 
     const quote = contentMatch[1];
@@ -240,12 +219,6 @@ if (!scriptSource) throw new Error('The Content-Security-Policy has no script-sr
 const preservedSources = scriptSource[1].trim().split(/\s+/).filter((source) => !/^'sha(?:256|384|512)-/i.test(source));
 const nextScriptSource = [...new Set([...preservedSources, ...hashes])].join(' ');
 csp = csp.replace(scriptSource[0], scriptSource[0].replace(scriptSource[1], nextScriptSource));
-const styleSource = csp.match(/(?:^|;)\s*style-src-elem\s+([^;]*)/i);
-if (!styleSource) throw new Error('The Content-Security-Policy has no style-src-elem directive.');
-const preservedStyleSources = styleSource[1].trim().split(/\s+/)
-  .filter((source) => source !== "'unsafe-inline'" && !/^'sha(?:256|384|512)-/i.test(source));
-const nextStyleSource = [...new Set([...preservedStyleSources, ...styleHashes])].join(' ');
-csp = csp.replace(styleSource[0], styleSource[0].replace(styleSource[1], nextStyleSource));
 lines[cspIndex] = cspPrefix + csp;
 await writeFile(headersPath, lines.join('\n'), 'utf8');
 
@@ -268,7 +241,7 @@ for (const file of textFiles) {
 }
 if (stale.length) throw new Error('Old root-relative /curioid paths remain in: ' + stale.slice(0, 12).join(', '));
 
-console.log('Pages root rewrite complete: ' + rewrittenReferences + ' references across ' + rewrittenFiles + ' files; refreshed ' + refreshedIntegrity + ' SRI entries; regenerated ' + hashes.size + ' script CSP hashes and ' + styleHashes.size + ' inline style CSP hashes; refreshed ' + refreshedMetaPolicies + ' page meta CSP policies; added legacy redirects.');
+console.log('Pages root rewrite complete: ' + rewrittenReferences + ' references across ' + rewrittenFiles + ' files; refreshed ' + refreshedIntegrity + ' SRI entries; regenerated ' + hashes.size + ' response-header CSP hashes; refreshed ' + refreshedMetaPolicies + ' page meta CSP policies; added legacy redirects.');
 
 async function replaceAsync(source, pattern, replacer) {
   const matches = [...source.matchAll(pattern)];

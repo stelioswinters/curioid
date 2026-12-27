@@ -35,9 +35,8 @@ function addExactHashes(policy, preferredDirective, allowFallback = false) {
   }
 
   const sources = match[2].trim().split(/\s+/).filter(Boolean);
-  if (sources.includes("'unsafe-inline'")) {
-    throw new Error('Refusing to broaden a style policy that already uses unsafe-inline.');
-  }
+  const sources = match[2].trim().split(/\s+/).filter(Boolean)
+    .filter(source => source !== "'unsafe-inline'");
   let added = 0;
   for (const hash of hashes) {
     if (!sources.includes(hash)) {
