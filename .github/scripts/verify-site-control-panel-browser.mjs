@@ -20,9 +20,27 @@ async function openExpertPanel(page) {
   await page.locator('#homepage-settings > summary').click({timeout:15000});
   const entry = page.locator('#open-site-control');
   assert(await entry.isHidden(), 'Site Control Panel entry is visible in Basic mode.');
+  assert(await page.locator('script[data-curioid-panel-module]').count() === 0, 'Expert Control Panel module loaded during a Basic-mode visit.');
+  const homepageQuality = await page.evaluate(() => {
+    const title = document.querySelector('#stories-title');
+    const visibleLinks = [...document.querySelectorAll('.mode-list a, .workshop-links a')].filter(element => element.getClientRects().length && getComputedStyle(element).visibility !== 'hidden');
+    const undersized = visibleLinks.filter(element => { const rect = element.getBoundingClientRect(); return rect.width < 24 || rect.height < 24; }).map(element => (element.textContent || '').trim());
+    return { titleOverflow: Boolean(title && title.scrollWidth > title.clientWidth + 1), undersized };
+  });
+  assert(!homepageQuality.titleOverflow, 'Stories heading is still clipped.');
+  assert(homepageQuality.undersized.length === 0, 'Homepage has interactive card links below 24x24 CSS px: ' + homepageQuality.undersized.join(', '));
+  console.log('PANEL TEST: Basic mode keeps the Expert module unloaded; homepage target sizes and Stories heading pass.');
   console.log('PANEL TEST: switch Basic to Expert');
   await page.locator('#homepage-settings-mode-toggle').click({timeout:15000});
   await page.waitForFunction(() => document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'true' && document.querySelector('#open-site-control')?.hidden === false, null, { timeout: 6000 });
+  await page.waitForFunction(() => document.querySelector('script[data-curioid-panel-module]')?.dataset.curioidPanelReady === 'true', null, { timeout: 12000 });
+  const lazyPanelScript = page.locator('script[data-curioid-panel-module]').first();
+  const panelScriptInfo = await lazyPanelScript.evaluate(script => ({ src: script.src, integrity: script.integrity, crossOrigin: script.crossOrigin }));
+  assert(panelScriptInfo.crossOrigin === 'anonymous', 'Lazy Control Panel module must use anonymous CORS for SRI.');
+  const panelResponse = await page.request.get(panelScriptInfo.src);
+  assert(panelResponse.ok(), 'Lazy Control Panel module request failed: HTTP ' + panelResponse.status());
+  const panelResponseSri = 'sha384-' + createHash('sha384').update(await panelResponse.body()).digest('base64');
+  assert(panelScriptInfo.integrity === panelResponseSri, 'Lazy Control Panel SRI does not match the module response bytes.');
   const settings = page.locator('#homepage-settings');
   assert(await settings.evaluate(element => element.open), 'Settings must remain open after the mode changes.');
   assert(await page.locator('[data-settings-mode-label="expert"]').evaluate(element => element.classList.contains('is-active')), 'Expert mode label did not update immediately.');

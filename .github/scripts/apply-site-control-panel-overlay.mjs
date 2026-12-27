@@ -216,7 +216,56 @@ homepage = replaceOnce(homepage, dialogMarker, dialogMarkup + String.fromCharCod
 
 const panelBytes = rawAssets.get('public/site-control-panel.js');
 const panelSri = 'sha384-' + createHash('sha384').update(panelBytes).digest('base64');
-const panelScript = '      <script is:inline type="module" src={`' + '${base}' + 'site-control-panel.js`} integrity="' + panelSri + '" crossorigin="anonymous"></script>' + String.fromCharCode(10);
+const panelMeta = '      <script is:inline type="application/json" data-curioid-panel-bootstrap src={`' + '${base}' + 'site-control-panel.js`} data-panel-sri="' + panelSri + '"></script>';
+const panelBootstrapBody = [
+  "(() => {",
+  "  const marker = 'CURIOID_LAZY_CONTROL_PANEL_LOADER_V1';",
+  "  if (window.__CURIOID_LAZY_CONTROL_PANEL_LOADER_V1__) return;",
+  "  Object.defineProperty(window, '__CURIOID_LAZY_CONTROL_PANEL_LOADER_V1__', { value: true });",
+  "  const metadata = document.querySelector('script[data-curioid-panel-bootstrap]');",
+  "  const button = document.querySelector('#open-site-control');",
+  "  const modeToggle = document.querySelector('#homepage-settings-mode-toggle');",
+  "  let loadPromise = null;",
+  "  let loaded = false;",
+  "  function reportFailure(error) {",
+  "    let notice = document.querySelector('[data-control-panel-load-error]');",
+  "    if (!notice && button) {",
+  "      notice = document.createElement('p');",
+  "      notice.className = 'settings-data-note';",
+  "      notice.setAttribute('role', 'alert');",
+  "      notice.dataset.controlPanelLoadError = 'true';",
+  "      button.insertAdjacentElement('afterend', notice);",
+  "    }",
+  "    if (notice) notice.textContent = 'The Site Control Panel could not load. Check your connection and try again.';",
+  "    console.warn('CURIOID Site Control Panel load failed:', error);",
+  "  }",
+  "  function loadPanel() {",
+  "    if (loaded) return Promise.resolve();",
+  "    if (loadPromise) return loadPromise;",
+  "    const source = metadata?.getAttribute('src') || 'site-control-panel.js';",
+  "    const integrity = metadata?.dataset.panelSri || '';",
+  "    if (!integrity.startsWith('sha384-')) return Promise.reject(new Error('The Site Control Panel integrity pin is missing.'));",
+  "    loadPromise = new Promise((resolve, reject) => {",
+  "      const script = document.createElement('script');",
+  "      script.type = 'module';",
+  "      script.src = new URL(source, location.href).href;",
+  "      script.integrity = integrity;",
+  "      script.crossOrigin = 'anonymous';",
+  "      script.dataset.curioidPanelModule = 'true';",
+  "      script.addEventListener('load', () => { loaded = true; script.dataset.curioidPanelReady = 'true'; resolve(); }, { once: true });",
+  "      script.addEventListener('error', () => { script.remove(); loadPromise = null; reject(new Error('SRI-verified Site Control Panel module request failed.')); }, { once: true });",
+  "      document.head.append(script);",
+  "    });",
+  "    return loadPromise;",
+  "  }",
+  "  button?.addEventListener('pointerenter', () => { loadPanel().catch(reportFailure); }, { once: true });",
+  "  button?.addEventListener('focus', () => { loadPanel().catch(reportFailure); }, { once: true });",
+  "  button?.addEventListener('click', event => { if (loaded) return; event.preventDefault(); event.stopImmediatePropagation(); loadPanel().then(() => button.click()).catch(reportFailure); }, true);",
+  "  modeToggle?.addEventListener('click', () => { requestAnimationFrame(() => { if (modeToggle.getAttribute('aria-checked') === 'true') loadPanel().catch(reportFailure); }); });",
+  "})();"
+].join(String.fromCharCode(10));
+const panelBootstrap = '      <script is:inline>' + String.fromCharCode(10) + panelBootstrapBody + String.fromCharCode(10) + '      </script>' + String.fromCharCode(10);
+const panelScript = panelMeta + String.fromCharCode(10) + panelBootstrap;
 const footerMarker = '      <footer class="site-footer"';
 homepage = replaceOnce(homepage, footerMarker, panelScript + footerMarker, 'SRI-pinned Site Control Panel loader');
 write('src/pages/index.astro', homepage);
@@ -237,7 +286,7 @@ const sectionIds = [...homepage.matchAll(/data-control-jump="([^"]+)"/g)].map(ma
 if (sectionIds.length !== 11 || new Set(sectionIds).size !== 11) throw new Error('Expected exactly 11 unique Control Panel sections; found ' + sectionIds.length + '.');
 if (!homepage.includes('id="open-site-control" data-advanced-section hidden')) throw new Error('Control Panel entry is not hidden by default for Basic mode.');
 if (!homepage.includes('id="siteControlCenter"')) throw new Error('Site Control Panel dialog is missing.');
-if (!homepage.includes('integrity="' + panelSri + '"')) throw new Error('Control Panel loader is not pinned to its exact source bytes.');
+if (!homepage.includes('data-panel-sri="' + panelSri + '"') || !homepage.includes('CURIOID_LAZY_CONTROL_PANEL_LOADER_V1')) throw new Error('Lazy Control Panel loader is not pinned to its exact source bytes.');
 if (!panelSource.includes("script.integrity = '" + expectedHealthSri + "'")) throw new Error('Health Check module is not pinned to its exact source bytes.');
 
 console.log('Site Control Panel overlay applied: 11 sections, Expert-only entry, lazy Health Check, exact SRI and offline shell assets.');

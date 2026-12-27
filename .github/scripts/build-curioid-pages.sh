@@ -111,9 +111,12 @@ if [[ -d "$ROOT/.github/live-overrides" ]] && find "$ROOT/.github/live-overrides
 else
   echo "No retained static live overrides to apply."
 fi
+node --check ../../.github/scripts/apply-live-qol.mjs
+run_logged "Apply live performance, accessibility and diagnostics QoL pass" node ../../.github/scripts/apply-live-qol.mjs dist
+node --check dist/service-worker-current.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
-run_logged "Verify interaction and diagnostics release integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
 node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
+node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); if (!h.includes("CURIOID_LAZY_CONTROL_PANEL_LOADER_V1") || !h.includes("data-panel-sri=")) throw new Error("Homepage does not contain the SRI-pinned lazy Control Panel bootstrap."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); if (!sw.includes("CURIOID_CACHE_FIRST_STATIC_V1")) throw new Error("The live static-cache strategy is missing.");'
 
 
 for file in \

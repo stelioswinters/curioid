@@ -235,20 +235,22 @@ function applyDiagnosticReliabilityPatch() {
   const newHeader = `      await run('Homepage response headers', async () => {
         let lastError = null;
         headerResponse = null;
-        try { headerResponse = await fetch(deployment.href, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS), redirect: 'follow' }); }
-        catch (error) { lastError = error; }
-        if (!headerResponse || headerResponse.status === 405 || headerResponse.status === 501) {
-          for (let attempt = 0; attempt < 3; attempt++) {
-            try {
-              headerResponse = await fetch(deployment.href, { method: 'GET', cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS), redirect: 'follow' });
-              break;
-            } catch (error) { lastError = error; if (attempt < 2) await sleep(350 * (attempt + 1)); }
-          }
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            headerResponse = await fetch(deployment.href, {
+              method: 'GET', cache: 'no-store', credentials: 'same-origin',
+              signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS), redirect: 'follow',
+              headers: { Range: 'bytes=0-0' },
+            });
+            if (headerResponse.status >= 500 && attempt < 2) { try { await headerResponse.body?.cancel(); } catch { } headerResponse = null; await sleep(350 * (attempt + 1)); continue; }
+            break;
+          } catch (error) { lastError = error; if (attempt < 2) await sleep(350 * (attempt + 1)); }
         }
-        if (!headerResponse) return { ok: false, warning: true, detail: 'HEAD and fallback GET could not complete after retries. Header findings are inconclusive: ' + safeError(lastError) };
-        const status = headerResponse.status, ok = headerResponse.ok;
-        try { await headerResponse.body?.cancel(); } catch { }
-        return { ok, detail: 'Homepage same-origin response: HTTP ' + status + '; response headers inspected without retaining the page body.' };
+        if (!headerResponse) return { ok: false, warning: true, detail: 'Same-origin GET with a one-byte range could not complete after retries. Header findings are inconclusive: ' + safeError(lastError) };
+        const status = headerResponse.status;
+        const ok = headerResponse.ok;
+        try { if (headerResponse.body?.getReader) await readResponsePrefix(headerResponse, 1); else await headerResponse.body?.cancel(); } catch { }
+        return { ok, detail: 'Homepage same-origin GET response: HTTP ' + status + '; actual response headers inspected without retaining the page body.' };
       }, 'Security');`;
   health = rx(health, /      await run\('Homepage response headers',[\s\S]*?\n      \}, 'Security'\);/, newHeader, "resilient homepage header probe");
 
@@ -970,7 +972,7 @@ fs.writeFileSync(panelPath, panel);
 const homepagePath = path.join(root, 'src/pages/index.astro');
 let homepage = fs.readFileSync(homepagePath, 'utf8');
 const panelSri = 'sha384-' + createHash('sha384').update(Buffer.from(panel)).digest('base64');
-const panelSriPattern = /(site-control-panel\.js[^>]*integrity=")sha384-[^"]+(")/;
+const panelSriPattern = /(data-panel-sri=")sha384-[^"]+(")/;
 if (!panelSriPattern.test(homepage)) throw new Error('Homepage Site Control Panel integrity attribute was not found.');
 homepage = homepage.replace(panelSriPattern, '$1' + panelSri + '$2');
 fs.writeFileSync(homepagePath, homepage);

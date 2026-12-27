@@ -104,21 +104,23 @@ if (!healthSource.includes('const healthDeclaredSri')
   throw new Error('Health Check module does not independently verify its live SRI declarations, embedded loader SRI and SHA-256 cache key.');
 }
 
-const panelScriptTag = mustMatch(
+const panelMetadataTag = mustMatch(
   pageSource,
-  /<script\b(?=[^>]*site-control-panel\.js)[^>]*>/i,
-  'Homepage Site Control Panel script tag',
+  /<script\\b(?=[^>]*data-curioid-panel-bootstrap)[^>]*>/i,
+  'Lazy Site Control Panel metadata',
 )[0];
-const pagePanelSri = mustMatch(panelScriptTag, /\bintegrity\s*=\s*['"]([^'"]+)['"]/i, 'Homepage Control Panel SRI attribute')[1];
-if (pagePanelSri !== panelSri) {
-  throw new Error('Homepage Control Panel SRI does not match the final site-control-panel.js bytes. Declared=' + pagePanelSri + '; actual=' + panelSri);
+const pagePanelSri = mustMatch(panelMetadataTag, /\\bdata-panel-sri\\s*=\\s*['\"]([^'\"]+)['\"]/i, 'Lazy Control Panel SRI pin')[1];
+if (pagePanelSri !== panelSri) throw new Error('Lazy Control Panel SRI does not match the final site-control-panel.js bytes. Declared=' + pagePanelSri + '; actual=' + panelSri);
+if (!/site-control-panel\\.js/.test(panelMetadataTag)) throw new Error('Lazy Control Panel metadata does not identify its module asset.');
+const panelBootstrap = mustMatch(pageSource, /<script\\b[^>]*>[\\s\\S]*?CURIOID_LAZY_CONTROL_PANEL_LOADER_V1[\\s\\S]*?<\\/script>/i, 'Lazy Site Control Panel bootstrap')[0];
+for (const required of [\"script.crossOrigin = 'anonymous'\", 'script.integrity = integrity', \"script.type = 'module'\"]) {
+  if (!panelBootstrap.includes(required)) throw new Error('Lazy Control Panel bootstrap is missing: ' + required);
 }
-if (!/\bcrossorigin\s*=\s*['"]anonymous['"]/i.test(panelScriptTag)) {
-  throw new Error('Homepage Control Panel loader does not declare anonymous CORS for SRI.');
-}
-if (!/SHELL_ASSETS\s*=\s*\[[\s\S]*?SCOPE_PATH\s*\+\s*['"]site-control-panel\.js['"][\s\S]*?SCOPE_PATH\s*\+\s*['"]runtime\/diagnostics\/health-check\.js['"]/i.test(workerSource)) {
-  throw new Error('Offline shell does not pre-cache both Control Panel and Health Check assets.');
-}
+const headerProbe = mustMatch(healthSource, /await run\\('Homepage response headers'[\\s\\S]*?\\}, 'Security'\\);/, 'Live homepage response-header probe')[0];
+if (!headerProbe.includes(\"method: 'GET'\") || !headerProbe.includes(\"Range: 'bytes=0-0'\") || headerProbe.includes(\"method: 'HEAD'\")) throw new Error('Health Check must inspect live security headers with a same-origin GET range request, not HEAD.');
+if (!workerSource.includes('CURIOID_CACHE_FIRST_STATIC_V1')) throw new Error('Service worker does not contain the tested cache-first static asset strategy.');
+const shellAssets = mustMatch(workerSource, /const SHELL_ASSETS\\s*=\\s*\\[([\\s\\S]*?)\\];/i, 'Offline shell asset list')[1];
+if (/site-control-panel\\.js|runtime\\/diagnostics\\/health-check\\.js/.test(shellAssets)) throw new Error('Expert-only Control Panel assets must remain lazy and out of the first-visit shell.');
 
 const healthManifestMatch = workerSource.match(/const EXPECTED_SHA256\s*=\s*Object\.freeze\((\{[\s\S]*?\})\);/);
 let manifestStatus = 'no embedded SHA-256 release manifest in this worker';
