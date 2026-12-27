@@ -148,6 +148,7 @@ if (distMode) {
   let badClosingTags = 0;
   let localSriReferences = 0;
   let missingSriAssets = 0;
+  const missingSriAssetReferences = [];
   let invalidSri = 0;
   const rootPrefix = assetRoot + path.sep;
   const origin = 'https://curioid.invalid';
@@ -188,6 +189,7 @@ if (distMode) {
       if (localPath !== assetRoot && !localPath.startsWith(rootPrefix)) continue;
       if (!fs.existsSync(localPath) || !fs.statSync(localPath).isFile()) {
         missingSriAssets += 1;
+        missingSriAssetReferences.push(pageRelative + ' -> ' + reference + ' (' + path.relative(assetRoot, localPath).split(path.sep).join('/') + ')');
         continue;
       }
       localSriReferences += 1;
@@ -203,7 +205,7 @@ if (distMode) {
   if (badClosingTags) throw new Error('Compiled HTML contains ' + badClosingTags + ' malformed script/style closing tag(s).');
   if (missingDimensions) throw new Error('Compiled HTML has ' + missingDimensions + ' image(s) without explicit intrinsic width and height.');
   if (imageDecodePolicyFailures) throw new Error('Compiled HTML has ' + imageDecodePolicyFailures + ' non-eager image(s) without decoding="async".');
-  if (missingSriAssets) throw new Error('Compiled HTML references ' + missingSriAssets + ' missing local SRI asset(s).');
+  if (missingSriAssets) throw new Error('Compiled HTML references ' + missingSriAssets + ' missing local SRI asset(s): ' + missingSriAssetReferences.join(' | '));
   if (invalidSri) throw new Error('Compiled HTML contains ' + invalidSri + ' local SRI mismatch(es).');
   if (!localSriReferences) throw new Error('No local SRI references were checked in compiled HTML.');
   outputAudit = htmlFiles.length + ' HTML pages, ' + imageCount + ' images (' + asyncImages + '/' + nonEagerImageCount + ' non-eager async), ' +
