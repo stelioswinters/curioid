@@ -48,7 +48,7 @@ The 11 remaining live Health Check warnings are browser-environment or observabi
 
 ## Publishing workflow
 
-The GitHub source remains connected as the code source of record. Cloudflare Pages preview auto-deployments are disabled. Production auto-deployments are enabled only for the current correction build; once that deployment is successful, disable automatic Git-triggered production deployments again.
+The GitHub source remains connected as the code source of record. Cloudflare Pages preview and production Git-triggered deployments are disabled. Publishing is handled by the dedicated direct-upload workflows described in the current publishing architecture below.
 
 A Cloudflare Pages Direct Upload API smoke test successfully created and removed a temporary preview deployment. The API sequence is: obtain a project upload token, check which manifest hashes are missing, upload only missing assets, then create a deployment with a manifest and the Pages `_headers` / `_redirects` configuration. For future release batches, prefer this direct-upload path over repeated Git-connected rebuilds. Keep the existing GitHub source connected for source history and recovery.
 
@@ -105,3 +105,21 @@ The GitHub deployment job's direct public-response smoke test against `https://s
 Cloudflare API inspection independently confirms the `curioid-edge-security` Worker is deployed (version 1) and attached to both primary-domain routes `stelioswinters.com/curioid` and `stelioswinters.com/curioid/*`. The Worker loads the generated `/curioid/edge-security-policy.json` and fails closed if the policy or mandatory security directives are absent.
 
 The 3 header-visibility warnings in the Pages-hosted Health Check are expected for the alternate `curioid.pages.dev` hostname: it is not covered by the primary-domain Worker routes. They do not mean the primary `stelioswinters.com/curioid/` response is missing those headers; the primary-host public smoke test above confirmed them. Keep these warnings visible when diagnosing the Pages alias rather than reporting them as passes or hiding them.
+
+
+## Current publishing architecture (2026-12-27)
+
+The live Cloudflare Pages project was rechecked through the Cloudflare API. Its current canonical production deployment is still 79904093-cb94-4caf-9902-9dbe7c1e32d6, built from commit 7bca9dfefc396d81e9db69b1e939f4c554f8c96d345cd4d2a9268946d4376e31. Git-triggered Pages production and preview builds remain disabled.
+
+Two GitHub Actions release lanes are now in the repository:
+
+- CURIOID Pages Direct Release: .github/workflows/pages-direct-release.yml. It runs only when CURIOID.zip, build scripts, or the release workflow change, or when manually dispatched. It invokes the existing complete root-output build and browser QA, stores the verified website/v2/dist folder as the curioid-pages-root artifact, and publishes that artifact with Wrangler Direct Upload when credentials are available.
+- CURIOID Pages Fast Patch: .github/workflows/pages-fast-patch.yml. A push under .github/live-overrides/ downloads the latest verified root-output artifact, applies only the changed static files, refreshes affected SRI values and the lazy Health Check pin/cache key, bumps the offline shell cache, verifies diagnostic integrity, and uses Wrangler to publish. It does not run Astro or rebuild the website.
+
+The Pages output artifact is deliberately produced by .github/scripts/build-curioid-pages.sh. The older github-pages artifact from the separate GitHub Pages fallback workflow is not suitable for Cloudflare Pages Direct Upload because it still contains the primary site's /curioid/ base paths. Do not deploy that artifact to curioid.pages.dev.
+
+The fast patch utility only permits replacements of existing static files in the hostname-root output. It does not accept HTML, _headers, _redirects, service-worker source, or new routes. A Health Check replacement automatically receives a fresh SHA-384 loader pin, cache key, dependent HTML SRI, and service-worker shell cache version. Retained overrides are reapplied by future full releases until migrated into CURIOID.zip.
+
+Cloudflare Wrangler uses the Pages direct-upload content-hash workflow, so it can reuse unchanged assets instead of retransferring the full site. A full production Direct Upload has not yet been confirmed. Earlier API smoke testing confirmed the upload token, asset upload, and temporary preview deployment lifecycle, but did not prove a full production release.
+
+One required credential remains: the GitHub repository Actions secret CLOUDFLARE_API_TOKEN. It must contain a Cloudflare Account API token with Account / Cloudflare Pages / Edit permission. The account ID is already configured in both workflows. The full-release workflow can build and archive the verified hostname-root artifact without this secret, but will not publish it. The fast-patch workflow stops with an explicit error rather than claiming the change is live. Add the secret, then run CURIOID Pages Direct Release once to establish the root artifact and perform the first full direct production release. The fast patch lane is then ready for subsequent small changes.
