@@ -1,6 +1,15 @@
 name: Deploy CURIOID
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'CURIOID.zip'
+      - '.github/scripts/**'
+      - '.github/fast-patch/**'
+      - '.github/edge-worker/**'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
