@@ -221,3 +221,6 @@ The connected Cloudflare account is accessible for Pages project management and 
 - GitHub location: repository **Settings → Secrets and variables → Actions → New repository secret**.
 
 Once saved, run **CURIOID Pages Direct Release** once. That creates the first full Direct Upload production release. The fast lane can then publish subsequent `.github/live-overrides/<path>` patches and diagnostic updates from the cached root artifact without rebuilding Astro. The secret must not be committed to the repository, placed in a workflow YAML file, or pasted into chat.
+
+
+The fast-patch workflow also caches Playwright browser binaries and keys npm dependency caching to `website/v2/package-lock.json`. This avoids downloading the browser and dependency package cache again for each small patch. Workflow lint run 6 (52063659627) passed after this change. The temporary `.github/live-overrides/robots.txt` canary was removed; only the README remains in the override directory.
