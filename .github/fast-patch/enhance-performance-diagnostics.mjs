@@ -42,7 +42,7 @@ async function refreshHtmlIntegrity() {
   let imageDecodeHints = 0;
   for (const page of pages) {
     const original = await fs.readFile(page.absolute, 'utf8');
-    const prepared = original.replace(/<img\b[^>]*>/gi, tag => {
+    const prepared = original.replace(/<script\b[\s\S]*?<\/script\s*>|<style\b[\s\S]*?<\/style\s*>|<img\b[^>]*>/gi, tag => {
       if (/\bdecoding\s*=/i.test(tag) || /\bloading\s*=\s*(["'])eager\1/i.test(tag)) return tag;
       imageDecodeHints += 1;
       return tag.replace(/\s*\/?>$/, ending => ' decoding="async"' + ending);
