@@ -18,10 +18,10 @@ const targets = ['homepage-reduced-motion', 'homepage-quiet-visuals'];
 const inputTags = html.match(/<input\b[^>]*>/gi) || [];
 
 for (const id of targets) {
-  const matches = inputTags.filter(tag => {
-    const attribute = tag.match(/\bid\s*=\s*(["'])(.*?)\1/i);
-    return attribute?.[2] === id;
-  });
+  const inputTags = html.match(/<input\b[^>]*>/gi) || [];
+  const matches = inputTags.filter(tag =>
+    tag.match(/\bid\s*=\s*(["'])(.*?)\1/i)?.[2] === id
+  );
   if (matches.length !== 1) {
     throw new Error('Expected exactly one homepage settings input #' + id + ', found ' + matches.length);
   }
@@ -44,9 +44,7 @@ const rule = `
 if (!css.includes(marker)) css += '\n' + rule;
 
 for (const id of targets) {
-  if (!css.includes('#' + id)) {
-    throw new Error('Pointer target CSS is missing selector #' + id);
-  }
+  if (!css.includes('#' + id)) throw new Error('Pointer target CSS is missing selector #' + id);
 }
 if (!/width:\s*24px\s*!important/i.test(css) ||
     !/height:\s*24px\s*!important/i.test(css)) {
