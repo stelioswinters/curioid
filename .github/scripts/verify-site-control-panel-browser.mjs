@@ -39,6 +39,36 @@ try {
   const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'allow' });
   const page = await context.newPage();
   page.setDefaultTimeout(7000);
+  // Retain a diagnostic snapshot if the lazy loader removes its temporary
+  // script element immediately after the module has evaluated.
+  await page.addInitScript(() => {
+    const audit = [];
+    Object.defineProperty(window, '__CURIOID_HEALTH_SCRIPT_AUDIT', {
+      value: audit, configurable: true
+    });
+    const inspect = node => {
+      if (!(node instanceof Element)) return;
+      const scripts = node instanceof HTMLScriptElement
+        ? [node]
+        : node.querySelectorAll ? [...node.querySelectorAll('script')] : [];
+      for (const script of scripts) {
+        try {
+          const url = new URL(script.src || script.getAttribute('src') || '', location.href);
+          if (!url.pathname.endsWith('/runtime/diagnostics/health-check.js')) continue;
+          audit.push({
+            src: script.src || url.href,
+            integrity: script.integrity || '',
+            crossOrigin: script.crossOrigin || '',
+            type: script.type || '',
+            addedAt: performance.now()
+          });
+        } catch { }
+      }
+    };
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) inspect(node);
+    }).observe(document, { childList: true, subtree: true });
+  });
   page.on('pageerror', error => errors.push(String(error?.message || error).slice(0, 400)));
   page.on('requestfailed', request => {
     try {
@@ -121,12 +151,19 @@ try {
   const healthModuleBytes = await healthModuleResponse.body();
   const actualHealthSha256 = createHash('sha256').update(healthModuleBytes).digest('hex');
   const actualHealthSha384 = 'sha384-' + createHash('sha384').update(healthModuleBytes).digest('base64');
-  const healthScript = page.locator('script[src*="runtime/diagnostics/health-check.js"]').last();
-  const healthScriptInfo = await healthScript.evaluate(script => ({
-    src: script.src,
-    integrity: script.integrity,
-    crossOrigin: script.crossOrigin,
-  }));
+  const healthScriptInfo = await page.evaluate(() => {
+    const captured = window.__CURIOID_HEALTH_SCRIPT_AUDIT || [];
+    const script = document.querySelector('script[src*="runtime/diagnostics/health-check.js"]');
+    const saved = captured[captured.length - 1];
+    if (script) return {
+      src: script.src,
+      integrity: script.integrity,
+      crossOrigin: script.crossOrigin,
+      captured: false
+    };
+    return saved ? { ...saved, captured: true } : null;
+  });
+  assert(healthScriptInfo, 'The lazy Health Check loader fetched the module but did not expose a script element with auditable SRI attributes.');
   const healthUrl = new URL(healthScriptInfo.src);
   assert(healthScriptInfo.integrity === actualHealthSha384, 'Health Check script SRI does not match the response bytes.');
   assert(healthScriptInfo.crossOrigin === 'anonymous', 'Health Check script must use anonymous CORS for SRI.');
