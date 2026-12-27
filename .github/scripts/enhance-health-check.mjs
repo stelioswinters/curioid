@@ -21,7 +21,7 @@ function one(source, before, after, label) {
 // Compare canonical URLs against the configured production host when running on localhost.
 health = one(health,
   "      await run('Canonical URL alignment', () => {\n        const canonical = document.querySelector('link[rel=\"canonical\"]')?.href;\n        if (!canonical) return { ok: false, warning: true, detail: 'No canonical link is present in this document.' };\n        const url = new URL(canonical);\n        return { ok: url.origin === location.origin && url.pathname === location.pathname, warning: url.origin !== location.origin, detail: `Canonical origin ${url.origin === location.origin ? 'matches' : 'differs from'} the active page origin; canonical path ${url.pathname}.` };\n      }, 'Site shell');",
-  "      await run('Canonical URL alignment', () => {\n        const canonical = document.querySelector('link[rel=\"canonical\"]')?.href;\n        if (!canonical) return { ok: false, warning: true, detail: 'No canonical link is present in this document.' };\n        const url = new URL(canonical);\n        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);\n        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\.curioid\.pages\.dev$/i.test(location.hostname);\n        const canonicalPreviewOrigin = (localPreview || pagesAlias) && url.origin === 'https://stelioswinters.com';\n        const expectedOrigin = canonicalPreviewOrigin ? 'https://stelioswinters.com' : location.origin;\n        const expectedPath = canonicalPreviewOrigin\n          ? (location.pathname.startsWith('/curioid/') ? location.pathname : '/curioid' + location.pathname)\n          : location.pathname;\n        const aligned = url.origin === expectedOrigin && url.pathname === expectedPath;\n        const detail = canonicalPreviewOrigin\n          ? 'Canonical URL ' + (aligned ? 'matches the configured CURIOID primary host and route' : 'does not match the configured CURIOID primary host and route') + '; this is a Pages or local preview alias.'\n          : 'Canonical origin ' + (aligned ? 'matches' : 'differs from') + ' the active page origin; canonical path ' + url.pathname + '.';\n        return { ok: aligned, warning: !aligned, detail };\n      }, 'Site shell');",
+  "      await run('Canonical URL alignment', () => {\n        const canonical = document.querySelector('link[rel=\"canonical\"]')?.href;\n        if (!canonical) return { ok: false, warning: true, detail: 'No canonical link is present in this document.' };\n        const url = new URL(canonical);\n        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);\n        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\.curioid\.pages\.dev$/i.test(location.hostname);\n        const canonicalPreviewOrigin = (localPreview || pagesAlias) && url.origin === 'https://stelioswinters.com';\n        const expectedOrigin = canonicalPreviewOrigin ? 'https://stelioswinters.com' : location.origin;\n        const canonicalPathPrefix = '/' + 'curioid' + '/';\n        const currentPagePath = location.pathname;\n        const expectedPath = canonicalPreviewOrigin\n          ? (currentPagePath.startsWith(canonicalPathPrefix) ? currentPagePath : canonicalPathPrefix + currentPagePath.replace(/^\\/+/, ''))\n          : currentPagePath;\n        const aligned = url.origin === expectedOrigin && url.pathname === expectedPath;\n        const detail = canonicalPreviewOrigin\n          ? 'Canonical URL ' + (aligned ? 'matches the configured CURIOID primary host and route' : 'does not match the configured CURIOID primary host and route') + '; this is a Pages or local preview alias.'\n          : 'Canonical origin ' + (aligned ? 'matches' : 'differs from') + ' the active page origin; canonical path ' + url.pathname + '.';\n        return { ok: aligned, warning: !aligned, detail };\n      }, 'Site shell');",
   'configured canonical origin in local preview'
 );
 
@@ -884,9 +884,11 @@ function applyDiagnosticCoveragePatch() {
         const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
         const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\\.curioid\\.pages\\.dev$/i.test(location.hostname);
         const canonicalPreviewOrigin = (localPreview || pagesAlias) && canonical?.origin === 'https://stelioswinters.com';
+        const canonicalPathPrefix = '/' + 'curioid' + '/';
+        const currentPagePath = location.pathname;
         const expectedCanonicalPath = canonicalPreviewOrigin
-          ? (location.pathname.startsWith('/curioid/') ? location.pathname : '/curioid' + location.pathname)
-          : location.pathname;
+          ? (currentPagePath.startsWith(canonicalPathPrefix) ? currentPagePath : canonicalPathPrefix + currentPagePath.replace(/^\\/+/, ''))
+          : currentPagePath;
         const canonicalSafe = Boolean(canonical && canonical.pathname === expectedCanonicalPath &&
           (canonical.origin === location.origin || canonicalPreviewOrigin));
         const ok = Boolean(title && description && canonicalSafe && ogTitle && ogDescription && ogUrl && ogImage && twitterCard && structuredDataOk);
@@ -905,8 +907,9 @@ function applyDiagnosticCoveragePatch() {
             if (canonicalUrl.protocol === 'https:' && canonicalUrl.hostname === 'stelioswinters.com') expectedSiteOrigin = canonicalUrl.origin;
           } catch { }
         }
-        const expectedSitePath = expectedSiteOrigin === 'https://stelioswinters.com' ? '/curioid/' : deployment.pathname;
-        const expectedSitemapPath = expectedSiteOrigin === 'https://stelioswinters.com' ? '/curioid/sitemap.xml' : sitemapUrl.pathname;
+        const canonicalPathPrefix = '/' + 'curioid' + '/';
+        const expectedSitePath = expectedSiteOrigin === 'https://stelioswinters.com' ? canonicalPathPrefix : deployment.pathname;
+        const expectedSitemapPath = expectedSiteOrigin === 'https://stelioswinters.com' ? canonicalPathPrefix + 'sitemap.xml' : sitemapUrl.pathname;
         const [robotsResponse, sitemapResponse] = await Promise.all([
           fetch(robotsUrl, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) }),
           fetch(sitemapUrl, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) }),
