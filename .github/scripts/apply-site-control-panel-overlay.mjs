@@ -218,6 +218,10 @@ if (patchedPanelSource.includes(previousHealthSri)) {
 } else if (!patchedPanelSource.includes(updatedHealthSri)) {
   throw new Error('Site Control Panel loader does not contain the expected prior Health Check SRI pin.');
 }
+if (!patchedPanelSource.includes(panelCloseAfter) || patchedPanelSource.includes(panelCloseBefore)) {
+  throw new Error('Control Panel close handler must leave Settings closed and return focus to its summary.');
+}
+console.log('Verified Panel dismissal does not reopen Settings.');
 const patchedPanelBytes = Buffer.from(patchedPanelSource, 'utf8');
 rawAssets.set(panelAssetPath, patchedPanelBytes);
 write(panelAssetPath, patchedPanelSource);
