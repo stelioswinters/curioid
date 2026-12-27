@@ -114,6 +114,50 @@
     });
   }
 
+  function closeClassBasedPopupsOutside(event) {
+    const target = toElement(event.target);
+    const selectors = [
+      '.modal.open',
+      '.modal-backdrop.open',
+      '.modal-overlay.open',
+      '.rec-popup-overlay.open',
+      '[role="dialog"][aria-modal="true"][aria-hidden="false"]',
+      '[class*="menu-popover"].open',
+      '[class*="menu"].open',
+      '[class*="popover"].open',
+      '.dd-menu.open',
+      '.options-menu.open',
+      '.rules-dropdown.open',
+      '.window-list-menu.open',
+    ].join(',');
+
+    document.querySelectorAll(selectors).forEach(element => {
+      if (element.hasAttribute('data-keep-open') || controlledBy(target, element)) return;
+      const isModal = /modal|overlay|dialog/i.test(String(element.className || ''))
+        || element.getAttribute('role') === 'dialog';
+      const surface = isModal
+        ? element.querySelector('[data-popup-surface], [role="document"], .modal-content, .rec-popup-content, .modal, .card')
+          || element.firstElementChild
+          || element
+        : element;
+      const rect = surface.getBoundingClientRect();
+      const withinBounds = event.clientX >= rect.left && event.clientX <= rect.right
+        && event.clientY >= rect.top && event.clientY <= rect.bottom;
+      if ((target && surface.contains(target)) || withinBounds) return;
+
+      element.classList.remove('open', 'is-open', 'active');
+      if (element.hasAttribute('aria-hidden')) element.setAttribute('aria-hidden', 'true');
+      if (element.hasAttribute('aria-expanded')) element.setAttribute('aria-expanded', 'false');
+      if ('hidden' in element) element.hidden = true;
+      if (element.dataset.state === 'open') element.dataset.state = 'closed';
+      if (element.id) {
+        const escaped = CSS.escape(element.id);
+        document.querySelectorAll(`[aria-controls~="${escaped}"], [aria-owns~="${escaped}"]`)
+          .forEach(trigger => trigger.setAttribute('aria-expanded', 'false'));
+      }
+    });
+  }
+
   function closeManagedMenusOutside(target) {
     const selectors = [
       '[data-dismiss-surface][data-open="true"]',
@@ -149,6 +193,7 @@
     const target = toElement(event.target);
     if (!target) return;
     closeNativeDialogsOutside(event);
+    closeClassBasedPopupsOutside(event);
     closeDetailsOutside(target);
     closeNativePopoversOutside(target);
     closeExpandedPanelsOutside(target);
