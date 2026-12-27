@@ -27,14 +27,14 @@ Do not use Wrangler Direct Upload for this Git-integrated Pages project. The man
 
 ## Latest confirmed production release
 
-- Deployment: `28f2ee6e-bcdc-4acb-b6b1-6bfd1422d31e`
-- Source commit: `7edf76608b0ea57343b3ab55570092bb8ea3dfcc85b5d0d1898e880292ba226e`
+- Deployment: `8576f12f-128b-4c53-9461-13a1b6fe1357`
+- Source commit: `e9bc2e1cbc817a5506085507e5001485ecfe631e389b528a2c7a4e0dcc18a985`
 - Release date: 27 December 2026
 - Site version: `0.3.651`
 - Status: Cloudflare build and production deployment succeeded; this is the canonical Pages deployment.
-- Public deployment alias: https://28f2ee6e.curioid.pages.dev/
+- Public deployment alias: https://8576f12f.curioid.pages.dev/
 - Pages Functions middleware: detected at repository-root `/functions`, compiled successfully and active in production.
-- Production-session workflow: GitHub Actions run `52141041676`, completed successfully against this exact commit.
+- Production-session workflow: GitHub Actions run `52141076884`, completed successfully against this exact commit.
 
 ### Build and route verification
 
@@ -51,11 +51,11 @@ Ten synthetic cold and warm Chromium sessions were measured against the live pro
 
 | Route/session | Cold TTFB | Cold LCP | Warm TTFB | Warm LCP |
 | --- | ---: | ---: | ---: | ---: |
-| Homepage desktop | 307 ms | 780 ms | 32 ms | 184 ms |
-| Homepage mobile | 41 ms | 340 ms | 20 ms | 176 ms |
-| Workbench | 49 ms | 184 ms | 56 ms | 108 ms |
-| Doors98 | 68 ms | 208 ms | 23 ms | 116 ms |
-| Stillwater | 21 ms | 128 ms | 52 ms | 104 ms |
+| Homepage desktop | 67 ms | 304 ms | 18 ms | 144 ms |
+| Homepage mobile | 33 ms | 248 ms | 18 ms | 128 ms |
+| Workbench | 40 ms | 152 ms | 18 ms | 56 ms |
+| Doors98 | 38 ms | 168 ms | 35 ms | 100 ms |
+| Stillwater | 27 ms | 128 ms | 31 ms | 240 ms |
 
 - All ten samples recorded CLS 0.000 and zero long tasks.
 - Browser errors: zero console errors, zero page errors, zero failed same-origin requests and zero same-origin HTTP errors.
