@@ -123,6 +123,9 @@ node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
 node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
 node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
 node "$ROOT/.github/scripts/write-production-release-marker.mjs" dist
+node --check "$ROOT/.github/scripts/write-pages-security-middleware.mjs"
+run_logged "Generate and test Pages security middleware" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
+node --check dist/functions/_middleware.js
 run_logged "Final production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
 node --check dist/service-worker-current.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
@@ -148,7 +151,7 @@ for file in \
   dist/workbench/index.html \
   dist/interaction-dismissals.js \
   dist/curioid-release.json \
-  dist/.well-known/curioid-release.json; do
+  dist/.well-known/curioid-release.json \\\n  dist/functions/_middleware.js; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
 done
 
