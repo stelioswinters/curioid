@@ -144,7 +144,11 @@ async function applyOverrides() {
     }
   }
   await findHtml(dist);
+  const panelSri = changed.has('site-control-panel.js')
+    ? sri(await fs.readFile(path.join(dist, 'site-control-panel.js')), 'sha384')
+    : null;
   let integrityUpdates = 0;
+  let lazyPanelPinUpdates = 0;
   for (const page of htmlFiles) {
     const original = await fs.readFile(page.absolute, 'utf8');
     const pageDirectory = path.posix.dirname('/' + page.relative) + '/';
@@ -157,6 +161,14 @@ async function applyOverrides() {
       let tag = match[0];
       const integrity = tag.match(/\bintegrity\s*=\s*(["'])(.*?)\1/i);
       const source = tag.match(/\b(?:src|href)\s*=\s*(["'])(.*?)\1/i);
+      const panelPin = tag.match(/\bdata-panel-sri\s*=\s*(["'])(.*?)\1/i);
+      if (panelSri && source && panelPin && /(?:^|\/)site-control-panel\.js(?:[?#]|$)/i.test(source[2].trim())) {
+        const nextPanelPin = 'data-panel-sri=' + panelPin[1] + panelSri + panelPin[1];
+        if (panelPin[0] !== nextPanelPin) {
+          tag = tag.replace(panelPin[0], nextPanelPin);
+          lazyPanelPinUpdates += 1;
+        }
+      }
       if (integrity && source) {
         try {
           const url = new URL(source[2].trim(), 'https://curioid.invalid' + pageDirectory);
@@ -198,7 +210,7 @@ async function applyOverrides() {
     }
   }
 
-  console.log('Live patch batch ready: ' + changed.size + ' output assets updated; ' + integrityUpdates + ' HTML SRI reference(s) refreshed.');
+  console.log('Live patch batch ready: ' + changed.size + ' output assets updated; ' + integrityUpdates + ' HTML SRI reference(s) and ' + lazyPanelPinUpdates + ' lazy Control Panel pin(s) refreshed.');
 }
 
 await applyOverrides().catch(error => {
