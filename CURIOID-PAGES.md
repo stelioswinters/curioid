@@ -121,7 +121,7 @@ The live Cloudflare Pages project was rechecked through the Cloudflare API. Its 
 
 Two GitHub Actions release lanes are now in the repository:
 
-- CURIOID Pages Direct Release: .github/workflows/pages-direct-release.yml. It runs only when CURIOID.zip, build scripts, or the release workflow change, or when manually dispatched. It invokes the existing complete root-output build and browser QA, stores the verified website/v2/dist folder as the curioid-pages-root artifact, and publishes that artifact with Wrangler Direct Upload when credentials are available.
+- CURIOID Pages Direct Release: .github/workflows/pages-direct-release.yml. It runs when CURIOID.zip or a .github/scripts/** file changes, or when manually dispatched. It invokes the existing complete root-output build and browser QA, stores the verified website/v2/dist folder as the curioid-pages-root artifact, and publishes that artifact with Wrangler Direct Upload when credentials are available.
 - CURIOID Pages Fast Patch: .github/workflows/pages-fast-patch.yml. A push under .github/live-overrides/ downloads the latest verified root-output artifact, applies only the changed static files, refreshes affected SRI values and the lazy Health Check pin/cache key, bumps the offline shell cache, verifies diagnostic integrity, and uses Wrangler to publish. It does not run Astro or rebuild the website.
 
 The Pages output artifact is deliberately produced by .github/scripts/build-curioid-pages.sh. The older github-pages artifact from the separate GitHub Pages fallback workflow is not suitable for Cloudflare Pages Direct Upload because it still contains the primary site's /curioid/ base paths. Do not deploy that artifact to curioid.pages.dev.
