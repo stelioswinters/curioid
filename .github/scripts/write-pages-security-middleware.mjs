@@ -29,11 +29,13 @@ const repoRoot = path.resolve(dist, '../../..');
 const appStyleAllowlistPath = path.join(repoRoot, '.github/scripts/live-app-style-csp-allowlist.json');
 if (!fs.existsSync(appStyleAllowlistPath)) throw new Error('App style CSP allowlist is missing.');
 const appStyleAllowlist = JSON.parse(fs.readFileSync(appStyleAllowlistPath, 'utf8'));
-if (appStyleAllowlist.schemaVersion !== 1 || !Array.isArray(appStyleAllowlist.rules) || appStyleAllowlist.rules.length !== 29) {
+if (appStyleAllowlist.schemaVersion !== 1 || !Array.isArray(appStyleAllowlist.rules) || appStyleAllowlist.rules.length !== 25) {
   throw new Error('App style CSP allowlist has an unsupported schema or route count.');
 }
 for (const appRule of appStyleAllowlist.rules) {
-  if (typeof appRule.path !== 'string' || !appRule.path.startsWith('/') || !appRule.path.endsWith('/*')) {
+  if (typeof appRule.path !== 'string' || !appRule.path.startsWith('/') ||
+      (appRule.path.includes('*') && (!appRule.path.endsWith('/*') || appRule.path.indexOf('*') !== appRule.path.length - 1)) ||
+      appRule.path.includes('?') || appRule.path.includes('#')) {
     throw new Error('Unsupported app style CSP path: ' + String(appRule.path));
   }
   for (const hash of [...(appRule.styleElementHashes || []), ...(appRule.styleAttributeHashes || [])]) {
@@ -159,7 +161,9 @@ assert.equal(homepage.headers.get('Content-Security-Policy'), application.header
   'Global pages must receive the same published CSP.');
 assert.ok(nested.headers.has('Strict-Transport-Security'), 'Nested static assets must receive HSTS.');
 for (const appRule of appStyleAllowlist.rules) {
-  const probePath = appRule.path.slice(0, -1) + '__csp-verification__';
+  const probePath = appRule.path.endsWith('/*')
+    ? appRule.path.slice(0, -1) + '__csp-verification__'
+    : appRule.path;
   const response = await testPath(probePath);
   const csp = response.headers.get('Content-Security-Policy') || '';
   for (const hash of appRule.styleElementHashes || []) {

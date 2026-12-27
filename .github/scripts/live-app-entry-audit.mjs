@@ -369,14 +369,29 @@ try {
         };
       }
       item.interaction = await interact(page, path.join(screenshotDir, app.id + '-launched-app.png'));
-      item.cspEvidence = await Promise.all(context.pages().map(async function (observedPage) {
-        return observedPage.evaluate(function () {
-          const capture = window.__curioidCspCapture;
-          if (!capture) return { url: location.href, missingCapture: true };
-          return { url: location.href, events: capture.events,
-            styleElements: capture.styleElements, styleAttributes: capture.styleAttributes };
-        }).catch(function (error) {
-          return { url: observedPage.url(), captureError: msg(error) };
+      item.cspEvidence = await Promise.all(context.pages().flatMap(function (observedPage) {
+        return observedPage.frames().map(async function (frame) {
+          return frame.evaluate(function () {
+            const capture = window.__curioidCspCapture;
+            return {
+              url: location.href,
+              frameName: window.name || '',
+              topFrame: window === window.top,
+              events: capture ? capture.events : [],
+              styleElements: capture ? capture.styleElements : [],
+              styleAttributes: capture ? capture.styleAttributes : [],
+              metaPolicies: [...document.querySelectorAll('meta[http-equiv]')]
+                .filter(meta => String(meta.getAttribute('http-equiv') || '').toLowerCase() === 'content-security-policy')
+                .map(meta => ({
+                  content: meta.getAttribute('content') || '',
+                  name: meta.getAttribute('name') || '',
+                  parent: meta.parentElement ? meta.parentElement.tagName.toLowerCase() : ''
+                })),
+              missingCapture: !capture,
+            };
+          }).catch(function (error) {
+            return { url: frame.url(), captureError: msg(error) };
+          });
         });
       }));
       if (!item.interaction.ok) throw new Error('First safe interaction failed: ' + (item.interaction.error || item.interaction.label || item.interaction.method));

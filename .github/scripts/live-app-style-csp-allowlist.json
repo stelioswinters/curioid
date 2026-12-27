@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "Exact SHA-256 CSP hashes extracted from 58-app live browser interaction violations on 2026-12-27. Each rule is scoped to the app path that produced the blocked style. No unsafe-inline permissions.",
+  "source": "Exact SHA-256 CSP hashes mapped from the 58-app live browser interaction capture, including all embedded frames. Rules target only the actual document URL which emitted each blocked inline style. No unsafe-inline permissions.",
   "rules": [
     {
       "path": "/apps/chroma-loom/*",
@@ -14,46 +14,6 @@
       ],
       "styleAttributeHashes": [
         "SqOuWTRGzg+ldake9lrcNTQUlzH8UW2RpoLZEHwztM4="
-      ]
-    },
-    {
-      "path": "/apps/chromatic-fossils/*",
-      "appIds": [
-        "chromatic-fossils"
-      ],
-      "styleElementHashes": [
-        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/curioids/*",
-      "appIds": [
-        "curioids"
-      ],
-      "styleElementHashes": [
-        "22DqnMP1TKgTP30Vx7ALgocEnMCJ7PWHYtYwVlZ306g=",
-        "DVeBricHxZy7SOTua0EErm3c7T8nG3XPHwuo/sGW2zE=",
-        "jVT4pUufX1DttlG86/zbMRuIbb3cHvmuziPKJRAzsTY=",
-        "xnflYwKqVNal3EvSasAfq8FdCyLejBBF1X8XCMz1Rsk="
-      ],
-      "styleAttributeHashes": [
-        "0EZqoz+oBhx7gF4nvY2bSqoGyy4zLjNF+SDQXGp/ZrY=",
-        "EpRRn8UTeRTYku6zLrvPMbhfG04OfGpeku3jtDP/CLc=",
-        "GR7Vg7w111T+xOgU3tltyho3rHuv3Nbz41+VJzvfIUo=",
-        "H6uoDEW7LJ8x6dKSRHe1Vyi4YHBCoao5KaRhIK3WljM=",
-        "OJZfmxjKcyB8jYAH0fsVx8gg9uQT/wo70OhSWBGrI2Y=",
-        "dpd8yfJCMWPr8AcEBnAp5lQvVCkf37RcSr5lAnbF4NQ=",
-        "i82ToJxUW9zhnjzxCWCEBXpg00Ue0nUK9MAZ932EnA0=",
-        "jYQpkDCaJDAtvSwWgwYbFjrHZ9PxLzGKxSOL6bb0/qw=",
-        "nUJA4sSM92ZU99pHGPjTva1sjDyhwRGTrALlSAfZ3hE=",
-        "oPJthaVc6EFyaFF2YeOCFN8PgWX+OP7rEiJ9YSizSiw=",
-        "ozuPwv93gGhip1xyJjz11Brp9Kvn+VSA8OluSNIDrx8=",
-        "qBtAPwZr2n0swfBjvV53tNQ/A+l1Fg/JmBOfWVeoXLY=",
-        "qforv3HE1Wi4mevChc3NvAmJE4/eWjvGiF1wAXy9XfY=",
-        "tteBy7wQpOgt93FoLMPUYsZ1cjZGCBrtz4oHNqMlq0o=",
-        "xnbp3+ltrUne1bgCf5NomWt0Tdo5d5CsykpTgJKo0Uo=",
-        "zS4Zxn9RcN6xm1w7Q1f308hjdNYO6Y+LLAT+dXLjtx0="
       ]
     },
     {
@@ -103,16 +63,6 @@
       ]
     },
     {
-      "path": "/apps/faultline-portrait/*",
-      "appIds": [
-        "faultline-portrait"
-      ],
-      "styleElementHashes": [
-        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
       "path": "/apps/hypnograft/*",
       "appIds": [
         "hypnograft"
@@ -133,96 +83,6 @@
       "styleAttributeHashes": []
     },
     {
-      "path": "/apps/last-corridor/*",
-      "appIds": [
-        "last-corridor"
-      ],
-      "styleElementHashes": [
-        "OnWO/ajj7HYK3IvjaK4ZZlhdl87qa1fP76ypxxoTtn8="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/liminal-vault/*",
-      "appIds": [
-        "liminal-vault"
-      ],
-      "styleElementHashes": [
-        "XVLfQrR0x/z5phkB68mXnD8VMbl4k87hYqMTVl8bpGY="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/motion-residue/*",
-      "appIds": [
-        "motion-residue"
-      ],
-      "styleElementHashes": [
-        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/negative-space/*",
-      "appIds": [
-        "negative-space"
-      ],
-      "styleElementHashes": [
-        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/organic-errors/*",
-      "appIds": [
-        "organic-errors"
-      ],
-      "styleElementHashes": [
-        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/pale-canopy/*",
-      "appIds": [
-        "pale-canopy"
-      ],
-      "styleElementHashes": [
-        "omrkavpqe5ve/kIDcmYz2EzdNBCz6UgAvsgin/n3l6U="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/pocket-universe/*",
-      "appIds": [
-        "pocket-universe"
-      ],
-      "styleElementHashes": [
-        "OnWO/ajj7HYK3IvjaK4ZZlhdl87qa1fP76ypxxoTtn8="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/quiet-wing/*",
-      "appIds": [
-        "quiet-wing"
-      ],
-      "styleElementHashes": [
-        "+XaM6YID+RDA9jmj0mD0rmL8jEDDDNEJoULNw0C9YZ8="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/resonance/*",
-      "appIds": [
-        "resonance"
-      ],
-      "styleElementHashes": [
-        "deEqTWzqyB69A2k6LZVfOY1IGmMH50Uva9FYJRoTy50="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
       "path": "/apps/sound-garden/*",
       "appIds": [
         "frequency-garden"
@@ -238,11 +98,7 @@
         "spark-palace"
       ],
       "styleElementHashes": [
-        "8+WeR9lazB9aKzytiG0LLSOE3/7cFGvQPx7NisbVubw=",
-        "A3tV5or08RBKmkUAiVaZladaBSLVcfFJn48luhUZB0M=",
-        "dwViplpIWxO+vfK1qdxOIvLL+f2LOTWI95601zwm9HI=",
-        "hqob+SoMk1kl0l/jS7Aifa3BuXJVwOa6vLcVBdu0sXE=",
-        "rquxAu5n/iC+DMvNh294GdFBtRUQUpqSwCV8icOb6hI="
+        "dwViplpIWxO+vfK1qdxOIvLL+f2LOTWI95601zwm9HI="
       ],
       "styleAttributeHashes": []
     },
@@ -252,18 +108,7 @@
         "stratum-v"
       ],
       "styleElementHashes": [
-        "LrptS3XdiaBX9ZP6pL9Cd6GD2Na46L2blxeu2nsUULU=",
-        "Z7VZlpwPGSp/fcjYHMx+vbHFEys6J9o/FOJVu46I9Ng="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/tethered-void/*",
-      "appIds": [
-        "tethered-void"
-      ],
-      "styleElementHashes": [
-        "MHGh+AMADhamDLP1mT25WViFsCF0jan/wN/cXG51epQ="
+        "LrptS3XdiaBX9ZP6pL9Cd6GD2Na46L2blxeu2nsUULU="
       ],
       "styleAttributeHashes": []
     },
@@ -300,26 +145,6 @@
       "styleAttributeHashes": []
     },
     {
-      "path": "/apps/unreliable-lift/*",
-      "appIds": [
-        "unreliable-lift"
-      ],
-      "styleElementHashes": [
-        "OnWO/ajj7HYK3IvjaK4ZZlhdl87qa1fP76ypxxoTtn8="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
-      "path": "/apps/until-0559/*",
-      "appIds": [
-        "until-0559"
-      ],
-      "styleElementHashes": [
-        "EndlMP/2rSjfsrWdiFCbkFL81BMWEqB58NcAOsRvmCM="
-      ],
-      "styleAttributeHashes": []
-    },
-    {
       "path": "/apps/vanta-deck/*",
       "appIds": [
         "vanta-deck"
@@ -337,6 +162,145 @@
         "noobRckxL3Cl+r6HiU/g9k9YG3rTZbOtdZCM4l2KSu8=",
         "o5WfYIkzfPb1wKa+LYMZPVjy4WGeV7mK0BXIh1yx9y4="
       ]
+    },
+    {
+      "path": "/games/curioids",
+      "appIds": [
+        "curioids"
+      ],
+      "styleElementHashes": [
+        "22DqnMP1TKgTP30Vx7ALgocEnMCJ7PWHYtYwVlZ306g=",
+        "DVeBricHxZy7SOTua0EErm3c7T8nG3XPHwuo/sGW2zE=",
+        "jVT4pUufX1DttlG86/zbMRuIbb3cHvmuziPKJRAzsTY=",
+        "xnflYwKqVNal3EvSasAfq8FdCyLejBBF1X8XCMz1Rsk="
+      ],
+      "styleAttributeHashes": [
+        "0EZqoz+oBhx7gF4nvY2bSqoGyy4zLjNF+SDQXGp/ZrY=",
+        "EpRRn8UTeRTYku6zLrvPMbhfG04OfGpeku3jtDP/CLc=",
+        "GR7Vg7w111T+xOgU3tltyho3rHuv3Nbz41+VJzvfIUo=",
+        "H6uoDEW7LJ8x6dKSRHe1Vyi4YHBCoao5KaRhIK3WljM=",
+        "OJZfmxjKcyB8jYAH0fsVx8gg9uQT/wo70OhSWBGrI2Y=",
+        "dpd8yfJCMWPr8AcEBnAp5lQvVCkf37RcSr5lAnbF4NQ=",
+        "i82ToJxUW9zhnjzxCWCEBXpg00Ue0nUK9MAZ932EnA0=",
+        "jYQpkDCaJDAtvSwWgwYbFjrHZ9PxLzGKxSOL6bb0/qw=",
+        "nUJA4sSM92ZU99pHGPjTva1sjDyhwRGTrALlSAfZ3hE=",
+        "oPJthaVc6EFyaFF2YeOCFN8PgWX+OP7rEiJ9YSizSiw=",
+        "ozuPwv93gGhip1xyJjz11Brp9Kvn+VSA8OluSNIDrx8=",
+        "qBtAPwZr2n0swfBjvV53tNQ/A+l1Fg/JmBOfWVeoXLY=",
+        "qforv3HE1Wi4mevChc3NvAmJE4/eWjvGiF1wAXy9XfY=",
+        "tteBy7wQpOgt93FoLMPUYsZ1cjZGCBrtz4oHNqMlq0o=",
+        "xnbp3+ltrUne1bgCf5NomWt0Tdo5d5CsykpTgJKo0Uo=",
+        "zS4Zxn9RcN6xm1w7Q1f308hjdNYO6Y+LLAT+dXLjtx0="
+      ]
+    },
+    {
+      "path": "/games/digital-art/*",
+      "appIds": [
+        "chromatic-fossils",
+        "faultline-portrait",
+        "motion-residue",
+        "negative-space",
+        "organic-errors"
+      ],
+      "styleElementHashes": [
+        "Lvrcm8U2+eqozL/yNFfyx8eEZHwGK008d4xkKCC5mrA="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/games/liminal-vault",
+      "appIds": [
+        "liminal-vault"
+      ],
+      "styleElementHashes": [
+        "XVLfQrR0x/z5phkB68mXnD8VMbl4k87hYqMTVl8bpGY="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/games/pale-canopy",
+      "appIds": [
+        "pale-canopy"
+      ],
+      "styleElementHashes": [
+        "omrkavpqe5ve/kIDcmYz2EzdNBCz6UgAvsgin/n3l6U="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/games/quiet-wing",
+      "appIds": [
+        "quiet-wing"
+      ],
+      "styleElementHashes": [
+        "+XaM6YID+RDA9jmj0mD0rmL8jEDDDNEJoULNw0C9YZ8="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/games/resonance",
+      "appIds": [
+        "resonance"
+      ],
+      "styleElementHashes": [
+        "deEqTWzqyB69A2k6LZVfOY1IGmMH50Uva9FYJRoTy50="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/games/spark-palace",
+      "appIds": [
+        "spark-palace"
+      ],
+      "styleElementHashes": [
+        "8+WeR9lazB9aKzytiG0LLSOE3/7cFGvQPx7NisbVubw=",
+        "A3tV5or08RBKmkUAiVaZladaBSLVcfFJn48luhUZB0M=",
+        "hqob+SoMk1kl0l/jS7Aifa3BuXJVwOa6vLcVBdu0sXE=",
+        "rquxAu5n/iC+DMvNh294GdFBtRUQUpqSwCV8icOb6hI="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/games/stratum-v",
+      "appIds": [
+        "stratum-v"
+      ],
+      "styleElementHashes": [
+        "Z7VZlpwPGSp/fcjYHMx+vbHFEys6J9o/FOJVu46I9Ng="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/games/tethered-void",
+      "appIds": [
+        "tethered-void"
+      ],
+      "styleElementHashes": [
+        "MHGh+AMADhamDLP1mT25WViFsCF0jan/wN/cXG51epQ="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/games/tiny-games/*",
+      "appIds": [
+        "pocket-universe",
+        "last-corridor",
+        "unreliable-lift"
+      ],
+      "styleElementHashes": [
+        "OnWO/ajj7HYK3IvjaK4ZZlhdl87qa1fP76ypxxoTtn8="
+      ],
+      "styleAttributeHashes": []
+    },
+    {
+      "path": "/games/until-0559",
+      "appIds": [
+        "until-0559"
+      ],
+      "styleElementHashes": [
+        "EndlMP/2rSjfsrWdiFCbkFL81BMWEqB58NcAOsRvmCM="
+      ],
+      "styleAttributeHashes": []
     }
   ]
 }
