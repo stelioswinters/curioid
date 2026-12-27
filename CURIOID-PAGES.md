@@ -27,22 +27,23 @@ Do not use Wrangler Direct Upload for this Git-integrated Pages project. The man
 
 ## Latest confirmed production release
 
-- Deployment: `54225a8c-dcf6-4938-a35b-ff01d626d043`
-- Source commit: `671654df8d1020a34f882881d3361d97ba8731f1a7e2cda7bba4c22be7eade46`
+- Deployment: `9320453a-60e0-46f0-9b30-0e137f796bb9`
+- Source commit: `76822ba280655cfff7d8dfba591f68bbd62dc36b34ca1f325f822a4e09ea2dee`
 - Release date: 27 December 2026
 - Site version: `0.3.651`
-- Status: Cloudflare build and production deployment succeeded.
-- Public deployment alias: https://54225a8c.curioid.pages.dev/
+- Status: Cloudflare build and production deployment succeeded; this is the canonical Pages deployment.
+- Public deployment alias: https://9320453a.curioid.pages.dev/
 - Pages Functions middleware: detected at repository-root `/functions`, compiled successfully and active in production.
+- Production-session workflow: GitHub Actions run `52130882805`, completed successfully against this exact commit.
 
 ### Build and route verification
 
-- The build's live app-entry audit passed 58 of 58 catalogue apps, with zero failed entries, zero console errors and zero failed requests.
-- The production-session workflow completed successfully against this exact commit (GitHub Actions run `52129233554`).
-- CodeQL passed for the release commit.
+- The build's interactive live app-entry audit passed 58 of 58 catalogue apps, with zero failed entries, zero console errors and zero failed requests.
+- The production-session browser report independently completed against the exact deployed commit.
 - App route safety: 58 of 58 catalogue routes resolve within the active CURIOID origin and base path.
 - App route delivery: 58 of 58 returned successful HTML responses with titles.
 - Thumbnail integrity: 58 of 58 passed MIME, byte-length, origin and RIFF/WEBP signature checks.
+- STRATUM V audio-stability patch passed its DSP canary: 20,480 stereo frames, finite output, distinct left/right channels and peak amplitude 0.788. The production patch adds smoother per-voice gains, output protection, error fallback and telemetry.
 
 ### Latest production-session measurements
 
@@ -50,11 +51,11 @@ Ten synthetic cold and warm Chromium sessions were measured against the live pro
 
 | Route/session | Cold TTFB | Cold LCP | Warm TTFB | Warm LCP |
 | --- | ---: | ---: | ---: | ---: |
-| Homepage desktop | 219 ms | 476 ms | 20 ms | 188 ms |
-| Homepage mobile | 38 ms | 224 ms | 42 ms | 124 ms |
-| Workbench | 60 ms | 184 ms | 17 ms | 60 ms |
-| Doors98 | 30 ms | 140 ms | 21 ms | 96 ms |
-| Stillwater | 184 ms | 280 ms | 19 ms | 64 ms |
+| Homepage desktop | 59 ms | 292 ms | 24 ms | 164 ms |
+| Homepage mobile | 32 ms | 252 ms | 23 ms | 140 ms |
+| Workbench | 45 ms | 160 ms | 38 ms | 72 ms |
+| Doors98 | 36 ms | 196 ms | 25 ms | 88 ms |
+| Stillwater | 67 ms | 164 ms | 17 ms | 52 ms |
 
 - All ten samples recorded CLS 0.000 and zero long tasks.
 - Browser errors: zero console errors, zero page errors, zero failed same-origin requests and zero same-origin HTTP errors.
@@ -85,11 +86,11 @@ The production Health Check returned HTTP 200 and recorded:
 - 119 of 121 checks passed.
 - 2 warnings.
 - 0 failures.
-- Duration: approximately 2.1 seconds.
+- Duration: approximately 2.2 seconds.
 - 58 of 58 app routes and 58 of 58 thumbnails passed.
 - Image decode and layout stability passed: 95 images, 94 lazy-loaded, all 95 non-eager images request async decoding, zero missing intrinsic dimensions and zero broken images.
 - Resource budget passed: 21 initial resource entries, approximately 755 KB measurable transfer, zero slow resources and zero duplicate URLs.
-- The previous frame-time false positive is resolved: the current session observed two long animation frames, but neither attributed 50 ms or more of main-thread blocking and forced layout was 0 ms.
+- The frame warning is corrected to identify actual main-thread blocking and forced layout. A frame was observed, but no frame attributed 50 ms or more of main-thread blocking and forced layout was 0 ms.
 
 The two remaining warnings are environment or policy limitations, not application failures:
 
