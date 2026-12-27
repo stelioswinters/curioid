@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 import path from 'node:path';
+import https from 'node:https';
+import { createHash } from 'node:crypto';
+import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
@@ -186,6 +189,167 @@ async function probeResponseHeaders(label, target, useRange = true) {
   }
 }
 
+
+function isCompressibleTextContentType(value) {
+  return /^(?:text\/|application\/(?:javascript|x-javascript|ecmascript|json|[^;]+\+json|xml|[^;]+\+xml)|image\/svg\+xml)/i.test(value || '');
+}
+
+function rawHttpsGet(target, acceptEncoding) {
+  return new Promise(resolve => {
+    let request;
+    try {
+      request = https.request(new URL(target), {
+        method: 'GET',
+        headers: {
+          'accept-encoding': acceptEncoding,
+          'cache-control': 'no-cache',
+          pragma: 'no-cache',
+          'user-agent': 'CURIOID-Production-Compression-Audit/1.0',
+        },
+      }, response => {
+        const chunks = [];
+        response.on('data', chunk => chunks.push(Buffer.from(chunk)));
+        response.on('end', () => {
+          const body = Buffer.concat(chunks);
+          const contentEncoding = String(response.headers['content-encoding'] || 'identity').trim().toLowerCase();
+          let decodedBytes = null;
+          let decodedHash = null;
+          let decodeError = null;
+          try {
+            let decoded = body;
+            if (contentEncoding === 'br') decoded = brotliDecompressSync(body);
+            else if (contentEncoding === 'gzip') decoded = gunzipSync(body);
+            else if (contentEncoding === 'deflate') decoded = inflateSync(body);
+            else if (contentEncoding !== 'identity' && contentEncoding !== '') {
+              throw new Error('Unsupported content-encoding: ' + contentEncoding);
+            }
+            decodedBytes = decoded.length;
+            decodedHash = createHash('sha256').update(decoded).digest('hex');
+          } catch (error) {
+            decodeError = cleanError(error.message || error);
+          }
+          resolve({
+            status: response.statusCode || null,
+            contentType: response.headers['content-type'] || null,
+            contentEncoding,
+            cacheStatus: response.headers['cf-cache-status'] || null,
+            vary: response.headers.vary || null,
+            declaredBytes: Number.parseInt(response.headers['content-length'] || '', 10) || null,
+            bytes: body.length,
+            decodedBytes,
+            decodedHash,
+            decodeError,
+          });
+        });
+        response.on('error', error => resolve({
+          status: response.statusCode || null,
+          contentType: response.headers['content-type'] || null,
+          contentEncoding: response.headers['content-encoding'] || null,
+          cacheStatus: response.headers['cf-cache-status'] || null,
+          vary: response.headers.vary || null,
+          declaredBytes: null,
+          bytes: 0,
+          decodedBytes: null,
+          decodedHash: null,
+          decodeError: cleanError(error.message || error),
+        }));
+      });
+      request.setTimeout(20000, () => request.destroy(new Error('Request timed out after 20 seconds')));
+      request.on('error', error => resolve({
+        status: null, contentType: null, contentEncoding: null, cacheStatus: null,
+        vary: null, declaredBytes: null, bytes: 0, decodedBytes: null,
+        decodedHash: null, decodeError: cleanError(error.message || error),
+      }));
+      request.end();
+    } catch (error) {
+      resolve({
+        status: null, contentType: null, contentEncoding: null, cacheStatus: null,
+        vary: null, declaredBytes: null, bytes: 0, decodedBytes: null,
+        decodedHash: null, decodeError: cleanError(error.message || error),
+      });
+    }
+  });
+}
+
+async function probeTextAssetCompression() {
+  const candidates = [...textAssetCandidates.values()];
+  if (!candidates.some(item => new URL(item.url).pathname === baseUrl.pathname)) {
+    candidates.push({
+      url: baseUrl.href,
+      path: baseUrl.pathname,
+      contentType: 'text/html',
+      observedLength: 0,
+      status: null,
+    });
+  }
+  const groups = [
+    { test: type => type.includes('html'), limit: 1 },
+    { test: type => type.includes('css'), limit: 2 },
+    { test: type => type.includes('javascript') || type.includes('ecmascript'), limit: 3 },
+    { test: type => type.includes('json'), limit: 1 },
+    { test: () => true, limit: 1 },
+  ];
+  const selected = [];
+  const selectedUrls = new Set();
+  for (const group of groups) {
+    const matches = candidates
+      .filter(item => group.test(item.contentType || ''))
+      .sort((a, b) => (b.observedLength || 0) - (a.observedLength || 0));
+    for (const item of matches.slice(0, group.limit)) {
+      if (selectedUrls.has(item.url)) continue;
+      selectedUrls.add(item.url);
+      selected.push(item);
+    }
+  }
+  for (const item of candidates.sort((a, b) => (b.observedLength || 0) - (a.observedLength || 0))) {
+    if (selected.length >= 8) break;
+    if (!selectedUrls.has(item.url)) {
+      selectedUrls.add(item.url);
+      selected.push(item);
+    }
+  }
+
+  const results = await Promise.all(selected.map(async (item, index) => {
+    const target = new URL(item.url);
+    target.searchParams.set('curioid-wire-probe', String(Date.now()) + '-' + index);
+    const [compressed, identity] = await Promise.all([
+      rawHttpsGet(target.href, 'br, gzip'),
+      rawHttpsGet(target.href, 'identity'),
+    ]);
+    const comparable = compressed.status === 200 && identity.status === 200 &&
+      compressed.bytes > 0 && identity.bytes > 0;
+    const savedBytes = comparable ? identity.bytes - compressed.bytes : null;
+    return {
+      path: item.path,
+      observedContentType: item.contentType,
+      observedLength: item.observedLength || null,
+      compressed,
+      identity,
+      comparable,
+      savedBytes,
+      savingsPercent: comparable ? round((savedBytes / identity.bytes) * 100) : null,
+      decodedBodiesMatch: compressed.decodedHash && identity.decodedHash
+        ? compressed.decodedHash === identity.decodedHash
+        : null,
+    };
+  }));
+  const comparableRows = results.filter(item => item.comparable);
+  const identityBytes = comparableRows.reduce((sum, item) => sum + item.identity.bytes, 0);
+  const compressedBytes = comparableRows.reduce((sum, item) => sum + item.compressed.bytes, 0);
+  return {
+    method: 'Raw Node HTTPS response bodies. No automatic decompression. Compared Accept-Encoding: br, gzip with identity using the same cache-busted URL.',
+    sampleCount: results.length,
+    comparableCount: comparableRows.length,
+    compressedResponseCount: comparableRows.filter(item => item.compressed.contentEncoding !== 'identity').length,
+    totalIdentityBytes: identityBytes,
+    totalCompressedBytes: compressedBytes,
+    totalSavedBytes: comparableRows.length ? identityBytes - compressedBytes : null,
+    overallSavingsPercent: identityBytes ? round(((identityBytes - compressedBytes) / identityBytes) * 100) : null,
+    decodedBodiesMatch: comparableRows.filter(item => item.decodedBodiesMatch === true).length,
+    results,
+  };
+}
+
 async function fetchEdgePolicy(base) {
   const url = new URL('edge-security-policy.json', base);
   url.searchParams.set('curioid-policy-probe', String(Date.now()));
@@ -256,6 +420,7 @@ const diagnostics = {
   cspViolations: [],
 };
 const samples = [];
+const textAssetCandidates = new Map();
 const stillwaterCspAudits = [];
 
 function watchPage(page, label) {
@@ -276,8 +441,26 @@ function watchPage(page, label) {
   page.on('response', response => {
     let url;
     try { url = new URL(response.url()); } catch { return; }
-    if (url.origin === baseUrl.origin && response.status() >= 400) {
+    if (url.origin !== baseUrl.origin) return;
+    if (response.status() >= 400) {
       diagnostics.httpErrors.push({ page: label, path: url.pathname, status: response.status() });
+    }
+    const headers = response.headers();
+    const contentType = String(headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    if (response.status() === 200 && isCompressibleTextContentType(contentType)) {
+      const key = url.origin + url.pathname + url.search;
+      const observedLength = Number.parseInt(headers['content-length'] || '', 10) || 0;
+      const previous = textAssetCandidates.get(key);
+      if (!previous || observedLength > previous.observedLength) {
+        textAssetCandidates.set(key, {
+          url: url.href,
+          path: url.pathname,
+          contentType,
+          observedLength,
+          observedContentEncoding: headers['content-encoding'] || 'identity',
+          status: response.status(),
+        });
+      }
     }
   });
 }
@@ -511,6 +694,7 @@ async function runHealthCheck() {
 }
 
 let report;
+let wireCompression = null;
 try {
   const performanceRoutes = [
     { route: '/', viewport: { width: 1365, height: 900 }, label: 'homepage-desktop' },
@@ -530,6 +714,7 @@ try {
   ]);
   const edgePolicy = await fetchEdgePolicy(baseUrl);
   const health = await runHealthCheck();
+  wireCompression = await probeTextAssetCompression();
   report = {
     generatedAt: new Date().toISOString(),
     startedAt,
@@ -543,6 +728,7 @@ try {
     securityHeaderProbes,
     edgePolicy,
     health,
+    wireCompression,
     stillwaterCsp: {
       expectedHashes: stillwaterStyleHashes,
       auditCount: stillwaterCspAudits.length,
@@ -560,6 +746,7 @@ try {
     release: release.record,
     releaseWait: { attempts: release.attempts, milliseconds: release.waitMs },
     samples,
+    wireCompression,
     stillwaterCsp: {
       expectedHashes: stillwaterStyleHashes,
       auditCount: stillwaterCspAudits.length,
@@ -640,6 +827,24 @@ const lines = [
     (item.error ? '; ' + item.error : ''),
     ...Object.entries(item.headers || {}).map(([name,value]) => '  - ' + name + ': ' + (value || 'not returned')),
   ]),
+  '',
+  '## Wire-level text asset compression probe',
+  '',
+  '- Method: raw HTTPS response-body byte counts, compared with and without Accept-Encoding on the same cache-busted URLs. The Node HTTPS client does not automatically decompress the response.',
+  '- Samples: ' + (report.wireCompression?.sampleCount ?? 0) +
+    '; comparable HTTP 200 pairs: ' + (report.wireCompression?.comparableCount ?? 0) +
+    '; compressed responses: ' + (report.wireCompression?.compressedResponseCount ?? 0) +
+    '; aggregate savings: ' + (report.wireCompression?.overallSavingsPercent ?? 'n/a') + '%',
+  ...((report.wireCompression?.results || []).map(item =>
+    '- **' + item.path + '** (' + item.observedContentType + '): compressed HTTP ' +
+    (item.compressed.status ?? 'no response') + ', ' + (item.compressed.contentEncoding || 'unknown encoding') +
+    ', ' + item.compressed.bytes + ' bytes; identity HTTP ' +
+    (item.identity.status ?? 'no response') + ', ' + item.identity.bytes +
+    ' bytes; saved ' + (item.savingsPercent ?? 'n/a') + '%; decoded bodies match: ' +
+    (item.decodedBodiesMatch === null ? 'unverified' : item.decodedBodiesMatch ? 'yes' : 'no') +
+    (item.compressed.decodeError ? '; compressed decode: ' + item.compressed.decodeError : '') +
+    (item.identity.decodeError ? '; identity decode: ' + item.identity.decodeError : '')
+  )),
   '',
   '## Health Check result',
   '',
