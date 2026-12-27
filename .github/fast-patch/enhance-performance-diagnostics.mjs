@@ -400,7 +400,7 @@ async function main() {
   const homepagePath = path.join(dist, 'index.html');
   let homepage = await fs.readFile(homepagePath, 'utf8');
   const homepagePanelSri = sri(Buffer.from(panel));
-  const homepagePanelTag = /(<script\b(?=[^>]*site-control-panel\.js)[^>]*\bintegrity\s*=\s*)(["'])(.*?)\2/i;
+  const homepagePanelTag = /(<script\b(?=[^>]*data-curioid-panel-bootstrap)[^>]*\bdata-panel-sri\s*=\s*)(["'])(.*?)\2/i;
   const homepagePanelMatch = homepage.match(homepagePanelTag);
   if (!homepagePanelMatch) throw new Error('Homepage Site Control Panel SRI pin was not found after the performance patch.');
   if (homepagePanelMatch[3] !== homepagePanelSri) {
