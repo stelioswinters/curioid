@@ -179,9 +179,22 @@ if (distMode) {
     "'sha256-hSAkS972ubaRwtEpBEPMgN5cJKBdC67q8RZrPRQX0fo='",
     "'sha256-LdMsu9tk+yDOKYcyX412RG3lRHN7NNKeDrnqAdiWfGc='",
   ];
-  const headersSource = fs.readFileSync(path.join(assetRoot, '_headers'), 'utf8');
-  const globalCspLine = headersSource.split(/\r?\n/).find(line => /^\s*Content-Security-Policy:/i.test(line));
-  const globalCsp = globalCspLine?.replace(/^\s*Content-Security-Policy:\s*/i, '') || '';
+  const workerPolicyMode = process.argv.includes('--worker-policy');
+  let globalCsp = '';
+  if (workerPolicyMode) {
+    const policyPath = path.join(assetRoot, 'edge-security-policy.json');
+    if (!fs.existsSync(policyPath)) throw new Error('Worker-backed edge security policy is missing: ' + policyPath);
+    const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+    if (policy?.version !== 1 || !Array.isArray(policy.rules)) {
+      throw new Error('Worker-backed edge security policy has an unsupported schema.');
+    }
+    const globalRule = policy.rules.find(rule => rule.pattern === '/*');
+    globalCsp = globalRule?.headers?.['Content-Security-Policy'] || '';
+  } else {
+    const headersSource = fs.readFileSync(path.join(assetRoot, '_headers'), 'utf8');
+    const globalCspLine = headersSource.split(/\r?\n/).find(line => /^\s*Content-Security-Policy:/i.test(line));
+    globalCsp = globalCspLine?.replace(/^\s*Content-Security-Policy:\s*/i, '') || '';
+  }
   const globalStylePolicy = globalCsp.match(/(?:^|;)\s*style-src-elem\s+([^;]*)/i);
   if (!globalStylePolicy) throw new Error('Global CSP has no style-src-elem directive.');
   if (/style-src-elem[^;]*'unsafe-inline'/i.test(globalCsp)) throw new Error('Global style-src-elem must not use unsafe-inline.');
