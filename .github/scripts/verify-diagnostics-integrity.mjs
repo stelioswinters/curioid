@@ -41,7 +41,24 @@ const pageSource = pageBytes.toString('utf8');
 
 const healthHash = sha256(healthBytes);
 const healthSri = sri(healthBytes);
+
 const panelSri = sri(panelBytes);
+if (!healthSource.includes('CURIOID_PERFORMANCE_ATTRIBUTION_V1')
+  || !healthSource.includes('CURIOID_IMAGE_DECODE_DIAGNOSTICS_V1')) {
+  throw new Error('Performance attribution or image-decode diagnostics marker is missing from the built Health Check module.');
+}
+for (const requiredEvidence of [
+  'LCP element=',
+  'affected elements=',
+  'long animation frame(s) observed',
+  'Duplicate evidence:',
+  'Image decode and layout stability',
+  'completed image loads are broken',
+]) {
+  if (!healthSource.includes(requiredEvidence)) {
+    throw new Error('Built Health Check module is missing performance evidence: ' + requiredEvidence);
+  }
+}
 
 const panelHealthSri = mustMatch(
   panelSource,
@@ -107,11 +124,93 @@ if (healthManifestMatch) {
   manifestStatus = 'embedded service-worker SHA-256 matches';
 }
 
+
+let outputAudit = 'source-mode HTML audit skipped';
+if (distMode) {
+  const htmlFiles = [];
+  function walkHtml(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) walkHtml(file);
+      else if (entry.isFile() && /\.html?$/i.test(entry.name)) htmlFiles.push(file);
+    }
+  }
+  walkHtml(assetRoot);
+  let imageCount = 0;
+  let nonEagerImageCount = 0;
+  let asyncImages = 0;
+  let imageDecodePolicyFailures = 0;
+  let missingDimensions = 0;
+  let badClosingTags = 0;
+  let localSriReferences = 0;
+  let missingSriAssets = 0;
+  let invalidSri = 0;
+  const rootPrefix = assetRoot + path.sep;
+  const origin = 'https://curioid.invalid';
+  for (const htmlFile of htmlFiles) {
+    const html = fs.readFileSync(htmlFile, 'utf8');
+    const pageRelative = path.relative(assetRoot, htmlFile).split(path.sep).join('/');
+    const pageUrl = new URL('/' + pageRelative, origin);
+    if (/<\/(?:script|style)\s+[^>]+>/i.test(html)) {
+      badClosingTags += (html.match(/<\/(?:script|style)\s+[^>]+>/gi) || []).length;
+    }
+    const imageTags = html.match(/<img\b[^>]*>/gi) || [];
+    imageCount += imageTags.length;
+    for (const tag of imageTags) {
+      const loading = tag.match(/\bloading\s*=\s*['"]([^'"]+)['"]/i)?.[1]?.toLowerCase();
+      const decoding = tag.match(/\bdecoding\s*=\s*['"]([^'"]+)['"]/i)?.[1]?.toLowerCase();
+      const eager = loading === 'eager';
+      if (!eager) {
+        nonEagerImageCount += 1;
+        if (decoding === 'async') asyncImages += 1;
+        else imageDecodePolicyFailures += 1;
+      }
+      const width = Number(tag.match(/\bwidth\s*=\s*['"]?(\d+)/i)?.[1] || 0);
+      const height = Number(tag.match(/\bheight\s*=\s*['"]?(\d+)/i)?.[1] || 0);
+      if (!(width > 0 && height > 0)) missingDimensions += 1;
+    }
+    const assetTags = html.match(/<(?:script|link|img|audio|video|source)\b[^>]*>/gi) || [];
+    for (const tag of assetTags) {
+      const integrity = tag.match(/\bintegrity\s*=\s*['"]([^'"]+)['"]/i)?.[1];
+      const reference = tag.match(/\b(?:src|href)\s*=\s*['"]([^'"]+)['"]/i)?.[1];
+      if (!integrity || !reference) continue;
+      let url;
+      try { url = new URL(reference.trim(), pageUrl); }
+      catch { throw new Error('Invalid SRI asset URL in ' + pageRelative + ': ' + reference); }
+      if (url.origin !== origin || !url.pathname) continue;
+      let localPath;
+      try { localPath = path.resolve(assetRoot, '.' + decodeURIComponent(url.pathname)); }
+      catch { throw new Error('Invalid encoded SRI asset URL in ' + pageRelative + ': ' + reference); }
+      if (localPath !== assetRoot && !localPath.startsWith(rootPrefix)) continue;
+      if (!fs.existsSync(localPath) || !fs.statSync(localPath).isFile()) {
+        missingSriAssets += 1;
+        continue;
+      }
+      localSriReferences += 1;
+      const bytes = fs.readFileSync(localPath);
+      const supported = integrity.trim().split(/\s+/).filter(token => /^(?:sha256|sha384|sha512)-[A-Za-z0-9+/]+={0,2}$/.test(token));
+      const matches = supported.some(token => {
+        const separator = token.indexOf('-');
+        return token.slice(separator + 1) === createHash(token.slice(0, separator)).update(bytes).digest('base64');
+      });
+      if (!matches) invalidSri += 1;
+    }
+  }
+  if (badClosingTags) throw new Error('Compiled HTML contains ' + badClosingTags + ' malformed script/style closing tag(s).');
+  if (missingDimensions) throw new Error('Compiled HTML has ' + missingDimensions + ' image(s) without explicit intrinsic width and height.');
+  if (imageDecodePolicyFailures) throw new Error('Compiled HTML has ' + imageDecodePolicyFailures + ' non-eager image(s) without decoding="async".');
+  if (missingSriAssets) throw new Error('Compiled HTML references ' + missingSriAssets + ' missing local SRI asset(s).');
+  if (invalidSri) throw new Error('Compiled HTML contains ' + invalidSri + ' local SRI mismatch(es).');
+  if (!localSriReferences) throw new Error('No local SRI references were checked in compiled HTML.');
+  outputAudit = htmlFiles.length + ' HTML pages, ' + imageCount + ' images (' + asyncImages + '/' + nonEagerImageCount + ' non-eager async), ' +
+    localSriReferences + ' local SRI references, 0 missing assets/mismatches, 0 malformed closing tags.';
+}
+
 console.log(
   'Diagnostics integrity verified (' + (distMode ? 'compiled output' : 'source') + '): ' +
   'health-check.js SHA-256=' + healthHash.slice(0, 16) +
   ', lazy-loader SRI=' + healthSri +
   ', URL cache key=' + healthVersion +
   ', homepage Control Panel SRI=' + panelSri +
-  ', offline shell pre-cache verified; ' + manifestStatus + '.'
+  ', offline shell pre-cache verified; ' + manifestStatus + '; output audit: ' + outputAudit + '.'
 );
