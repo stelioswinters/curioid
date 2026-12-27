@@ -147,7 +147,8 @@ for file in \
   dist/apps/duo/index.html \
   dist/workbench/index.html \
   dist/interaction-dismissals.js \
-  dist/curioid-release.json \\\n  dist/.well-known/curioid-release.json; do
+  dist/curioid-release.json \
+  dist/.well-known/curioid-release.json; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
 done
 
