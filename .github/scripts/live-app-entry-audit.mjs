@@ -299,17 +299,23 @@ try {
           const status = document.getElementById('spark-palace-host-status');
           return !!status && /House Chips connected/i.test(status.textContent || '');
         }, null, { timeout: 15000 });
-        const palaceFrame = page.frames().find(frame => {
-          try { return new URL(frame.url()).pathname.endsWith('/games/spark-palace.html'); }
-          catch { return false; }
-        });
-        if (!palaceFrame) throw new Error('Spark Palace game iframe did not load its bundled game document.');
-        await palaceFrame.waitForFunction(() => {
-          const root = document.getElementById('app-root');
-          return !!root && root.children.length > 0 &&
+        const palaceFrameElement = page.locator('#spark-palace-game');
+        if (await palaceFrameElement.count() !== 1) {
+          throw new Error('Spark Palace host iframe #spark-palace-game is missing or duplicated.');
+        }
+        const palaceFrameSource = await palaceFrameElement.getAttribute('src');
+        if (!palaceFrameSource) throw new Error('Spark Palace host iframe has no game source URL.');
+        const palaceFrame = page.frameLocator('#spark-palace-game');
+        const palaceRoot = palaceFrame.locator('#app-root');
+        await palaceRoot.waitFor({ state: 'visible', timeout: 15000 });
+        await page.waitForFunction(() => {
+          const status = document.getElementById('spark-palace-host-status');
+          const root = document.querySelector('#spark-palace-game')?.contentDocument?.getElementById('app-root');
+          return !!status && /House Chips connected/i.test(status.textContent || '') &&
+            !!root && root.children.length > 0 &&
             !/Connect to Spark Palace House Chips/i.test(root.innerText || '');
-        }, null, { timeout: 10000 });
-        const palaceState = await palaceFrame.locator('#app-root').evaluate(root => ({
+        }, null, { timeout: 15000 });
+        const palaceState = await palaceRoot.evaluate(root => ({
           heading: root.querySelector('h1,h2,.stage-title')?.textContent?.trim() || '',
           bodyText: (root.innerText || '').slice(0, 1000),
           childElements: root.children.length,
@@ -320,7 +326,7 @@ try {
         }
         item.sparkPalaceWalletHandshake = {
           hostStatus: await page.locator('#spark-palace-host-status').innerText(),
-          frameUrl: palaceFrame.url(),
+          frameUrl: new URL(palaceFrameSource, page.url()).href,
           gameHeading: palaceState.heading,
           gameBodyPreview: palaceState.bodyText,
           gameElements: palaceState.childElements
