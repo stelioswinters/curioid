@@ -216,7 +216,7 @@ fs.writeFileSync(tsconfigPath, JSON.stringify(tsconfig, null, 2) + '\n');
 const sandboxRuntimePath = path.join(projectRoot, 'src/experiences/sandbox-preview-runtime.mjs');
 let sandboxRuntime = fs.readFileSync(sandboxRuntimePath, 'utf8');
 const sandboxHandshakeBefore = "if (event.source !== window.parent || event.data?.type !== 'curioid-sandbox-connect' ||";
-const sandboxHandshakeAfter = "if (event.source !== window.parent || !['https://stelioswinters.com', 'https://www.stelioswinters.com', 'https://stelioswinters.github.io', 'http://127.0.0.1:4321', 'http://localhost:4321'].includes(event.origin) || event.data?.type !== 'curioid-sandbox-connect' ||";
+const sandboxHandshakeAfter = "if (event.source !== window.parent || !['https://stelioswinters.com', 'https://www.stelioswinters.com', 'https://stelioswinters.github.io', 'https://curioid.pages.dev', 'http://127.0.0.1:4321', 'http://localhost:4321'].includes(event.origin) || event.data?.type !== 'curioid-sandbox-connect' ||";
 if (sandboxRuntime.split(sandboxHandshakeBefore).length - 1 === 1) {
   sandboxRuntime = sandboxRuntime.replace(sandboxHandshakeBefore, sandboxHandshakeAfter);
   fs.writeFileSync(sandboxRuntimePath, sandboxRuntime);
