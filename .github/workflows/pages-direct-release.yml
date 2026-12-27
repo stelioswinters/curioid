@@ -20,6 +20,10 @@ on:
       - ".github/scripts/fix-app-entry-runtime.mjs"
       - ".github/scripts/rewrite-curioid-pages-root.mjs"
       - ".github/scripts/homepage-assets/**"
+      - ".github/scripts/apply-interaction-fixes.mjs"
+      - ".github/scripts/assets/**"
+      - ".github/fast-patch/enhance-performance-diagnostics.mjs"
+      - ".github/workflows/pages-direct-release.yml"
   workflow_dispatch:
 
 permissions:
