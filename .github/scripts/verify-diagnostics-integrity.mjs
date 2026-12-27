@@ -104,23 +104,44 @@ if (!healthSource.includes('const healthDeclaredSri')
   throw new Error('Health Check module does not independently verify its live SRI declarations, embedded loader SRI and SHA-256 cache key.');
 }
 
-const panelMetadataTag = mustMatch(
-  pageSource,
-  /<script\\b(?=[^>]*data-curioid-panel-bootstrap)[^>]*>/i,
-  'Lazy Site Control Panel metadata',
-)[0];
-const pagePanelSri = mustMatch(panelMetadataTag, /\\bdata-panel-sri\\s*=\\s*['\"]([^'\"]+)['\"]/i, 'Lazy Control Panel SRI pin')[1];
+const metadataMarker = 'data-curioid-panel-bootstrap';
+const metadataMarkerIndex = pageSource.indexOf(metadataMarker);
+if (metadataMarkerIndex < 0) throw new Error('Lazy Site Control Panel metadata was not found.');
+const metadataStart = pageSource.lastIndexOf('<script', metadataMarkerIndex);
+const metadataEnd = pageSource.indexOf('>', metadataMarkerIndex);
+if (metadataStart < 0 || metadataEnd < 0) throw new Error('Lazy Site Control Panel metadata tag is malformed.');
+const panelMetadataTag = pageSource.slice(metadataStart, metadataEnd + 1);
+const sriMarker = 'data-panel-sri="';
+const sriStart = panelMetadataTag.indexOf(sriMarker);
+if (sriStart < 0) throw new Error('Lazy Control Panel SRI pin is missing.');
+const sriValueStart = sriStart + sriMarker.length;
+const sriValueEnd = panelMetadataTag.indexOf('"', sriValueStart);
+const pagePanelSri = panelMetadataTag.slice(sriValueStart, sriValueEnd);
 if (pagePanelSri !== panelSri) throw new Error('Lazy Control Panel SRI does not match the final site-control-panel.js bytes. Declared=' + pagePanelSri + '; actual=' + panelSri);
-if (!/site-control-panel\\.js/.test(panelMetadataTag)) throw new Error('Lazy Control Panel metadata does not identify its module asset.');
-const panelBootstrap = mustMatch(pageSource, /<script\\b[^>]*>[\\s\\S]*?CURIOID_LAZY_CONTROL_PANEL_LOADER_V1[\\s\\S]*?<\\/script>/i, 'Lazy Site Control Panel bootstrap')[0];
+if (!panelMetadataTag.includes('site-control-panel.js')) throw new Error('Lazy Control Panel metadata does not identify its module asset.');
+const panelMarkerIndex = pageSource.indexOf('CURIOID_LAZY_CONTROL_PANEL_LOADER_V1');
+if (panelMarkerIndex < 0) throw new Error('Lazy Site Control Panel bootstrap was not found.');
+const panelBootstrapStart = pageSource.lastIndexOf('<script', panelMarkerIndex);
+const panelBootstrapEnd = pageSource.indexOf('</script>', panelMarkerIndex);
+if (panelBootstrapStart < 0 || panelBootstrapEnd < 0) throw new Error('Lazy Site Control Panel bootstrap is malformed.');
+const panelBootstrap = pageSource.slice(panelBootstrapStart, panelBootstrapEnd + 9);
 for (const required of [\"script.crossOrigin = 'anonymous'\", 'script.integrity = integrity', \"script.type = 'module'\"]) {
   if (!panelBootstrap.includes(required)) throw new Error('Lazy Control Panel bootstrap is missing: ' + required);
 }
-const headerProbe = mustMatch(healthSource, /await run\\('Homepage response headers'[\\s\\S]*?\\}, 'Security'\\);/, 'Live homepage response-header probe')[0];
-if (!headerProbe.includes(\"method: 'GET'\") || !headerProbe.includes(\"Range: 'bytes=0-0'\") || headerProbe.includes(\"method: 'HEAD'\")) throw new Error('Health Check must inspect live security headers with a same-origin GET range request, not HEAD.');
+const headerMarker = \"await run('Homepage response headers'\";
+const headerStart = healthSource.indexOf(headerMarker);
+const headerEnd = healthSource.indexOf(\"}, 'Security');\", headerStart);
+if (headerStart < 0 || headerEnd < 0) throw new Error('Live homepage response-header probe is missing.');
+const headerProbe = healthSource.slice(headerStart, headerEnd + 17);
+if (!headerProbe.includes(\"method: 'GET'\") || !headerProbe.includes(\"Range: { Range: 'bytes=0-0' }\") && !headerProbe.includes(\"headers: { Range: 'bytes=0-0' }\") || headerProbe.includes(\"method: 'HEAD'\")) {
+  throw new Error('Health Check must inspect live security headers with a same-origin GET range request, not HEAD.');
+}
 if (!workerSource.includes('CURIOID_CACHE_FIRST_STATIC_V1')) throw new Error('Service worker does not contain the tested cache-first static asset strategy.');
-const shellAssets = mustMatch(workerSource, /const SHELL_ASSETS\\s*=\\s*\\[([\\s\\S]*?)\\];/i, 'Offline shell asset list')[1];
-if (/site-control-panel\\.js|runtime\\/diagnostics\\/health-check\\.js/.test(shellAssets)) throw new Error('Expert-only Control Panel assets must remain lazy and out of the first-visit shell.');
+const shellStart = workerSource.indexOf('const SHELL_ASSETS = [');
+const shellEnd = workerSource.indexOf('];', shellStart);
+if (shellStart < 0 || shellEnd < 0) throw new Error('Offline shell asset list was not found.');
+const shellAssets = workerSource.slice(shellStart, shellEnd);
+if (shellAssets.includes('site-control-panel.js') || shellAssets.includes('runtime/diagnostics/health-check.js')) throw new Error('Expert-only Control Panel assets must remain lazy and out of the first-visit shell.');
 
 const healthManifestMatch = workerSource.match(/const EXPECTED_SHA256\s*=\s*Object\.freeze\((\{[\s\S]*?\})\);/);
 let manifestStatus = 'no embedded SHA-256 release manifest in this worker';

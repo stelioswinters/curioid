@@ -114,7 +114,7 @@ worker = replaceOnce(
   'versioned homepage stylesheet precache'
 );
 const fetchAnchor = "    const cache = await caches.open(CACHE_NAME);\n    try {\n      const response = await fetch(request);";
-const cacheFirstFetch = "    const cache = await caches.open(CACHE_NAME);\n    // CURIOID_CACHE_FIRST_STATIC_V1: content-versioned scripts, styles and fonts can be served locally on repeat visits.\n    if (CACHE_FIRST_DESTINATIONS.has(request.destination)) {\n      const cached = await cache.match(request);\n      if (cached) return cached;\n    }\n    try {\n      const response = await fetch(request);";
+const cacheFirstFetch = "    const cache = await caches.open(CACHE_NAME);\n    // CURIOID_CACHE_FIRST_STATIC_V1: content-versioned scripts, styles and fonts can be served locally on repeat visits.\n    if (CACHE_FIRST_DESTINATIONS.has(request.destination)) {\n      try { const cached = await cache.match(request); if (cached) return cached; } catch { }\n    }\n    try {\n      const response = await fetch(request);";
 worker = replaceOnce(worker, fetchAnchor, cacheFirstFetch, 'cache-first static asset fetch path');
 
 const staticExtensions = new Set(['.js', '.mjs', '.css', '.woff', '.woff2', '.ttf', '.otf']);
