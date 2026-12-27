@@ -1,0 +1,72 @@
+name: CURIOID Production Session Diagnostics
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/production-session-diagnostics.yml'
+      - '.github/scripts/production-session-audit.mjs'
+      - '.github/scripts/write-production-release-marker.mjs'
+      - '.github/scripts/build-curioid-pages.sh'
+      - 'CURIOID.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curioid-production-session-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  production-session:
+    name: Measure live production and run Health Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out the exact release commit
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright and Chromium
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/curioid-production-browser"
+          cd "$RUNNER_TEMP/curioid-production-browser"
+          npm init -y
+          npm install --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+
+      - name: Wait for this exact commit to reach production and measure it
+        shell: bash
+        env:
+          PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-production-browser/package.json
+          CURIOID_EXPECTED_COMMIT: ${{ github.sha }}
+          CURIOID_REPORT_DIR: production-session-report
+          CURIOID_RELEASE_WAIT_MS: '1200000'
+        run: |
+          set -Eeuo pipefail
+          node .github/scripts/production-session-audit.mjs https://curioid.pages.dev/
+
+      - name: Add diagnostic summary to the workflow run
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f production-session-report/production-session-summary.md ]]; then
+            cat production-session-report/production-session-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload live performance and Health Check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-production-session-report
+          path: production-session-report/
+          if-no-files-found: warn
+          retention-days: 30

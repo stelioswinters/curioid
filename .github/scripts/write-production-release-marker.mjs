@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+
+const dist = path.resolve(process.argv[2] || 'website/v2/dist');
+if (!fs.existsSync(dist) || !fs.statSync(dist).isDirectory()) {
+  throw new Error('Production output directory does not exist: ' + dist);
+}
+const commit = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || '';
+const branch = process.env.CF_PAGES_BRANCH || process.env.GITHUB_REF_NAME || 'local';
+const pagesUrl = process.env.CF_PAGES_URL || '';
+const isPagesBuild = process.env.CF_PAGES === '1';
+if (isPagesBuild && !/^[a-f0-9]{40,64}$/i.test(commit)) {
+  throw new Error('Cloudflare Pages did not provide a valid CF_PAGES_COMMIT_SHA.');
+}
+if (isPagesBuild && branch !== 'main') {
+  throw new Error('Refusing to stamp a non-production branch as the canonical production build: ' + branch);
+}
+const packagePath = path.join(path.dirname(dist), 'package.json');
+const packageData = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
+const record = {
+  schemaVersion: 1,
+  site: 'CURIOID',
+  version: String(packageData.version || 'unknown'),
+  branch,
+  commit: commit || null,
+  buildTimeUtc: new Date().toISOString(),
+  environment: isPagesBuild && branch === 'main' ? 'production' : 'build',
+  deploymentUrl: pagesUrl || null,
+};
+const output = path.join(dist, '.well-known', 'curioid-release.json');
+fs.mkdirSync(path.dirname(output), { recursive: true });
+fs.writeFileSync(output, JSON.stringify(record, null, 2) + '\n', 'utf8');
+console.log('Production release marker written for ' + (record.commit || 'local build') + ' (' + record.environment + ').');

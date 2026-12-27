@@ -1,0 +1,412 @@
+#!/usr/bin/env node
+import path from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+
+const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.resolve('package.json'));
+const { chromium } = require('playwright');
+const baseUrl = new URL((process.argv[2] || 'https://curioid.pages.dev/').replace(/\/?$/, '/'));
+const expectedCommit = process.env.CURIOID_EXPECTED_COMMIT || process.env.GITHUB_SHA || '';
+const reportDir = path.resolve(process.env.CURIOID_REPORT_DIR || 'production-session-report');
+const waitBudgetMs = Number(process.env.CURIOID_RELEASE_WAIT_MS || 1200000);
+const startedAt = new Date().toISOString();
+await mkdir(reportDir, { recursive: true });
+
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+function round(value) { return Number.isFinite(value) ? Math.round(value * 10) / 10 : null; }
+function cleanError(value) { return String(value || '').replace(/\s+/g, ' ').slice(0, 500); }
+function detailText(value) {
+  if (typeof value === 'string') return cleanError(value);
+  try { return cleanError(JSON.stringify(value)); } catch { return cleanError(value); }
+}
+
+async function waitForExpectedRelease() {
+  const started = Date.now();
+  let last = null;
+  let attempts = 0;
+  while (Date.now() - started < waitBudgetMs) {
+    attempts += 1;
+    const url = new URL('.well-known/curioid-release.json', baseUrl);
+    url.searchParams.set('probe', String(Date.now()));
+    try {
+      const response = await fetch(url, {
+        headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (response.ok) {
+        const record = await response.json();
+        last = { status: response.status, record };
+        if (!expectedCommit || record.commit === expectedCommit) {
+          return { record, attempts, waitMs: Date.now() - started };
+        }
+      } else {
+        last = { status: response.status };
+      }
+    } catch (error) {
+      last = { error: cleanError(error.message || error) };
+    }
+    await sleep(10000);
+  }
+  throw new Error('The live production marker did not reach expected commit ' +
+    (expectedCommit || '(no expected commit)') + '. Last response: ' + JSON.stringify(last));
+}
+
+const release = await waitForExpectedRelease();
+const browser = await chromium.launch({ headless: true });
+const diagnostics = {
+  consoleErrors: [],
+  pageErrors: [],
+  failedRequests: [],
+  httpErrors: [],
+};
+const samples = [];
+
+function watchPage(page, label) {
+  page.on('console', message => {
+    if (message.type() === 'error') diagnostics.consoleErrors.push({ page: label, message: cleanError(message.text()) });
+  });
+  page.on('pageerror', error => diagnostics.pageErrors.push({ page: label, message: cleanError(error.message || error) }));
+  page.on('requestfailed', request => {
+    const failure = request.failure()?.errorText || 'request failed';
+    let url;
+    try { url = new URL(request.url()); } catch { return; }
+    if (url.origin !== baseUrl.origin || failure.includes('ERR_ABORTED')) return;
+    diagnostics.failedRequests.push({
+      page: label, path: url.pathname, method: request.method(),
+      resourceType: request.resourceType(), error: cleanError(failure),
+    });
+  });
+  page.on('response', response => {
+    let url;
+    try { url = new URL(response.url()); } catch { return; }
+    if (url.origin === baseUrl.origin && response.status() >= 400) {
+      diagnostics.httpErrors.push({ page: label, path: url.pathname, status: response.status() });
+    }
+  });
+}
+
+async function installPerformanceObservers(page) {
+  await page.addInitScript(() => {
+    const state = { lcp: null, cls: 0, longTasks: [], events: [] };
+    Object.defineProperty(window, '__CURIOID_PRODUCTION_PERF__', {
+      value: state, configurable: true,
+    });
+    try {
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          let path = null;
+          try {
+            const source = entry.url || entry.element?.currentSrc || '';
+            path = source ? new URL(source, location.href).pathname : null;
+          } catch {}
+          state.lcp = {
+            ms: entry.startTime, size: entry.size,
+            tag: entry.element?.tagName || null,
+            id: entry.element?.id || null, path,
+          };
+        }
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
+    } catch {}
+    try {
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) if (!entry.hadRecentInput) state.cls += entry.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    } catch {}
+    try {
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) state.longTasks.push({ start: entry.startTime, duration: entry.duration });
+      }).observe({ type: 'longtask', buffered: true });
+    } catch {}
+    try {
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) state.events.push({
+          name: entry.name, start: entry.startTime,
+          duration: entry.duration, interactionId: entry.interactionId || 0,
+        });
+      }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
+    } catch {}
+  });
+}
+
+async function collectMetrics(page, response, label, route, viewport, loadType) {
+  const metrics = await page.evaluate(() => {
+    const nav = performance.getEntriesByType('navigation')[0];
+    const paints = Object.fromEntries(performance.getEntriesByType('paint').map(entry => [
+      entry.name, Math.round(entry.startTime),
+    ]));
+    const resources = performance.getEntriesByType('resource').map(entry => {
+      let url;
+      try { url = new URL(entry.name); } catch { return null; }
+      return {
+        path: url.origin === location.origin ? url.pathname : url.hostname + url.pathname,
+        sameOrigin: url.origin === location.origin,
+        type: entry.initiatorType,
+        duration: entry.duration,
+        transfer: entry.transferSize,
+        encoded: entry.encodedBodySize,
+        decoded: entry.decodedBodySize,
+      };
+    }).filter(Boolean);
+    const sameOrigin = resources.filter(item => item.sameOrigin);
+    const imageList = [...document.images];
+    const perf = window.__CURIOID_PRODUCTION_PERF__ || {};
+    const eventRows = perf.events || [];
+    const sortedEvents = eventRows.map(item => item.duration).filter(Number.isFinite).sort((a, b) => a - b);
+    const eventP75 = sortedEvents.length
+      ? sortedEvents[Math.min(sortedEvents.length - 1, Math.ceil(sortedEvents.length * 0.75) - 1)]
+      : null;
+    return {
+      navigation: nav ? {
+        ttfbMs: nav.responseStart,
+        responseMs: nav.responseEnd - nav.responseStart,
+        domContentLoadedMs: nav.domContentLoadedEventEnd,
+        loadEventMs: nav.loadEventEnd,
+        transferBytes: nav.transferSize,
+        encodedBytes: nav.encodedBodySize,
+      } : null,
+      paint: paints,
+      lcp: perf.lcp ? { ...perf.lcp, ms: Math.round(perf.lcp.ms) } : null,
+      cls: round(perf.cls || 0),
+      longTaskCount: (perf.longTasks || []).length,
+      longTaskTotalMs: round((perf.longTasks || []).reduce((sum, item) => sum + item.duration, 0)),
+      longestLongTaskMs: round(Math.max(0, ...(perf.longTasks || []).map(item => item.duration))),
+      observedEventCount: eventRows.length,
+      observedEventP75Ms: round(eventP75),
+      observedEventMaxMs: round(Math.max(0, ...sortedEvents)),
+      resourceCount: resources.length,
+      sameOriginResourceCount: sameOrigin.length,
+      sameOriginTransferBytes: sameOrigin.reduce((sum, item) => sum + (item.transfer || 0), 0),
+      cacheZeroTransferCount: sameOrigin.filter(item => item.transfer === 0).length,
+      externalResourceCount: resources.length - sameOrigin.length,
+      slowestSameOriginResources: sameOrigin.sort((a, b) => b.duration - a.duration).slice(0, 8).map(item => ({
+        path: item.path, type: item.type, durationMs: Math.round(item.duration),
+        transferBytes: item.transfer, encodedBytes: item.encoded,
+      })),
+      imageCount: imageList.length,
+      loadedImageCount: imageList.filter(image => image.complete && image.naturalWidth > 0).length,
+      brokenLocalImages: imageList.filter(image => {
+        try {
+          const url = new URL(image.currentSrc || image.src, location.href);
+          return url.origin === location.origin && image.complete && image.naturalWidth === 0;
+        } catch { return false; }
+      }).map(image => {
+        try { return new URL(image.currentSrc || image.src, location.href).pathname; }
+        catch { return 'unknown'; }
+      }).slice(0, 12),
+      domNodes: document.getElementsByTagName('*').length,
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+    };
+  });
+  return {
+    label, route, viewport, loadType,
+    status: response?.status() ?? null,
+    title: await page.title(),
+    url: page.url(),
+    metrics,
+  };
+}
+
+async function measureRoute(route, viewport, label) {
+  const context = await browser.newContext({
+    viewport,
+    serviceWorkers: 'allow',
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  watchPage(page, label);
+  await installPerformanceObservers(page);
+  const target = new URL(route.replace(/^\//, ''), baseUrl);
+  const firstResponse = await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
+  await page.waitForTimeout(2200);
+  samples.push(await collectMetrics(page, firstResponse, label, route, viewport, 'cold'));
+  const warmResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
+  await page.waitForTimeout(1400);
+  samples.push(await collectMetrics(page, warmResponse, label, route, viewport, 'warm'));
+  await context.close();
+}
+
+async function runHealthCheck() {
+  const context = await browser.newContext({
+    viewport: { width: 1365, height: 900 },
+    serviceWorkers: 'allow',
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  watchPage(page, 'health-check');
+  const response = await page.goto(baseUrl.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  if (!response?.ok()) throw new Error('Production homepage returned HTTP ' + (response?.status() ?? 'no response'));
+  await page.locator('#homepage-settings > summary').click({ timeout: 15000 });
+  const modeToggle = page.locator('#homepage-settings-mode-toggle');
+  if (await modeToggle.getAttribute('aria-checked') !== 'true') {
+    await modeToggle.click({ timeout: 15000 });
+  }
+  await page.waitForFunction(() =>
+    document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'true' &&
+    document.querySelector('#open-site-control')?.hidden === false, null, { timeout: 10000 });
+  await page.waitForFunction(() =>
+    document.querySelector('script[data-curioid-panel-module]')?.dataset.curioidPanelReady === 'true',
+    null, { timeout: 15000 });
+  await page.locator('#open-site-control').click({ timeout: 15000 });
+  const dialog = page.locator('#siteControlCenter[open]');
+  await dialog.waitFor({ state: 'visible', timeout: 10000 });
+  await dialog.locator('[data-control-jump="site-control-diagnostics"]').click({ timeout: 15000 });
+  const runButton = dialog.locator('[data-health-run]');
+  await runButton.waitFor({ state: 'visible', timeout: 10000 });
+  const healthResponsePromise = page.waitForResponse(result =>
+    new URL(result.url()).pathname.endsWith('/runtime/diagnostics/health-check.js'),
+  { timeout: 30000 }).catch(() => null);
+  await runButton.click({ timeout: 15000 });
+  const healthResponse = await healthResponsePromise;
+  await page.waitForFunction(() => {
+    const report = window.__CURIOID_HEALTH_V2_LAST_REPORT;
+    const state = document.querySelector('[data-health-state]')?.textContent || '';
+    const button = document.querySelector('[data-health-run]');
+    return Boolean(report) && Boolean(button) && !button.disabled && !/RUNNING|LOADING|SCANNING/i.test(state);
+  }, null, { timeout: 180000 });
+  const health = await page.evaluate(() => {
+    const report = window.__CURIOID_HEALTH_V2_LAST_REPORT || {};
+    const checks = report.checks || [];
+    return {
+      state: document.querySelector('[data-health-state]')?.textContent || '',
+      summary: report.summary || null,
+      checks,
+      warnings: checks.filter(item => !item.ok && item.warning),
+      failures: checks.filter(item => !item.ok && !item.warning),
+      performanceEvidence: checks.filter(item =>
+        /Current-session paint and interaction signals|Resource transfer and duplicate-load budget|Image decode and layout stability|Long animation frame|Performance/i.test(item.label || ''),
+      ),
+      routeSummary: window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY || null,
+      browserCapabilities: report.browserCapabilities || [],
+      timestamp: new Date().toISOString(),
+      reportVisible: Boolean(document.querySelector('[data-health-download]') && !document.querySelector('[data-health-download]').hidden),
+    };
+  });
+  health.moduleHttpStatus = healthResponse?.status() ?? null;
+  await context.close();
+  return health;
+}
+
+let report;
+try {
+  const performanceRoutes = [
+    { route: '/', viewport: { width: 1365, height: 900 }, label: 'homepage-desktop' },
+    { route: '/', viewport: { width: 390, height: 844 }, label: 'homepage-mobile' },
+    { route: '/workbench/', viewport: { width: 1365, height: 900 }, label: 'workbench-desktop' },
+    { route: '/apps/doors98/', viewport: { width: 1365, height: 900 }, label: 'doors98-desktop' },
+    { route: '/apps/stillwater/', viewport: { width: 1365, height: 900 }, label: 'stillwater-desktop' },
+  ];
+  for (const item of performanceRoutes) await measureRoute(item.route, item.viewport, item.label);
+  const health = await runHealthCheck();
+  report = {
+    generatedAt: new Date().toISOString(),
+    startedAt,
+    baseUrl: baseUrl.href,
+    expectedCommit: expectedCommit || null,
+    release: release.record,
+    releaseWait: { attempts: release.attempts, milliseconds: release.waitMs },
+    browser: { name: 'Chromium', version: browser.version() },
+    sampleCount: samples.length,
+    samples,
+    health,
+    diagnostics,
+  };
+} catch (error) {
+  report = {
+    generatedAt: new Date().toISOString(),
+    startedAt,
+    baseUrl: baseUrl.href,
+    expectedCommit: expectedCommit || null,
+    release: release.record,
+    releaseWait: { attempts: release.attempts, milliseconds: release.waitMs },
+    samples,
+    diagnostics,
+    fatalError: cleanError(error.stack || error.message || error),
+  };
+} finally {
+  await browser.close().catch(() => {});
+}
+
+const jsonPath = path.join(reportDir, 'production-session-report.json');
+const markdownPath = path.join(reportDir, 'production-session-summary.md');
+await writeFile(jsonPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
+
+const metricRows = report.samples.map(sample => {
+  const m = sample.metrics || {};
+  return '| ' + sample.label + ' | ' + sample.loadType + ' | ' +
+    (m.navigation?.ttfbMs ?? 'n/a') + ' | ' + (m.paint?.['first-contentful-paint'] ?? 'n/a') + ' | ' +
+    (m.lcp?.ms ?? 'n/a') + ' | ' + (m.cls ?? 'n/a') + ' | ' +
+    (m.sameOriginTransferBytes ?? 'n/a') + ' | ' + (m.longTaskCount ?? 'n/a') + ' |';
+});
+const health = report.health;
+const warningRows = (health?.warnings || []).map(item =>
+  '- **' + item.label + '**: ' + detailText(item.detail || item.message || 'Warning') + '.'
+);
+const failureRows = (health?.failures || []).map(item =>
+  '- **' + item.label + '**: ' + detailText(item.detail || item.message || 'Failure') + '.'
+);
+const performanceRows = (health?.performanceEvidence || []).map(item =>
+  '- **' + item.label + '** (' + (item.ok ? 'pass' : item.warning ? 'warning' : 'issue') + '): ' +
+  detailText(item.detail || 'No detail returned') + '.'
+);
+const lines = [
+  '# CURIOID production session report',
+  '',
+  '- Generated: ' + report.generatedAt,
+  '- Live origin: ' + baseUrl.origin,
+  '- Deployed commit: ' + (report.release?.commit || 'unknown'),
+  '- Release version: ' + (report.release?.version || 'unknown'),
+  '- Release marker branch: ' + (report.release?.branch || 'unknown'),
+  '- Browser: Chromium ' + (report.browser?.version || 'unknown'),
+  '- Samples: ' + report.samples.length,
+  '',
+  'These are synthetic browser sessions against the live production hostname. They are not field-user percentiles or a substitute for aggregated real-user monitoring.',
+  '',
+  '## Production navigation measurements',
+  '',
+  '| Route/session | Load | TTFB ms | FCP ms | LCP ms | CLS | Same-origin transfer bytes | Long tasks |',
+  '|---|---|---:|---:|---:|---:|---:|---:|',
+  ...metricRows,
+  '',
+  '## Health Check result',
+  '',
+  health?.summary ? (
+    '- State: ' + (health.state || 'unknown') +
+    '\n- Total checks: ' + health.summary.total +
+    '\n- Passed: ' + health.summary.passed +
+    '\n- Warnings: ' + health.summary.warnings +
+    '\n- Failures: ' + health.summary.failures +
+    '\n- Health Check script response: HTTP ' + (health.moduleHttpStatus ?? 'unknown')
+  ) : '- The Health Check report was not completed.',
+  '',
+  '## Performance-related Health Check evidence',
+  '',
+  ...(performanceRows.length ? performanceRows : ['- No performance evidence returned.']),
+  '',
+  '## Remaining warnings',
+  '',
+  ...(warningRows.length ? warningRows : ['- No Health Check warnings were reported.']),
+  '',
+  '## Confirmed failures',
+  '',
+  ...(failureRows.length ? failureRows : ['- No Health Check failures were reported.']),
+  '',
+  '## Browser errors and failed requests',
+  '',
+  '- Console errors: ' + diagnostics.consoleErrors.length,
+  '- Page errors: ' + diagnostics.pageErrors.length,
+  '- Failed same-origin requests: ' + diagnostics.failedRequests.length,
+  '- Same-origin HTTP errors: ' + diagnostics.httpErrors.length,
+  '',
+  ...(report.fatalError ? ['## Runner error', '', report.fatalError] : []),
+  '',
+];
+await writeFile(markdownPath, lines.join('\n'), 'utf8');
+console.log(lines.join('\n'));
+if (report.fatalError || !health?.summary || health.summary.failures > 0 ||
+    diagnostics.pageErrors.length || diagnostics.failedRequests.length || diagnostics.httpErrors.length) {
+  process.exitCode = 1;
+}
+console.log('Saved production diagnostics to ' + jsonPath + ' and ' + markdownPath + '.');

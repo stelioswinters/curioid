@@ -66,9 +66,6 @@ run_logged() {
 run_logged "Install dependencies" npm install --save-dev @types/node@^22
 run_logged "Dependency security audit" npm audit --audit-level=low
 run_logged "Astro production build" npm run build
-node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
-node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
-run_logged "Production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
 run_logged "Install Playwright Chromium" npx playwright install chromium
 run_logged "Capture app thumbnails" node ../../.github/scripts/capture-app-thumbnails.mjs
 run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-output.mjs dist
@@ -121,6 +118,12 @@ else
 fi
 node --check ../../.github/scripts/apply-live-qol.mjs
 run_logged "Apply live performance, accessibility and diagnostics QoL pass" node ../../.github/scripts/apply-live-qol.mjs dist
+
+node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
+node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
+node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
+node "$ROOT/.github/scripts/write-production-release-marker.mjs" dist
+run_logged "Final production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
 node --check dist/service-worker-current.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
 node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
@@ -143,13 +146,15 @@ for file in \
   dist/apps/doors98/index.html \
   dist/apps/duo/index.html \
   dist/workbench/index.html \
-  dist/interaction-dismissals.js; do
+  dist/interaction-dismissals.js \
+  dist/.well-known/curioid-release.json; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
 done
 
 node -e 'const fs=require("node:fs"); const rows=JSON.parse(fs.readFileSync("dist/app-thumbnails/manifest.json","utf8")); const app=rows.find(x=>x.id==="stillwater"); if (!app || !String(app.route||"").includes("apps/stillwater/")) throw new Error("Stillwater is missing or has an invalid root-based route."); console.log("Pages root output ready: " + rows.length + " app entries, including Stillwater.");'
 node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); const body=h.split("https://stelioswinters.com/curioid/").join(""); if (!h.includes("CURIOID") || body.includes("/curioid/")) throw new Error("Homepage still contains nested /curioid URLs."); if (!h.includes("https://stelioswinters.com/curioid/")) throw new Error("Primary-site canonical URL was not preserved.");'
 node -e 'const fs=require("node:fs"); const r=fs.readFileSync("dist/_redirects","utf8"); if (!r.includes("/curioid/* /:splat 301")) throw new Error("Legacy route redirects are missing.");'
+node -e 'const fs=require("node:fs"); const marker=JSON.parse(fs.readFileSync("dist/.well-known/curioid-release.json","utf8")); const expected=process.env.CF_PAGES_COMMIT_SHA; if (!expected || marker.commit!==expected || marker.branch!=="main" || marker.environment!=="production") throw new Error("The published release marker does not identify this exact Cloudflare production commit."); console.log("Release marker verified for " + marker.commit + ".");'
 
 node --check ../../.github/scripts/static-preview-server.mjs
 node ../../.github/scripts/static-preview-server.mjs dist 4321 / > /tmp/curioid-pages-preview.log 2>&1 &

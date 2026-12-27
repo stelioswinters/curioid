@@ -48,6 +48,16 @@ The release included the homepage usability changes, lazy loading for the Expert
 
 These browser and route checks ran against the production build in Cloudflare's build environment before upload. The release record confirms publication; it does not represent a separate manual browser session against every live route.
 
+## Production session measurements
+
+The production session diagnostics workflow runs Playwright against `https://curioid.pages.dev/`. It waits until the public release marker identifies the exact Git commit being tested, then records cold and warm desktop/mobile homepage loads plus focused Workbench, Doors98 and Stillwater loads. It also runs the live Site Control Panel Health Check and stores the full check inventory, warnings, failures and performance evidence as a workflow artifact.
+
+The marker is published at `/.well-known/curioid-release.json`. It includes the Pages commit, branch, site version and build timestamp so a report can be matched to the deployed release.
+
+These are synthetic browser sessions against the live production site. They measure real production assets and responses from the GitHub-hosted runner's location, but they are not field-user percentiles or real-user monitoring. No visitor form data or saved project content is collected.
+
+Open the GitHub Actions workflow named **CURIOID Production Session Diagnostics** to inspect the run summary and download the complete JSON/Markdown report. The workflow can also be started manually.
+
 ## Edge security on the primary domain
 
 The `curioid-edge-security` Worker handles the primary custom-domain paths `stelioswinters.com/curioid` and `stelioswinters.com/curioid/*`. It reads the published policy from `/curioid/edge-security-policy.json` and applies the required security headers. This Worker is separate from the Pages deployment, so a Pages build does not deploy Worker code.
