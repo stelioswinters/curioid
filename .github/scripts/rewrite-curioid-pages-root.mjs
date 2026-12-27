@@ -80,9 +80,28 @@ for (const page of htmlFiles) {
 const hashes = new Set();
 const pageHashes = new Map();
 let refreshedMetaPolicies = 0;
+
+// The Sandbox preview runtime is injected into an opaque Blob iframe at run
+// time, so it is not represented by a literal <script> element in built HTML.
+// Preserve its exact source hash through this final CSP regeneration stage.
+const projectRoot = path.resolve(dist, '..');
+const sandboxRuntimePath = path.join(projectRoot, 'src/experiences/sandbox-preview-runtime.mjs');
+const sandboxRuntimeSource = await readFile(sandboxRuntimePath, 'utf8');
+const sandboxRuntimeMatches = [...sandboxRuntimeSource.matchAll(/export const SANDBOX_PREVIEW_RUNTIME\\s*=\\s*String\\.raw`([\\s\\S]*?)`;/g)];
+if (sandboxRuntimeMatches.length !== 1) {
+  throw new Error('Exactly one Sandbox preview runtime source is required to preserve its CSP authorization.');
+}
+const sandboxRuntimeScriptHash = "'sha256-" +
+  createHash('sha256').update(sandboxRuntimeMatches[0][1], 'utf8').digest('base64') + "'";
+hashes.add(sandboxRuntimeScriptHash);
+let doors98SandboxPolicyUpdated = false;
 for (const page of htmlFiles) {
   let html = await readFile(page.absolute, 'utf8');
   const currentPageHashes = new Set();
+  if (page.relative === 'apps/doors98/index.html') {
+    currentPageHashes.add(sandboxRuntimeScriptHash);
+    doors98SandboxPolicyUpdated = true;
+  }
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     const attributes = match[1] || '';
     if (/\bsrc\s*=/i.test(attributes)) continue;
@@ -124,6 +143,10 @@ for (const page of htmlFiles) {
   });
 
   if (updated !== html) await writeFile(page.absolute, updated, 'utf8');
+}
+
+if (!doors98SandboxPolicyUpdated) {
+  throw new Error('The Doors98 HTML page was not found while rebuilding the Sandbox parent CSP.');
 }
 
 const headersPath = path.join(dist, '_headers');
