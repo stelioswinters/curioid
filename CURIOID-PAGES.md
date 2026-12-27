@@ -224,3 +224,18 @@ Once saved, run **CURIOID Pages Direct Release** once. That creates the first fu
 
 
 The fast-patch workflow also caches Playwright browser binaries and keys npm dependency caching to `website/v2/package-lock.json`. This avoids downloading the browser and dependency package cache again for each small patch. Workflow lint run 6 (52063659627) passed after this change. The temporary `.github/live-overrides/robots.txt` canary was removed; only the README remains in the override directory.
+
+
+## Direct Upload content-store preflight (2026-12-27)
+
+The production project's Pages upload-token endpoint and the asset `check-missing` endpoint were tested using the connected Cloudflare account. The Cloudflare API accepted a BLAKE3 manifest inventory for the latest verified fast-patch artifact (run 52063252482, artifact 17956493927).
+
+- 349 URL paths in the Pages asset manifest (the two Pages configuration files, `_headers` and `_redirects`, are separate multipart fields).
+- 338 unique BLAKE3 content hashes after deduplication.
+- 275 hashes already exist in Cloudflare's Pages asset store and can be reused.
+- 63 hashes are missing and require upload: 58 WebP thumbnails plus five updated output files (`index.html`, `apps/throat-lab/index.html`, the Health Check module, the Control Panel loader and the service worker).
+- The missing files total 3,292,398 bytes before base64 encoding. The remaining asset data does not need to be transferred again.
+
+This was a read-only asset-store check. No files were uploaded and no deployment was created. It confirms the fast content-addressed release can avoid retransferring the whole site. Cloudflare's Direct Upload API requires the short-lived upload JWT for asset checks/uploads and an authenticated API request for deployment creation; the official Pages API also requires leading-slash manifest paths and separate file parts for `_headers` and `_redirects`. See the [Cloudflare Pages API documentation](https://developers.cloudflare.com/pages/configuration/api/).
+
+The only publish blocker remains the missing repository Actions secret `CLOUDFLARE_API_TOKEN`. Cloudflare account access and Pages Write permission are available, but the connected GitHub integration exposes no Actions Secrets write operation. The token must be added once through GitHub repository Settings → Secrets and variables → Actions. Do not put it in source, a normal repository variable, or this chat.
