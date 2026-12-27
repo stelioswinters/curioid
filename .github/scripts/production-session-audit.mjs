@@ -36,11 +36,11 @@ const stillwaterStyleHashes = [
 ];
 
 function effectiveStyleDirective(policy) {
-  const match = policy.match(/(?:^|;)\\s*style-src-elem\\s+([^;]*)/i)
-    || policy.match(/(?:^|;)\\s*style-src\\s+([^;]*)/i);
+  const match = policy.match(/(?:^|;)\s*style-src-elem\s+([^;]*)/i)
+    || policy.match(/(?:^|;)\s*style-src\s+([^;]*)/i);
   if (!match) return null;
-  const directive = match[0].replace(/^;/, '').trim().split(/\\s+/)[0].toLowerCase();
-  return { directive, sources: match[1].trim().split(/\\s+/).filter(Boolean) };
+  const directive = match[0].replace(/^;/, '').trim().split(/\s+/)[0].toLowerCase();
+  return { directive, sources: match[1].trim().split(/\s+/).filter(Boolean) };
 }
 
 async function verifyStillwaterCsp(page, response, loadType) {
