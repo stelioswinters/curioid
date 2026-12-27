@@ -135,19 +135,20 @@ run_logged "Correct homepage LISTEN, WORK and EXPERIMENT intent metadata" node "
 node --check "$ROOT/.github/scripts/patch-homepage-pointer-targets.mjs"
 run_logged "Raise homepage settings checkbox targets to 24px" node "$ROOT/.github/scripts/patch-homepage-pointer-targets.mjs" dist
 
-node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
-node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
-node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
-node "$ROOT/.github/scripts/write-production-release-marker.mjs" dist
-node --check "$ROOT/.github/scripts/write-pages-security-middleware.mjs"
+echo "=== START: Final production release finalization ==="
+run_logged "Check protected output cleanup script syntax" node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
+run_logged "Normalize protected DUO copies and generated output text" node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
+run_logged "Check production release marker script syntax" node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
+run_logged "Stamp exact production release marker" node "$ROOT/.github/scripts/write-production-release-marker.mjs" dist
+run_logged "Check Pages security middleware generator syntax" node --check "$ROOT/.github/scripts/write-pages-security-middleware.mjs"
 run_logged "Generate and test Pages security middleware" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
 test -s "$ROOT/functions/_middleware.js" || { echo "Generated Pages middleware is missing: $ROOT/functions/_middleware.js" >&2; exit 1; }
-node --check "$ROOT/functions/_middleware.js"
+run_logged "Check generated Pages middleware syntax" node --check "$ROOT/functions/_middleware.js"
 run_logged "Final production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
-node --check dist/service-worker-current.js
+run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
-node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
-node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); if (!h.includes("CURIOID_LAZY_CONTROL_PANEL_LOADER_V1") || !h.includes("data-panel-sri=")) throw new Error("Homepage does not contain the SRI-pinned lazy Control Panel bootstrap."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); if (!sw.includes("CURIOID_CACHE_FIRST_STATIC_V1")) throw new Error("The live static-cache strategy is missing.");'
+run_logged "Verify homepage interaction dismissal SRI pin" node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
+run_logged "Verify lazy Control Panel bootstrap and static cache strategy" node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); if (!h.includes("CURIOID_LAZY_CONTROL_PANEL_LOADER_V1") || !h.includes("data-panel-sri=")) throw new Error("Homepage does not contain the SRI-pinned lazy Control Panel bootstrap."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); if (!sw.includes("CURIOID_CACHE_FIRST_STATIC_V1")) throw new Error("The live static-cache strategy is missing.");'
 
 
 for file in \
