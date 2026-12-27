@@ -1,6 +1,9 @@
 # CURIOID production guide
 
-CURIOID is published through Cloudflare Pages and on its primary custom domain.
+CURIOID has two production publishing targets. They share the same source archive and main branch, but the URLs are published by separate pipelines.
+
+- Primary custom-domain site: https://stelioswinters.com/curioid/ . The GitHub Actions workflow named "Deploy CURIOID" builds the path-based site and publishes it through GitHub Pages. The Cloudflare Worker named "curioid-edge-security" handles only the /curioid and /curioid/* routes and applies the generated edge security policy. The personal-site root at https://stelioswinters.com/ is not part of this deployment.
+- Cloudflare Pages alias: https://curioid.pages.dev/ . The Cloudflare Pages project named curioid publishes a root-based build through .github/scripts/build-curioid-pages.sh. Its routes are rewritten for the site root, so it is a separate deployment target, not the origin behind /curioid/.
 
 ## Live addresses
 
@@ -19,11 +22,13 @@ The Pages hostname is the site root. Its main routes are `/`, `/workbench/`, `/a
 - Node.js: `22.23.5`
 - Source archive: `CURIOID.zip`
 
-A source or build-script commit on `main` starts the production build. Markdown-only changes are excluded by the Pages project configuration, so documentation edits do not create a new site deployment.
+A source or build-script commit on `main` starts the Cloudflare Pages build. Markdown-only changes are excluded by the Pages project configuration, so documentation edits do not create a new Cloudflare Pages deployment.
+
+The primary custom-domain publisher is the GitHub Actions workflow `Deploy CURIOID`. It runs automatically when `CURIOID.zip`, `.github/scripts/**`, `.github/fast-patch/**`, `.github/edge-worker/**`, `.github/overlays/**`, `.github/live-overrides/**`, or the deploy workflow changes on `main`. It runs the homepage, interaction, CSP, diagnostics, mobile layout, and app-entry browser acceptance tests before publishing the /curioid/ site. Markdown-only updates do not start a site build.
 
 The build extracts the source archive, prepares the Astro project, applies the shared UI and diagnostics updates, builds the site, checks its types and assets, and runs browser acceptance and the 58-app entry audit. The build must pass before Cloudflare uploads the site.
 
-Do not use Wrangler Direct Upload for this Git-integrated Pages project. The manual GitHub artifact workflows are for validation only and do not publish production.
+Do not use Wrangler Direct Upload for the Git-integrated Cloudflare Pages project. The `Deploy CURIOID` workflow does publish the primary GitHub Pages path at `https://stelioswinters.com/curioid/`; it is not merely an artifact-validation workflow. Other workflows that only upload test artifacts do not publish production.
 
 ## Latest confirmed production release
 
