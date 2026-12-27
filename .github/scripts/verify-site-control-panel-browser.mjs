@@ -205,6 +205,7 @@ try {
       summary: health?.summary || null,
       failedChecks: checks.filter(item => !item.ok && !item.warning).slice(0, 20).map(item => ({label:item.label,detail:item.detail})),
       warningChecks: checks.filter(item => !item.ok && item.warning).slice(0, 12).map(item => ({label:item.label,detail:item.detail})),
+      performanceEvidence: checks.filter(item => ['Current-session paint and interaction signals','Resource transfer and duplicate-load budget','Image decode and layout stability'].includes(item.label)).map(item => ({label:item.label,ok:item.ok,warning:item.warning,detail:item.detail})),
     };
   });
   assert(report.summary && report.summary.total >= 80 && report.summary.total <= 180, 'Full diagnostics did not retain the expected detailed check inventory: ' + JSON.stringify(report.summary));
@@ -223,12 +224,12 @@ try {
   assert(report.routeSummary.thumbnailResponsesOk === 58, 'Health Check found missing app thumbnails: ' + JSON.stringify(report.routeSummary.failures || []));
   assert(report.routeSummary.routeFailures === 0 && report.routeSummary.routeInconclusive === 0, 'Route matrix contains confirmed failures or unverified probes: ' + JSON.stringify({failures:report.routeSummary.failures,inconclusive:report.routeSummary.inconclusive}));
   assert(report.routeSummary.thumbnailFailures === 0 && report.routeSummary.thumbnailInconclusive === 0, 'Thumbnail matrix contains confirmed failures or unverified probes: ' + JSON.stringify({failures:report.routeSummary.failures,inconclusive:report.routeSummary.inconclusive}));
-  for (const label of ['Control Panel and Health Check loader integrity','Dangerous executable URL schemes','HTTPS mixed-content resource references','Form submission and password transport safety','Third-party stylesheet integrity','CSP directive strength and risky allowances','Observed Content Security Policy violations','Browser storage sensitive-key names','Service worker registration inventory','Service worker script and scope safety','Service worker cache-policy static review','Web app manifest and install metadata','PWA raster icon integrity','Cross-origin isolation and embedder policy','SEO and social metadata integrity','Robots and sitemap integrity','Current-session paint and interaction signals','Resource transfer and duplicate-load budget','Back-forward cache eligibility evidence','WCAG text contrast candidates']) {
+  for (const label of ['Image decode and layout stability','Control Panel and Health Check loader integrity','Dangerous executable URL schemes','HTTPS mixed-content resource references','Form submission and password transport safety','Third-party stylesheet integrity','CSP directive strength and risky allowances','Observed Content Security Policy violations','Browser storage sensitive-key names','Service worker registration inventory','Service worker script and scope safety','Service worker cache-policy static review','Web app manifest and install metadata','PWA raster icon integrity','Cross-origin isolation and embedder policy','SEO and social metadata integrity','Robots and sitemap integrity','Current-session paint and interaction signals','Resource transfer and duplicate-load budget','Back-forward cache eligibility evidence','WCAG text contrast candidates']) {
     assert(report.checkLabels.includes(label), 'Missing advanced Health Check: ' + label);
   }
   console.log('Health Check browser run: ' + report.rows + ' detailed checks in ' + report.visibleGroups + ' visible groups; ' + report.controlDetails + ' controls grouped into ' + report.controlKinds + ' kinds; ' + report.state + '; summary=' +
     JSON.stringify(report.summary) + '; failed=' + JSON.stringify(report.failedChecks) +
-    '; warnings=' + JSON.stringify(report.warningChecks) + '; ' +
+    '; warnings=' + JSON.stringify(report.warningChecks) + '; performance=' + JSON.stringify(report.performanceEvidence) + '; ' +
     report.routeSummary.routeResponsesOk + '/' + report.routeSummary.expected + ' app routes and ' +
     report.routeSummary.thumbnailResponsesOk + '/' + report.routeSummary.expected + ' thumbnails passed; TXT report available.');
 
