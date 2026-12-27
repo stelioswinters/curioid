@@ -50,21 +50,32 @@ const healthCheckAsset = path.join(dist, 'runtime/diagnostics/health-check.js');
 const controlPanelAsset = path.join(dist, 'site-control-panel.js');
 const healthCheckBytes = await readFile(healthCheckAsset);
 const expectedHealthSri = 'sha384-' + createHash('sha384').update(healthCheckBytes).digest('base64');
+const expectedHealthCacheKey = createHash('sha256').update(healthCheckBytes).digest('hex').slice(0, 16);
 const controlPanelSource = await readFile(controlPanelAsset, 'utf8');
 const healthSriPattern = /script[.]integrity\s*=\s*(['"])sha384-[A-Za-z0-9+/=]+\1/g;
 const healthSriMatches = [...controlPanelSource.matchAll(healthSriPattern)];
 if (healthSriMatches.length !== 1) {
   throw new Error('Expected exactly one embedded lazy Health Check SRI assignment in site-control-panel.js; found ' + healthSriMatches.length + '.');
 }
-const nextControlPanelSource = controlPanelSource.replace(
+const healthCachePattern = /url[.]searchParams[.]set\(\s*(['"])v\1\s*,\s*(['"])[a-f0-9]{16}\2\s*\)/g;
+const healthCacheMatches = [...controlPanelSource.matchAll(healthCachePattern)];
+if (healthCacheMatches.length !== 1) {
+  throw new Error('Expected exactly one embedded lazy Health Check cache-version assignment in site-control-panel.js; found ' + healthCacheMatches.length + '.');
+}
+let nextControlPanelSource = controlPanelSource.replace(
   healthSriPattern,
   "script.integrity = '" + expectedHealthSri + "'",
 );
-if (nextControlPanelSource === controlPanelSource && !controlPanelSource.includes("script.integrity = '" + expectedHealthSri + "'")) {
-  throw new Error('Could not update the embedded Health Check integrity pin.');
+nextControlPanelSource = nextControlPanelSource.replace(
+  healthCachePattern,
+  "url.searchParams.set('v', '" + expectedHealthCacheKey + "')",
+);
+if (!nextControlPanelSource.includes("script.integrity = '" + expectedHealthSri + "'") ||
+    !nextControlPanelSource.includes("url.searchParams.set('v', '" + expectedHealthCacheKey + "')")) {
+  throw new Error('Could not update both the embedded Health Check integrity and cache-version pins.');
 }
 await writeFile(controlPanelAsset, nextControlPanelSource, 'utf8');
-console.log('Refreshed lazy Health Check SRI after Pages root rewrite: ' + expectedHealthSri + '.');
+console.log('Refreshed lazy Health Check SHA-384 SRI and SHA-256 cache key after Pages root rewrite: ' + expectedHealthSri + ' / ' + expectedHealthCacheKey + '.');
 
 // Refresh Subresource Integrity after rewriting JavaScript and CSS assets.
 let refreshedIntegrity = 0;
