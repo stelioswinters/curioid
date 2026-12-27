@@ -258,7 +258,6 @@ try {
   assert(await page.locator('#homepage-settings').evaluate(element => !element.open), 'Clicking outside the Control Panel must not reopen Settings.');
 
   console.log('PANEL TEST: outside click closes disclosure menus on another app route');
-  await page.waitForFunction(() => Boolean(navigator.serviceWorker?.controller), null, { timeout: 15000 });
   await page.goto(new URL('/apps/dream-index/', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => window.__CURIOID_INTERACTION_DISMISSALS_V1__ === true, null, { timeout: 10000 });
   const companionDetails = page.locator('details.companion-details').first();

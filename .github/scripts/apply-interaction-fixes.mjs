@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -54,19 +54,32 @@ await mkdir(path.dirname(interactionDestinationPath), { recursive: true });
 await writeFile(interactionDestinationPath, interactionBytes);
 const interactionSri = toSri(interactionBytes);
 
-// Put the controller on the first homepage response as well as service-worker
-// navigations, so first-time visitors do not depend on an already active worker.
-const entryHtmlPath = path.join(dist, 'index.html');
-let entryHtml = await readFile(entryHtmlPath, 'utf8');
+// Put the controller into every generated document, not only the homepage.
+// This also covers a visitor's first navigation directly to an app/game route,
+// before any service worker has had a chance to take control of the origin.
 const interactionTag = '<script defer src="/interaction-dismissals.js" integrity="' + interactionSri + '" crossorigin="anonymous"></script>';
-const priorInteractionTag = entryHtml.match(/<script\b[^>]*src=["']\/interaction-dismissals\.js["'][^>]*>/i);
-if (priorInteractionTag) {
-  assert.ok(priorInteractionTag[0].includes('integrity="' + interactionSri + '"'), 'Homepage interaction script SRI does not match the deployed file.');
-  assert.ok(/crossorigin=["']anonymous["']/i.test(priorInteractionTag[0]), 'Homepage interaction script must use anonymous CORS for SRI.');
-} else {
-  assert.match(entryHtml, /<\/body\s*>/i, 'Homepage has no closing body tag for the interaction controller.');
-  entryHtml = entryHtml.replace(/<\/body\s*>/i, interactionTag + '</body>');
-  await writeFile(entryHtmlPath, entryHtml, 'utf8');
+const htmlFiles = [];
+async function collectHtml(directory) {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) await collectHtml(absolute);
+    else if (entry.isFile() && /\.html?$/i.test(entry.name)) htmlFiles.push(absolute);
+  }
+}
+await collectHtml(dist);
+let htmlDocumentsUpdated = 0;
+for (const htmlPath of htmlFiles) {
+  let html = await readFile(htmlPath, 'utf8');
+  const existing = html.match(/<script\b[^>]*src=["']\/interaction-dismissals\.js["'][^>]*>/i);
+  if (existing) {
+    assert.ok(existing[0].includes('integrity="' + interactionSri + '"'), 'Interaction controller SRI mismatch in ' + path.relative(dist, htmlPath));
+    assert.ok(/crossorigin=["']anonymous["']/i.test(existing[0]), 'Interaction controller must use anonymous CORS in ' + path.relative(dist, htmlPath));
+    continue;
+  }
+  assert.match(html, /<\/body\s*>/i, 'HTML document has no closing body tag for the interaction controller: ' + path.relative(dist, htmlPath));
+  html = html.replace(/<\/body\s*>/i, interactionTag + '</body>');
+  await writeFile(htmlPath, html, 'utf8');
+  htmlDocumentsUpdated += 1;
 }
 let worker = await readFile(workerPath, 'utf8');
 if (!worker.includes('async function enhanceNavigationResponse(response)')) {
@@ -111,7 +124,8 @@ assert.ok(worker.includes("event.waitUntil(storeWithinBudget(cache, request, res
 
 console.log(JSON.stringify({
   homepage: 'Basic/Expert state now updates in place and Settings remains open',
-  globalDismissals: 'shared controller injected into every service-worker-controlled navigation',
+  globalDismissals: 'shared controller injected into every HTML document, plus service-worker navigation safety net',
+  htmlDocumentsUpdated,
   offlineShell: 'r4 retired; r5 precaches the shared controller',
   interactionScriptBytes: interactionBytes.length,
   interactionScriptSri: interactionSri,
