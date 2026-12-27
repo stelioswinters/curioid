@@ -27,52 +27,76 @@ Do not use Wrangler Direct Upload for this Git-integrated Pages project. The man
 
 ## Latest confirmed production release
 
-- Deployment: `bc611217-744e-4ed3-b76d-7e74dcad0e74`
-- Source commit: `e7c0dbae36e7c99941ee942efe41faa113c46da765e35a96fdc8cea1c0ccb56c`
+- Deployment: `54225a8c-dcf6-4938-a35b-ff01d626d043`
+- Source commit: `671654df8d1020a34f882881d3361d97ba8731f1a7e2cda7bba4c22be7eade46`
 - Release date: 27 December 2026
-- Status: build and deployment succeeded; Cloudflare marked this deployment as canonical.
-- Public deployment alias: `https://bc611217.curioid.pages.dev/`
-
-The release includes the homepage and Control Panel fixes, the root-based release marker, the source and compiled-output audits, and the production-session diagnostics workflow.
+- Site version: `0.3.651`
+- Status: Cloudflare build and production deployment succeeded.
+- Public deployment alias: https://54225a8c.curioid.pages.dev/
+- Pages Functions middleware: detected at repository-root `/functions`, compiled successfully and active in production.
 
 ### Build and route verification
 
-- Source audit: 492 text files, 209 JavaScript files syntax-checked, 24 JSON/map files parsed, no em dashes outside the protected DUO originals.
-- Dependency audit: 0 reported vulnerabilities.
-- Astro build: 64 pages generated.
-- Astro checks: 351 files, 0 errors, 0 warnings, 155 hints.
-- Browser acceptance and Control Panel checks passed.
-- App-entry audit: 58 of 58 routes passed, with 0 console errors and 0 failed requests.
-- CodeQL completed successfully.
+- The build's live app-entry audit passed 58 of 58 catalogue apps, with zero failed entries, zero console errors and zero failed requests.
+- The production-session workflow completed successfully against this exact commit (GitHub Actions run `52129233554`).
+- CodeQL passed for the release commit.
+- App route safety: 58 of 58 catalogue routes resolve within the active CURIOID origin and base path.
+- App route delivery: 58 of 58 returned successful HTML responses with titles.
+- Thumbnail integrity: 58 of 58 passed MIME, byte-length, origin and RIFF/WEBP signature checks.
 
-### First production-session measurements
+### Latest production-session measurements
 
-The live session report was generated against this exact commit with Chromium. It contains 10 cold and warm samples across the homepage (desktop and mobile), Workbench, Doors98 and Stillwater.
+Ten synthetic cold and warm Chromium sessions were measured against the live production hostname.
 
-- Homepage desktop: cold TTFB 95 ms, LCP 464 ms; warm TTFB 17 ms, LCP 160 ms.
-- Homepage mobile: cold TTFB 41 ms, LCP 228 ms; warm TTFB 17 ms, LCP 160 ms.
-- Workbench: cold TTFB 79 ms, LCP 228 ms; warm TTFB 34 ms, LCP 68 ms.
-- Doors98: cold TTFB 173 ms, LCP 340 ms; warm TTFB 22 ms, LCP 72 ms.
-- Stillwater: cold TTFB 104 ms, LCP 220 ms; warm TTFB 19 ms, LCP 52 ms.
-- All sampled CLS values were 0.000. The route sessions recorded no long tasks.
-- Browser errors: 0 console errors, 0 page errors, 0 failed same-origin requests and 0 same-origin HTTP errors.
+| Route/session | Cold TTFB | Cold LCP | Warm TTFB | Warm LCP |
+| --- | ---: | ---: | ---: | ---: |
+| Homepage desktop | 219 ms | 476 ms | 20 ms | 188 ms |
+| Homepage mobile | 38 ms | 224 ms | 42 ms | 124 ms |
+| Workbench | 60 ms | 184 ms | 17 ms | 60 ms |
+| Doors98 | 30 ms | 140 ms | 21 ms | 96 ms |
+| Stillwater | 184 ms | 280 ms | 19 ms | 64 ms |
+
+- All ten samples recorded CLS 0.000 and zero long tasks.
+- Browser errors: zero console errors, zero page errors, zero failed same-origin requests and zero same-origin HTTP errors.
+- The Stillwater style-policy issue is resolved. Its three observed inline-style hashes are explicitly authorized in `style-src-elem`; no `unsafe-inline` allowance was added.
+- No CSP violation events were observed in the production Health Check session.
 
 These are synthetic browser measurements from a GitHub-hosted runner. They describe the production response and assets from that runner's location; they are not field-user percentiles or real-user monitoring.
 
-### Independent production response-header probe
+### Production response-header verification
 
-The production-session report performs direct Node HTTP requests outside the browser and its service worker. It compares a one-byte range request with an ordinary GET on the stable Pages hostname, checks the unique deployment alias, and probes the primary custom domain. It records the actual returned values for HSTS, X-Frame-Options, Referrer-Policy, Permissions-Policy, Content-Security-Policy and X-Content-Type-Options, plus Cloudflare edge status headers. It also retrieves the public edge-policy JSON so the expected configuration can be compared with the headers actually sent.
+The Pages stable hostname returned HTTP 200 with all six required security headers on both a one-byte Range GET and an ordinary GET. The exact deployment alias also returned HTTP 200 with all six headers:
 
-### Health Check findings
+- `Strict-Transport-Security: max-age=31536000`
+- `X-Frame-Options: SAMEORIGIN`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy` restricting camera and microphone to self and disabling the listed device APIs
+- `Content-Security-Policy` with restrictive script, object, base, form and frame directives, including the three exact Stillwater style hashes
+- `X-Content-Type-Options: nosniff`
 
-The first production Health Check recorded 115 of 121 checks passed, 6 warnings and 0 failures. The 58 app routes and 58 thumbnails all passed.
+The Pages response middleware applies the generated edge policy to actual outgoing responses. Its build-time tests preserve route-specific policies, including the restrictive Doors98 preview CSP.
 
-- Three security-header warnings reported that frame-embedding restrictions, Permissions-Policy and HSTS were not visible to the probe. The build-time policy validator already requires all three. The Health Check was fetching the canonical URL instead of the active page URL, which could make this a cross-origin header-visibility problem. The next release changes the probe to fetch the current page URL from the same origin and verifies that behavior in the build.
-- WebGPU returned no adapter in the test browser. WebGPU is optional and WebGL/software rendering remains available.
-- The WebAssembly compile canary was blocked by the site's restrictive CSP. This is expected policy behavior; the fallback remains available.
-- The performance warning captured one 54 ms animation frame during the diagnostics interaction, with 0 ms reported main-thread blocking. This is a synthetic current-session observation, not an app-route long task or field INP result.
+The direct Node probe against the primary custom domain received HTTP 403 with `cf-mitigated: challenge` from the GitHub-hosted runner. That challenge response is not the site's application response, so its HSTS value is inconclusive. The custom-domain homepage, Stillwater, Doors98 and Workbench pages were independently retrievable as HTML. Do not treat the automated challenge response as proof that the custom-domain application is unavailable or weaken bot protections to bypass this test.
 
-The latest warning correction should be considered resolved only after the next live Health Check confirms the three security headers are readable. Do not weaken CSP or the required response-header policy just to suppress capability warnings.
+### Latest Health Check findings
+
+The production Health Check returned HTTP 200 and recorded:
+
+- 119 of 121 checks passed.
+- 2 warnings.
+- 0 failures.
+- Duration: approximately 2.1 seconds.
+- 58 of 58 app routes and 58 of 58 thumbnails passed.
+- Image decode and layout stability passed: 95 images, 94 lazy-loaded, all 95 non-eager images request async decoding, zero missing intrinsic dimensions and zero broken images.
+- Resource budget passed: 21 initial resource entries, approximately 755 KB measurable transfer, zero slow resources and zero duplicate URLs.
+- The previous frame-time false positive is resolved: the current session observed two long animation frames, but neither attributed 50 ms or more of main-thread blocking and forced layout was 0 ms.
+
+The two remaining warnings are environment or policy limitations, not application failures:
+
+- WebGPU adapter discovery: WebGPU is exposed, but the GitHub-hosted browser has no usable adapter. WebGL and CPU fallbacks remain available.
+- WebAssembly compile canary: the global script policy deliberately blocks WebAssembly compilation. JavaScript, WebGL and CPU fallbacks remain available. Keep this restriction unless a real application requirement for WebAssembly is confirmed and the security trade-off is reviewed.
+
+Do not weaken the required response-header policy or CSP just to turn expected capability limitations into green checks.
 
 ## Production session measurements
 
