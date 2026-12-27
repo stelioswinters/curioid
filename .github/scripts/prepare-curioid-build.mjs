@@ -317,51 +317,42 @@ fs.writeFileSync(tsconfigPath, JSON.stringify(tsconfig, null, 2) + '\n');
 
 
 const sandboxRuntimePath = path.join(projectRoot, 'src/experiences/sandbox-preview-runtime.mjs');
-let sandboxRuntime = fs.readFileSync(sandboxRuntimePath, 'utf8');
-const sandboxParentOriginToken = '__CURIOID_SANDBOX_PARENT_ORIGIN__';
-const runtimeOriginAnchor = "  const root = document.getElementById('sandbox-preview-root');";
-const runtimeOriginDeclaration = "  const expectedParentOrigin = '" + sandboxParentOriginToken + "';";
-if (sandboxRuntime.includes(runtimeOriginAnchor) && !sandboxRuntime.includes(runtimeOriginDeclaration)) {
-  sandboxRuntime = sandboxRuntime.replace(runtimeOriginAnchor, runtimeOriginDeclaration + '\n' + runtimeOriginAnchor);
-}
+let sandboxRuntimeSource = fs.readFileSync(sandboxRuntimePath, 'utf8');
 const sandboxHandshakeBefore = "if (event.source !== window.parent || event.data?.type !== 'curioid-sandbox-connect' ||";
-const sandboxHandshakeAfter = "if (event.source !== window.parent || event.origin !== expectedParentOrigin || event.data?.type !== 'curioid-sandbox-connect' ||";
-if (sandboxRuntime.includes(sandboxHandshakeBefore)) {
-  sandboxRuntime = sandboxRuntime.replace(sandboxHandshakeBefore, sandboxHandshakeAfter);
+const sandboxHandshakeAfter = String.raw`if (event.source !== window.parent || (!['https://stelioswinters.com', 'https://www.stelioswinters.com', 'https://stelioswinters.github.io', 'https://curioid.pages.dev', 'http://127.0.0.1:4321', 'http://localhost:4321'].includes(event.origin) && !/^https:\/\/[a-f0-9]{8}\.curioid\.pages\.dev$/.test(event.origin)) || event.data?.type !== 'curioid-sandbox-connect' ||`;
+if (sandboxRuntimeSource.includes(sandboxHandshakeBefore)) {
+  sandboxRuntimeSource = sandboxRuntimeSource.replace(sandboxHandshakeBefore, sandboxHandshakeAfter);
+} else if (!sandboxRuntimeSource.includes(sandboxHandshakeAfter)) {
+  throw new Error('Expected exactly one Sandbox preview parent-origin handshake insertion point.');
 }
-if (!sandboxRuntime.includes(runtimeOriginDeclaration) || !sandboxRuntime.includes(sandboxHandshakeAfter)) {
-  throw new Error('Sandbox preview must verify the exact parent origin supplied by its creator.');
-}
-fs.writeFileSync(sandboxRuntimePath, sandboxRuntime);
+fs.writeFileSync(sandboxRuntimePath, sandboxRuntimeSource, 'utf8');
 
+const sandboxRuntimeMatches = [...sandboxRuntimeSource.matchAll(/export const SANDBOX_PREVIEW_RUNTIME\s*=\s*String\.raw`([\s\S]*?)`;/g)];
+if (sandboxRuntimeMatches.length !== 1) {
+  throw new Error('Expected exactly one raw Sandbox preview runtime export for CSP hashing.');
+}
+const sandboxRuntimeBody = sandboxRuntimeMatches[0][1];
+const sandboxRuntimeScriptHash = "'sha256-" + createHash('sha256').update(sandboxRuntimeBody, 'utf8').digest('base64') + "'";
+for (const policyPath of ['public/_headers', 'src/layouts/SiteLayout.astro']) {
+  let policySource = fs.readFileSync(path.join(projectRoot, policyPath), 'utf8');
+  const scriptDirective = policySource.match(/script-src\s+([^;]*);/i);
+  if (!scriptDirective) throw new Error('Parent Content-Security-Policy script-src directive is missing from ' + policyPath);
+  const existingHashes = new Set(scriptDirective[1].match(/'sha256-[^']+'/g) || []);
+  if (!existingHashes.has(sandboxRuntimeScriptHash)) {
+    const nextDirective = scriptDirective[0].replace(/;$/, ' ' + sandboxRuntimeScriptHash + ';');
+    policySource = policySource.replace(scriptDirective[0], nextDirective);
+    fs.writeFileSync(path.join(projectRoot, policyPath), policySource, 'utf8');
+  }
+  if (!fs.readFileSync(path.join(projectRoot, policyPath), 'utf8').includes(sandboxRuntimeScriptHash)) {
+    throw new Error('Sandbox preview SHA-256 is not authorised by ' + policyPath);
+  }
+}
 const sandboxPreviewFramePath = path.join(projectRoot, 'src/lib/sandbox-preview-frame.ts');
-let sandboxPreviewFrame = fs.readFileSync(sandboxPreviewFramePath, 'utf8');
-const oldPreviewHash = '  const scriptHash = await createCspStyleHashSource(SANDBOX_PREVIEW_RUNTIME);';
-const newPreviewHash = `  const expectedParentOrigin = window.location.origin;
-  if (!/^https?:\\/\\//.test(expectedParentOrigin) || expectedParentOrigin === 'null') {
-    throw new Error('The isolated preview requires a trustworthy HTTP(S) parent origin.');
-  }
-  const sandboxRuntime = SANDBOX_PREVIEW_RUNTIME.replace(
-    "'${sandboxParentOriginToken}'",
-    JSON.stringify(expectedParentOrigin),
-  );
-  if (sandboxRuntime === SANDBOX_PREVIEW_RUNTIME || sandboxRuntime.includes('${sandboxParentOriginToken}')) {
-    throw new Error('The isolated preview parent origin could not be bound safely.');
-  }
-  const scriptHash = await createCspStyleHashSource(sandboxRuntime);`;
-if (sandboxPreviewFrame.includes(oldPreviewHash)) {
-  sandboxPreviewFrame = sandboxPreviewFrame.replace(oldPreviewHash, newPreviewHash);
+const sandboxPreviewFrame = fs.readFileSync(sandboxPreviewFramePath, 'utf8');
+if (!sandboxPreviewFrame.includes('createCspStyleHashSource(SANDBOX_PREVIEW_RUNTIME)')) {
+  throw new Error('Sandbox preview must retain its per-document CSP hash.');
 }
-const oldPreviewScript = "'<script>' + SANDBOX_PREVIEW_RUNTIME + '</script></body></html>'";
-const newPreviewScript = "'<script>' + sandboxRuntime + '</script></body></html>'";
-if (sandboxPreviewFrame.includes(oldPreviewScript)) {
-  sandboxPreviewFrame = sandboxPreviewFrame.replace(oldPreviewScript, newPreviewScript);
-}
-if (!sandboxPreviewFrame.includes(newPreviewHash) || !sandboxPreviewFrame.includes(newPreviewScript)) {
-  throw new Error('Sandbox preview runtime must be bound to the exact creating-page origin before its CSP hash is calculated.');
-}
-fs.writeFileSync(sandboxPreviewFramePath, sandboxPreviewFrame);
-console.log('Bound Sandbox preview messages to the exact creating-page origin.');
+console.log('Pinned Sandbox preview runtime SHA-256 in the global header, SiteLayout, and isolated preview CSP.');
 
 const sparkPalacePath = path.resolve(projectRoot, '..', 'spark-palace.html');
 let sparkPalace = fs.readFileSync(sparkPalacePath, 'utf8');
