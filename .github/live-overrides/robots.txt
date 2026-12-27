@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://stelioswinters.com/curioid/sitemap.xml
+
+# CURIOID fast-release lane validation; no crawler behavior changed.
