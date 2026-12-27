@@ -273,13 +273,19 @@ try {
   assert(await companionDetails.evaluate(element => element.open), 'Dream Index details did not open.');
   await page.locator('h1').first().click();
   await page.waitForFunction(() => !document.querySelector('details.companion-details')?.open, null, { timeout: 5000 });
-  console.log('PANEL TEST: outside click closes an app modal overlay');
+  console.log('PANEL TEST: outside click closes a dropdown on another app');
   await page.goto(new URL('/apps/duo/', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.locator('#rulesBtn').waitFor({ state: 'visible', timeout: 10000 });
-  await page.locator('#rulesBtn').click();
-  await page.locator('#rulesModal.open').waitFor({ state: 'visible', timeout: 5000 });
+  const duoMenu = page.locator('#headerTools');
+  await duoMenu.locator('summary').click();
+  assert(await duoMenu.evaluate(element => element.open), 'DUO header menu did not open.');
+  await page.locator('h1').first().click();
+  await page.waitForFunction(() => !document.querySelector('#headerTools')?.open, null, { timeout: 5000 });
+
+  console.log('PANEL TEST: outside click closes a game modal overlay');
+  await page.goto(new URL('/games/stillwater.html', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.locator('#startModal.open').waitFor({ state: 'visible', timeout: 10000 });
   await page.mouse.click(4, 4);
-  await page.waitForFunction(() => !document.querySelector('#rulesModal')?.classList.contains('open'), null, { timeout: 5000 });
+  await page.waitForFunction(() => !document.querySelector('#startModal')?.classList.contains('open'), null, { timeout: 5000 });
 
   assert(errors.length === 0, 'Browser page errors: ' + errors.join(' | '));
   assert(failures.length === 0, 'Same-origin failed requests: ' + failures.join(' | '));
