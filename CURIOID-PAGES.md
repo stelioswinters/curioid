@@ -295,7 +295,7 @@ The earlier full Chromium acceptance and 58-app audit were run against the built
 
 ## Current release workflow
 
-- Pushes to `main` trigger Cloudflare Pages Git integration and its full production build.
+- Pushes to `main` trigger Cloudflare Pages Git integration when a non-Markdown build input changes. The configured include rule remains `*`; the `*.md` exclude rule skips Markdown-only updates, including root and nested documentation. Changes to `CURIOID.zip` or `.github` build scripts still trigger production builds.
 - `CURIOID Pages Build and QA` is manual-only artifact verification. It does not publish.
 - `CURIOID Fast Patch Artifact Preflight` is manual-only patch validation. It does not publish.
 - Do not require or add the unused GitHub Actions secret `CLOUDFLARE_API_TOKEN` for the normal Git-integrated Pages release path.
