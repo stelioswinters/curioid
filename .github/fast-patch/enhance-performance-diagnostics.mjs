@@ -268,7 +268,12 @@ async function main() {
       }
       health = health.slice(0, imageInsert) + '/* ' + imageDiagnosticsMarker + ' */\n' + imageCheck + '\n' + health.slice(imageInsert);
     } else {
-      health = health.replace("      await run('Image decode and layout stability'", "      /* " + imageDiagnosticsMarker + " */\n      await run('Image decode and layout stability'");
+      const imageRunAnchor = "await run('Image decode and layout stability'";
+      const imageRunIndex = health.indexOf(imageRunAnchor);
+      if (imageRunIndex < 0) throw new Error('Image decode diagnostic exists in an unexpected format; could not pin its version marker.');
+      const lineStart = health.lastIndexOf(String.fromCharCode(10), imageRunIndex) + 1;
+      const indentation = health.slice(lineStart, imageRunIndex);
+      health = health.slice(0, lineStart) + indentation + '/* ' + imageDiagnosticsMarker + ' */' + String.fromCharCode(10) + health.slice(lineStart);
     }
     patched = true;
   }
@@ -365,7 +370,14 @@ async function main() {
     patched = true;
   }
   health = applyFrameClassification(health);
-  if (!health.includes(marker)) throw new Error('Performance attribution patch did not leave its version marker.');
+  const requiredMarkers = [
+    marker,
+    imageDiagnosticsMarker,
+    'CURIOID_DIAGNOSTICS_BATCHING_V1',
+    'CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1',
+  ];
+  const missingMarkers = requiredMarkers.filter(value => !health.includes(value));
+  if (missingMarkers.length) throw new Error('Performance diagnostics patch is missing required Health Check markers: ' + missingMarkers.join(', '));
 
   if (patched) await fs.writeFile(healthPath, health);
 

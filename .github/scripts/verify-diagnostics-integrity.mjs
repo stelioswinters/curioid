@@ -43,11 +43,15 @@ const healthHash = sha256(healthBytes);
 const healthSri = sri(healthBytes);
 
 const panelSri = sri(panelBytes);
-if (!healthSource.includes('CURIOID_PERFORMANCE_ATTRIBUTION_V1')
-  || !healthSource.includes('CURIOID_IMAGE_DECODE_DIAGNOSTICS_V1')
-  || !healthSource.includes('CURIOID_DIAGNOSTICS_BATCHING_V1')
-  || !healthSource.includes('CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1')) {
-  throw new Error('Performance attribution or image-decode diagnostics marker is missing from the built Health Check module.');
+const requiredHealthMarkers = [
+  'CURIOID_PERFORMANCE_ATTRIBUTION_V1',
+  'CURIOID_IMAGE_DECODE_DIAGNOSTICS_V1',
+  'CURIOID_DIAGNOSTICS_BATCHING_V1',
+  'CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1',
+];
+const missingHealthMarkers = requiredHealthMarkers.filter(marker => !healthSource.includes(marker));
+if (missingHealthMarkers.length) {
+  throw new Error('Built Health Check module is missing required diagnostics markers: ' + missingHealthMarkers.join(', '));
 }
 for (const requiredEvidence of [
   'LCP element=',
