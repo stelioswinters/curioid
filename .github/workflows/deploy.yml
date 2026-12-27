@@ -1,8 +1,6 @@
 name: Deploy CURIOID
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
