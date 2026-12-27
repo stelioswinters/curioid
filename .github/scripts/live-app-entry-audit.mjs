@@ -395,6 +395,31 @@ try {
         });
       }));
       if (!item.interaction.ok) throw new Error('First safe interaction failed: ' + (item.interaction.error || item.interaction.label || item.interaction.method));
+      const blockedStyleEvents = item.cspEvidence.flatMap(function (frame) {
+        return (frame.events || [])
+          .filter(function (event) {
+            return /^(style-src|style-src-elem|style-src-attr)$/i.test(event.effectiveDirective || event.violatedDirective || '');
+          })
+          .map(function (event) {
+            return {
+              frameUrl: frame.url,
+              directive: event.effectiveDirective || event.violatedDirective,
+              blockedUri: event.blockedURI || '',
+              sourceFile: event.sourceFile || '',
+              sample: event.sample || ''
+            };
+          });
+      });
+      if (blockedStyleEvents.length) {
+        throw new Error('Blocked inline styles remain in app frame(s): ' + JSON.stringify(blockedStyleEvents.slice(0, 6)));
+      }
+      const missingFrameCapture = item.cspEvidence.filter(function (frame) {
+        return frame.missingCapture && frame.url && new URL(frame.url).origin === new URL(baseUrl).origin;
+      });
+      if (missingFrameCapture.length) {
+        throw new Error('Same-origin app frame(s) are missing CSP instrumentation: ' +
+          missingFrameCapture.map(function (frame) { return frame.url; }).join(', '));
+      }
       if (pageErrors.length) throw new Error('Uncaught JavaScript error: ' + pageErrors[0]);
       const cspViolations = consoleErrors.filter(function(x){return /content security policy|violates the following/i.test(x);});
       if (cspViolations.length) throw new Error('Content Security Policy violation: ' + cspViolations[0]);
