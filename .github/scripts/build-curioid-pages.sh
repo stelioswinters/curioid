@@ -121,7 +121,7 @@ node <<'NODE'
 const fs = require('node:fs');
 const path = require('node:path');
 const { gunzipSync } = require('node:zlib');
-const scripts = path.resolve('.github/scripts');
+const scripts = path.resolve('../../.github/scripts');
 function inflate(target, parts) {
   const encoded = parts.map(name => fs.readFileSync(path.join(scripts, name), 'utf8').trim()).join('');
   const source = gunzipSync(Buffer.from(encoded, 'base64'));
