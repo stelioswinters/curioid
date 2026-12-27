@@ -105,7 +105,7 @@ async function main() {
       "        return { ok:notAsync.length === 0 && missingDimensions.length === 0 && loadedBroken.length === 0, warning:notAsync.length > 0 || missingDimensions.length > 0 || loadedBroken.length > 0, detail };",
       "      }, 'Performance');",
       ""
-    ].join('\\n');
+    ].join('\n');
     if (!health.includes("await run('Image decode and layout stability'")) {
       const imageInsert = health.indexOf(paintStart);
       if (imageInsert < 0 || health.indexOf(paintStart, imageInsert + paintStart.length) >= 0) throw new Error('Could not locate a unique image diagnostics insertion point.');
