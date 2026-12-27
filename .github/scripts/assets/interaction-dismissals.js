@@ -53,11 +53,23 @@
     return !!toElement(target)?.closest(`[aria-controls~="${escaped}"], [aria-owns~="${escaped}"]`);
   }
 
-  function closeNativeDialogsOutside(target) {
+  function closeNativeDialogsOutside(event) {
+    const target = toElement(event.target);
     document.querySelectorAll('dialog[open]').forEach(dialog => {
-      // For a native dialog, a backdrop press targets the dialog element itself.
-      // Any other descendant press is an intentional interaction inside it.
-      if (dialog.contains(target) && target !== dialog) return;
+      // Some dialogs use a full-viewport wrapper with a smaller visible panel.
+      // Determine the actual interactive surface rather than relying only on
+      // event.target, which can be retargeted to the wrapper.
+      const closeControl = dialog.querySelector('[data-control-close]');
+      const surface = dialog.querySelector('[data-dialog-surface], [role="document"], .site-control-panel-content, .control-panel-content')
+        || closeControl?.closest('section, article, form')
+        || closeControl?.parentElement?.parentElement
+        || dialog.firstElementChild
+        || dialog;
+      const rect = surface.getBoundingClientRect();
+      const withinSurface = target && surface.contains(target);
+      const withinSurfaceBounds = event.clientX >= rect.left && event.clientX <= rect.right
+        && event.clientY >= rect.top && event.clientY <= rect.bottom;
+      if (withinSurface || withinSurfaceBounds) return;
       try {
         dialog.close('outside');
       } catch {
@@ -144,7 +156,7 @@
   function dismissOutside(event) {
     const target = toElement(event.target);
     if (!target) return;
-    closeNativeDialogsOutside(target);
+    closeNativeDialogsOutside(event);
     closeDetailsOutside(target);
     closeNativePopoversOutside(target);
     closeExpandedPanelsOutside(target);

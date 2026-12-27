@@ -254,7 +254,21 @@ try {
   console.log('PANEL TEST: Expert entry visible');
   await page.locator('#open-site-control').click();
   await page.locator('#siteControlCenter[open]').waitFor({ state: 'visible', timeout: 5000 });
-  console.log('PANEL TEST: Control Panel opened, click outside backdrop');
+  console.log('PANEL TEST: Control Panel opened, inspect dismissal surface');
+  const dialogGeometry = await page.locator('#siteControlCenter').evaluate(dialog => {
+    const closeControl = dialog.querySelector('[data-control-close]');
+    const surface = dialog.querySelector('[data-dialog-surface], [role="document"], .site-control-panel-content, .control-panel-content')
+      || closeControl?.closest('section, article, form')
+      || closeControl?.parentElement?.parentElement
+      || dialog.firstElementChild
+      || dialog;
+    const rect = element => {
+      const r = element.getBoundingClientRect();
+      return {left:Math.round(r.left),top:Math.round(r.top),right:Math.round(r.right),bottom:Math.round(r.bottom),width:Math.round(r.width),height:Math.round(r.height),tag:element.tagName,className:String(element.className||'')};
+    };
+    return {dialog:rect(dialog),surface:rect(surface)};
+  });
+  console.log('PANEL TEST: outside-click geometry ' + JSON.stringify(dialogGeometry));
   await page.mouse.click(4, 4);
   await page.waitForFunction(() => !document.querySelector('#siteControlCenter')?.open, null, { timeout: 5000 });
   assert(await page.locator('#homepage-settings').evaluate(element => !element.open), 'Clicking outside the Control Panel must not reopen Settings.');
