@@ -26,7 +26,7 @@ async function openExpertPanel(page) {
   const settings = page.locator('#homepage-settings');
   assert(await settings.evaluate(element => element.open), 'Settings must remain open after the mode changes.');
   assert(await page.locator('[data-settings-mode-label="expert"]').evaluate(element => element.classList.contains('is-active')), 'Expert mode label did not update immediately.');
-  await page.locator('#hero-title').click();
+  await page.mouse.click(4, 4);
   await page.waitForFunction(() => !document.querySelector('#homepage-settings')?.open, null, { timeout: 5000 });
   await settings.locator('summary').click();
   await entry.waitFor({ state: 'visible', timeout: 5000 });
@@ -244,7 +244,7 @@ try {
   await page.waitForFunction(() => document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'false' && document.querySelector('#open-site-control')?.hidden === true, null, { timeout: 6000 });
   assert(await page.locator('#homepage-settings').evaluate(element => element.open), 'Settings closed before the user could see the Basic mode change.');
   assert(await page.locator('[data-advanced-section]:visible').count() === 0, 'Advanced homepage surfaces remained visible after switching back to Basic.');
-  await page.locator('#hero-title').click();
+  await page.mouse.click(4, 4);
   await page.waitForFunction(() => !document.querySelector('#homepage-settings')?.open, null, { timeout: 5000 });
 
   console.log('PANEL TEST: Control Panel backdrop dismissal');
@@ -256,17 +256,8 @@ try {
   await page.locator('#siteControlCenter[open]').waitFor({ state: 'visible', timeout: 5000 });
   console.log('PANEL TEST: Control Panel opened, inspect dismissal surface');
   const dialogGeometry = await page.locator('#siteControlCenter').evaluate(dialog => {
-    const closeControl = dialog.querySelector('[data-control-close]');
-    const surface = dialog.querySelector('[data-dialog-surface], [role="document"], .site-control-panel-content, .control-panel-content')
-      || closeControl?.closest('section, article, form')
-      || closeControl?.parentElement?.parentElement
-      || dialog.firstElementChild
-      || dialog;
-    const rect = element => {
-      const r = element.getBoundingClientRect();
-      return {left:Math.round(r.left),top:Math.round(r.top),right:Math.round(r.right),bottom:Math.round(r.bottom),width:Math.round(r.width),height:Math.round(r.height),tag:element.tagName,className:String(element.className||'')};
-    };
-    return {dialog:rect(dialog),surface:rect(surface)};
+    const r = dialog.getBoundingClientRect();
+    return {left:Math.round(r.left),top:Math.round(r.top),right:Math.round(r.right),bottom:Math.round(r.bottom),width:Math.round(r.width),height:Math.round(r.height),tag:dialog.tagName,className:String(dialog.className||'')};
   });
   console.log('PANEL TEST: outside-click geometry ' + JSON.stringify(dialogGeometry));
   await page.mouse.click(4, 4);
