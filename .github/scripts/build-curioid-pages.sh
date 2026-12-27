@@ -75,8 +75,9 @@ run_logged "Astro type and accessibility checks" npx astro check
 run_logged "Verify release integrity" node ../../.github/scripts/verify-curioid-release.mjs .
 run_logged "Fix Doors98 chunk base" node ../../.github/scripts/fix-doors98-build-chunk-base.mjs dist
 run_logged "Fix standalone app entry runtime" node ../../.github/scripts/fix-app-entry-runtime.mjs dist
-node --check ../../.github/scripts/patch-stratum-v-audio.mjs
-run_logged "Stabilize STRATUM V high-Z stereo audio" node ../../.github/scripts/patch-stratum-v-audio.mjs dist
+node --input-type=module -e "import fs from 'node:fs'; import zlib from 'node:zlib'; fs.writeFileSync('/tmp/patch-stratum-v-audio.mjs', zlib.gunzipSync(fs.readFileSync('../../.github/scripts/patch-stratum-v-audio.mjs.gz')))"
+node --check /tmp/patch-stratum-v-audio.mjs
+run_logged "Stabilize STRATUM V high-Z stereo audio" node /tmp/patch-stratum-v-audio.mjs dist
 
 for file in \
   dist/index.html \
