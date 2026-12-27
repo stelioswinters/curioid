@@ -90,6 +90,109 @@ function syncVisibleReleaseLabels() {
   if (stale.length) throw new Error('Stale visible app release labels remain: ' + stale.join(', '));
 }
 
+function syncCurioidSitemap() {
+  const catalogueRoot = path.join(projectRoot, 'src/data/experiences');
+  const catalogueFiles = fs.readdirSync(catalogueRoot).filter(file => file.endsWith('.json')).sort();
+  const routes = new Map();
+  let totalExperiences = 0;
+  let embeddedExperiences = 0;
+
+  for (const file of catalogueFiles) {
+    const sourcePath = path.join(catalogueRoot, file);
+    const entries = JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
+    if (!Array.isArray(entries)) throw new Error('Experience catalogue must be an array: ' + file);
+    for (const experience of entries) {
+      totalExperiences += 1;
+      if (!experience || typeof experience.id !== 'string' || typeof experience.title !== 'string') {
+        throw new Error('An experience entry is missing its stable id or title: ' + file);
+      }
+      if (!experience.v2Path) {
+        if (experience.presentation === 'hosted' && typeof experience.parentId === 'string') {
+          embeddedExperiences += 1;
+          continue;
+        }
+        throw new Error('A public catalogue experience is missing v2Path: ' + experience.id);
+      }
+      const route = experience.v2Path;
+      if (!/^apps\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(route)) {
+        throw new Error('Unsafe or unsupported sitemap route for ' + experience.id + ': ' + route);
+      }
+      if (routes.has(route)) throw new Error('Duplicate canonical experience route in sitemap input: ' + route);
+      const pageFile = path.join(projectRoot, 'src/pages', route, 'index.astro');
+      if (!fs.existsSync(pageFile)) {
+        throw new Error('Sitemap route has no corresponding Astro page: ' + route);
+      }
+      routes.set(route, experience.id);
+    }
+  }
+
+  if (!totalExperiences || routes.size !== totalExperiences - embeddedExperiences || embeddedExperiences !== 1) {
+    throw new Error('Sitemap catalogue coverage is inconsistent: ' + totalExperiences + ' experiences, ' +
+      routes.size + ' public routes, ' + embeddedExperiences + ' embedded entries.');
+  }
+
+  const pageRoutes = [
+    { route: '', source: 'src/pages/index.astro', priority: '1.0' },
+    { route: 'workbench/', source: 'src/pages/workbench.astro', priority: '0.8' },
+    { route: 'your-work/', source: 'src/pages/your-work.astro', priority: '0.5' },
+  ];
+  for (const page of pageRoutes) {
+    if (!fs.existsSync(path.join(projectRoot, page.source))) {
+      throw new Error('Sitemap page is missing its Astro source: ' + page.source);
+    }
+  }
+
+  const lastmod = new Date().toISOString().slice(0, 10);
+  const baseUrl = 'https://stelioswinters.com/curioid/';
+  const locations = [
+    ...pageRoutes.map(page => ({ route: page.route, priority: page.priority })),
+    ...[...routes.keys()].sort().map(route => ({ route, priority: '0.6' })),
+  ];
+  const urlEntries = locations.map(entry => [
+    '  <url>',
+    '    <loc>' + baseUrl + entry.route + '</loc>',
+    '    <lastmod>' + lastmod + '</lastmod>',
+    '    <changefreq>monthly</changefreq>',
+    '    <priority>' + entry.priority + '</priority>',
+    '  </url>',
+  ].join('\n'));
+  const sitemap = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...urlEntries,
+    '</urlset>',
+    '',
+  ].join('\n');
+
+  const sitemapPath = path.join(projectRoot, 'public/sitemap.xml');
+  fs.writeFileSync(sitemapPath, sitemap, 'utf8');
+
+  const robotsPath = path.join(projectRoot, 'public/robots.txt');
+  let robots = fs.readFileSync(robotsPath, 'utf8');
+  const sitemapDirective = 'Sitemap: ' + baseUrl + 'sitemap.xml';
+  const lines = robots.split(/\r?\n/);
+  const directiveIndexes = lines.reduce((found, line, index) => {
+    if (/^\s*sitemap\s*:/i.test(line)) found.push(index);
+    return found;
+  }, []);
+  if (directiveIndexes.length > 1) throw new Error('robots.txt contains multiple Sitemap directives.');
+  if (directiveIndexes.length === 1) lines[directiveIndexes[0]] = sitemapDirective;
+  else lines.push('', sitemapDirective);
+  robots = lines.join('\n').replace(/\n*$/, '\n');
+  fs.writeFileSync(robotsPath, robots, 'utf8');
+
+  const generatedCount = (sitemap.match(/<loc>/g) || []).length;
+  if (generatedCount !== routes.size + pageRoutes.length || generatedCount !== 60) {
+    throw new Error('Generated sitemap coverage failed: expected ' + (routes.size + pageRoutes.length) +
+      ' unique URLs, found ' + generatedCount + '.');
+  }
+  console.log('Generated CURIOID sitemap: ' + routes.size + ' public experience routes, ' +
+    pageRoutes.length + ' core pages, ' + embeddedExperiences + ' embedded entry excluded (' +
+    generatedCount + ' total URLs).');
+}
+
+syncCurioidSitemap();
+
 syncVisibleReleaseLabels();
 
 function replaceExactly(relativePath, before, after, label) {
