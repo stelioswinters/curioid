@@ -36,6 +36,7 @@ if (distMode) {
   const releasePackage = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
   const expectedWorkerRelease = 'curioid-v' + String(releasePackage.version || '');
   const workerReferences = [];
+  const dynamicWorkerReferences = [];
   function scanWorkerRegistrations(directory) {
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const file = path.join(directory, entry.name);
@@ -44,15 +45,26 @@ if (distMode) {
       const source = fs.readFileSync(file, 'utf8');
       if (!source.includes('service-worker-current.js')) continue;
       for (const match of source.matchAll(/service-worker-current\.js\?[^"' \t\r\n<>)]*/g)) {
+        if (match[0].includes('$' + '{')) {
+          const expectedTemplate = "const expectedController = release ? `service-worker-current.js?release=curioid-${release}` : '';";
+          if (match[0] !== 'service-worker-current.js?release=curioid-${release}`' || !source.includes(expectedTemplate)) {
+            throw new Error('Unsupported dynamic service-worker URL in ' + path.relative(assetRoot, file));
+          }
+          dynamicWorkerReferences.push(path.relative(assetRoot, file));
+          continue;
+        }
         const url = new URL(match[0].replace(/^service-worker-current\.js/, 'https://curioid.invalid/service-worker-current.js'));
         workerReferences.push({ file: path.relative(assetRoot, file), tag: url.searchParams.get('release') || '' });
       }
     }
   }
   scanWorkerRegistrations(assetRoot);
-  if (!workerReferences.length) throw new Error('No versioned service-worker registration URL was found in the published site.');
+  if (!workerReferences.length) throw new Error('No static versioned service-worker registration URL was found in the published site.');
   const staleWorkerReferences = workerReferences.filter(item => item.tag !== expectedWorkerRelease);
   if (staleWorkerReferences.length) throw new Error('Service-worker registration tags do not match ' + expectedWorkerRelease + ': ' + staleWorkerReferences.slice(0, 8).map(item => item.file + '=' + item.tag).join(' | '));
+  if (dynamicWorkerReferences.length > 1 || dynamicWorkerReferences.some(file => !file.endsWith('apps/hypnograft/index.html'))) {
+    throw new Error('Unexpected release-derived service-worker template(s): ' + dynamicWorkerReferences.join(', '));
+  }
 }
 
 

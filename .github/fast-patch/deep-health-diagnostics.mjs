@@ -114,16 +114,6 @@ export function applyDeepDiagnosticCoverage(source) {
     "        }",
     "        let cursor = 0, routePassed = 0, thumbnailPassed = 0, transportFailures = 0;",
     "        const hardFailures = [];",
-    "        const readPrefix = async (response, limit) => {",
-    "          const reader = response.body?.getReader();",
-    "          if (!reader) return new Uint8Array(0);",
-    "          const chunks = []; let size = 0;",
-    "          try { while (size < limit) { const part = await reader.read(); if (part.done) break; if (part.value?.length) { chunks.push(part.value); size += part.value.length; } } }",
-    "          finally { try { await reader.cancel(); } catch { } }",
-    "          const output = new Uint8Array(Math.min(size, limit)); let offset = 0;",
-    "          for (const chunk of chunks) { const take = Math.min(chunk.length, output.length - offset); if (take > 0) { output.set(chunk.subarray(0, take), offset); offset += take; } }",
-    "          return output;",
-    "        };",
     "        const workers = Array.from({ length: 8 }, async () => {",
     "          while (cursor < tasks.length) {",
     "            const task = tasks[cursor++];",
@@ -139,13 +129,14 @@ export function applyDeepDiagnosticCoverage(source) {
     "            if (finalUrl.origin !== location.origin || !finalUrl.pathname.startsWith(deployment.pathname)) { hardFailures.push(task.id + ' ' + task.kind + ': redirected outside deployment scope'); continue; }",
     "            if (task.kind === 'route') {",
     "              if (!mime.includes('text/html')) { hardFailures.push(task.id + ' route: expected text/html, got ' + (mime || 'unknown MIME')); continue; }",
-    "              const prefix = await readPrefix(response, 1200);",
-    "              if (prefix.length === 0) hardFailures.push(task.id + ' route: HTML response body is empty');",
+    "              const body = new Uint8Array(await response.arrayBuffer());",
+    "              const html = new TextDecoder().decode(body);",
+    "              if (!/<html(?:\\s|>)/i.test(html) || !/<title(?:\\s|>)/i.test(html)) hardFailures.push(task.id + ' route: HTML shell/title not found');",
     "              else routePassed += 1;",
     "            } else {",
     "              if (!mime.includes('image/webp')) { hardFailures.push(task.id + ' thumbnail: expected image/webp, got ' + (mime || 'unknown MIME')); continue; }",
-    "              const prefix = await readPrefix(response, 12);",
-    "              const webp = prefix.length === 12 && prefix[0] === 0x52 && prefix[1] === 0x49 && prefix[2] === 0x46 && prefix[3] === 0x46 && prefix[8] === 0x57 && prefix[9] === 0x45 && prefix[10] === 0x42 && prefix[11] === 0x50;",
+    "              const body = new Uint8Array(await response.arrayBuffer());",
+    "              const webp = body.length >= 12 && body[0] === 0x52 && body[1] === 0x49 && body[2] === 0x46 && body[3] === 0x46 && body[8] === 0x57 && body[9] === 0x45 && body[10] === 0x42 && body[11] === 0x50;",
     "              if (webp) thumbnailPassed += 1; else hardFailures.push(task.id + ' thumbnail: WebP RIFF signature is missing');",
     "            }",
     "          }",
@@ -198,6 +189,7 @@ export async function patchWorkerRegistrationRelease(dist) {
   let scannedFiles = 0;
   let changedFiles = 0;
   let references = 0;
+  let dynamicReferences = 0;
 
   async function walk(directory) {
     for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
@@ -209,6 +201,14 @@ export async function patchWorkerRegistrationRelease(dist) {
       scannedFiles += 1;
       const after = before.replace(/(service-worker-current\.js)(\?[^"' \t\r\n<>)]*)?/g, (_whole, filename, query = '') => {
         references += 1;
+        if (query.includes('$' + '{')) {
+          dynamicReferences += 1;
+          const expectedTemplate = "const expectedController = release ? `service-worker-current.js?release=curioid-${release}` : '';";
+          if (query !== '?release=curioid-${release}`' || !before.includes(expectedTemplate)) {
+            throw new Error('Unsupported dynamic service-worker URL in ' + path.relative(dist, file) + '.');
+          }
+          return filename + query;
+        }
         const rawQuery = query.startsWith('?') ? query.slice(1) : '';
         const hashIndex = rawQuery.indexOf('#');
         const search = hashIndex >= 0 ? rawQuery.slice(0, hashIndex) : rawQuery;
@@ -218,13 +218,14 @@ export async function patchWorkerRegistrationRelease(dist) {
         return filename + '?' + params.toString() + hash;
       });
       if (after !== before) { await fs.writeFile(file, after, 'utf8'); changedFiles += 1; }
-      const remaining = [...after.matchAll(/service-worker-current\.js\?[^"' \t\r\n<>)]*/g)].map(match => new URL(match[0].replace(/^service-worker-current\.js/, 'https://curioid.invalid/service-worker-current.js')).searchParams.get('release'));
+      const remaining = [...after.matchAll(/service-worker-current\.js\?[^"' \t\r\n<>)]*/g)].filter(match => !match[0].includes('$' + '{')).map(match => new URL(match[0].replace(/^service-worker-current\.js/, 'https://curioid.invalid/service-worker-current.js')).searchParams.get('release'));
       if (remaining.some(value => value !== releaseTag)) throw new Error('Stale service-worker registration release tag remains in ' + path.relative(dist, file) + '.');
     }
   }
 
   await walk(dist);
-  if (!scannedFiles || !references) throw new Error('Could not locate a static service-worker registration URL to align with release ' + version + '.');
-  console.log('Aligned ' + references + ' service-worker registration reference(s) across ' + scannedFiles + ' file(s) to ' + releaseTag + '; changed ' + changedFiles + ' file(s).');
+  if (!scannedFiles || references <= dynamicReferences) throw new Error('Could not locate a static service-worker registration URL to align with release ' + version + '.');
+  console.log('Aligned ' + (references - dynamicReferences) + ' static service-worker registration reference(s) across ' + scannedFiles + ' file(s) to ' + releaseTag + '; preserved ' + dynamicReferences + ' dynamic release-derived template reference(s); changed ' + changedFiles + ' file(s).');
+  return { scannedFiles, changedFiles, references, dynamicReferences, releaseTag };
   return { scannedFiles, changedFiles, references, releaseTag };
 }

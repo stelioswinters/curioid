@@ -38,7 +38,7 @@ for (const hash of [
 assert.ok(!/style-src-elem[^;]*'unsafe-inline'/i.test(csp), 'Live Worker CSP contains unsafe-inline.');
 const scriptHashes = [
   'sha256-xut0U6zrncHcJ+PeS3t6G7n4yLzaTY4oCkckmX9l0ms=',
-  'sha256-JLucMN53o3SiSNlgNCVxVkQfai5rda6mDaglpBL6Thg=',
+  'sha256-P1YPIOZAlreOytTOWOeecXF7uDjBFP6fbxuaCtsY0f8=',
 ];
 const scriptDirective = csp.match(/(?:^|;)\s*script-src(?:-elem)?\s+([^;]*)/i);
 assert.ok(scriptDirective, 'Live Worker CSP is missing script-src.');

@@ -8,7 +8,7 @@ const headersPath = path.join(dist, '_headers');
 const policyPath = path.join(dist, 'edge-security-policy.json');
 const observedHashes = [
   'sha256-xut0U6zrncHcJ+PeS3t6G7n4yLzaTY4oCkckmX9l0ms=',
-  'sha256-JLucMN53o3SiSNlgNCVxVkQfai5rda6mDaglpBL6Thg=',
+  'sha256-P1YPIOZAlreOytTOWOeecXF7uDjBFP6fbxuaCtsY0f8=',
 ];
 const tokens = observedHashes.map(value => "'" + value + "'");
 
@@ -64,16 +64,6 @@ for (const file of htmlFiles) {
   }
   if (found.size) {
     pageHashes.set(file, found);
-    if (found.has('sha256-JLucMN53o3SiSNlgNCVxVkQfai5rda6mDaglpBL6Thg=')) {
-      for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-        if (!isExecutableInlineScript(match[1])) continue;
-        const hash = 'sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64');
-        if (hash === 'sha256-JLucMN53o3SiSNlgNCVxVkQfai5rda6mDaglpBL6Thg=') {
-          console.log('HYPnograft inline script source for syntax investigation: ' + path.relative(dist, file) + '; length=' + match[2].length + '; attributes=' + match[1]);
-          console.log('HYPnograft inline script source BEGIN\n' + match[2].slice(0, 12000) + '\nHYPnograft inline script source END');
-        }
-      }
-    }
   }
 }
 for (const hash of observedHashes) {
