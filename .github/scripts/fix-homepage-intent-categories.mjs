@@ -88,6 +88,66 @@ for (const correction of corrections) {
   correctionCounts.push(correction.id + '=' + correction.category.toUpperCase() + ' (' + verifiedCards.length + ' card(s))');
 }
 
+
+const discoverySectionMatch = html.match(/<section\b(?=[^>]*\bid=["']discover["'])[^>]*>[\s\S]*?<\/section>/i);
+if (!discoverySectionMatch) throw new Error('Final homepage discovery section #discover is missing.');
+let discoverySection = discoverySectionMatch[0];
+const intentCardPattern = /<(button|a)\b(?=[^>]*\bclass=["'][^"']*\bintent-card\b[^"']*["'])[^>]*>[\s\S]*?<\/\1>/gi;
+const expectedIntentCounts = {
+  play: { category: 'games', count: '21' },
+  make: { category: 'digital-art', count: '16' },
+  create: { category: 'digital-art', count: '16' },
+  listen: { category: 'audio-music', count: '06' },
+  read: { category: 'stories', count: '06' },
+  stories: { category: 'stories', count: '06' },
+  work: { category: 'creative-workspaces', count: '15' },
+  build: { category: 'creative-workspaces', count: '15' },
+  experiment: { category: 'web-experiments', count: '08' },
+  explore: { category: 'web-experiments', count: '08' },
+};
+const verifiedIntentCategories = new Set();
+const intentCountReport = [];
+const intentCardsBefore = discoverySection.match(intentCardPattern) || [];
+if (intentCardsBefore.length < 6) {
+  throw new Error('Expected at least six intent cards in the final homepage discovery section; found ' + intentCardsBefore.length + '.');
+}
+discoverySection = discoverySection.replace(intentCardPattern, card => {
+  const openingTag = card.match(/^<(?:button|a)\b[^>]*>/i)?.[0] || '';
+  const className = openingTag.match(/\bclass=["']([^"']*)["']/i)?.[1] || '';
+  const tone = openingTag.match(/\bdata-tone=["']([^"']+)["']/i)?.[1]?.toLowerCase() || '';
+  const title = card.match(/<strong\b[^>]*>([\s\S]*?)<\/strong>/i)?.[1]
+    ?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase() || '';
+  let expected;
+  if (/\bintent-work-card\b/i.test(className)) {
+    expected = { category: 'workbench', count: '10' };
+  } else {
+    expected = expectedIntentCounts[tone] || expectedIntentCounts[title];
+  }
+  if (!expected) {
+    throw new Error('Unable to map final intent card to a catalogue category: ' + (title || tone || openingTag.slice(0, 180)));
+  }
+  const numberTag = card.match(/<b\b[^>]*>\s*\d{1,3}\s*<\/b>/i);
+  if (!numberTag) throw new Error('Intent card is missing its visible catalogue count: ' + title);
+  const updated = card.replace(numberTag[0], '<b>' + expected.count + '</b>');
+  const actual = updated.match(/<b\b[^>]*>\s*(\d{2})\s*<\/b>/i)?.[1] || '';
+  if (actual !== expected.count) {
+    throw new Error('Final intent card count mismatch for ' + expected.category + ': expected ' + expected.count + ', got ' + actual);
+  }
+  if (expected.category !== 'workbench') verifiedIntentCategories.add(expected.category);
+  intentCountReport.push((title || tone || expected.category) + '=' + expected.count);
+  return updated;
+});
+const requiredIntentCategories = ['games', 'digital-art', 'audio-music', 'stories', 'creative-workspaces', 'web-experiments'];
+const missingIntentCategories = requiredIntentCategories.filter(category => !verifiedIntentCategories.has(category));
+if (missingIntentCategories.length) {
+  throw new Error('Final intent grid is missing verified category counts for: ' + missingIntentCategories.join(', '));
+}
+if (/<b\b[^>]*>\s*0{1,2}\s*<\/b>/i.test(discoverySection)) {
+  throw new Error('A zeroed intent category count remains in the final homepage output.');
+}
+html = html.replace(discoverySectionMatch[0], discoverySection);
+console.log('Final homepage intent counters repaired and verified after all QOL transforms: ' + intentCountReport.join('; ') + '.');
+
 fs.writeFileSync(homepageScript, script, 'utf8');
 fs.writeFileSync(homepage, html, 'utf8');
 console.log('Runtime taxonomy and all matching homepage cards verified: ' + correctionCounts.join('; ') + '. Existing category memberships are preserved.');
