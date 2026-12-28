@@ -747,17 +747,22 @@ const faceMachineHitTargetRuntime = String.raw`(() => {
     window.addEventListener('resize', schedule, { passive: true });
     window.addEventListener('orientationchange', schedule, { passive: true });
     if (viewport) viewport.addEventListener('resize', schedule, { passive: true });
-    document.addEventListener('pointermove', schedule, { passive: true });
     document.addEventListener('input', schedule, true);
     document.addEventListener('animationend', schedule, true);
     document.addEventListener('transitionend', schedule, true);
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) {
+        observer = null;
+        observedSvgRoots.clear?.();
+        start();
+      }
+    });
     window.addEventListener('pagehide', () => {
       if (observer) observer.disconnect();
       window.removeEventListener('resize', schedule);
       window.removeEventListener('orientationchange', schedule);
       if (viewport) viewport.removeEventListener('resize', schedule);
-      document.removeEventListener('pointermove', schedule);
-      document.removeEventListener('input', schedule, true);
+        document.removeEventListener('input', schedule, true);
       document.removeEventListener('animationend', schedule, true);
       document.removeEventListener('transitionend', schedule, true);
     }, { once: true });
