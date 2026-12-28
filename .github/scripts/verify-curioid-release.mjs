@@ -6,7 +6,9 @@ const projectRoot = path.resolve(process.argv[2] ?? 'website/v2');
 const distRoot = path.join(projectRoot, 'dist');
 const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
 const expected = 'CURIOID v' + pkg.version;
-const releaseLabelPattern = /CURIOID v\d+\.\d+\.\d+/g;
+const expectedControl = 'CURIOID / WEBSITE CONTROL v' + pkg.version;
+const isCurrentLabel = label => label === expected || label === expectedControl;
+const releaseLabelPattern = /CURIOID\s*\/\s*WEBSITE CONTROL\s+v\d+\.\d+\.\d+|CURIOID v\d+\.\d+\.\d+/g;
 const manifestPath = path.join(projectRoot, '.curioid-release-pages.json');
 
 if (!fs.existsSync(manifestPath)) {
@@ -48,9 +50,11 @@ for (const relativePath of releasePages) {
     continue;
   }
   versionedPageCount += 1;
-  const mismatchedLabels = visibleLabels.filter(label => label !== expected);
+  const mismatchedLabels = visibleLabels.filter(label => !isCurrentLabel(label));
   if (mismatchedLabels.length) stalePages.push(relativePath + ' (' + [...new Set(mismatchedLabels)].join(', ') + ')');
-  if (!visibleLabels.includes(expected)) unversionedPages.push(relativePath);
+  if (requiredVersionedPages.has(relativePath) && !visibleLabels.some(isCurrentLabel)) {
+    unversionedPages.push(relativePath);
+  }
 }
 
 if (missing.length || stalePages.length || unversionedPages.length) {
@@ -60,4 +64,4 @@ if (missing.length || stalePages.length || unversionedPages.length) {
   process.exit(1);
 }
 
-console.log('Release check passed: ' + versionedPageCount + ' compiled pages that display a release label carry only ' + expected + '; required homepage and branded app labels verified.');
+console.log('Release check passed: ' + versionedPageCount + ' compiled pages display only current release labels ' + expected + ' or ' + expectedControl + '; homepage and branded app labels verified.');
