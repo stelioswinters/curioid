@@ -133,14 +133,6 @@ jobs:
           set -Eeuo pipefail
           node .github/scripts/live-app-entry-audit.mjs https://stelioswinters.com/curioid/
 
-      - name: Add app audit summary
-        if: always()
-        shell: bash
-        run: |
-          if [[ -f production-app-entry-report/summary.md ]]; then
-            cat production-app-entry-report/summary.md >> "$GITHUB_STEP_SUMMARY"
-          fi
-
       - name: Upload per-app accessibility and runtime report
         if: always()
         uses: actions/upload-artifact@v4
