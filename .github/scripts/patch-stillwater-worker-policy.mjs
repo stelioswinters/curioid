@@ -160,9 +160,12 @@ for (const appRule of sortedAppRules) {
   const targetPatterns = [pattern, '/curioid' + pattern];
   for (const targetPattern of targetPatterns) {
     const samplePath = representativePath(targetPattern);
+    const policySamplePath = samplePath === '/curioid' || samplePath.startsWith('/curioid/')
+      ? samplePath.slice('/curioid'.length) || '/'
+      : samplePath;
     let effectiveCsp = globalCsp;
     for (const rule of policy.rules) {
-      if (!matchesPattern(samplePath, rule.pattern)) continue;
+      if (!matchesPattern(policySamplePath, rule.pattern)) continue;
       if (typeof rule.headers?.['Content-Security-Policy'] === 'string') {
         effectiveCsp = rule.headers['Content-Security-Policy'];
       }
