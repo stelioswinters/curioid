@@ -200,9 +200,10 @@ async function probeResponseHeaders(label, target, useRange = true) {
     const finalBlock = headerBlocks.filter(block => block.trimStart().startsWith('HTTP/')).slice(-1)[0] || '';
     const headerLines = finalBlock.split(String.fromCharCode(10));
     const statusLine = headerLines[0] || '';
-    const statusParts = statusLine.trim().split(/\\s+/);
-    const status = /^HTTP\\//i.test(statusLine) && /^\\d{3}$/.test(statusParts[1] || '')
-      ? Number(statusParts[1])
+    const statusParts = statusLine.trim().split(' ').filter(Boolean);
+    const statusCandidate = Number(statusParts[1]);
+    const status = statusLine.startsWith('HTTP/') && statusParts[1]?.length === 3 && Number.isInteger(statusCandidate)
+      ? statusCandidate
       : response.status;
     const headerMap = new Map(headerLines.slice(1).map(line => {
       const index = line.indexOf(':');
