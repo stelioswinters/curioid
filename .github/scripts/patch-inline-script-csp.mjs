@@ -6,11 +6,9 @@ import { createHash } from 'node:crypto';
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const headersPath = path.join(dist, '_headers');
 const policyPath = path.join(dist, 'edge-security-policy.json');
-const observedHashes = [
-  'sha256-xut0U6zrncHcJ+PeS3t6G7n4yLzaTY4oCkckmX9l0ms=',
+const fixedObservedHashes = [
   'sha256-P1YPIOZAlreOytTOWOeecXF7uDjBFP6fbxuaCtsY0f8=',
 ];
-const tokens = observedHashes.map(value => "'" + value + "'");
 
 if (!fs.existsSync(headersPath)) throw new Error('Production _headers is missing: ' + headersPath);
 if (!fs.existsSync(policyPath)) throw new Error('Generated edge security policy is missing: ' + policyPath);
@@ -53,6 +51,34 @@ function isPatternMatch(pathname, pattern) {
 }
 
 const htmlFiles = walkHtml(dist);
+const dynamicWorkerScriptHashes = new Map();
+for (const file of htmlFiles) {
+  const html = fs.readFileSync(file, 'utf8');
+  for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)) {
+    if (!isExecutableInlineScript(match[1])) continue;
+    const script = match[2];
+    const isReleaseAwareWorkerBootstrap =
+      script.includes("navigator.serviceWorker.register(worker.href") &&
+      script.includes("document.querySelector('meta[name=\"curioid-release\"]')") &&
+      script.includes("worker.searchParams.set('release', `curioid-\\${release}`)") &&
+      /new URL\\('service-worker-current\\.js\\?release=curioid-v\\d+\\.\\d+\\.\\d+'/.test(script);
+    if (!isReleaseAwareWorkerBootstrap) continue;
+    const hash = 'sha256-' + createHash('sha256').update(script, 'utf8').digest('base64');
+    if (!dynamicWorkerScriptHashes.has(hash)) dynamicWorkerScriptHashes.set(hash, []);
+    dynamicWorkerScriptHashes.get(hash).push(path.relative(dist, file));
+  }
+}
+if (dynamicWorkerScriptHashes.size !== 1) {
+  throw new Error('Expected exactly one version-stamped shared service-worker bootstrap hash, found ' + dynamicWorkerScriptHashes.size + '.');
+}
+const dynamicWorkerScriptHash = [...dynamicWorkerScriptHashes.keys()][0];
+const dynamicWorkerPages = dynamicWorkerScriptHashes.get(dynamicWorkerScriptHash);
+if (dynamicWorkerPages.length < 50) {
+  throw new Error('The version-stamped shared service-worker bootstrap appeared on only ' + dynamicWorkerPages.length + ' pages; expected at least 50.');
+}
+const observedHashes = [...fixedObservedHashes, dynamicWorkerScriptHash];
+const tokens = observedHashes.map(value => "'" + value + "'");
+console.log('Derived exact final service-worker bootstrap CSP hash ' + dynamicWorkerScriptHash + ' across ' + dynamicWorkerPages.length + ' pages.'); 
 const pageHashes = new Map();
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
