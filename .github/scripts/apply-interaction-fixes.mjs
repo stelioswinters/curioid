@@ -83,10 +83,11 @@ for (const htmlPath of htmlFiles) {
 }
 let worker = await readFile(workerPath, 'utf8');
 if (!worker.includes('async function enhanceNavigationResponse(response)')) {
-  const cacheMatch = worker.match(/const CACHE_NAME\s*=\s*(['"])curioid-v2-runtime-shell-r(\d+)\1;/);
+  const cacheMatch = worker.match(/const CACHE_NAME\s*=\s*(['"])curioid-v2-runtime-shell-([^'"]+)\1;/);
   if (!cacheMatch) throw new Error('Could not identify the versioned CURIOID service-worker cache.');
-  const oldCache = 'curioid-v2-runtime-shell-r' + cacheMatch[2];
-  const nextCache = 'curioid-v2-runtime-shell-r' + (Number(cacheMatch[2]) + 1);
+  const oldCache = 'curioid-v2-runtime-shell-' + cacheMatch[2];
+  const nextCache = 'curioid-v2-runtime-shell-' +
+    createHash('sha256').update(worker).update(interactionBytes).digest('hex').slice(0, 16);
   worker = worker.replace(cacheMatch[0], "const CACHE_NAME = '" + nextCache + "';");
   const obsoletePattern = /const OBSOLETE_CACHE_NAMES\s*=\s*new Set\(\[([\s\S]*?)\]\);/;
   const obsoleteMatch = worker.match(obsoletePattern);
