@@ -340,8 +340,9 @@ jobs:
           set -Eeuo pipefail
           tmp_file="$(mktemp)"
           header_file="$(mktemp)"
+          release_marker_file="$(mktemp)"
           manifest_file="$(mktemp)"
-          trap 'rm -f "$tmp_file" "$header_file" "$manifest_file"' EXIT
+          trap 'rm -f "$tmp_file" "$header_file" "$release_marker_file" "$manifest_file"' EXIT
           browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
           candidates=("https://stelioswinters.com/curioid/" "https://stelioswinters.github.io/curioid/")
           [[ -z "${PAGE_URL:-}" ]] || candidates+=("${PAGE_URL/http:/https:}")
@@ -377,17 +378,17 @@ jobs:
           fi
 
           curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 \
-            -A "$browser_ua" -H 'Cache-Control: no-cache' --output "$manifest_file" "${site_base}curioid-release.json" || {
+            -A "$browser_ua" -H 'Cache-Control: no-cache' --output "$release_marker_file" "${site_base}curioid-release.json" || {
               echo "::error::The exact production release marker could not be retrieved."
               exit 1
             }
-          jq -e --arg commit "$GITHUB_SHA" '.commit == $commit and .branch == "main" and .environment == "production" and (.version | type == "string" and length > 0)' "$manifest_file" > /dev/null || {
+          jq -e --arg commit "$GITHUB_SHA" '.commit == $commit and .branch == "main" and .environment == "production" and (.version | type == "string" and length > 0)' "$release_marker_file" > /dev/null || {
             echo "::error::The live release marker does not identify this exact production commit."
-            cat "$manifest_file"
+            cat "$release_marker_file"
             exit 1
           }
 
-          node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$manifest_file" "$GITHUB_SHA"
+          node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA"
 
           # Verify the actual edge response headers with GET. Do not rely on HEAD,
           # which can be treated differently by caches and static hosting layers.
@@ -522,6 +523,6 @@ jobs:
           grep -q 'Latest Updates' "$tmp_file" || { echo "::error::Latest Updates heading is missing from the live homepage."; exit 1; }
           grep -Fq 'homepage-refinement.js?v=' "$tmp_file" || { echo "::error::Homepage interactions are not using a versioned script URL."; exit 1; }
           grep -Fq 'sidebar-personal-link' "$tmp_file" || { echo "::error::The personal website shortcut is missing from the sidebar."; exit 1; }
-          node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$manifest_file" "$GITHUB_SHA"
+          node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA"
           echo "Verified cache-busted live top-bar order: RANDOM -> ALL -> Settings."
           echo "Live website smoke tests passed at ${site_base}"
