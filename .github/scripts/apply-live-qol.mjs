@@ -343,6 +343,84 @@ injectAppStyle('apps/glitchyard/index.html', [
 console.log('Accessibility repairs applied: labelled imports, safe piano-roll hit areas, aligned accessible names, valid landmarks, page headings and scoped WCAG contrast fixes.');
 
 
+
+// Resolve the remaining audited accessibility issues in the rendered app output.
+editOutput('apps/espen-pro/index.html', html => {
+  let next = replaceExact(html,
+    '<div id="effectGroups" class="effect-groups" aria-label="Drag and drop effect library">',
+    '<div id="effectGroups" class="effect-groups" role="group" aria-label="Drag and drop effect library">',
+    'make the Espen Pro effect library a named group');
+  next = replaceExact(next,
+    '<div class="tracks-scroll" id="tracksContainer">',
+    '<div class="tracks-scroll" id="tracksContainer" tabindex="0" role="region" aria-label="Timeline tracks">',
+    'make the Espen Pro timeline keyboard-scrollable');
+  return next;
+}, 'Espen Pro accessibility');
+
+injectAppStyle('apps/doors98/index.html',
+  '.sandbox-preview-toolbar>span,.sandbox-safety-note{color:#35473b!important}');
+
+// Threshold uses a shadow root, so a page-level selector cannot reach its text.
+editOutput('generated/threshold.js', source =>
+  replaceExact(source, '--dim: #49525e;', '--dim: #a6b4c3;', 'raise Threshold dim-token contrast'),
+  'Threshold shadow-root contrast');
+
+// Keep the visible map-stop number in the content-derived accessible name.
+editOutput('generated/dream-index.js', source => {
+  let next = replaceExact(source,
+    'button.setAttribute("aria-label", String(index + 1).padStart(2, "0") + ", visit location " + (index + 1) + ": " + location.title);\n\t\t\t\tbutton.setAttribute("aria-current", index === currentIndex ? "location" : "false");',
+    'button.setAttribute("aria-current", index === currentIndex ? "location" : "false");',
+    'use visible map-stop text as the accessible name');
+  next = replaceExact(next,
+    'number.textContent = String(index + 1).padStart(2, "0");\n\t\t\t\tbutton.append(number);',
+    'number.textContent = String(index + 1).padStart(2, "0");\n\t\t\t\tconst accessibleName = document.createElement("span");\n\t\t\t\taccessibleName.className = "dream-visually-hidden";\n\t\t\t\taccessibleName.textContent = "Visit location " + (index + 1) + ": " + location.title;\n\t\t\t\tbutton.append(number, accessibleName);',
+    'include the location description after the visible map-stop number');
+  return next;
+}, 'Dream Index accessible names');
+injectAppStyle('apps/dream-index/index.html',
+  '.dream-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}');
+
+// The first visible KINETA settings panel is a second-level section beneath
+// the page H1; use H2 rather than jumping directly to H3.
+editOutput('apps/kineta-hyperion/index.html', html =>
+  replaceExact(html,
+    '<div data-ksection="population">\n    <section class="kineta-panel"><h3>Creature population</h3>',
+    '<div data-ksection="population">\n    <section class="kineta-panel"><h2>Creature population</h2>',
+    'restore sequential heading hierarchy for the population section'),
+  'KINETA population heading');
+
+// Refresh loader-side SRI hashes after the output transforms changed the files.
+function sha384For(relative) {
+  const file = path.join(dist, relative);
+  if (!fs.existsSync(file)) throw new Error('Cannot compute integrity for missing asset: ' + relative);
+  return 'sha384-' + createHash('sha384').update(fs.readFileSync(file)).digest('base64');
+}
+const espenRuntimeIntegrity = sha384For('espen-pro/espen-pro-app.js');
+const espenLoaderCandidates = walk(dist).filter(file => {
+  if (!/\.m?js$/i.test(file)) return false;
+  const source = fs.readFileSync(file, 'utf8');
+  return source.includes('/curioid/espen-pro/espen-pro-app.js') && source.includes('curioid-espen-pro-editor');
+});
+if (espenLoaderCandidates.length !== 1) {
+  throw new Error('Expected one compiled Espen Pro loader for SRI refresh; found ' + espenLoaderCandidates.length);
+}
+{
+  const file = espenLoaderCandidates[0];
+  const before = fs.readFileSync(file, 'utf8');
+  const pattern = /(M=\x60\/curioid\/espen-pro\/espen-pro-app\.js\x60,N=\x60sha384-[^\x60]+\x60,P=\x60)sha384-[^\x60]+(\x60)/;
+  if (!pattern.test(before)) throw new Error('Compiled Espen Pro editor integrity assignment changed unexpectedly.');
+  const after = before.replace(pattern, '$1' + espenRuntimeIntegrity + '$2');
+  if (after === before) throw new Error('Espen Pro SRI did not update.');
+  fs.writeFileSync(file, after, 'utf8');
+}
+const umbraRuntimeIntegrity = sha384For('generated/umbra-runtime.js');
+editOutput('generated/umbra-page.js', source => {
+  const pattern = /(var UMBRA_RUNTIME_INTEGRITY = ")(sha384-[^"]+)(")/;
+  if (!pattern.test(source)) throw new Error('UMBRA runtime integrity assignment changed unexpectedly.');
+  return source.replace(pattern, '$1' + umbraRuntimeIntegrity + '$3');
+}, 'refresh UMBRA runtime integrity');
+console.log('Editor integrity refreshed from final assets: Espen Pro and UMBRA SHA-384 hashes are aligned.');
+
 // The accessibility transforms above mutate generated JS after the initial
 // shell setup. Re-fingerprint the final output so cache-first clients cannot
 // retain pre-fix scripts under an unchanged service-worker cache name.
