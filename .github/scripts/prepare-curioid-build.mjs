@@ -104,7 +104,8 @@ function syncVisibleReleaseLabels() {
         // DUO's root HTML has an exact approved-source Git blob guard.
         if (root.name === 'legacy' && path.relative(root.absolute, absolute) === 'duo.html') continue;
         // STRATUM V's builder requires its reviewed original source marker.
-        if (root.name === 'public' && path.relative(root.absolute, absolute) === 'games/stratum-v.html') continue;
+        if ((root.name === 'legacy' || root.name === 'public') &&
+            path.relative(root.absolute, absolute) === 'games/stratum-v.html') continue;
         const source = fs.readFileSync(absolute, 'utf8');
         const matches = [...source.matchAll(releaseLabelPattern)];
         if (!matches.length) continue;
@@ -181,7 +182,8 @@ function syncVisibleReleaseLabels() {
           verify(absolute);
         } else if (root.name === 'legacy' && path.relative(root.absolute, absolute) === 'duo.html') {
           // This protected DUO shell is verified byte-for-byte by build-duo.mjs.
-        } else if (root.name === 'public' && path.relative(root.absolute, absolute) === 'games/stratum-v.html') {
+        } else if ((root.name === 'legacy' || root.name === 'public') &&
+          path.relative(root.absolute, absolute) === 'games/stratum-v.html') {
           // It is version-normalized after the standalone game builder has verified it.
         } else if (/\.(?:astro|ts|js|mjs|cjs|html|json)$/.test(entry.name)) {
           const content = fs.readFileSync(absolute, 'utf8');
