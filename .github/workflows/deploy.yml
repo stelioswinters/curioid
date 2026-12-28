@@ -367,36 +367,29 @@ jobs:
           manifest_file="$(mktemp)"
           trap 'rm -f "$tmp_file" "$header_file" "$release_marker_file" "$manifest_file"' EXIT
           browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-          candidates=("https://stelioswinters.com/curioid/" "https://stelioswinters.github.io/curioid/")
-          [[ -z "${PAGE_URL:-}" ]] || candidates+=("${PAGE_URL/http:/https:}")
+          candidates=("https://stelioswinters.com/curioid/")
           site_base=""
-          blocked=0
           other_failures=0
           for candidate in "${candidates[@]}"; do
             status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' -H 'Upgrade-Insecure-Requests: 1' --dump-header "$header_file" --output "$tmp_file" --write-out '%{http_code}' "$candidate" || true)"
-            echo "Public URL probe: $candidate -> HTTP ${status:-request-failed}"
+            echo "Canonical production URL probe: $candidate -> HTTP ${status:-request-failed}"
             if [[ "$status" == "200" ]] && grep -qi '<html' "$tmp_file" && grep -qi 'CURIOID' "$tmp_file"; then
               site_base="${candidate%/}/"
               break
             elif [[ "$status" == "403" ]]; then
-              blocked=$((blocked + 1))
               echo "403 response headers:"
               sed -n '1,18p' "$header_file" || true
               echo "403 response body preview:"
               head -c 700 "$tmp_file" || true
               echo
+              other_failures=$((other_failures + 1))
             else
               other_failures=$((other_failures + 1))
             fi
           done
 
           if [[ -z "$site_base" ]]; then
-            if [[ "$blocked" -eq "${#candidates[@]}" ]]; then
-              echo "::warning::GitHub-hosted HTTP probes were blocked with 403 by the public edge. The build separately verified all 13 required output paths; public homepage and app routes were also confirmed in the browser during this deployment investigation."
-              echo "Treating an automation-origin 403 as an edge bot-filter result, not a missing deployment."
-              exit 0
-            fi
-            echo "::error::No configured CURIOID Pages URL returned the expected homepage. Non-403 failures: $other_failures"
+            echo "::error::The canonical CURIOID production hostname did not serve the expected homepage. The GitHub Pages fallback is not accepted as production success. Failures: $other_failures"
             exit 1
           fi
 
@@ -448,7 +441,8 @@ jobs:
               exit 1
             fi
           else
-            echo "::warning::Using the GitHub Pages fallback origin. Custom-domain Cloudflare edge headers cannot be certified from this origin."
+            echo "::error::The verified production origin is not the required CURIOID custom domain."
+            exit 1
           fi
 
           routes=(
