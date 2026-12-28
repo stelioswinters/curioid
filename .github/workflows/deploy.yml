@@ -114,6 +114,13 @@ jobs:
         timeout-minutes: 15
         run: npm run build
 
+      - name: Normalize compiled release labels, including standalone STRATUM V
+        working-directory: website/v2
+        timeout-minutes: 3
+        run: |
+          node --check ../../.github/scripts/patch-built-release-labels.mjs
+          node ../../.github/scripts/patch-built-release-labels.mjs dist
+
       - name: Verify Spark Palace wallet bridge source
         working-directory: website/v2
         timeout-minutes: 2
