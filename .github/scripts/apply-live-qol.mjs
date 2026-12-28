@@ -608,6 +608,199 @@ editOutput('generated/face-machine.js', source => {
   return source;
 }, 'Standalone Face Machine SVG interaction targets');
 
+const faceMachineHitTargetRuntime = String.raw`(() => {
+  'use strict';
+  const MIN_TARGET = 24;
+  const TARGET_SELECTOR = 'svg g[aria-label^="Sculpt "]';
+  const TARGET_ATTRIBUTE = 'data-curioid-face-hit-area';
+  const TARGET_VALUE = 'v1';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  let queued = false;
+  let observer = null;
+  let resizeObserver = null;
+
+  const round = value => Math.round(value * 1000) / 1000;
+
+  function svgPoint(svg, x, y, matrix) {
+    const point = svg.createSVGPoint();
+    point.x = x;
+    point.y = y;
+    return point.matrixTransform(matrix);
+  }
+
+  function findTarget(group) {
+    return Array.from(group.children).find(child =>
+      child.localName === 'polygon' && child.getAttribute(TARGET_ATTRIBUTE) === TARGET_VALUE
+    ) || null;
+  }
+
+  function syncTarget(group) {
+    if (!group || !group.isConnected || group.localName !== 'g') return;
+    const svg = group.ownerSVGElement;
+    if (!svg || typeof group.getScreenCTM !== 'function') return;
+
+    let polygon = findTarget(group);
+    if (polygon) polygon.setAttribute('display', 'none');
+
+    const bounds = group.getBoundingClientRect();
+    const style = window.getComputedStyle(group);
+    if (!bounds || style.display === 'none' || style.visibility === 'hidden' ||
+        bounds.width <= 0 || bounds.height <= 0) {
+      if (polygon) polygon.remove();
+      return;
+    }
+    if (bounds.width >= MIN_TARGET && bounds.height >= MIN_TARGET) {
+      if (polygon) polygon.remove();
+      return;
+    }
+
+    const geometry = group.getBBox();
+    if (!geometry || !Number.isFinite(geometry.x + geometry.y + geometry.width + geometry.height)) return;
+
+    const rootToScreen = svg.getScreenCTM();
+    const groupToRoot = group.getCTM();
+    if (!rootToScreen || !groupToRoot) return;
+
+    const determinant = groupToRoot.a * groupToRoot.d - groupToRoot.b * groupToRoot.c;
+    const rootDeterminant = rootToScreen.a * rootToScreen.d - rootToScreen.b * rootToScreen.c;
+    if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-8 ||
+        !Number.isFinite(rootDeterminant) || Math.abs(rootDeterminant) < 1e-8) return;
+
+    let rootScreenInverse;
+    let groupRootInverse;
+    try {
+      rootScreenInverse = rootToScreen.inverse();
+      groupRootInverse = groupToRoot.inverse();
+    } catch {
+      return;
+    }
+
+    const centerX = bounds.left + bounds.width / 2;
+    const centerY = bounds.top + bounds.height / 2;
+    const halfWidth = Math.max(MIN_TARGET / 2, bounds.width / 2);
+    const halfHeight = Math.max(MIN_TARGET / 2, bounds.height / 2);
+    const screenCorners = [
+      [centerX - halfWidth, centerY - halfHeight],
+      [centerX + halfWidth, centerY - halfHeight],
+      [centerX + halfWidth, centerY + halfHeight],
+      [centerX - halfWidth, centerY + halfHeight]
+    ];
+
+    const rootCorners = screenCorners.map(([x, y]) => svgPoint(svg, x, y, rootScreenInverse));
+    const points = rootCorners.map(point => round(point.x) + ',' + round(point.y)).join(' ');
+    const transform = 'matrix(' + [
+      groupRootInverse.a, groupRootInverse.b, groupRootInverse.c,
+      groupRootInverse.d, groupRootInverse.e, groupRootInverse.f
+    ].map(round).join(' ') + ')';
+
+    if (!polygon) {
+      polygon = document.createElementNS(SVG_NS, 'polygon');
+      polygon.setAttribute(TARGET_ATTRIBUTE, TARGET_VALUE);
+      polygon.setAttribute('aria-hidden', 'true');
+      polygon.setAttribute('focusable', 'false');
+      polygon.setAttribute('tabindex', '-1');
+      polygon.setAttribute('fill', 'transparent');
+      polygon.setAttribute('stroke', 'none');
+      polygon.setAttribute('pointer-events', 'all');
+      polygon.style.pointerEvents = 'all';
+      group.appendChild(polygon);
+    }
+
+    if (polygon.getAttribute('points') !== points) polygon.setAttribute('points', points);
+    if (polygon.getAttribute('transform') !== transform) polygon.setAttribute('transform', transform);
+    polygon.removeAttribute('display');
+  }
+
+  function refresh() {
+    queued = false;
+    document.querySelectorAll(TARGET_SELECTOR).forEach(group => {
+      syncTarget(group);
+      if (resizeObserver) resizeObserver.observe(group);
+    });
+    if (resizeObserver) document.querySelectorAll('svg').forEach(svg => resizeObserver.observe(svg));
+  }
+
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    window.requestAnimationFrame(refresh);
+  }
+
+  function start() {
+    refresh();
+    if (typeof MutationObserver === 'function' && document.documentElement) {
+      observer = new MutationObserver(records => {
+        if (records.some(record => !(record.type === 'attributes' &&
+            record.target.hasAttribute(TARGET_ATTRIBUTE)))) schedule();
+      });
+      observer.observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['aria-label', 'transform', 'style', 'class', 'viewBox', 'width', 'height']
+      });
+    }
+    if (typeof ResizeObserver === 'function') {
+      resizeObserver = new ResizeObserver(schedule);
+      document.querySelectorAll('svg').forEach(svg => resizeObserver.observe(svg));
+      document.querySelectorAll(TARGET_SELECTOR).forEach(group => resizeObserver.observe(group));
+    }
+    const viewport = window.visualViewport;
+    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('orientationchange', schedule, { passive: true });
+    if (viewport) viewport.addEventListener('resize', schedule, { passive: true });
+    document.addEventListener('pointermove', schedule, { passive: true });
+    document.addEventListener('input', schedule, true);
+    document.addEventListener('animationend', schedule, true);
+    document.addEventListener('transitionend', schedule, true);
+    window.addEventListener('pagehide', () => {
+      if (observer) observer.disconnect();
+      if (resizeObserver) resizeObserver.disconnect();
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('orientationchange', schedule);
+      if (viewport) viewport.removeEventListener('resize', schedule);
+      document.removeEventListener('pointermove', schedule);
+      document.removeEventListener('input', schedule, true);
+      document.removeEventListener('animationend', schedule, true);
+      document.removeEventListener('transitionend', schedule, true);
+    }, { once: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
+})();`;
+
+const faceMachineHitTargetName = 'face-machine-svg-hit-targets.js';
+const faceMachineHitTargetPath = path.join(dist, faceMachineHitTargetName);
+fs.writeFileSync(faceMachineHitTargetPath, faceMachineHitTargetRuntime, 'utf8');
+const faceMachineHitTargetSri = 'sha384-' + createHash('sha384').update(faceMachineHitTargetRuntime, 'utf8').digest('base64');
+const faceMachinePagePath = path.join(dist, 'apps', 'face-machine', 'index.html');
+if (!fs.existsSync(faceMachinePagePath)) throw new Error('Standalone Face Machine page is missing: ' + faceMachinePagePath);
+const faceMachinePageBefore = fs.readFileSync(faceMachinePagePath, 'utf8');
+const homepageForFacePrefix = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+const faceMachineAssetPrefix = /(?:src|href)=["']\/curioid\//i.test(homepageForFacePrefix) ? '/curioid/' : '/';
+const faceMachineHitTargetTag = '<script defer src="' + faceMachineAssetPrefix + faceMachineHitTargetName + '" integrity="' + faceMachineHitTargetSri + '" crossorigin="anonymous" data-curioid-face-hit-targets="v1"></script>';
+const faceMachineTagPattern = /<script\b(?=[^>]*data-curioid-face-hit-targets=["']v1["'])[^>]*><\/script>/i;
+let faceMachinePageAfter;
+if (faceMachineTagPattern.test(faceMachinePageBefore)) {
+  faceMachinePageAfter = faceMachinePageBefore.replace(faceMachineTagPattern, faceMachineHitTargetTag);
+} else {
+  if (!faceMachinePageBefore.includes('</head>')) throw new Error('Face Machine page has no closing head for the isolated hit-target runtime.');
+  faceMachinePageAfter = faceMachinePageBefore.replace('</head>', faceMachineHitTargetTag + '</head>');
+}
+fs.writeFileSync(faceMachinePagePath, faceMachinePageAfter, 'utf8');
+if (!faceMachinePageAfter.includes(faceMachineHitTargetSri)) throw new Error('Face Machine hit-target script SRI was not written.');
+const faceMachineWorker = fs.readFileSync(workerPath, 'utf8');
+const faceMachineShell = faceMachineWorker.match(/const SHELL_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+if (!faceMachineShell) throw new Error('Could not identify service-worker SHELL_ASSETS for Face Machine hit-target precache.');
+if (!faceMachineShell[1].includes(faceMachineHitTargetName)) {
+  const facePrecacheEntry = "  SCOPE_PATH + '" + faceMachineHitTargetName + "',";
+  const nextFaceWorker = faceMachineWorker.replace(faceMachineShell[0], faceMachineShell[0].replace(/\s*\];$/, '\n' + facePrecacheEntry + '\n];'));
+  if (nextFaceWorker === faceMachineWorker) throw new Error('Could not precache the Face Machine hit-target runtime.');
+  fs.writeFileSync(workerPath, nextFaceWorker, 'utf8');
+}
+console.log('Face Machine transform-safe SVG hit targets installed with same-origin CSP, SHA-384 pin and offline precache.');
+
 const espenRuntimeIntegrity = sha384For('espen-pro/espen-pro-app.js');
 const espenLoaderCandidates = walk(dist).filter(file => {
   if (!/\.m?js$/i.test(file)) return false;
