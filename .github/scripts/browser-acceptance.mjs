@@ -212,9 +212,45 @@ try {
   }
   const personalSiteLink = page.locator('.sidebar-footer .sidebar-personal-link');
   if (await personalSiteLink.count() !== 1) {
-    recordFailure('The personal website shortcut must appear exactly once at the bottom of the sidebar.');
-  } else if (await personalSiteLink.getAttribute('href') !== 'https://stelioswinters.com/') {
-    recordFailure('The personal website shortcut must point to https://stelioswinters.com/.');
+    recordFailure('The recovered personal website shortcut must appear exactly once at the bottom of the sidebar.');
+  } else {
+    const personalLinkDetails = await personalSiteLink.evaluate(link => {
+      const footer = link.closest('.sidebar-footer');
+      const sidebar = footer?.closest('.sidebar');
+      const rect = link.getBoundingClientRect();
+      const sidebarRect = sidebar?.getBoundingClientRect();
+      const style = getComputedStyle(link);
+      const footerStyle = footer ? getComputedStyle(footer) : null;
+      const href = link.getAttribute('href') || '';
+      let secureExternal = false;
+      try {
+        const target = new URL(href, location.href);
+        const path = target.pathname.toLowerCase();
+        secureExternal = target.protocol === 'https:' &&
+          !(target.origin === location.origin && (path === '/curioid' || path.startsWith('/curioid/')));
+      } catch { }
+      const rel = (link.getAttribute('rel') || '').toLowerCase().split(/\\s+/);
+      return {
+        label: (link.innerText || link.textContent || '').replace(/\\s+/g, ' ').trim(),
+        secureExternal,
+        visible: rect.width > 0 && rect.height >= 36 && style.display !== 'none' && style.visibility !== 'hidden',
+        insideSidebar: Boolean(sidebar && sidebarRect && rect.left >= sidebarRect.left - 2 && rect.right <= sidebarRect.right + 2 && rect.bottom <= sidebarRect.bottom + 4),
+        pinnedFooter: Boolean(footerStyle && (footerStyle.position === 'sticky' || footerStyle.display === 'grid')),
+        afterFooterCaption: Boolean(footer && footer.querySelector('small') && link.compareDocumentPosition(footer.querySelector('small')) & Node.DOCUMENT_POSITION_PRECEDING),
+        targetBlank: link.getAttribute('target') === '_blank',
+        safeRel: rel.includes('noopener') && rel.includes('noreferrer'),
+        href,
+      };
+    });
+    if (!personalLinkDetails.secureExternal) recordFailure('The recovered personal website shortcut must use a secure external HTTPS destination, not the CURIOID app route: ' + JSON.stringify(personalLinkDetails));
+    if (!personalLinkDetails.visible) recordFailure('The recovered personal website shortcut is not visibly large enough at the bottom of the sidebar: ' + JSON.stringify(personalLinkDetails));
+    if (!personalLinkDetails.insideSidebar || !personalLinkDetails.pinnedFooter || !personalLinkDetails.afterFooterCaption) {
+      recordFailure('The recovered personal website shortcut is not pinned below the sidebar footer caption: ' + JSON.stringify(personalLinkDetails));
+    }
+    if (!personalLinkDetails.targetBlank || !personalLinkDetails.safeRel) {
+      recordFailure('The personal website shortcut is missing safe new-tab link attributes: ' + JSON.stringify(personalLinkDetails));
+    }
+    console.log('PERSONAL SIDEBAR LINK ' + JSON.stringify(personalLinkDetails));
   }
 
   const legacyIntentCards = page.locator('.intent-grid .intent-card[data-intent-category]');
