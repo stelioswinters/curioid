@@ -9,8 +9,6 @@ on:
       - '.github/scripts/**'
       - '!.github/scripts/production-session-audit.mjs'
       - '!.github/scripts/live-app-entry-audit.mjs'
-      - '!.github/scripts/browser-acceptance.mjs'
-      - '!.github/scripts/verify-site-control-panel-browser.mjs'
       - '!.github/scripts/audit-built-inline-scripts.mjs'
       - '!.github/scripts/verify-diagnostics-integrity.mjs'
       - '!.github/scripts/verify-live-homepage.mjs'
