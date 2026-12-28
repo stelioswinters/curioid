@@ -277,7 +277,7 @@ try {
         '--write-out', '\\n__CURIOID_HTTP__%{http_code}\\t%{url_effective}',
         manifestUrl.href
       ], { encoding: 'utf8', timeout: 35000, maxBuffer: 2 * 1024 * 1024 });
-      const marker = output.match(/\\n__CURIOID_HTTP__(\\d{3})\\t([^\\r\\n]+)$/);
+      const marker = output.match(/\n__CURIOID_HTTP__(\d{3})\t([^\r\n]+)$/);
       if (!marker) throw new Error('curl did not return an HTTP status and final URL marker.');
       const status = Number(marker[1]);
       const effectiveUrl = new URL(marker[2]);
@@ -288,7 +288,7 @@ try {
       if (status === 200) {
         const body = output.slice(0, marker.index);
         manifest = JSON.parse(body);
-        baseUrl = candidate.replace(/\\/?$/, '/');
+        baseUrl = candidate.replace(/\/?$/, '/');
         break;
       }
     } catch (error) {
