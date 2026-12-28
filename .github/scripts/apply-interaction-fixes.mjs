@@ -53,11 +53,16 @@ const interactionBytes = await readFile(interactionSourcePath);
 await mkdir(path.dirname(interactionDestinationPath), { recursive: true });
 await writeFile(interactionDestinationPath, interactionBytes);
 const interactionSri = toSri(interactionBytes);
+const workerSource = await readFile(workerPath, 'utf8');
+const scopeMatch = workerSource.match(/\bSCOPE_PATH\s*=\s*(['"])([^'"]+)\1/);
+if (!scopeMatch) throw new Error('Could not determine the live service-worker scope for the interaction controller.');
+const scopePath = scopeMatch[2].endsWith('/') ? scopeMatch[2] : scopeMatch[2] + '/';
+const interactionUrl = scopePath + 'interaction-dismissals.js';
 
 // Put the controller into every generated document, not only the homepage.
 // This also covers a visitor's first navigation directly to an app/game route,
 // before any service worker has had a chance to take control of the origin.
-const interactionTag = '<script defer src="/interaction-dismissals.js" integrity="' + interactionSri + '" crossorigin="anonymous"></script>';
+const interactionTag = '<script defer src="' + interactionUrl + '" integrity="' + interactionSri + '" crossorigin="anonymous"></script>';
 const htmlFiles = [];
 async function collectHtml(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -70,10 +75,15 @@ await collectHtml(dist);
 let htmlDocumentsUpdated = 0;
 for (const htmlPath of htmlFiles) {
   let html = await readFile(htmlPath, 'utf8');
-  const existing = html.match(/<script\b[^>]*src=["']\/interaction-dismissals\.js["'][^>]*>/i);
+  const existing = html.match(/<script\b[^>]*src=["'][^"']*interaction-dismissals\.js["'][^>]*>/i);
   if (existing) {
-    assert.ok(existing[0].includes('integrity="' + interactionSri + '"'), 'Interaction controller SRI mismatch in ' + path.relative(dist, htmlPath));
-    assert.ok(/crossorigin=["']anonymous["']/i.test(existing[0]), 'Interaction controller must use anonymous CORS in ' + path.relative(dist, htmlPath));
+    if (!existing[0].includes('src="' + interactionUrl + '"') ||
+        !existing[0].includes('integrity="' + interactionSri + '"') ||
+        !/crossorigin=["']anonymous["']/i.test(existing[0])) {
+      html = html.replace(existing[0], interactionTag);
+      await writeFile(htmlPath, html, 'utf8');
+      htmlDocumentsUpdated += 1;
+    }
     continue;
   }
   assert.match(html, /<\/body\s*>/i, 'HTML document has no closing body tag for the interaction controller: ' + path.relative(dist, htmlPath));
@@ -81,7 +91,7 @@ for (const htmlPath of htmlFiles) {
   await writeFile(htmlPath, html, 'utf8');
   htmlDocumentsUpdated += 1;
 }
-let worker = await readFile(workerPath, 'utf8');
+let worker = workerSource;
 if (!worker.includes('async function enhanceNavigationResponse(response)')) {
   const cacheMatch = worker.match(/const CACHE_NAME\s*=\s*(['"`])curioid-v2-runtime-shell-([^'"`]+)\1;/);
   if (!cacheMatch) throw new Error('Could not identify the versioned CURIOID service-worker cache.');
@@ -114,7 +124,7 @@ if (!worker.includes('async function enhanceNavigationResponse(response)')) {
   worker = replaceOnce(
     worker,
     `async function cacheSafeAsset(cache, asset) {`,
-    `async function enhanceNavigationResponse(response) {\n  if (!response?.ok || !String(response.headers.get('Content-Type') || '').toLowerCase().includes('text/html')) return response;\n  const html = await response.text();\n  const headers = new Headers(response.headers);\n  for (const name of ['Content-Length', 'Content-Encoding', 'ETag', 'Content-MD5', 'Content-Range', 'Accept-Ranges']) headers.delete(name);\n  if (html.includes('/interaction-dismissals.js')) {\n    return new Response(html, { status: response.status, statusText: response.statusText, headers });\n  }\n  const script = '<script defer src="/interaction-dismissals.js" integrity="${interactionSri}" crossorigin="anonymous"></script>';\n  const enhanced = /<\\/body\\s*>/i.test(html)\n    ? html.replace(/<\\/body\\s*>/i, script + '</body>')\n    : html + script;\n  return new Response(enhanced, { status: response.status, statusText: response.statusText, headers });\n}\n\nasync function cacheSafeAsset(cache, asset) {`,
+    `async function enhanceNavigationResponse(response) {\n  if (!response?.ok || !String(response.headers.get('Content-Type') || '').toLowerCase().includes('text/html')) return response;\n  const html = await response.text();\n  const headers = new Headers(response.headers);\n  for (const name of ['Content-Length', 'Content-Encoding', 'ETag', 'Content-MD5', 'Content-Range', 'Accept-Ranges']) headers.delete(name);\n  if (html.includes('${interactionUrl}')) {\n    return new Response(html, { status: response.status, statusText: response.statusText, headers });\n  }\n  const script = '<script defer src="${interactionUrl}" integrity="${interactionSri}" crossorigin="anonymous"></script>';\n  const enhanced = /<\\/body\\s*>/i.test(html)\n    ? html.replace(/<\\/body\\s*>/i, script + '</body>')\n    : html + script;\n  return new Response(enhanced, { status: response.status, statusText: response.statusText, headers });\n}\n\nasync function cacheSafeAsset(cache, asset) {`,
     'add the site-wide HTML interaction layer',
   );
   worker = replaceOnce(
