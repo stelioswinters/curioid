@@ -140,7 +140,7 @@ jobs:
             node -e "const fs=require('node:fs'); for (const file of ['dist/curioid-release.json','dist/.well-known/curioid-release.json']) { const r=JSON.parse(fs.readFileSync(file,'utf8')); if (r.commit!==process.env.GITHUB_SHA || r.branch!=='main' || r.environment!=='production') throw new Error('Production release marker does not identify this exact commit: '+file); }" &&
             node --check ../../.github/scripts/verify-live-homepage.mjs &&
             node --check ../../.github/scripts/verify-live-app-style-csp.mjs &&
-            node ../../.github/scripts/verify-live-homepage.mjs dist/index.html dist/curioid-release.json "$GITHUB_SHA" &&
+            node ../../.github/scripts/verify-live-homepage.mjs dist/index.html dist/curioid-release.json "$GITHUB_SHA"
 
 
       - name: Install Chromium and run browser acceptance
