@@ -561,11 +561,11 @@ console.log('Editor integrity refreshed from final assets: Espen Pro and UMBRA S
     linkedPages += 1;
   }
   const worker = fs.readFileSync(workerPath, 'utf8');
-  const shellArray = worker.match(/const SHELL_ASSETS\\s*=\\s*\\[([\\s\\S]*?)\\];/);
+  const shellArray = worker.match(/const SHELL_ASSETS\s*=\s*\[([\s\S]*?)\];/);
   if (!shellArray) throw new Error('Could not identify the service-worker SHELL_ASSETS array.');
   const precacheEntry = "  SCOPE_PATH + '" + targetCssName + "',";
   if (!shellArray[1].includes(targetCssName)) {
-    const nextWorker = worker.replace(shellArray[0], shellArray[0].replace(/\\s*\\];$/, '\\n' + precacheEntry + '\\n];'));
+    const nextWorker = worker.replace(shellArray[0], shellArray[0].replace(/\s*\];$/, '\n' + precacheEntry + '\n];'));
     if (nextWorker === worker) throw new Error('Could not append the shared interaction-target stylesheet to SHELL_ASSETS.');
     fs.writeFileSync(workerPath, nextWorker, 'utf8');
   }
