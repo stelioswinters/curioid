@@ -315,9 +315,22 @@ try {
   additionalRouteCount = routesToTest.length - manifest.length;
   totalRoutes = routesToTest.length;
   browser = await chromium.launch({ headless: true });
+  const chromiumVersion = String(browser.version() || '131.0.0.0').match(/\\d+(?:\\.\\d+){1,3}/)?.[0] || '131.0.0.0';
+  // Mirror the normal browser request profile accepted by the public edge.
+  // This is a standards-compliant UA/locale configuration, not a challenge
+  // bypass; Cloudflare protections remain enabled and 403s remain test failures.
+  const browserRequestProfile = {
+    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + chromiumVersion + ' Safari/537.36',
+    locale: 'en-US',
+    extraHTTPHeaders: {
+      'Accept-Language': 'en-US,en;q=0.9',
+      'Cache-Control': 'no-cache',
+      'Upgrade-Insecure-Requests': '1',
+    },
+  };
   for (let index = 0; index < routesToTest.length; index++) {
     const app = routesToTest[index], url = new URL(app.route, baseUrl).toString();
-    const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const context = await browser.newContext({ ...browserRequestProfile, viewport: { width: 1365, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
     await context.addInitScript(function () {
       if (Object.prototype.hasOwnProperty.call(window, '__curioidCspCapture')) return;
       const capture = { events: [], styleElements: [], styleAttributes: [], performance: { lcp: [], layoutShifts: [], eventTiming: [], longAnimationFrames: [], unsupported: [] } };
@@ -714,7 +727,7 @@ try {
         actionChangedControls: !!item.interaction.controlsChanged, actionChangedUrl: !!item.interaction.urlChanged };
       item.screenshots.after = path.join(screenshotDir, app.id + '-after.png');
       await page.screenshot({path:item.screenshots.after,fullPage:false,animations:'disabled'});
-      const mobileContext = await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce',serviceWorkers:'block'});
+      const mobileContext = await browser.newContext({...browserRequestProfile,viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce',serviceWorkers:'block'});
       try {
         const mobilePage = await mobileContext.newPage();
         mobilePage.setDefaultTimeout(7000);
