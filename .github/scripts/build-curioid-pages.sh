@@ -12,6 +12,8 @@ unzip -tq "$SOURCE_ARCHIVE"
 rm -rf "$ROOT/website"
 mkdir -p "$ROOT/website"
 unzip -q "$SOURCE_ARCHIVE" -d "$ROOT/website"
+node --check "$ROOT/.github/scripts/inspect-spark-palace-source.mjs"
+node "$ROOT/.github/scripts/inspect-spark-palace-source.mjs" "$ROOT/website"
 
 for required in \
   "$SITE_ROOT/package.json" \
