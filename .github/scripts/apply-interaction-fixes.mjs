@@ -21,7 +21,7 @@ function replaceOnce(source, before, after, label) {
 }
 
 let homepage = await readFile(homepagePath, 'utf8');
-if (!homepage.includes('Keep Settings open so the changed switch and Expert controls are visible.')) {
+if (!homepage.includes('Reopen Settings on the next frame so the selected mode stays visible.')) {
   homepage = replaceOnce(
     homepage,
     `  settingsModeToggle?.setAttribute('aria-checked', String(advanced));\n  document.querySelector('[data-settings-mode-label="basic"]')?.classList.toggle('is-active', !advanced);\n  document.querySelector('[data-settings-mode-label="expert"]')?.classList.toggle('is-active', advanced);`,
