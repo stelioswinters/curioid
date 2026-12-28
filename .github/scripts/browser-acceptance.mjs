@@ -524,6 +524,16 @@ try {
   if (await allButton.count() !== 1) {
     recordFailure('The ALL catalogue shortcut is missing or duplicated.');
   } else {
+    const allVisualState = await allButton.evaluate(element => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return {
+        label: (element.innerText || element.textContent || '').replace(/\\s+/g, ' ').trim(),
+        visible: style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0,
+      };
+    });
+    if (!allVisualState.visible) recordFailure('The ALL shortcut exists but is not visibly rendered.');
+    if (allVisualState.label !== 'ALL') recordFailure('The visible ALL shortcut label is missing or incorrect: ' + JSON.stringify(allVisualState));
     const nextToRandom = await randomButton.evaluate(element => element.nextElementSibling?.id === 'all-experiences');
     if (!nextToRandom) recordFailure('The ALL shortcut is not positioned directly beside RANDOM.');
     await allButton.click();

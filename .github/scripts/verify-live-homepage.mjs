@@ -14,9 +14,25 @@ assert.equal(marker.branch, 'main', 'Release marker is not from main.');
 assert.equal(marker.environment, 'production', 'Release marker is not stamped as production.');
 assert.match(marker.version, /^\d+\.\d+\.\d+$/, 'Release marker version is invalid.');
 
+
+const allShortcutMatch = html.match(/<([a-z][a-z0-9:-]*)\\b(?=[^>]*\\bid=["']all-experiences["'])[^>]*>([\\s\\S]*?)<\\/\\1>/i);
+const allShortcutLabel = (allShortcutMatch?.[2] || '')
+  .replace(/<[^>]*>/g, ' ')
+  .replace(/&nbsp;/gi, ' ')
+  .replace(/&amp;/gi, '&')
+  .replace(/\\s+/g, ' ')
+  .trim();
+const randomShortcutMatch = html.match(/<[^>]*\\bid=["']random-experience["'][^>]*>/i);
+const settingsShortcutMatch = html.match(/<[^>]*\\bid=["']homepage-settings["'][^>]*>/i);
+const shortcutOrderIsValid = Boolean(randomShortcutMatch && allShortcutMatch && settingsShortcutMatch
+  && randomShortcutMatch.index < allShortcutMatch.index
+  && allShortcutMatch.index < settingsShortcutMatch.index);
+
 const checks = [
   ['RANDOM control', /id=["']random-experience["']/.test(html)],
-  ['ALL experiences shortcut', /id=["']all-experiences["']/.test(html)],
+  ['ALL experiences shortcut', Boolean(allShortcutMatch)],
+  ['ALL shortcut visible label is exactly ALL', /^ALL$/i.test(allShortcutLabel)],
+  ['ALL shortcut ordered after RANDOM and before Settings', shortcutOrderIsValid],
   ['Basic/Expert switch', /id=["']homepage-settings-mode-toggle["']/.test(html)],
   ['Expert Site Control Panel entry', /id=["']open-site-control["']/.test(html)],
   ['lazy Control Panel bootstrap', html.includes('CURIOID_LAZY_CONTROL_PANEL_LOADER_V1')],
