@@ -36,4 +36,14 @@ for (const hash of [
   'sha256-LdMsu9tk+yDOKYcyX412RG3lRHN7NNKeDrnqAdiWfGc=',
 ]) assert.ok(style[1].includes("'" + hash + "'"), 'Live Worker CSP is missing Stillwater hash ' + hash);
 assert.ok(!/style-src-elem[^;]*'unsafe-inline'/i.test(csp), 'Live Worker CSP contains unsafe-inline.');
-console.log('Live Worker headers, edge compression, and all three exact Stillwater style hashes verified.');
+const scriptHashes = [
+  'sha256-xut0U6zrncHcJ+PeS3t6G7n4yLzaTY4oCkckmX9l0ms=',
+  'sha256-JLucMN53o3SiSNlgNCVxVkQfai5rda6mDaglpBL6Thg=',
+];
+const scriptDirective = csp.match(/(?:^|;)\s*script-src(?:-elem)?\s+([^;]*)/i);
+assert.ok(scriptDirective, 'Live Worker CSP is missing script-src.');
+for (const hash of scriptHashes) {
+  assert.ok(scriptDirective[1].includes("'" + hash + "'"), 'Live Worker CSP is missing exact inline script hash ' + hash);
+}
+assert.ok(!/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp), 'Live Worker CSP contains unsafe-inline in a script directive.');
+console.log('Live Worker headers, edge compression, three Stillwater style hashes and two exact inline script hashes verified; no unsafe-inline.');
