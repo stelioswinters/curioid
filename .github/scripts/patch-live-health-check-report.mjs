@@ -230,6 +230,112 @@ else if (!health.includes("const fetched = await curioidDeepFetch(url.href, 3, R
   throw new Error('Could not upgrade the current service-worker source probe to retry-backed fetches.');
 }
 
+// Make stale-worker alignment a lifecycle warning rather than a destructive
+// storage issue. The explicit update action above installs the current release.
+const oldAlignment = 'return { ok: aligned, warning: !aligned && !mismatches.length, detail };';
+const newAlignment = 'return { ok: aligned, warning: !aligned, detail };';
+if (health.split(oldAlignment).length === 2) health = health.replace(oldAlignment, newAlignment);
+else if (!health.includes(newAlignment)) throw new Error('Published release/service-worker alignment result could not be normalized.');
+
+// Count only genuinely requested same-origin images with a currentSrc as broken.
+// Lazy images that the browser has not requested yet are reported as deferred.
+const oldVisibleImageAudit = [
+  "      await run('Visible broken local images', () => {",
+  "        const broken = [...document.images].filter(img => isRendered(img) && img.complete && img.naturalWidth === 0 && isSameSite(img.currentSrc || img.src));",
+  "        return { ok: broken.length === 0, detail: \`\${broken.length} visible same-origin image(s) have completed with zero natural width.\` };",
+  "      }, 'Assets');",
+].join(String.fromCharCode(10));
+const newVisibleImageAudit = [
+  "      await run('Visible broken local images', () => {",
+  "        const visible = [...document.images].filter(isRendered);",
+  "        const broken = visible.filter(img => {",
+  "          const current = String(img.currentSrc || '').trim();",
+  "          return Boolean(current && img.complete && img.naturalWidth === 0 && isSameSite(current));",
+  "        });",
+  "        const deferredLazy = visible.filter(img => img.loading === 'lazy' && !String(img.currentSrc || '').trim());",
+  "        const examples = broken.slice(0, 8).map(img => { try { return new URL(img.currentSrc).pathname; } catch { return 'unresolved image URL'; } });",
+  "        return { ok: broken.length === 0, warning: deferredLazy.length > 0, detail: broken.length + ' requested same-origin image(s) completed with zero natural width' + (examples.length ? '; examples: ' + examples.join(', ') : '') + '. ' + deferredLazy.length + ' visible lazy image(s) have not been requested yet and are not counted as broken.' };",
+  "      }, 'Assets');",
+].join(String.fromCharCode(10));
+if (health.split(oldVisibleImageAudit).length === 2) health = health.replace(oldVisibleImageAudit, newVisibleImageAudit);
+else if (!health.includes("requested same-origin image(s) completed with zero natural width")) throw new Error('Visible broken-image diagnostic could not be updated.');
+
+// Apply the same confirmed-image definition to the image decode/layout summary.
+const oldDecodeBroken = "const loadedBroken = images.filter(image => image.currentSrc && image.complete && image.naturalWidth === 0);";
+const newDecodeBroken = "const loadedBroken = images.filter(image => isRendered(image) && image.currentSrc && image.complete && image.naturalWidth === 0 && isSameSite(image.currentSrc));";
+if (health.split(oldDecodeBroken).length === 2) health = health.replace(oldDecodeBroken, newDecodeBroken);
+else if (!health.includes(newDecodeBroken)) throw new Error('Image decode broken-load classification could not be updated.');
+
+// Retry robots/sitemap reads. A transport exception is inconclusive; actual
+// HTTP errors and invalid content remain actionable failures.
+const oldRobotsFetch = [
+  "        const [robotsResponse, sitemapResponse] = await Promise.all([",
+  "          fetch(robotsUrl, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) }),",
+  "          fetch(sitemapUrl, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) }),",
+  "        ]);",
+  "        if (!robotsResponse.ok || !sitemapResponse.ok) return { ok:false, warning:true, detail:'robots.txt HTTP ' + robotsResponse.status + '; sitemap.xml HTTP ' + sitemapResponse.status + '.' };",
+  "        const robotsText = await robotsResponse.text();",
+  "        const sitemapText = await sitemapResponse.text();",
+].join(String.fromCharCode(10));
+const newRobotsFetch = [
+  "        const [robotsResult, sitemapResult] = await Promise.all([",
+  "          curioidDeepFetch(robotsUrl.href, 3, ROUTE_TIMEOUT_MS),",
+  "          curioidDeepFetch(sitemapUrl.href, 3, ROUTE_TIMEOUT_MS),",
+  "        ]);",
+  "        const robotsResponse = robotsResult.response;",
+  "        const sitemapResponse = sitemapResult.response;",
+  "        if (!robotsResponse || !sitemapResponse) return { ok:false, warning:true, detail:'robots.txt ' + (robotsResponse ? 'HTTP ' + robotsResponse.status : 'transport inconclusive after ' + robotsResult.attempts + ' attempt(s): ' + (robotsResult.error || 'network failure')) + '; sitemap.xml ' + (sitemapResponse ? 'HTTP ' + sitemapResponse.status : 'transport inconclusive after ' + sitemapResult.attempts + ' attempt(s): ' + (sitemapResult.error || 'network failure')) + '. No content-integrity conclusion was drawn.' };",
+  "        if (!robotsResponse.ok || !sitemapResponse.ok) return { ok:false, detail:'robots.txt HTTP ' + robotsResponse.status + '; sitemap.xml HTTP ' + sitemapResponse.status + '.' };",
+  "        let robotsText, sitemapText;",
+  "        try { [robotsText, sitemapText] = await Promise.all([robotsResponse.text(), sitemapResponse.text()]); }",
+  "        catch (error) { return { ok:false, warning:true, detail:'robots/sitemap response body read was inconclusive: ' + String(error?.message || error) + '.' }; }",
+].join(String.fromCharCode(10));
+if (health.split(oldRobotsFetch).length === 2) health = health.replace(oldRobotsFetch, newRobotsFetch);
+else if (!health.includes('curioidDeepFetch(robotsUrl.href, 3, ROUTE_TIMEOUT_MS)')) throw new Error('Robots/sitemap checks could not be converted to retry-backed fetches.');
+
+// Bound the 116-request catalogue audit and prevent a body-stream interruption
+// from escaping the check as a generic thrown "Failed to fetch" issue.
+health = health.replace(
+  "const workers = Array.from({ length: 8 }, async () => {",
+  "const workers = Array.from({ length: 5 }, async () => {",
+);
+health = health.replace(
+  "const fetched = await curioidDeepFetch(task.url.href, 2, 5500);",
+  "const fetched = await curioidDeepFetch(task.url.href, 3, 9000);",
+);
+const oldCatalogueBody = [
+  "            if (task.kind === 'route') {",
+  "              if (!mime.includes('text/html')) { hardFailures.push(task.id + ' route: expected text/html, got ' + (mime || 'unknown MIME')); continue; }",
+  "              const body = new Uint8Array(await response.arrayBuffer());",
+  "              const html = new TextDecoder().decode(body);",
+  "              if (!/<html(?:\\\\s|>)/i.test(html) || !/<title(?:\\\\s|>)/i.test(html)) hardFailures.push(task.id + ' route: HTML shell/title not found');",
+  "              else routePassed += 1;",
+  "            } else {",
+  "              if (!mime.includes('image/webp')) { hardFailures.push(task.id + ' thumbnail: expected image/webp, got ' + (mime || 'unknown MIME')); continue; }",
+  "              const body = new Uint8Array(await response.arrayBuffer());",
+  "              const webp = body.length >= 12 && body[0] === 0x52 && body[1] === 0x49 && body[2] === 0x46 && body[3] === 0x46 && body[8] === 0x57 && body[9] === 0x45 && body[10] === 0x42 && body[11] === 0x50;",
+  "              if (webp) thumbnailPassed += 1; else hardFailures.push(task.id + ' thumbnail: WebP RIFF signature is missing');",
+  "            }",
+].join(String.fromCharCode(10));
+const newCatalogueBody = [
+  "            if (task.kind === 'route') {",
+  "              if (!mime.includes('text/html')) { hardFailures.push(task.id + ' route: expected text/html, got ' + (mime || 'unknown MIME')); continue; }",
+  "              try {",
+  "                const html = await readResponsePrefix(response, 65536);",
+  "                if (!/<html(?:\\\\s|>)/i.test(html) || !/<title(?:\\\\s|>)/i.test(html)) hardFailures.push(task.id + ' route: HTML shell/title not found');",
+  "                else routePassed += 1;",
+  "              } catch (error) { transportFailures += 1; }",
+  "            } else {",
+  "              if (!mime.includes('image/webp')) { hardFailures.push(task.id + ' thumbnail: expected image/webp, got ' + (mime || 'unknown MIME')); continue; }",
+  "              try {",
+  "                const body = new Uint8Array(await response.arrayBuffer());",
+  "                const webp = body.length >= 12 && body[0] === 0x52 && body[1] === 0x49 && body[2] === 0x46 && body[3] === 0x46 && body[8] === 0x57 && body[9] === 0x45 && body[10] === 0x42 && body[11] === 0x50;",
+  "                if (webp) thumbnailPassed += 1; else hardFailures.push(task.id + ' thumbnail: WebP RIFF signature is missing');",
+  "              } catch (error) { transportFailures += 1; }",
+  "            }",
+].join(String.fromCharCode(10));
+if (health.split(oldCatalogueBody).length === 2) health = health.replace(oldCatalogueBody, newCatalogueBody);
+else if (!health.includes('const html = await readResponsePrefix(response, 65536)')) throw new Error('Catalogue response-body handling could not be made transport-safe.');
 await fs.writeFile(healthPath, health, 'utf8');
 
 const healthBytes = await fs.readFile(healthPath);
