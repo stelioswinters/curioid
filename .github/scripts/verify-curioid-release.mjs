@@ -9,6 +9,15 @@ const expected = 'CURIOID v' + pkg.version;
 const expectedControl = 'CURIOID / WEBSITE CONTROL v' + pkg.version;
 const isCurrentLabel = label => label === expected || label === expectedControl;
 const releaseLabelPattern = /CURIOID\s*\/\s*WEBSITE CONTROL\s+v\d+\.\d+\.\d+|CURIOID v\d+\.\d+\.\d+/g;
+function visibleText(html) {
+  return html
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;|&#xA0;/gi, ' ')
+    .replace(/\s+/g, ' ');
+}
 const manifestPath = path.join(projectRoot, '.curioid-release-pages.json');
 
 if (!fs.existsSync(manifestPath)) {
@@ -45,7 +54,8 @@ for (const relativePath of releasePages) {
     continue;
   }
   const html = fs.readFileSync(fullPath, 'utf8');
-  const visibleLabels = [...html.matchAll(releaseLabelPattern)].map(match => match[0]);
+  const renderedText = visibleText(html);
+  const visibleLabels = [...renderedText.matchAll(releaseLabelPattern)].map(match => match[0]);
   if (!visibleLabels.length) {
     if (requiredVersionedPages.has(relativePath)) unversionedPages.push(relativePath);
     continue;
