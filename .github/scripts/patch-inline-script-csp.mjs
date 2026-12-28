@@ -62,7 +62,19 @@ for (const file of htmlFiles) {
     const hash = 'sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64');
     if (observedHashes.includes(hash)) found.add(hash);
   }
-  if (found.size) pageHashes.set(file, found);
+  if (found.size) {
+    pageHashes.set(file, found);
+    if (found.has('sha256-JLucMN53o3SiSNlgNCVxVkQfai5rda6mDaglpBL6Thg=')) {
+      for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)) {
+        if (!isExecutableInlineScript(match[1])) continue;
+        const hash = 'sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64');
+        if (hash === 'sha256-JLucMN53o3SiSNlgNCVxVkQfai5rda6mDaglpBL6Thg=') {
+          console.log('HYPnograft inline script source for syntax investigation: ' + path.relative(dist, file) + '; length=' + match[2].length + '; attributes=' + match[1]);
+          console.log('HYPnograft inline script source BEGIN\\n' + match[2].slice(0, 12000) + '\\nHYPnograft inline script source END');
+        }
+      }
+    }
+  }
 }
 for (const hash of observedHashes) {
   const pages = [...pageHashes.entries()].filter(([, values]) => values.has(hash)).map(([file]) => path.relative(dist, file));
