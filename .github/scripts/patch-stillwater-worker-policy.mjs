@@ -27,10 +27,8 @@ function extendDirective(policyText, directiveName, hashes, options = {}) {
   if (selectedIndex < 0) {
     throw new Error('The active CSP is missing ' + directiveName + '.');
   }
-  const sources = directives[selectedIndex].split(/\s+/).slice(1);
-  if (sources.includes("'unsafe-inline'")) {
-    throw new Error(selectedName + ' must not contain unsafe-inline.');
-  }
+  const sources = directives[selectedIndex].split(/\s+/).slice(1)
+    .filter(source => source !== "'unsafe-inline'");
   if (requireUnsafeHashes && !sources.includes("'unsafe-hashes'")) {
     sources.unshift("'unsafe-hashes'");
   }
