@@ -51,7 +51,7 @@ const safeFetchPatch = [
   '    const timer = setTimeout(() => controller.abort(), timeoutMs);',
   '    try {',
   "      const response = await fetch(url, { method:'GET', cache:attempt ? 'reload' : 'no-store', credentials:'same-origin', redirect:'follow', signal:controller.signal });",
-  '      if (response.ok || response.status < 500 || attempt + 1 >= attempts) return { response, attempts:attempt + 1, error:null };',
+  '      if (response.ok || (response.status < 500 && response.status !== 429) || attempt + 1 >= attempts) return { response, attempts:attempt + 1, error:null };',
   '      try { await response.body?.cancel(); } catch { }',
   '    } catch (error) {',
   "      lastError = String(error?.message || error);",
