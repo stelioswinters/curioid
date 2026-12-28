@@ -318,7 +318,10 @@ try {
   await page.waitForFunction(() => document.querySelector('#startMenu')?.hidden === true, null, { timeout: 5000 });
 
   console.log('PANEL TEST: outside click closes a game modal overlay');
-  await page.goto(new URL('/games/stillwater.html', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  const stillwaterUrl = new URL('games/stillwater.html', baseUrl);
+  assert(stillwaterUrl.pathname.startsWith(new URL(baseUrl).pathname), 'Stillwater modal test must remain inside the deployment base path.');
+  const stillwaterResponse = await page.goto(stillwaterUrl.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  assert(stillwaterResponse?.status() === 200, 'Stillwater modal route returned HTTP ' + (stillwaterResponse?.status() ?? 'no response') + ': ' + stillwaterUrl.href);
   await page.locator('#startModal.open').waitFor({ state: 'visible', timeout: 10000 });
   await page.mouse.click(4, 4);
   await page.waitForFunction(() => !document.querySelector('#startModal')?.classList.contains('open'), null, { timeout: 5000 });
