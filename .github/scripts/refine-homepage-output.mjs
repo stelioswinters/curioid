@@ -60,7 +60,7 @@ homepage = replaceOne(
 homepage = homepage.replace(/<nav class="top-nav"[^>]*>[\s\S]*?<\/nav>/, '');
 
 // Restore the personal site shortcut at the bottom of the navigation sidebar.
-const sidebarPersonalLink = '<a class="sidebar-personal-link" href="https://stelioswinters.com/" target="_blank" rel="noopener noreferrer" aria-label="Visit my personal website">STELIOSWINTERS.COM <span aria-hidden="true">↗</span></a>';
+const sidebarPersonalLink = '<a class="sidebar-personal-link" href="https://stelioswinters.com/" target="_blank" rel="noopener noreferrer" aria-label="STELIOSWINTERS.COM, visit my personal website">STELIOSWINTERS.COM <span aria-hidden="true">↗</span></a>';
 const sidebarFooterPattern = /(<div class="sidebar-footer"[^>]*>[\s\S]*?<small>Made to explore, play and create\.<\/small>)(\s*<\/div>)/;
 if (!homepage.includes('class="sidebar-personal-link"')) {
   assert.match(homepage, sidebarFooterPattern, 'The sidebar footer personal-link insertion point is missing.');
