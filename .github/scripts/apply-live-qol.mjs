@@ -373,7 +373,7 @@ editOutput('games/creative-studios/web-experiments-category.js', source => {
 }, 'Face Machine primary mouth hit area');
 
 editOutput('games/creative-studios/web-experiments-category.js', source => {
-  const marker = 'return `<g ${facePartAttrs(config,key,ex,ey,';
+  const marker = 'return \`<g ${facePartAttrs(config,key,ex,ey,';
   const start = source.indexOf(marker);
   if (start < 0) throw new Error('Face Machine eye target template was not found.');
   const groupEnd = source.indexOf('><g class="face-eye-motion"', start);
