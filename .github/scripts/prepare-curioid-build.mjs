@@ -52,10 +52,14 @@ function syncVisibleReleaseLabels() {
   }
 
   const currentLabel = 'CURIOID v' + releaseVersion;
-  const releaseLabelPattern = /CURIOID v\d+\.\d+\.\d+/g;
+  const releaseLabelPattern = /CURIOID(?:\s*\/\s*WEBSITE CONTROL)?\s+v\d+\.\d+\.\d+/g;
+  const normalizeReleaseLabel = match => /^CURIOID\s*\/\s*WEBSITE CONTROL/i.test(match)
+    ? 'CURIOID / WEBSITE CONTROL v' + releaseVersion
+    : 'CURIOID v' + releaseVersion;
   const sourceRoots = [
     { name: 'src', absolute: path.join(projectRoot, 'src') },
     { name: 'public', absolute: path.join(projectRoot, 'public') },
+    { name: 'legacy', absolute: path.resolve(projectRoot, '..') },
   ];
   let updatedFiles = 0;
   let updatedLabels = 0;
@@ -63,7 +67,9 @@ function syncVisibleReleaseLabels() {
   const changedPageOutputs = new Set();
 
   function trackPageOutput(rootName, absolute) {
-    const relative = path.relative(path.join(projectRoot, rootName), absolute).split(path.sep).join('/');
+    const root = sourceRoots.find(item => item.name === rootName);
+    if (!root) throw new Error('Unknown release-label source root: ' + rootName);
+    const relative = path.relative(root.absolute, absolute).split(path.sep).join('/');
     if (rootName === 'src' && relative.startsWith('pages/') && relative.endsWith('.astro')) {
       const route = relative.slice('pages/'.length);
       const outputPath = route === 'index.astro'
@@ -72,7 +78,7 @@ function syncVisibleReleaseLabels() {
           ? route.slice(0, -'index.astro'.length) + 'index.html'
           : route.replace(/\.astro$/, '/index.html');
       changedPageOutputs.add(outputPath);
-    } else if (rootName === 'public' && relative.endsWith('.html')) {
+    } else if ((rootName === 'public' || rootName === 'legacy') && relative.endsWith('.html')) {
       changedPageOutputs.add(relative);
     } else if (rootName === 'src') {
       // A shared component/layout changes every page that imports it.
@@ -86,7 +92,8 @@ function syncVisibleReleaseLabels() {
       for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
         const absolute = path.join(directory, entry.name);
         if (entry.isDirectory()) {
-          if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+          if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git' || entry.name === '.astro' ||
+              (root.name === 'legacy' && entry.name === 'v2')) continue;
           visit(absolute);
           continue;
         }
@@ -96,7 +103,7 @@ function syncVisibleReleaseLabels() {
         if (!matches.length) continue;
         const staleLabels = matches.filter(match => match[0] !== currentLabel);
         if (!staleLabels.length) continue;
-        const updated = source.replace(releaseLabelPattern, currentLabel);
+        const updated = source.replace(releaseLabelPattern, normalizeReleaseLabel);
         fs.writeFileSync(absolute, updated, 'utf8');
         updatedFiles += 1;
         updatedLabels += staleLabels.length;
@@ -157,7 +164,7 @@ function syncVisibleReleaseLabels() {
         } else if (/\.(?:astro|ts|js|html|json)$/.test(entry.name)) {
           const content = fs.readFileSync(absolute, 'utf8');
           for (const match of content.matchAll(releaseLabelPattern)) {
-            if (match[0] !== currentLabel) stale.push(path.relative(projectRoot, absolute) + ': ' + match[0]);
+            if (match[0] !== normalizeReleaseLabel(match[0])) stale.push(path.relative(root.absolute, absolute) + ': ' + match[0]);
           }
         }
       }
