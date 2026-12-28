@@ -97,12 +97,28 @@ if (!worker.includes('async function enhanceNavigationResponse(response)')) {
       "const OBSOLETE_CACHE_NAMES = new Set([\n  '" + oldCache + "'," + entries + ']);'
     );
   }
-  worker = replaceOnce(
-    worker,
-    `  SCOPE_PATH + 'site-control-panel.js',`,
-    `  SCOPE_PATH + 'site-control-panel.js',\n  SCOPE_PATH + 'interaction-dismissals.js',`,
-    'precache the shared dismissal controller',
-  );
+  const interactionPrecacheEntry = `  SCOPE_PATH + 'interaction-dismissals.js',`;
+  if (!worker.includes(interactionPrecacheEntry)) {
+    const panelPrecacheEntry = `  SCOPE_PATH + 'site-control-panel.js',`;
+    const shellPrecacheEntry = `  SCOPE_PATH + 'index.html',`;
+    if (worker.includes(panelPrecacheEntry)) {
+      worker = replaceOnce(
+        worker,
+        panelPrecacheEntry,
+        panelPrecacheEntry + '\\n' + interactionPrecacheEntry,
+        'precache the shared dismissal controller beside the lazy Control Panel',
+      );
+    } else if (worker.includes(shellPrecacheEntry)) {
+      worker = replaceOnce(
+        worker,
+        shellPrecacheEntry,
+        shellPrecacheEntry + '\\n' + interactionPrecacheEntry,
+        'precache the shared dismissal controller beside the offline shell',
+      );
+    } else {
+      throw new Error('Could not find a stable service-worker precache insertion point for the shared dismissal controller.');
+    }
+  }
   worker = replaceOnce(
     worker,
     `async function cacheSafeAsset(cache, asset) {`,
