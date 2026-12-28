@@ -522,5 +522,6 @@ jobs:
           grep -q 'Latest Updates' "$tmp_file" || { echo "::error::Latest Updates heading is missing from the live homepage."; exit 1; }
           grep -Fq 'homepage-refinement.js?v=' "$tmp_file" || { echo "::error::Homepage interactions are not using a versioned script URL."; exit 1; }
           grep -Fq 'sidebar-personal-link' "$tmp_file" || { echo "::error::The personal website shortcut is missing from the sidebar."; exit 1; }
-          echo "Verified cache-busted homepage navigation, ALL shortcut and personal link."
+          node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$manifest_file" "$GITHUB_SHA"
+          echo "Verified cache-busted live top-bar order: RANDOM -> ALL -> Settings."
           echo "Live website smoke tests passed at ${site_base}"

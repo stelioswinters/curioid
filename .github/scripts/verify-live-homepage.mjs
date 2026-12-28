@@ -15,17 +15,18 @@ assert.equal(marker.environment, 'production', 'Release marker is not stamped as
 assert.match(marker.version, /^\d+\.\d+\.\d+$/, 'Release marker version is invalid.');
 
 
-const allShortcutMatch = html.match(/<([a-z][a-z0-9:-]*)\\b(?=[^>]*\\bid=["']all-experiences["'])[^>]*>([\\s\\S]*?)<\\/\\1>/i);
-const allShortcutLabel = (allShortcutMatch?.[2] || '')
+const allShortcutMatch = html.match(/<button\b(?=[^>]*\bid=["']all-experiences["'])[^>]*>([\s\S]*?)<\/button>/i);
+const allShortcutLabel = (allShortcutMatch?.[1] || '')
   .replace(/<[^>]*>/g, ' ')
   .replace(/&nbsp;/gi, ' ')
   .replace(/&amp;/gi, '&')
-  .replace(/\\s+/g, ' ')
+  .replace(/\s+/g, ' ')
   .trim();
-const randomShortcutMatch = html.match(/<[^>]*\\bid=["']random-experience["'][^>]*>/i);
-const settingsShortcutMatch = html.match(/<[^>]*\\bid=["']homepage-settings["'][^>]*>/i);
+const randomShortcutMatch = html.match(/<button\b(?=[^>]*\bid=["']random-experience["'])[^>]*>[\s\S]*?<\/button>/i);
+const settingsShortcutMatch = html.match(/<[^>]*\bid=["']homepage-settings["'][^>]*>/i);
 const shortcutOrderIsValid = Boolean(randomShortcutMatch && allShortcutMatch && settingsShortcutMatch
   && randomShortcutMatch.index < allShortcutMatch.index
+  && /^\s*$/.test(html.slice(randomShortcutMatch.index + randomShortcutMatch[0].length, allShortcutMatch.index))
   && allShortcutMatch.index < settingsShortcutMatch.index);
 
 const checks = [
@@ -40,7 +41,7 @@ const checks = [
   ['personal website destination', /href=["']https:\/\/stelioswinters\.com\//.test(html)],
   ['Latest Updates homepage section', html.includes('Latest Updates')],
   ['versioned homepage interaction script', /homepage-refinement\.js\?v=/.test(html)],
-  // ALL is inserted by the discovery runtime; the Chromium suite verifies its position and click behavior.
+
 ];
 const linkCount = (html.match(/sidebar-personal-link/g) || []).length;
 checks.push(['exactly one personal website link', linkCount === 1]);
