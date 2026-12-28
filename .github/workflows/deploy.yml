@@ -339,8 +339,12 @@ jobs:
           set -Eeuo pipefail
           node --check .github/edge-worker/worker.js
           grep -Fq 'curioid-release.json' .github/edge-worker/worker.js
-          grep -Fq 'cacheTtl: 0' .github/edge-worker/worker.js
+          grep -Fq 'edgeRevisionProbe' .github/edge-worker/worker.js
           grep -Fq 'searchParams.set("revision", revision)' .github/edge-worker/worker.js
+          if grep -Fq 'cf: { cacheTtl: 0 }' .github/edge-worker/worker.js; then
+            echo "::error::The release-marker probe must use the timestamped cache-buster, not cf.cacheTtl=0."
+            exit 1
+          fi
           if grep -Fq '__POLICY_REVISION__' .github/edge-worker/worker.js; then
             echo "::error::Cloudflare edge proxy still contains a hardcoded policy revision."
             exit 1
