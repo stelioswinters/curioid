@@ -59,6 +59,7 @@ function syncVisibleReleaseLabels() {
   ];
   let updatedFiles = 0;
   let updatedLabels = 0;
+  let sharedSourceLabelChanged = false;
   const changedPageOutputs = new Set();
 
   function trackPageOutput(rootName, absolute) {
@@ -71,6 +72,9 @@ function syncVisibleReleaseLabels() {
       changedPageOutputs.add(outputPath);
     } else if (rootName === 'public' && relative.endsWith('.html')) {
       changedPageOutputs.add(relative);
+    } else if (rootName === 'src') {
+      // A shared component/layout changes every page that imports it.
+      sharedSourceLabelChanged = true;
     }
   }
 
@@ -102,6 +106,27 @@ function syncVisibleReleaseLabels() {
 
   console.log('Prepared CURIOID release ' + releaseVersion + ': updated ' + updatedLabels +
     ' stale visible release labels across ' + updatedFiles + ' source files.');
+
+  if (sharedSourceLabelChanged) {
+    const pagesRoot = path.join(projectRoot, 'src/pages');
+    function recordAllAstroPages(directory) {
+      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const absolute = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+          recordAllAstroPages(absolute);
+          continue;
+        }
+        if (!entry.name.endsWith('.astro')) continue;
+        const relative = path.relative(pagesRoot, absolute).split(path.sep).join('/');
+        const outputPath = relative.endsWith('/index.astro')
+          ? relative.slice(0, -'index.astro'.length) + 'index.html'
+          : relative.replace(/\.astro$/, '.html');
+        changedPageOutputs.add(outputPath);
+      }
+    }
+    recordAllAstroPages(pagesRoot);
+    console.log('A shared release-label component changed; included all compiled Astro page outputs in release verification.');
+  }
 
   const releasePageOutputs = [...changedPageOutputs].sort();
   if (!releasePageOutputs.includes('index.html') ||
