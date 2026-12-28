@@ -74,8 +74,9 @@ const legacyLinkPath = path.resolve(scriptDirectory, '../../website/.curioid-leg
 const legacyLink = JSON.parse(await readFile(legacyLinkPath, 'utf8'));
 const legacyHref = new URL(String(legacyLink.href || ''));
 assert.equal(legacyHref.protocol, 'https:', 'Legacy personal-site link must use HTTPS.');
+const legacyPathLower = legacyHref.pathname.toLowerCase();
 assert.ok(
-  !legacyHref.pathname.replace(/\\/+$/, '').toLowerCase().startsWith('/curioid'),
+  legacyPathLower !== '/curioid' && !legacyPathLower.startsWith('/curioid/'),
   'Legacy personal-site link must not point back to the CURIOID application path.',
 );
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
