@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const [htmlPath, markerPath, expectedCommit] = process.argv.slice(2);
+if (!htmlPath || !markerPath || !expectedCommit) {
+  throw new Error('Usage: verify-live-homepage.mjs <homepage.html> <release-marker.json> <expected-commit>');
+}
+const html = fs.readFileSync(htmlPath, 'utf8');
+const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
+assert.equal(marker.site, 'CURIOID', 'Release marker site name is invalid.');
+assert.equal(marker.commit, expectedCommit, 'Release marker does not identify this exact commit.');
+assert.equal(marker.branch, 'main', 'Release marker is not from main.');
+assert.equal(marker.environment, 'production', 'Release marker is not stamped as production.');
+assert.match(marker.version, /^\d+\.\d+\.\d+$/, 'Release marker version is invalid.');
+
+const checks = [
+  ['RANDOM control', /id=["']random-experience["']/.test(html)],
+  ['ALL shortcut beside RANDOM', /id=["']all-experiences["']/.test(html)],
+  ['Basic/Expert switch', /id=["']homepage-settings-mode-toggle["']/.test(html)],
+  ['Expert Site Control Panel entry', /id=["']open-site-control["']/.test(html)],
+  ['lazy Control Panel bootstrap', html.includes('CURIOID_LAZY_CONTROL_PANEL_LOADER_V1')],
+  ['personal website sidebar link', /class=["'][^"']*sidebar-personal-link/.test(html)],
+  ['personal website destination', /href=["']https:\/\/stelioswinters\.com\//.test(html)],
+  ['Latest Updates homepage section', html.includes('Latest Updates')],
+  ['versioned homepage interaction script', /homepage-refinement\.js\?v=/.test(html)],
+  ['current visible release label', html.includes('CURIOID v' + marker.version)],
+];
+const linkCount = (html.match(/sidebar-personal-link/g) || []).length;
+checks.push(['exactly one personal website link', linkCount === 1]);
+for (const [label, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + label);
+const failures = checks.filter(([, passed]) => !passed);
+if (failures.length) {
+  throw new Error('Homepage is missing required production items: ' + failures.map(([label]) => label).join(', '));
+}
+console.log('CURIOID homepage verified for commit ' + marker.commit + ' and version ' + marker.version + '.');
