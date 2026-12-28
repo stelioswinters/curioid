@@ -333,13 +333,14 @@ editOutput('apps/dark-looper/index.html', html => {
 
 // Face Machine's second-mouth SVG control was the only remaining undersized
 // interactive target in the 58-app audit (58x14 CSS px). Add an invisible,
-// pointer-active 80x32 hit area inside its existing labelled group so its
-// established click/keyboard behaviour and appearance remain unchanged.
+// pointer-active 96x72 SVG-unit hit area inside its existing labelled group.
+// This remains >=24x24 CSS px at the mobile audit viewport while preserving
+// the existing appearance and the group's established click/keyboard behaviour.
 const faceSecondMouthBefore = "const editableSecondMouth = secondMouth ? `<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}>${secondMouth}</g>` : \"\";";
-const faceSecondMouthAfter = "const editableSecondMouth = secondMouth ? `<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}><rect class=\"face-edit-hit-area\" x=\"${n(secondMouthX - 40)}\" y=\"${n(secondMouthY - 16)}\" width=\"80\" height=\"32\" fill=\"transparent\" pointer-events=\"all\" aria-hidden=\"true\"/>${secondMouth}</g>` : \"\";";
+const faceSecondMouthAfter = "const editableSecondMouth = secondMouth ? `<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}><rect class=\"face-edit-hit-area\" x=\"${n(secondMouthX - 48)}\" y=\"${n(secondMouthY - 36)}\" width=\"96\" height=\"72\" fill=\"transparent\" pointer-events=\"all\" aria-hidden=\"true\"/>${secondMouth}</g>` : \"\";";
 editOutput('games/creative-studios/web-experiments-category.js', source =>
   replaceExact(source, faceSecondMouthBefore, faceSecondMouthAfter,
-    'expand Face Machine second-mouth target to 80x32 CSS pixels'),
+    'expand Face Machine second-mouth target to a 96x72 SVG-unit hit area'),
   'Face Machine second-mouth hit area');
 
 // Use visible clip text first in the dynamic Espen Pro accessible name.
