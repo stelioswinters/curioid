@@ -60,8 +60,8 @@ async function inspect(page) {
     const cls=shifts.filter(function(entry){return !entry.hadRecentInput;}).reduce(function(sum,entry){return sum+(entry.value||0);},0);
     const events=(performance.getEntriesByType('event')||[]).filter(function(entry){return entry.interactionId>0&&Number.isFinite(entry.duration);}).map(function(entry){return entry.duration;}).sort(function(a,b){return a-b;});
     const p75=events.length?events[Math.min(events.length-1,Math.ceil(events.length*.75)-1)]:null;
-    const frames=(performance.getEntriesByType('long-animation-frame')||[]).sort(function(a,b){return b.duration-a.duration;});
-    const worstFrames=frames.slice(0,5).map(function(frame){
+    const animationFrames=(performance.getEntriesByType('long-animation-frame')||[]).sort(function(a,b){return b.duration-a.duration;});
+    const worstFrames=animationFrames.slice(0,5).map(function(frame){
       return {durationMs:Math.round(frame.duration||0),blockingMs:Math.round(frame.blockingDuration||0),
         scripts:(frame.scripts||[]).slice(0,4).map(function(script){return {source:script.sourceURL||'',function:script.sourceFunctionName||'',invoker:script.invoker||'',
           durationMs:Math.round(script.duration||0),forcedLayoutMs:Math.round(script.forcedStyleAndLayoutDuration||0)};})};
@@ -70,7 +70,7 @@ async function inspect(page) {
     const performanceSummary={
       lcpMs:lcp.length?Math.round(lcp[lcp.length-1].startTime):null,cls:Number(cls.toFixed(4)),
       interactionP75Ms:p75==null?null:Math.round(p75),interactionSamples:events.length,
-      longAnimationFrameCount:frames.length,blockingFrameCount:frames.filter(function(frame){return (frame.blockingDuration||0)>=50;}).length,
+      longAnimationFrameCount:animationFrames.length,blockingFrameCount:animationFrames.filter(function(frame){return (frame.blockingDuration||0)>=50;}).length,
       worstFrames:worstFrames,sameOriginResourceCount:resources.length,
       sameOriginTransferBytes:resources.reduce(function(sum,entry){return sum+(entry.transferSize||0);},0),
       renderBlockingResources:resources.filter(function(entry){return entry.renderBlockingStatus==='blocking';}).length,
@@ -693,7 +693,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     summary+='| '+x.title+' ('+x.id+') | '+(x.httpStatus||'ERR')+' | '+(x.entry?x.entry.controls:0)+' | '+
       (p.lcpMs==null?'n/a':p.lcpMs+'ms')+' | '+(p.cls==null?'n/a':p.cls)+' | '+
       (p.interactionP75Ms==null?'n/a':p.interactionP75Ms+'ms')+' | '+(p.longAnimationFrameCount||0)+' | '+
-      (a.status==='complete'?a.violations.length:'n/a')+' | '+(x.ok?'PASS':'FAIL')+' |\\n';
+      (a.status==='complete'?a.violations.length:'n/a')+' | '+(x.ok?'PASS':'FAIL')+' |\n';
   });
   if (report.failed) summary += '\n## Failures\n' + results.filter(function (x) { return !x.ok; }).map(function (x) { return '- **' + x.title + '**: ' + x.failure; }).join('\n') + '\n';
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
