@@ -113,6 +113,8 @@ jobs:
             node ../../.github/scripts/patch-homepage-pointer-targets.mjs dist &&
             node --check ../../.github/scripts/apply-protected-output-copy-cleanup.mjs &&
             node ../../.github/scripts/apply-protected-output-copy-cleanup.mjs . &&
+            node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs &&
+            node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist &&
             node ../../.github/scripts/audit-source-syntax.mjs dist &&
             node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 
