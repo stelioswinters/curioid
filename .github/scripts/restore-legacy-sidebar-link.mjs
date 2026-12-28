@@ -45,7 +45,7 @@ function collect(directory) {
       if (!href || !/^https:\/\//i.test(href)) continue;
       let url;
       try { url = new URL(href.replace(/&amp;/gi, '&')); } catch { continue; }
-      if (url.hostname !== 'stelioswinters.com' && url.hostname !== 'www.stelioswinters.com') continue;
+      if (url.pathname.replace(/\\/+$/, '').toLowerCase().startsWith('/curioid')) continue; // Do not mistake the CURIOID host path for the personal site.
 
       const close = source.indexOf('</a', anchor.lastIndex);
       if (close < 0) continue;
@@ -54,11 +54,14 @@ function collect(directory) {
       const before = source.slice(Math.max(0, match.index - 850), match.index).toLowerCase();
       const after = source.slice(close, Math.min(source.length, close + 350)).toLowerCase();
       const context = before + ' ' + tag.toLowerCase() + ' ' + after;
-      const semanticText = (label + ' ' + tag).toLowerCase();
-      const sidebarWeight = /sidebar|side-nav|navigation-footer|sidebar-footer/.test(context) ? 55 : 0;
-      const footerWeight = /footer/.test(context) ? 20 : 0;
-      const personalWeight = /personal|my website|my site|portfolio|owner website|stelioswinters/.test(context + ' ' + semanticText) ? 35 : 0;
-      const labelWeight = /stelioswinters|personal|my website|my site|portfolio/i.test(label) ? 20 : 0;
+      const semanticText = (label + ' ' + (tag.match(/\\baria-label\\s*=\\s*(["'])(.*?)\\1/i)?.[2] || '')).toLowerCase();
+      const personalLabel = /stelios\\s*winters|personal|my\\s+(?:own\\s+)?website|my\\s+site|portfolio|visit my (?:site|website)/i.test(semanticText);
+      const personalContext = /personal\\s+(?:website|site)|my\\s+(?:own\\s+)?website|my\\s+site|portfolio|owner(?:'s)? website|visit my (?:site|website)/i.test(context);
+      if (!personalLabel && !personalContext) continue;
+      const sidebarWeight = /sidebar|side-nav|navigation-footer|sidebar-footer/.test(context) ? 70 : 0;
+      const footerWeight = /footer/.test(context) ? 25 : 0;
+      const personalWeight = personalContext ? 60 : 0;
+      const labelWeight = personalLabel ? 70 : 0;
       const score = legacyWeight + fileWeight + sidebarWeight + footerWeight + personalWeight + labelWeight;
       candidates.push({
         href: url.origin + url.pathname + url.search + url.hash,
@@ -82,10 +85,11 @@ const pool = legacyCandidates.length ? legacyCandidates : candidates;
 pool.sort((a, b) => b.score - a.score || a.source.localeCompare(b.source));
 const best = pool[0];
 if (!best) {
-  throw new Error('No https://stelioswinters.com personal-site link was found in the extracted legacy website sources. Refusing to invent or replace its destination.');
+  throw new Error('No clearly labelled external personal-site link was found in the extracted legacy website sources. Refusing to invent or replace its destination.');
 }
-if (!/stelioswinters\.com$/i.test(new URL(best.href).hostname)) {
-  throw new Error('The selected legacy personal-site link has an unexpected host.');
+const selectedUrl = new URL(best.href);
+if (selectedUrl.protocol !== 'https:' || selectedUrl.pathname.replace(/\\/+$/, '').toLowerCase().startsWith('/curioid')) {
+  throw new Error('The selected legacy personal-site link is not a valid external personal-site destination.');
 }
 const record = {
   schemaVersion: 1,
