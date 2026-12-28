@@ -200,22 +200,34 @@ if (!offlineFunction.includes(offlineRefreshMarker) ||
 
 // Inspect the published current-release worker source rather than trying to
 // refetch an obsolete script URL held by an older active registration.
+// Inspect the published current-release worker source rather than trying to
+// refetch an obsolete script URL held by an older active registration.
 const cacheReviewMarker = 'CURIOID_CACHE_POLICY_INSPECT_CURRENT_RELEASE_V1';
-const oldWorkerScriptAssignment = "        const scriptUrl = registration?.active?.scriptURL || registration?.waiting?.scriptURL || registration?.installing?.scriptURL || '';";
+const oldWorkerScriptPattern = /        const scriptUrl = registeredScriptUrl \|\| new URL\('service-worker-current\.js\?release=curioid-v[^']+', deployment\)\.href;/;
 const newWorkerScriptAssignment = [
   "        // " + cacheReviewMarker + ": review the current release source, not a stale active URL.",
   "        const currentRelease = document.querySelector('meta[name=\\\"curioid-release\\\"]')?.content?.trim() || '';",
   "        if (!/^v\\d+\\.\\d+\\.\\d+$/.test(currentRelease)) return { ok:false, warning:true, detail:'The current release marker is unavailable; service-worker cache-policy review is inconclusive.' };",
-  "        const currentWorkerUrl = new URL('service-worker-current.js', baseUrl());",
+  "        const currentWorkerUrl = new URL('service-worker-current.js', deployment);",
   "        currentWorkerUrl.searchParams.set('release', 'curioid-' + currentRelease);",
   "        const scriptUrl = currentWorkerUrl.href;",
 ].join(String.fromCharCode(10));
 if (!health.includes(cacheReviewMarker)) {
-  const count = health.split(oldWorkerScriptAssignment).length - 1;
-  if (count !== 1) throw new Error('Expected exactly one active-worker URL assignment in the cache-policy review; found ' + count + '.');
-  health = health.replace(oldWorkerScriptAssignment, newWorkerScriptAssignment);
+  if (!oldWorkerScriptPattern.test(health)) throw new Error('Expected the cache-policy review to expose its stale active-worker fallback URL.');
+  health = health.replace(oldWorkerScriptPattern, newWorkerScriptAssignment);
 } else if (!health.includes("currentWorkerUrl.searchParams.set('release', 'curioid-' + currentRelease)")) {
   throw new Error('Existing current-release service-worker source review is incomplete.');
+}
+const sourceFetchOld = "        const response = await fetch(url.href, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });\\n        if (!response.ok) return { ok:false, warning:true, detail:'Worker source could not be inspected: HTTP ' + response.status + '.' };\\n        const source = await response.text();";
+const sourceFetchNew = [
+  "        const fetched = await curioidDeepFetch(url.href, 3, ROUTE_TIMEOUT_MS);",
+  "        if (!fetched.response?.ok) return { ok:false, warning:true, detail:'Current worker source could not be inspected after ' + fetched.attempts + ' attempt(s): ' + (fetched.error || ('HTTP ' + fetched.response?.status)) + '. This is inconclusive transport evidence, not proof of an unsafe worker.' };",
+  "        let source;",
+  "        try { source = await fetched.response.text(); } catch (error) { return { ok:false, warning:true, detail:'Current worker source body could not be read: ' + String(error?.message || error) + '.' }; }",
+].join(String.fromCharCode(10));
+if (health.split(sourceFetchOld).length === 2) health = health.replace(sourceFetchOld, sourceFetchNew);
+else if (!health.includes("const fetched = await curioidDeepFetch(url.href, 3, ROUTE_TIMEOUT_MS)")) {
+  throw new Error('Could not upgrade the current service-worker source probe to retry-backed fetches.');
 }
 
 await fs.writeFile(healthPath, health, 'utf8');
