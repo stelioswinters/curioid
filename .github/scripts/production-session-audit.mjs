@@ -139,11 +139,14 @@ async function collectSecurityPolicyViolations(page, label, loadType) {
 
 async function probeResponseHeaders(label, target, useRange = true) {
   const requested = new URL(target);
-  requested.searchParams.set('curioid-header-probe', String(Date.now()));
   try {
     const headersToSend = {
+      'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      accept: 'text/html,application/json,text/plain,*/*',
+      'accept-language': 'en-US,en;q=0.9',
       'cache-control': 'no-cache',
       pragma: 'no-cache',
+      'upgrade-insecure-requests': '1',
     };
     if (useRange) headersToSend.range = 'bytes=0-0';
     const response = await fetch(requested.href, {
@@ -200,7 +203,10 @@ function rawHttpsGet(target, acceptEncoding, bypassCache = false) {
     try {
       const headers = {
         'accept-encoding': acceptEncoding,
-        'user-agent': 'CURIOID-Production-Compression-Audit/1.0',
+        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        accept: 'text/html,application/json,text/plain,*/*',
+        'accept-language': 'en-US,en;q=0.9',
+        'upgrade-insecure-requests': '1',
       };
       if (bypassCache) {
         headers['cache-control'] = 'no-cache';
@@ -372,10 +378,16 @@ async function probeTextAssetCompression() {
 
 async function fetchEdgePolicy(base) {
   const url = new URL('edge-security-policy.json', base);
-  url.searchParams.set('curioid-policy-probe', String(Date.now()));
   try {
     const response = await fetch(url.href, {
-      headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
+      headers: {
+        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        accept: 'application/json,text/plain,*/*',
+        'accept-language': 'en-US,en;q=0.9',
+        'cache-control': 'no-cache',
+        pragma: 'no-cache',
+        'upgrade-insecure-requests': '1',
+      },
       redirect: 'follow',
       signal: AbortSignal.timeout(20000),
     });
