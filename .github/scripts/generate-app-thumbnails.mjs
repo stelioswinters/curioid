@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const projectRoot = path.resolve(process.argv[2] || '.');
 const baseUrl = new URL(process.argv[3] || 'http://127.0.0.1:4322/curioid/');
@@ -20,6 +21,8 @@ for (const filename of experienceFiles) {
 assert.equal(experiences.length, 58, `Expected 58 canonical experiences, found ${experiences.length}`);
 assert.equal(new Set(experiences.map((item) => item.id)).size, experiences.length, 'Experience IDs must be unique');
 const byId = new Map(experiences.map((item) => [item.id, item]));
+
+console.log('[thumbnails] Starting bounded capture for ' + experiences.length + ' canonical experiences.');
 
 function routeFor(experience) {
   if (experience.v2Path) return experience.v2Path.replace(/^\/+/, '');
@@ -42,16 +45,24 @@ try {
     serviceWorkers: 'block',
   });
   const page = await context.newPage();
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(20000);
   page.on('pageerror', (error) => failures.push(`${page.url()}: ${error.message}`));
 
-  for (const experience of experiences) {
+  for (let index = 0; index < experiences.length; index += 1) {
+    const experience = experiences[index];
     const target = new URL(routeFor(experience), baseUrl);
-    const response = await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    console.log(`[thumbnails] ${index + 1}/${experiences.length} loading ${experience.id}: ${target.pathname}`);
+    const response = await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 20000 });
     assert.equal(response?.status(), 200, `${experience.id} returned HTTP ${response?.status() ?? 'no response'}`);
-    await page.evaluate(async () => {
-      if (document.fonts?.ready) await document.fonts.ready;
-    });
+
+    // A font request must never be able to freeze the complete 58-app release.
+    // Wait briefly for local/web fonts, then capture with the page's available fallback.
+    const fontsReady = await Promise.race([
+      page.evaluate(() => document.fonts?.ready ? document.fonts.ready.then(() => true) : true),
+      delay(2500).then(() => false),
+    ]);
+    if (!fontsReady) console.log(`[thumbnails] ${experience.id}: font readiness exceeded 2.5s; continuing with available fallback fonts.`);
     // A few experiences assemble their canvas, font set or welcome state after the first paint.
     // Give those pages a little more time so catalogue cards do not capture half-initialized screens.
     const extendedSettle = new Set(['hypnograft', 'kineta-hyperion', 'contact-sheet', 'pale-canopy', 'resonance']);
@@ -99,9 +110,10 @@ try {
       animations: 'disabled',
       caret: 'hide',
       fullPage: false,
+      timeout: 15000,
     });
     assert.ok(screenshot.byteLength > 4000, `${experience.id} thumbnail is unexpectedly small (${screenshot.byteLength} bytes)`);
-    console.log(`Captured ${experience.id}: ${screenshot.byteLength} bytes`);
+    console.log(`[thumbnails] ${index + 1}/${experiences.length} captured ${experience.id}: ${screenshot.byteLength} bytes`);
   }
   await context.close();
 } finally {
