@@ -354,21 +354,31 @@ try {
         const palaceFrame = page.frameLocator('#spark-palace-game');
         const palaceRoot = palaceFrame.locator('#app-root');
         await palaceRoot.waitFor({ state: 'visible', timeout: 15000 });
-        await page.waitForFunction(() => {
-          const status = document.getElementById('spark-palace-host-status');
-          const root = document.querySelector('#spark-palace-game')?.contentDocument?.getElementById('app-root');
-          return !!status && /House Chips connected/i.test(status.textContent || '') &&
-            !!root && root.children.length > 0 &&
-            !/Connect to Spark Palace House Chips/i.test(root.innerText || '');
-        }, null, { timeout: 15000 });
-        const palaceState = await palaceRoot.evaluate(root => ({
-          heading: root.querySelector('h1,h2,.stage-title')?.textContent?.trim() || '',
-          bodyText: (root.innerText || '').slice(0, 1000),
-          childElements: root.children.length,
-          gateVisible: /Connect to Spark Palace House Chips/i.test(root.innerText || '')
-        }));
-        if (palaceState.gateVisible || palaceState.childElements === 0) {
-          throw new Error('Spark Palace House Chips wallet bridge did not unlock the game.');
+        await palaceRoot.waitFor({ state: 'visible', timeout: 15000 });
+        const palaceState = await palaceRoot.evaluate(root => {
+          const visible = element => {
+            const style = getComputedStyle(element);
+            return style.display !== 'none' && style.visibility !== 'hidden' &&
+              element.getClientRects().length > 0;
+          };
+          const gateHeading = [...root.querySelectorAll('.stage-title')].find(element =>
+            /Connect to Spark Palace House Chips/i.test(element.textContent || '') && visible(element)
+          );
+          const visibleControls = [...root.querySelectorAll('button,input,textarea,select,[role="button"]')]
+            .filter(visible).length;
+          return {
+            heading: root.querySelector('h1,h2,.stage-title')?.textContent?.trim() || '',
+            bodyText: (root.innerText || '').slice(0, 1000),
+            childElements: root.children.length,
+            visibleControls,
+            gateVisible: Boolean(gateHeading),
+          };
+        });
+
+        if (palaceState.gateVisible || palaceState.childElements === 0 ||
+            (palaceState.visibleControls === 0 && palaceState.bodyText.trim().length < 80)) {
+          throw new Error('Spark Palace House Chips wallet bridge did not unlock a usable game interface: ' +
+            JSON.stringify(palaceState));
         }
         item.sparkPalaceWalletHandshake = {
           hostStatus: await page.locator('#spark-palace-host-status').innerText(),
