@@ -2,46 +2,74 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const policyPath = path.join(dist, 'edge-security-policy.json');
-const hashes = [
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+const appAllowlistPath = path.join(scriptDirectory, 'live-app-style-csp-allowlist.json');
+const stillwaterHashes = [
   'sha256-KvYH/VodB6ayGDmCQrwMMEpqZJnbZMkpxbn1nJAtLMQ=',
   'sha256-hSAkS972ubaRwtEpBEPMgN5cJKBdC67q8RZrPRQX0fo=',
   'sha256-LdMsu9tk+yDOKYcyX412RG3lRHN7NNKeDrnqAdiWfGc=',
 ].map(value => "'" + value + "'");
 
-function addExactHashes(policy, preferredDirective, allowFallback = false) {
-  const preferred = new RegExp('(^|;)\\s*' + preferredDirective + '\\s+([^;]*)', 'i');
-  let directive = preferredDirective;
-  let match = policy.match(preferred);
-  if (!match && allowFallback && preferredDirective === 'style-src-elem') {
-    match = policy.match(/(^|;)\s*style-src\s+([^;]*)/i);
-    if (match) directive = 'style-src';
+function extendDirective(policyText, directiveName, hashes, options = {}) {
+  const allowFallback = options.allowFallback === true;
+  const requireUnsafeHashes = options.requireUnsafeHashes === true;
+  const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
+  let selectedIndex = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
+  let selectedName = directiveName;
+  if (selectedIndex < 0 && allowFallback && directiveName === 'style-src-elem') {
+    selectedIndex = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === 'style-src');
+    if (selectedIndex >= 0) selectedName = 'style-src';
   }
-  if (!match) throw new Error('The active CSP is missing ' + preferredDirective + '.');
-  const sources = match[2].trim().split(/\s+/).filter(Boolean)
-    .filter(source => source !== "'unsafe-inline'");
+  if (selectedIndex < 0) {
+    throw new Error('The active CSP is missing ' + directiveName + '.');
+  }
+  const sources = directives[selectedIndex].split(/\s+/).slice(1);
+  if (sources.includes("'unsafe-inline'")) {
+    throw new Error(selectedName + ' must not contain unsafe-inline.');
+  }
+  if (requireUnsafeHashes && !sources.includes("'unsafe-hashes'")) {
+    sources.unshift("'unsafe-hashes'");
+  }
   let added = 0;
-  for (const hash of hashes) {
-    if (!sources.includes(hash)) {
-      sources.push(hash);
+  for (const hash of hashes || []) {
+    if (!/^[A-Za-z0-9+/]{43}=$/.test(hash)) {
+      throw new Error('Malformed CSP SHA-256 hash: ' + hash);
+    }
+    const token = "'" + (hash.startsWith('sha256-') ? hash : 'sha256-' + hash) + "'";
+    if (!sources.includes(token)) {
+      sources.push(token);
       added += 1;
     }
   }
-  return {
-    policy: policy.replace(match[0], match[1] + directive + ' ' + sources.join(' ')),
-    added,
-  };
+  directives[selectedIndex] = [selectedName, ...sources].join(' ');
+  return { policy: directives.join('; '), added, directive: selectedName };
+}
+
+function matchesPattern(pathname, pattern) {
+  if (pattern.endsWith('/*')) return pathname.startsWith(pattern.slice(0, -1));
+  return pathname === pattern;
+}
+
+function representativePath(pattern) {
+  return pattern.endsWith('/*') ? pattern.slice(0, -1) + '__csp-verification__' : pattern;
 }
 
 if (!fs.existsSync(policyPath)) throw new Error('Generated edge security policy is missing: ' + policyPath);
+if (!fs.existsSync(appAllowlistPath)) throw new Error('App style CSP allowlist is missing: ' + appAllowlistPath);
+
 const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
-if (policy?.version !== 1 || !Array.isArray(policy.rules)) {
+if (policy?.version !== 1 || !Array.isArray(policy.rules) || !policy.rules.length) {
   throw new Error('Generated edge security policy has an unsupported schema.');
 }
-const globalRule = policy.rules.find(rule => rule.pattern === '/*');
-if (!globalRule || !globalRule.headers) throw new Error('Generated edge policy has no global /* header rule.');
+const appAllowlist = JSON.parse(fs.readFileSync(appAllowlistPath, 'utf8'));
+if (appAllowlist?.schemaVersion !== 1 || !Array.isArray(appAllowlist.rules) || appAllowlist.rules.length !== 25) {
+  throw new Error('App style CSP allowlist has an unsupported schema or route count.');
+}
+
 const requiredHeaders = [
   'Strict-Transport-Security',
   'X-Content-Type-Options',
@@ -50,11 +78,14 @@ const requiredHeaders = [
   'Permissions-Policy',
   'Content-Security-Policy',
 ];
+const globalRule = policy.rules.find(rule => rule.pattern === '/*');
+if (!globalRule || !globalRule.headers) throw new Error('Generated edge policy has no global /* header rule.');
 for (const name of requiredHeaders) {
   if (!globalRule.headers[name]) throw new Error('Global edge policy is missing ' + name + '.');
 }
+
 let globalCsp = globalRule.headers['Content-Security-Policy'];
-const updatedGlobal = addExactHashes(globalCsp, 'style-src-elem');
+const updatedGlobal = extendDirective(globalCsp, 'style-src-elem', stillwaterHashes);
 globalCsp = updatedGlobal.policy;
 for (const directive of ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'"]) {
   if (!globalCsp.includes(directive)) throw new Error('Global edge CSP is missing required directive: ' + directive);
@@ -62,7 +93,7 @@ for (const directive of ["default-src 'self'", "base-uri 'self'", "object-src 'n
 if (/style-src-elem[^;]*'unsafe-inline'/i.test(globalCsp)) {
   throw new Error('Global edge CSP style-src-elem must not use unsafe-inline.');
 }
-for (const hash of hashes) {
+for (const hash of stillwaterHashes) {
   if (!globalCsp.includes(hash)) throw new Error('Global edge CSP is missing an approved Stillwater style hash: ' + hash);
 }
 globalRule.headers['Content-Security-Policy'] = globalCsp;
@@ -82,7 +113,7 @@ for (const file of htmlTargets) {
     const updatedTag = tag.replace(/(\bcontent\s*=\s*)(["'])([\s\S]*?)\2/i, (whole, prefix, quote, value) => {
       foundContent = true;
       if (!/style-src(?:-elem)?\s+/i.test(value)) return whole;
-      const updated = addExactHashes(value, 'style-src-elem', true);
+      const updated = extendDirective(value, 'style-src-elem', stillwaterHashes, { allowFallback: true });
       metaMatches += 1;
       metaAdditions += updated.added;
       return prefix + quote + updated.policy + quote;
@@ -98,25 +129,96 @@ for (const file of htmlTargets) {
   for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
     if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) continue;
     const content = tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
-    const style = content?.[2].match(/(?:^|;)\s*style-src-elem\s+([^;]*)/i)
-      || content?.[2].match(/(?:^|;)\s*style-src\s+([^;]*)/i);
+    const styleElement = content?.[2].match(/(?:^|;)\s*style-src-elem\s+([^;]*)/i);
+    const style = styleElement || content?.[2].match(/(?:^|;)\s*style-src\s+([^;]*)/i);
     if (!style || style[1].includes("'unsafe-inline'")) {
       throw new Error('Stillwater meta CSP has no valid restrictive style directive in ' + file);
     }
-    for (const hash of hashes) {
+    for (const hash of stillwaterHashes) {
       if (!style[1].includes(hash)) throw new Error('Stillwater meta style directive is missing an approved hash in ' + file + ': ' + hash);
     }
   }
 }
 
-policy.source = '_headers plus exact Stillwater style hash allowlist';
+let appElementAdditions = 0;
+let appAttributeAdditions = 0;
+const sortedAppRules = [...appAllowlist.rules].sort((a, b) => a.path.length - b.path.length);
+for (const appRule of sortedAppRules) {
+  const pattern = appRule.path;
+  if (typeof pattern !== 'string' || !pattern.startsWith('/') ||
+      (pattern.includes('*') && (!pattern.endsWith('/*') || pattern.indexOf('*') !== pattern.length - 1)) ||
+      pattern.includes('?') || pattern.includes('#')) {
+    throw new Error('Unsupported app style CSP path: ' + String(pattern));
+  }
+  const elementHashes = appRule.styleElementHashes || [];
+  const attributeHashes = appRule.styleAttributeHashes || [];
+  for (const hash of [...elementHashes, ...attributeHashes]) {
+    if (!/^[A-Za-z0-9+/]{43}=$/.test(hash)) throw new Error('Malformed app style CSP hash: ' + hash);
+  }
+  if (!elementHashes.length && !attributeHashes.length) continue;
+
+  const samplePath = representativePath(pattern);
+  let effectiveCsp = globalCsp;
+  for (const rule of policy.rules) {
+    if (!matchesPattern(samplePath, rule.pattern)) continue;
+    if (typeof rule.headers?.['Content-Security-Policy'] === 'string') {
+      effectiveCsp = rule.headers['Content-Security-Policy'];
+    }
+  }
+
+  if (elementHashes.length) {
+    const updated = extendDirective(effectiveCsp, 'style-src-elem', elementHashes);
+    effectiveCsp = updated.policy;
+    appElementAdditions += updated.added;
+  }
+  if (attributeHashes.length) {
+    const updated = extendDirective(effectiveCsp, 'style-src-attr', attributeHashes, { requireUnsafeHashes: true });
+    effectiveCsp = updated.policy;
+    appAttributeAdditions += updated.added;
+  }
+  if (/style-src-elem[^;]*'unsafe-inline'/i.test(effectiveCsp) ||
+      /style-src-attr[^;]*'unsafe-inline'/i.test(effectiveCsp)) {
+    throw new Error('Route-specific app CSP must not use unsafe-inline: ' + pattern);
+  }
+
+  let existingIndex = -1;
+  for (let index = 0; index < policy.rules.length; index += 1) {
+    if (policy.rules[index].pattern === pattern) existingIndex = index;
+  }
+  if (existingIndex >= 0) {
+    const existing = policy.rules[existingIndex];
+    existing.headers = { ...(existing.headers || {}), 'Content-Security-Policy': effectiveCsp };
+  } else {
+    policy.rules.push({
+      pattern,
+      headers: { 'Content-Security-Policy': effectiveCsp },
+      removals: [],
+    });
+  }
+
+  const verificationRule = [...policy.rules].reverse().find(rule => rule.pattern === pattern);
+  const verifiedCsp = verificationRule?.headers?.['Content-Security-Policy'] || '';
+  for (const hash of elementHashes) {
+    if (!verifiedCsp.includes("'sha256-" + hash + "'")) throw new Error(pattern + ' is missing an exact style-element CSP hash.');
+  }
+  for (const hash of attributeHashes) {
+    if (!verifiedCsp.includes("'sha256-" + hash + "'")) throw new Error(pattern + ' is missing an exact style-attribute CSP hash.');
+  }
+  if (attributeHashes.length && !/style-src-attr[^;]*'unsafe-hashes'/i.test(verifiedCsp)) {
+    throw new Error(pattern + ' is missing unsafe-hashes for exact style attributes.');
+  }
+}
+
+policy.source = '_headers plus exact Stillwater and app style hash allowlists';
 policy.fingerprint = createHash('sha256')
   .update(JSON.stringify({ version: policy.version, source: policy.source, rules: policy.rules }))
   .digest('hex');
 fs.writeFileSync(policyPath, JSON.stringify(policy) + '\n', 'utf8');
+
 console.log(
-  'Worker-backed Stillwater CSP verified: ' + updatedGlobal.added +
-  ' global style hash additions; ' + metaAdditions +
-  ' meta additions across ' + htmlTargets.length +
-  ' route file(s). No unsafe-inline was added and the Pages _headers file was not expanded.'
+  'Worker-backed CSP policy verified: ' + updatedGlobal.added +
+  ' global Stillwater hash additions; ' + metaAdditions +
+  ' Stillwater meta additions; ' + appAllowlist.rules.length +
+  ' exact app route rules (' + appElementAdditions + ' style-element and ' +
+  appAttributeAdditions + ' style-attribute hash additions). No unsafe-inline was added.'
 );
