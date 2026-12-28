@@ -73,6 +73,13 @@ function applyPolicy(response, pathname, policy) {
     for (const name of rule.removals || []) headers.delete(name);
     for (const [name, value] of Object.entries(rule.headers || {})) headers.set(name, value);
   }
+  // CURIOID_EDGE_COMPRESSION_POLICY_V1: Cloudflare compresses eligible text responses unless no-transform is present.
+  const cacheControl = headers.get("Cache-Control");
+  if (cacheControl) {
+    const directives = cacheControl.split(",").map(value => value.trim()).filter(value => value && !/^no-transform$/i.test(value));
+    if (directives.length) headers.set("Cache-Control", directives.join(", "));
+    else headers.delete("Cache-Control");
+  }
   headers.set("X-CURIOID-Edge-Policy", "v1");
   return new Response(response.body, {
     status: response.status,
