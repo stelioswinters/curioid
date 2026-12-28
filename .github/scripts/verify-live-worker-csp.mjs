@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const [headersFile, policyFile, policyPath = '/curioid/'] = process.argv.slice(2);
 if (!headersFile || !policyFile || !policyPath.startsWith('/')) {
@@ -67,11 +68,22 @@ assert.ok(typeof expectedCsp === 'string' && expectedCsp.length > 0,
 
 const liveCsp = headers.get('content-security-policy') || '';
 assert.ok(liveCsp, 'Live Worker response is missing Content-Security-Policy.');
-assert.equal(
-  liveCsp,
-  expectedCsp,
-  'Live Worker CSP does not exactly match the effective published edge-security-policy.json for ' + policyPath + '. The Worker policy revision is stale or the wrong route policy was applied.',
-);
+if (liveCsp !== expectedCsp) {
+  const digest = value => createHash('sha256').update(value).digest('hex');
+  let firstDiff = 0;
+  while (firstDiff < Math.min(liveCsp.length, expectedCsp.length) && liveCsp[firstDiff] === expectedCsp[firstDiff]) firstDiff += 1;
+  const rawCspLines = lastBlock.split(/\\r?\\n/).filter(line => /^content-security-policy:/i.test(line));
+  throw new Error([
+    'Live Worker CSP does not exactly match the effective published edge-security-policy.json for ' + policyPath + '.',
+    'This is a confirmed header mismatch, not a generic policy failure.',
+    'Live: ' + liveCsp.length + ' characters, sha256=' + digest(liveCsp) + '.',
+    'Expected: ' + expectedCsp.length + ' characters, sha256=' + digest(expectedCsp) + '.',
+    'First differing character at offset ' + firstDiff + '.',
+    'Live excerpt: ' + JSON.stringify(liveCsp.slice(Math.max(0, firstDiff - 100), firstDiff + 220)),
+    'Expected excerpt: ' + JSON.stringify(expectedCsp.slice(Math.max(0, firstDiff - 100), firstDiff + 220)),
+    'Raw CSP headers in the final HTTP response block: ' + (rawCspLines.join(' | ') || 'none'),
+  ].join('\\n'));
+}
 
 for (const [directive, required] of [
   ['default-src', "'self'"],
