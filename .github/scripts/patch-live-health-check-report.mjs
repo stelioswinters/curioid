@@ -249,8 +249,12 @@ const cacheReviewMarker = 'CURIOID_CACHE_POLICY_INSPECT_CURRENT_RELEASE_V1';
 const oldWorkerScriptPattern = /        const scriptUrl = registeredScriptUrl \|\| new URL\('service-worker-current\.js\?release=curioid-v[^']+', deployment\)\.href;/;
 const newWorkerScriptAssignment = [
   "        // " + cacheReviewMarker + ": review the current release source, not a stale active URL.",
-  "        const currentRelease = document.querySelector('meta[name=\\\"curioid-release\\\"]')?.content?.trim() || '';",
-  "        if (!/^v\\d+\\.\\d+\\.\\d+$/.test(currentRelease)) return { ok:false, warning:true, detail:'The current release marker is unavailable; service-worker cache-policy review is inconclusive.' };",
+  "        const markerResult = await curioidSafeFetch(new URL('curioid-release.json', deployment).href, 3, ROUTE_TIMEOUT_MS);",
+  "        if (!markerResult.response?.ok) return { ok:false, warning:true, detail:'Current production release marker could not be read for the service-worker policy review: ' + (markerResult.error || ('HTTP ' + markerResult.response?.status)) + '.' };",
+  "        let releaseMarker;",
+  "        try { releaseMarker = await markerResult.response.json(); } catch { return { ok:false, warning:true, detail:'Current production release marker JSON is invalid; service-worker policy review is inconclusive.' }; }",
+  "        if (releaseMarker?.site !== 'CURIOID' || releaseMarker?.branch !== 'main' || releaseMarker?.environment !== 'production' || typeof releaseMarker?.version !== 'string' || !/^\\d+\\.\\d+\\.\\d+$/.test(releaseMarker.version)) return { ok:false, warning:true, detail:'Current production release marker is incomplete; service-worker policy review is inconclusive.' };",
+  "        const currentRelease = 'v' + releaseMarker.version;",
   "        const currentWorkerUrl = new URL('service-worker-current.js', deployment);",
   "        currentWorkerUrl.searchParams.set('release', 'curioid-' + currentRelease);",
   "        const scriptUrl = currentWorkerUrl.href;",
