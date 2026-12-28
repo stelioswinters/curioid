@@ -335,10 +335,10 @@ editOutput('apps/dark-looper/index.html', html => {
 // interactive target in the 58-app audit (58x14 CSS px). Add an invisible,
 // pointer-active 80x32 hit area inside its existing labelled group so its
 // established click/keyboard behaviour and appearance remain unchanged.
+const faceSecondMouthBefore = "const editableSecondMouth = secondMouth ? `<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}>${secondMouth}</g>` : \"\";";
+const faceSecondMouthAfter = "const editableSecondMouth = secondMouth ? `<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}><rect class=\"face-edit-hit-area\" x=\"${n(secondMouthX - 40)}\" y=\"${n(secondMouthY - 16)}\" width=\"80\" height=\"32\" fill=\"transparent\" pointer-events=\"all\" aria-hidden=\"true\"/>${secondMouth}</g>` : \"\";";
 editOutput('games/creative-studios/web-experiments-category.js', source =>
-  replaceExact(source,
-    String.raw`const editableSecondMouth = secondMouth ? \`<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}>${secondMouth}</g>\` : "";`,
-    String.raw`const editableSecondMouth = secondMouth ? \`<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}><rect class="face-edit-hit-area" x="${n(secondMouthX - 40)}" y="${n(secondMouthY - 16)}" width="80" height="32" fill="transparent" pointer-events="all" aria-hidden="true"/>${secondMouth}</g>\` : "";`,
+  replaceExact(source, faceSecondMouthBefore, faceSecondMouthAfter,
     'expand Face Machine second-mouth target to 80x32 CSS pixels'),
   'Face Machine second-mouth hit area');
 
@@ -514,7 +514,7 @@ function sha384For(relative) {
 }
 const webExperimentsIntegrity = sha384For('games/creative-studios/web-experiments-category.js');
 editOutput('games/creative-studios/creative-studios-runtime.js', source => {
-  const pattern = /('web-experiments-category\\.js':\\s*')(sha384-[^']+)(')/;
+  const pattern = /('web-experiments-category\.js':\s*')(sha384-[^']+)(')/;
   if (!pattern.test(source)) throw new Error('Creative Studios web-experiments module SRI assignment changed unexpectedly.');
   const next = source.replace(pattern, '$1' + webExperimentsIntegrity + '$3');
   if (next === source) throw new Error('Creative Studios web-experiments module SRI did not refresh.');
