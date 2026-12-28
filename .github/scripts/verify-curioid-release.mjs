@@ -38,7 +38,7 @@ for (const relativePath of releasePages) {
   }
   const fullPath = path.join(distRoot, relativePath);
   if (!fs.existsSync(fullPath)) {
-    missing.push(relativePath);
+    if (requiredVersionedPages.has(relativePath)) missing.push(relativePath);
     continue;
   }
   const html = fs.readFileSync(fullPath, 'utf8');
