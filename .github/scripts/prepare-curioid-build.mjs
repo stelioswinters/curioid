@@ -95,7 +95,8 @@ function syncVisibleReleaseLabels() {
         const absolute = path.join(directory, entry.name);
         if (entry.isDirectory()) {
           if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git' || entry.name === '.astro' ||
-              (root.name === 'legacy' && entry.name === 'v2')) continue;
+              (root.name === 'legacy' && entry.name === 'v2') ||
+              ((root.name === 'legacy' || root.name === 'public') && entry.name === 'hypnograft')) continue;
           visit(absolute);
           continue;
         }
@@ -171,7 +172,8 @@ function syncVisibleReleaseLabels() {
         const absolute = path.join(directory, entry.name);
         if (entry.isDirectory()) {
           if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git' || entry.name === '.astro' ||
-              (root.name === 'legacy' && entry.name === 'v2')) continue;
+              (root.name === 'legacy' && entry.name === 'v2') ||
+              ((root.name === 'legacy' || root.name === 'public') && entry.name === 'hypnograft')) continue;
           verify(absolute);
         } else if (/\.(?:astro|ts|js|html|json)$/.test(entry.name)) {
           const content = fs.readFileSync(absolute, 'utf8');
