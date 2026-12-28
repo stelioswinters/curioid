@@ -565,7 +565,7 @@ console.log('Editor integrity refreshed from final assets: Espen Pro and UMBRA S
   const precacheEntry = "  SCOPE_PATH + '" + targetCssName + "',";
   if (!worker.includes(precacheEntry)) {
     if (worker.split(precacheAnchor).length !== 2) throw new Error('Could not add the shared interaction-target stylesheet to the offline shell.');
-    fs.writeFileSync(workerPath, worker.replace(precacheAnchor, precacheAnchor + '\\n' + precacheEntry), 'utf8');
+    fs.writeFileSync(workerPath, worker.replace(precacheAnchor, precacheAnchor + '\n' + precacheEntry), 'utf8');
   }
   console.log('Shared interaction-target baseline applied to ' + linkedPages + ' HTML page(s); SRI=' + targetCssSri + '; offline shell includes ' + targetCssName + '.');
 }
