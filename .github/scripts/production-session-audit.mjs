@@ -403,10 +403,21 @@ async function waitForExpectedRelease() {
     attempts += 1;
     for (const markerPath of markerPaths) {
       const url = new URL(markerPath, baseUrl);
-      url.searchParams.set('probe', String(Date.now()));
       try {
+        // Use the same ordinary browser request profile as the deployment smoke
+        // tests. The previous undici default User-Agent plus a synthetic query
+        // string could trigger the custom domain's bot challenge even while the
+        // homepage, app routes, and release marker were publicly reachable.
         const response = await fetch(url, {
-          headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
+          headers: {
+            'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            accept: 'application/json,text/plain,*/*',
+            'accept-language': 'en-US,en;q=0.9',
+            'cache-control': 'no-cache',
+            pragma: 'no-cache',
+            'upgrade-insecure-requests': '1',
+          },
+          redirect: 'follow',
           signal: AbortSignal.timeout(15000),
         });
         if (response.ok) {
