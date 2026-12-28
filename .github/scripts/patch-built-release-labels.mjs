@@ -26,6 +26,22 @@ const files = collectHtml(dist);
 let updatedFiles = 0;
 let updatedLabels = 0;
 const stale = [];
+
+// The shared site footer can be emitted without its source label when its
+// partial comes from the separately built legacy shell. Restore it explicitly
+// in the compiled homepage so the visible release cannot remain stale.
+const homepagePath = path.join(dist, 'index.html');
+let homepage = fs.readFileSync(homepagePath, 'utf8');
+if (!homepage.includes(currentPageLabel) && !homepage.includes(currentControlLabel)) {
+  const footerClose = homepage.lastIndexOf('</footer>');
+  assert.ok(footerClose >= 0, 'Homepage footer is missing; cannot stamp the current visible release label.');
+  const labelMarkup = '<small class="site-footer-version">CURIOID / WEBSITE CONTROL v' +
+    version + '</small>';
+  homepage = homepage.slice(0, footerClose) + labelMarkup + homepage.slice(footerClose);
+  fs.writeFileSync(homepagePath, homepage, 'utf8');
+  updatedFiles += 1;
+  updatedLabels += 1;
+}
 for (const file of files) {
   const original = fs.readFileSync(file, 'utf8');
   const matches = [...original.matchAll(labelPattern)];
