@@ -80,16 +80,43 @@ async function loadReleaseRevision(requestUrl) {
     if (!response.ok) {
       throw new Error("Published production release marker returned HTTP " + response.status);
     }
-    const release = await response.json();
-    if (
-      release?.site !== "CURIOID" ||
-      release?.branch !== "main" ||
-      release?.environment !== "production" ||
-      typeof release?.version !== "string" ||
-      typeof release?.commit !== "string" ||
-      !/^[a-f0-9]{40}$/i.test(release.commit)
-    ) {
-      throw new Error("Published production release marker has an unsupported schema or revision.");
+    let release;
+    try {
+      release = await response.json();
+    } catch {
+      const error = new Error("Production release marker JSON could not be parsed.");
+      error.code = "release-marker-json-parse";
+      throw error;
+    }
+    if (!release || typeof release !== "object" || Array.isArray(release)) {
+      const error = new Error("Production release marker is not a JSON object.");
+      error.code = "release-marker-json-shape";
+      throw error;
+    }
+    if (release.site !== "CURIOID") {
+      const error = new Error("Production release marker site field is invalid.");
+      error.code = "release-marker-site";
+      throw error;
+    }
+    if (release.branch !== "main") {
+      const error = new Error("Production release marker branch field is invalid.");
+      error.code = "release-marker-branch";
+      throw error;
+    }
+    if (release.environment !== "production") {
+      const error = new Error("Production release marker environment field is invalid.");
+      error.code = "release-marker-environment";
+      throw error;
+    }
+    if (typeof release.version !== "string" || !release.version.trim()) {
+      const error = new Error("Production release marker version field is invalid.");
+      error.code = "release-marker-version";
+      throw error;
+    }
+    if (typeof release.commit !== "string" || !/^[a-f0-9]{40}$/i.test(release.commit)) {
+      const error = new Error("Production release marker commit field is invalid.");
+      error.code = "release-marker-commit";
+      throw error;
     }
 
     cachedReleaseRevision = release.commit.toLowerCase();
