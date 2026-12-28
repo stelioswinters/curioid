@@ -466,6 +466,7 @@ try {
   if (modeBeforeToggleTest !== 'basic') await modeToggle.click();
   await page.waitForFunction(() => document.querySelector('.app-shell')?.dataset.homepageMode === 'basic'
     && document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'false');
+  if (await settings.getAttribute('open') === null) await settings.locator('summary').click();
   console.log('BASIC/EXPERT TEST BASELINE ' + JSON.stringify({
     mode: await page.locator('.app-shell').getAttribute('data-homepage-mode'),
     checked: await modeToggle.getAttribute('aria-checked'),
