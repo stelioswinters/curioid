@@ -229,9 +229,9 @@ try {
         secureExternal = target.protocol === 'https:' &&
           !(target.origin === location.origin && (path === '/curioid' || path.startsWith('/curioid/')));
       } catch { }
-      const rel = (link.getAttribute('rel') || '').toLowerCase().split(/\\s+/);
+      const rel = (link.getAttribute('rel') || '').toLowerCase().split(/\s+/).filter(Boolean);
       return {
-        label: (link.innerText || link.textContent || '').replace(/\\s+/g, ' ').trim(),
+        label: (link.innerText || link.textContent || '').replace(/\s+/g, ' ').trim(),
         secureExternal,
         visible: rect.width > 0 && rect.height >= 36 && style.display !== 'none' && style.visibility !== 'hidden',
         insideSidebar: Boolean(sidebar && sidebarRect && rect.left >= sidebarRect.left - 2 && rect.right <= sidebarRect.right + 2 && rect.bottom <= sidebarRect.bottom + 4),
