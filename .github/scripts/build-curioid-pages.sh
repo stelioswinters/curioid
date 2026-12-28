@@ -176,6 +176,10 @@ run_logged "Allow only browser-observed inline script hashes in CSP" node ../../
 run_logged "Regenerate and test Pages security middleware with final CSP" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
 node --check ../../.github/scripts/export-edge-security-policy.mjs
 run_logged "Publish immutable edge policy from final CSP headers" node ../../.github/scripts/export-edge-security-policy.mjs dist
+node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
+run_logged "Restore exact Stillwater and app style hashes after final export" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+run_logged "Regenerate final Pages middleware with complete edge policy" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
+run_logged "Verify final Pages middleware syntax" node --check "$ROOT/functions/_middleware.js"
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 run_logged "Verify homepage interaction dismissal SRI pin" node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
