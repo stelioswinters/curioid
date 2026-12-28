@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { mkdir, writeFile, appendFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 let baseUrl = (process.argv[2] || 'https://stelioswinters.com/curioid/').replace(/\/?$/, '/');
@@ -250,33 +251,51 @@ const results = [], setupFailures = [];
 let browser;
 let catalogueCount = 0, additionalRouteCount = 0, totalRoutes = 0;
 try {
-  let mr = null;
+  let manifest = null;
   const candidates = [baseUrl];
   if (new URL(baseUrl).hostname === 'stelioswinters.com') candidates.push('https://stelioswinters.github.io/curioid/');
   const probeResults = [];
+  const browserUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
   for (const candidate of candidates) {
-    const response = await fetch(new URL('app-thumbnails/manifest.json', candidate), {
-      cache: 'no-store',
-      headers: {
-        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        accept: 'application/json,text/plain,*/*',
-        'accept-language': 'en-US,en;q=0.9',
-        'cache-control': 'no-cache',
-        pragma: 'no-cache',
-        'upgrade-insecure-requests': '1',
-      },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(15000),
-    });
-    probeResults.push(candidate + ' -> HTTP ' + response.status);
-    if (response.ok) {
-      baseUrl = candidate.replace(/\/?$/, '/');
-      mr = response;
-      break;
+    const manifestUrl = new URL('app-thumbnails/manifest.json', candidate);
+    try {
+      // Use the same HTTPS/curl request profile as the production deployment
+      // smoke test. Cloudflare bot filtering may challenge Node/Undici fetch
+      // while allowing this ordinary browser-compatible request. Never bypass
+      // the challenge or relax edge protections.
+      const output = execFileSync('curl', [
+        '--location', '--silent', '--show-error',
+        '--connect-timeout', '10', '--max-time', '20',
+        '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
+        '--max-filesize', '1048576',
+        '--proto', '=https', '--proto-redir', '=https',
+        '--user-agent', browserUserAgent,
+        '--header', 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        '--header', 'Accept-Language: en-US,en;q=0.9',
+        '--header', 'Cache-Control: no-cache',
+        '--header', 'Upgrade-Insecure-Requests: 1',
+        '--write-out', '\\n__CURIOID_HTTP__%{http_code}\\t%{url_effective}',
+        manifestUrl.href
+      ], { encoding: 'utf8', timeout: 35000, maxBuffer: 2 * 1024 * 1024 });
+      const marker = output.match(/\\n__CURIOID_HTTP__(\\d{3})\\t([^\\r\\n]+)$/);
+      if (!marker) throw new Error('curl did not return an HTTP status and final URL marker.');
+      const status = Number(marker[1]);
+      const effectiveUrl = new URL(marker[2]);
+      if (effectiveUrl.origin !== manifestUrl.origin) {
+        throw new Error('Manifest request redirected outside its selected origin.');
+      }
+      probeResults.push(candidate + ' -> HTTP ' + status);
+      if (status === 200) {
+        const body = output.slice(0, marker.index);
+        manifest = JSON.parse(body);
+        baseUrl = candidate.replace(/\\/?$/, '/');
+        break;
+      }
+    } catch (error) {
+      probeResults.push(candidate + ' -> request error: ' + msg(error));
     }
   }
-  if (!mr) throw new Error('Could not access a public app manifest: ' + probeResults.join('; '));
-  const manifest = await mr.json();
+  if (!manifest) throw new Error('Could not access a public app manifest: ' + probeResults.join('; '));
   if (!Array.isArray(manifest) || manifest.length !== 58) throw new Error('Expected 58 app entries; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));
   catalogueCount = manifest.length;
   if (new Set(manifest.map(function (a) { return a.id; })).size !== manifest.length) throw new Error('Duplicate app IDs in live manifest');
