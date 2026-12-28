@@ -258,6 +258,13 @@ try {
   const browserUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
   for (const candidate of candidates) {
     const manifestUrl = new URL('app-thumbnails/manifest.json', candidate);
+    const loopbackHttp = manifestUrl.protocol === 'http:' &&
+      (manifestUrl.hostname === 'localhost' || manifestUrl.hostname === '127.0.0.1' || manifestUrl.hostname === '[::1]' || manifestUrl.hostname === '::1');
+    if (manifestUrl.protocol !== 'https:' && !loopbackHttp) {
+      probeResults.push(candidate + ' -> rejected non-HTTPS public origin');
+      continue;
+    }
+    const allowedProtocol = loopbackHttp ? '=http' : '=https';
     try {
       // Use the same HTTPS/curl request profile as the production deployment
       // smoke test. Cloudflare bot filtering may challenge Node/Undici fetch
@@ -268,7 +275,7 @@ try {
         '--connect-timeout', '10', '--max-time', '20',
         '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
         '--max-filesize', '1048576',
-        '--proto', '=https', '--proto-redir', '=https',
+        '--proto', allowedProtocol, '--proto-redir', allowedProtocol,
         '--user-agent', browserUserAgent,
         '--header', 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
         '--header', 'Accept-Language: en-US,en;q=0.9',
