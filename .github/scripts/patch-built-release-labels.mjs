@@ -11,7 +11,20 @@ const version = String(pkg.version || '');
 assert.match(version, /^\d+\.\d+\.\d+$/, 'Production package version must be semantic.');
 const currentPageLabel = 'CURIOID v' + version;
 const currentControlLabel = 'CURIOID / WEBSITE CONTROL v' + version;
-const labelPattern = /CURIOID\s*\/\s*WEBSITE CONTROL\s+v\d+\.\d+\.\d+|CURIOID v\d+\.\d+\.\d+/g;
+
+const gap = '(?:\\s|&nbsp;|&#160;|&#xA0;|<[^>]*>)*';
+const gapPlus = '(?:\\s|&nbsp;|&#160;|&#xA0;|<[^>]*>)+';
+const releaseLabelPattern = new RegExp(
+  '(CURIOID' + gap + '/' + gap + 'WEBSITE' + gapPlus + 'CONTROL' + gapPlus + 'v|' +
+  'CURIOID' + gapPlus + 'v)' + gap + '(\\d+\\.\\d+\\.\\d+)',
+  'gi',
+);
+const visibleLabelPattern = /CURIOID\s*\/\s*WEBSITE CONTROL\s+v\d+\.\d+\.\d+|CURIOID v\d+\.\d+\.\d+/gi;
+const currentVisibleLabelPattern = new RegExp(
+  'CURIOID\\s*(?:/\\s*WEBSITE\\s+CONTROL)?\\s+v' +
+    version.replace(/[.*+?^\${}()|[\\]\\\\]/g, '\\\\$&'),
+  'i',
+);
 
 function collectHtml(directory, files = []) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
@@ -22,44 +35,50 @@ function collectHtml(directory, files = []) {
   return files;
 }
 
+function visibleText(html) {
+  return html
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;|&#xA0;/gi, ' ')
+    .replace(/\s+/g, ' ');
+}
+
 const files = collectHtml(dist);
 let updatedFiles = 0;
 let updatedLabels = 0;
 const stale = [];
 
-// The shared site footer can be emitted without its source label when its
-// partial comes from the separately built legacy shell. Restore it explicitly
-// in the compiled homepage so the visible release cannot remain stale.
+// Some legacy page footers are injected independently of the Astro layout.
+// Stamp the visible homepage footer when it is genuinely absent, but do not
+// duplicate a label merely because its text is split across nested spans.
 const homepagePath = path.join(dist, 'index.html');
 let homepage = fs.readFileSync(homepagePath, 'utf8');
-if (!homepage.includes(currentPageLabel) && !homepage.includes(currentControlLabel)) {
+if (!currentVisibleLabelPattern.test(visibleText(homepage))) {
   const footerClose = homepage.lastIndexOf('</footer>');
   assert.ok(footerClose >= 0, 'Homepage footer is missing; cannot stamp the current visible release label.');
-  const labelMarkup = '<small class="site-footer-version">CURIOID / WEBSITE CONTROL v' +
-    version + '</small>';
+  const labelMarkup = '<small class="site-footer-version">' + currentControlLabel + '</small>';
   homepage = homepage.slice(0, footerClose) + labelMarkup + homepage.slice(footerClose);
   fs.writeFileSync(homepagePath, homepage, 'utf8');
   updatedFiles += 1;
   updatedLabels += 1;
 }
+
 for (const file of files) {
   const original = fs.readFileSync(file, 'utf8');
-  const matches = [...original.matchAll(labelPattern)];
-  if (!matches.length) continue;
   let localUpdates = 0;
-  const updated = original.replace(labelPattern, match => {
-    const replacement = match.startsWith('CURIOID / WEBSITE CONTROL')
-      ? currentControlLabel
-      : currentPageLabel;
-    if (match !== replacement) localUpdates += 1;
-    return replacement;
+  const updated = original.replace(releaseLabelPattern, (whole, prefix, oldVersion) => {
+    if (oldVersion !== version) localUpdates += 1;
+    return prefix + version;
   });
   if (updated !== original) {
     fs.writeFileSync(file, updated, 'utf8');
     updatedFiles += 1;
     updatedLabels += localUpdates;
   }
-  for (const match of updated.matchAll(labelPattern)) {
+  const text = visibleText(updated);
+  for (const match of text.matchAll(visibleLabelPattern)) {
     if (match[0] !== currentPageLabel && match[0] !== currentControlLabel) {
       stale.push(path.relative(dist, file).split(path.sep).join('/') + ': ' + match[0]);
     }
@@ -77,8 +96,8 @@ for (const relative of required) {
   assert.ok(fs.existsSync(absolute), 'Required versioned production page is missing: ' + relative);
   const html = fs.readFileSync(absolute, 'utf8');
   assert.ok(
-    html.includes(currentPageLabel) || html.includes(currentControlLabel),
-    'Required production page does not display the current release label: ' + relative,
+    currentVisibleLabelPattern.test(visibleText(html)),
+    'Required production page does not visibly display the current release label: ' + relative,
   );
 }
 assert.deepEqual(stale, [], 'Stale release labels remain in compiled HTML: ' + stale.join('; '));
