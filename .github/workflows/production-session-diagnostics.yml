@@ -30,7 +30,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -90,7 +90,7 @@ jobs:
 
       - name: Upload live performance and Health Check report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: curioid-production-session-report
           path: production-session-report/
@@ -110,7 +110,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -135,7 +135,7 @@ jobs:
 
       - name: Upload per-app accessibility and runtime report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: curioid-live-app-entry-report
           path: production-app-entry-report/
