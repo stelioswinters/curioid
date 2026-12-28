@@ -161,9 +161,18 @@ function replaceExact(source, before, after, label) {
 function injectAppStyle(relative, cssText) {
   editOutput(relative, html => {
     const marker = 'curioid-a11y-' + relative.replace(/[^a-z0-9]+/gi, '-');
-    if (html.includes('id="' + marker + '"')) return html;
+    const opening = '<style id="' + marker + '">';
+    const existingIndex = html.indexOf(opening);
+    if (existingIndex >= 0) {
+      const contentStart = existingIndex + opening.length;
+      const styleEnd = html.indexOf('</style>', contentStart);
+      if (styleEnd < 0) throw new Error('Existing accessibility style is malformed: ' + relative);
+      const existingCss = html.slice(contentStart, styleEnd);
+      const additions = String(cssText || '').split(/\n/).map(rule => rule.trim()).filter(rule => rule && !existingCss.includes(rule));
+      return additions.length ? html.slice(0, styleEnd) + '\n' + additions.join('\n') + html.slice(styleEnd) : html;
+    }
     if (!html.includes('</head>')) throw new Error('Cannot add accessibility CSS without </head>: ' + relative);
-    const style = '<style id="' + marker + '">.curioid-a11y-title{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}\n' + cssText + '\n</style>';
+    const style = opening + '.curioid-a11y-title{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}\n' + cssText + '\n</style>';
     return html.replace('</head>', style + '</head>');
   }, 'inject app accessibility CSS');
 }
