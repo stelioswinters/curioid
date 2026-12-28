@@ -1,11 +1,11 @@
 # CURIOID
 
-The curious side of the internet.
-
-- Live site: https://curioid.pages.dev/
+- Primary live site: https://stelioswinters.com/curioid/
+- Cloudflare Pages alias: https://curioid.pages.dev/
 - GitHub source: https://github.com/stelioswinters/curioid
-- Cloudflare Pages production branch: `main`
-- App routes use the hostname root: `/apps/<app-id>/`
+- Primary custom-domain publisher: GitHub Actions workflow `Deploy CURIOID`
+- Cloudflare Pages publisher: Cloudflare Pages project `curioid`, production branch `main`
+- App routes: `/apps/<app-id>/`
 - Workbench: `/workbench/`
 
-Production commits are published by the connected Cloudflare Pages Git integration. The full build, browser acceptance, and release notes are documented in [CURIOID-PAGES.md](CURIOID-PAGES.md).
+The two live URLs are separate publishing targets. The custom-domain site uses the `/curioid/` path and the `curioid-edge-security` Worker. The Pages alias uses hostname-root routes and the generated Pages middleware.
