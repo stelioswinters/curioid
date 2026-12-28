@@ -84,7 +84,7 @@ if (dynamicWorkerPages.length < 50) {
 const executableScriptHashes = new Set();
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
-  for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)) {
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     if (!isExecutableInlineScript(match[1])) continue;
     executableScriptHashes.add('sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64'));
   }
