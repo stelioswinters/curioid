@@ -417,10 +417,6 @@ jobs:
             sed -n '1,12p' "$header_file" || true
             [[ "$status" == "200" ]] || { echo "::error::Version probe failed for /${route}"; exit 1; }
             grep -Fq "CURIOID v${site_version}" "$tmp_file" || { echo "::error::Current release marker missing from /${route}"; exit 1; }
-            if grep -q 'CURIOID v0.3.642' "$tmp_file"; then
-              echo "::error::Stale release marker still served by /${route}"
-              exit 1
-            fi
           done
 
           homepage_probe_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$tmp_file" --write-out '%{http_code}' "${site_base}?curioid_release=$GITHUB_SHA" || true)"
