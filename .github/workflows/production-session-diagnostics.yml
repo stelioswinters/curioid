@@ -53,19 +53,7 @@ jobs:
           CURIOID_RELEASE_WAIT_MS: '1200000'
         run: |
           set -Eeuo pipefail
-          set +e
           node .github/scripts/production-session-audit.mjs https://stelioswinters.com/curioid/
-          session_status=$?
-          AUDIT_OUTPUT_DIR=production-session-report/live-app-entry \
-            node .github/scripts/live-app-entry-audit.mjs https://stelioswinters.com/curioid/
-          app_entry_status=$?
-          set -e
-          echo "Production-session status: $session_status"
-          echo "Live app-entry status: $app_entry_status"
-          if [[ "$session_status" -ne 0 || "$app_entry_status" -ne 0 ]]; then
-            echo "::error::One or more production diagnostics failed. Both the session and per-app audits were executed and their reports will be retained."
-            exit 1
-          fi
 
       - name: Extract release build patches for focused regression review
         shell: bash
@@ -106,5 +94,58 @@ jobs:
         with:
           name: curioid-production-session-report
           path: production-session-report/
+          if-no-files-found: warn
+          retention-days: 30
+
+
+  live-app-entry:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    name: Audit every live CURIOID app independently
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out the exact release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright and Chromium
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/curioid-app-browser"
+          cd "$RUNNER_TEMP/curioid-app-browser"
+          npm init -y
+          npm install --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+
+      - name: Audit all 58 live apps, including mobile and accessibility
+        shell: bash
+        env:
+          PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json
+          AUDIT_OUTPUT_DIR: production-app-entry-report
+        run: |
+          set -Eeuo pipefail
+          node .github/scripts/live-app-entry-audit.mjs https://stelioswinters.com/curioid/
+
+      - name: Add app audit summary
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f production-app-entry-report/summary.md ]]; then
+            cat production-app-entry-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload per-app accessibility and runtime report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: curioid-live-app-entry-report
+          path: production-app-entry-report/
           if-no-files-found: warn
           retention-days: 30
