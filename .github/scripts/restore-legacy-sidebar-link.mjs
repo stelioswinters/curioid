@@ -45,23 +45,36 @@ function collect(directory) {
       if (!href || !/^https:\/\//i.test(href)) continue;
       let url;
       try { url = new URL(href.replace(/&amp;/gi, '&')); } catch { continue; }
-      if (url.pathname.replace(/\\/+$/, '').toLowerCase().startsWith('/curioid')) continue; // Do not mistake the CURIOID host path for the personal site.
+      const pathLower = url.pathname.toLowerCase();
+      if (pathLower === '/curioid' || pathLower.startsWith('/curioid/')) continue;
 
       const close = source.indexOf('</a', anchor.lastIndex);
       if (close < 0) continue;
       const inner = source.slice(anchor.lastIndex, close);
-      const label = cleanText(inner) || tag.match(/\baria-label\s*=\s*(["'])(.*?)\1/i)?.[2] || '';
+      const ariaLabel = tag.match(/aria-label\s*=\s*(["'])(.*?)\1/i)?.[2] || '';
+      const label = cleanText(inner) || ariaLabel;
       const before = source.slice(Math.max(0, match.index - 850), match.index).toLowerCase();
       const after = source.slice(close, Math.min(source.length, close + 350)).toLowerCase();
       const context = before + ' ' + tag.toLowerCase() + ' ' + after;
-      const semanticText = (label + ' ' + (tag.match(/\\baria-label\\s*=\\s*(["'])(.*?)\\1/i)?.[2] || '')).toLowerCase();
-      const personalLabel = /stelios\\s*winters|personal|my\\s+(?:own\\s+)?website|my\\s+site|portfolio|visit my (?:site|website)/i.test(semanticText);
-      const personalContext = /personal\\s+(?:website|site)|my\\s+(?:own\\s+)?website|my\\s+site|portfolio|owner(?:'s)? website|visit my (?:site|website)/i.test(context);
-      if (!personalLabel && !personalContext) continue;
-      const sidebarWeight = /sidebar|side-nav|navigation-footer|sidebar-footer/.test(context) ? 70 : 0;
-      const footerWeight = /footer/.test(context) ? 25 : 0;
-      const personalWeight = personalContext ? 60 : 0;
-      const labelWeight = personalLabel ? 70 : 0;
+      const normalize = value => String(value).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      const normalizedLabel = normalize(label + ' ' + ariaLabel);
+      const normalizedContext = normalize(context);
+      const personalLabelTerms = ['stelios winters', 'personal website', 'personal site', 'my website', 'my own website', 'my site', 'portfolio', 'visit my website', 'visit my site'];
+      const personalContextTerms = ['personal website', 'personal site', 'my website', 'my own website', 'my site', 'owner website', 'owner personal site', 'portfolio', 'visit my website', 'visit my site'];
+      const personalLabel = personalLabelTerms.some(term => normalizedLabel.includes(term));
+      const personalContext = personalContextTerms.some(term => normalizedContext.includes(term));
+      const sidebarContext = ['sidebar', 'side nav', 'navigation footer', 'sidebar footer'].some(term => normalizedContext.includes(term));
+      const genericWebsiteLabel = ['website', 'my website', 'personal website', 'portfolio', 'visit website', 'visit my website'].includes(normalizedLabel);
+      const ownerRootLink =
+        (url.hostname === 'stelioswinters.com' || url.hostname === 'www.stelioswinters.com') &&
+        (url.pathname === '/' || url.pathname === '') &&
+        sidebarContext;
+      if (!personalLabel && !personalContext && !ownerRootLink && !(sidebarContext && genericWebsiteLabel)) continue;
+
+      const sidebarWeight = sidebarContext ? 70 : 0;
+      const footerWeight = normalizedContext.includes('footer') ? 25 : 0;
+      const personalWeight = personalContext || ownerRootLink ? 65 : 0;
+      const labelWeight = personalLabel ? 70 : genericWebsiteLabel ? 35 : 0;
       const score = legacyWeight + fileWeight + sidebarWeight + footerWeight + personalWeight + labelWeight;
       candidates.push({
         href: url.origin + url.pathname + url.search + url.hash,
@@ -85,7 +98,7 @@ const pool = legacyCandidates.length ? legacyCandidates : candidates;
 pool.sort((a, b) => b.score - a.score || a.source.localeCompare(b.source));
 const best = pool[0];
 if (!best) {
-  throw new Error('No clearly labelled external personal-site link was found in the extracted legacy website sources. Refusing to invent or replace its destination.');
+  throw new Error('No clearly labelled external personal-site link was found in the extracted legacy website sources (the /curioid/ application path is explicitly excluded). Refusing to invent or replace its destination.');
 }
 const selectedUrl = new URL(best.href);
 if (selectedUrl.protocol !== 'https:' || selectedUrl.pathname.replace(/\\/+$/, '').toLowerCase().startsWith('/curioid')) {
