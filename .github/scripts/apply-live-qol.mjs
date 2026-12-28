@@ -176,6 +176,76 @@ function injectAppStyle(relative, cssText) {
     return html.replace('</head>', style + '</head>');
   }, 'inject app accessibility CSS');
 }
+// Harden static diagnostic reads against transient edge/cache failures. These
+// are version-pinned same-origin assets, so a normal browser-cache read is safe;
+// retry transient network/429/5xx failures once through a cache reload. Persistent
+// failures remain failures and are still surfaced by the Health Check.
+editOutput('runtime/diagnostics/health-check.js', source => {
+  const marker = "  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));";
+  const helper = marker + `
+  const fetchDiagnosticAsset = async input => {
+    let lastError = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const response = await fetch(input, {
+          cache: attempt === 0 ? 'default' : 'reload',
+          credentials: 'same-origin',
+          redirect: 'follow',
+          signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS)
+        });
+        if ((response.status === 408 || response.status === 429 || response.status >= 500) && attempt < 2) {
+          try { await response.body?.cancel(); } catch { }
+          await sleep(250 * (attempt + 1));
+          continue;
+        }
+        return response;
+      } catch (error) {
+        lastError = error;
+        if (attempt === 2) throw error;
+        await sleep(250 * (attempt + 1));
+      }
+    }
+    throw lastError || new Error('Diagnostic asset request failed after bounded retries.');
+  };`;
+  if (source.includes('const fetchDiagnosticAsset = async input =>')) {
+    return source;
+  }
+  let next = replaceExact(source, marker, helper, 'install bounded diagnostic asset fetch');
+  const replacements = [
+    {
+      before: "await fetch(url.href, { cache:'no-store', credentials:'same-origin', redirect:'follow', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) })",
+      after: "await fetchDiagnosticAsset(url.href)",
+      count: 1,
+      label: 'Control Panel and Health Check loader fetch'
+    },
+    {
+      before: "manifestResponse = await fetch(manifestUrl, { cache: 'no-store', credentials: 'same-origin' });",
+      after: "manifestResponse = await fetchDiagnosticAsset(manifestUrl);",
+      count: 1,
+      label: 'app thumbnail manifest fetch'
+    },
+    {
+      before: "await fetch(link.href, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) })",
+      after: "await fetchDiagnosticAsset(link.href)",
+      count: 2,
+      label: 'PWA manifest fetch'
+    },
+    {
+      before: "await fetch(url, { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) })",
+      after: "await fetchDiagnosticAsset(url)",
+      count: 1,
+      label: 'PWA raster icon fetch'
+    }
+  ];
+  for (const item of replacements) {
+    const found = next.split(item.before).length - 1;
+    if (found !== item.count) throw new Error(item.label + ': expected ' + item.count + ' exact fetch call(s), found ' + found);
+    next = next.split(item.before).join(item.after);
+  }
+  console.log('Health Check static asset probes now use browser-cache-first bounded retries; persistent errors remain visible.');
+  return next;
+}, 'resilient Health Check static asset probes');
+
 function addHiddenHeading(relative, title, mainClass) {
   editOutput(relative, html => {
     if (/<h1(?:\s|>)/i.test(html)) return html;
