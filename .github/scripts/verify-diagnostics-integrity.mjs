@@ -280,8 +280,15 @@ if (distMode) {
       catch { throw new Error('Invalid SRI asset URL in ' + pageRelative + ': ' + reference); }
       if (url.origin !== origin || !url.pathname) continue;
       let localPath;
-      try { localPath = path.resolve(assetRoot, '.' + decodeURIComponent(url.pathname)); }
-      catch { throw new Error('Invalid encoded SRI asset URL in ' + pageRelative + ': ' + reference); }
+      try {
+        const assetPathname = process.argv.includes('--worker-policy') &&
+          (url.pathname === '/curioid' || url.pathname.startsWith('/curioid/'))
+          ? url.pathname.slice('/curioid'.length) || '/'
+          : url.pathname;
+        localPath = path.resolve(assetRoot, '.' + decodeURIComponent(assetPathname));
+      } catch {
+        throw new Error('Invalid encoded SRI asset URL in ' + pageRelative + ': ' + reference);
+      }
       if (localPath !== assetRoot && !localPath.startsWith(rootPrefix)) continue;
       if (!fs.existsSync(localPath) || !fs.statSync(localPath).isFile()) {
         missingSriAssets += 1;
