@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const policyPath = path.join(dist, 'edge-security-policy.json');
+const headersPath = path.join(dist, '_headers');
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const appAllowlistPath = path.join(scriptDirectory, 'live-app-style-csp-allowlist.json');
 const stillwaterHashes = [
@@ -97,6 +98,32 @@ for (const hash of stillwaterHashes) {
   if (!globalCsp.includes(hash)) throw new Error('Global edge CSP is missing an approved Stillwater style hash: ' + hash);
 }
 globalRule.headers['Content-Security-Policy'] = globalCsp;
+
+// Preserve the exact observed Stillwater style hashes in the static hosting
+// source of truth as well as the derived edge policy. The final release exporter
+// rebuilds edge-security-policy.json from _headers later in the build.
+if (!fs.existsSync(headersPath)) throw new Error('Production _headers is missing: ' + headersPath);
+const headerLines = fs.readFileSync(headersPath, 'utf8').split(/\r?\n/);
+let activeHeaderPattern = null;
+let rootStyleHeaderUpdated = false;
+let rootStyleHeaderAdditions = 0;
+for (let index = 0; index < headerLines.length; index += 1) {
+  const rawLine = headerLines[index];
+  if (!rawLine.trim() || rawLine.trimStart().startsWith('#')) continue;
+  if (!/^\s/.test(rawLine)) {
+    activeHeaderPattern = rawLine.trim();
+    continue;
+  }
+  const match = rawLine.match(/^(\s*)([^:]+):(\s*)(.*)$/);
+  if (!match || activeHeaderPattern !== '/*' || match[2].trim().toLowerCase() !== 'content-security-policy') continue;
+  const updated = extendDirective(match[4], 'style-src-elem', stillwaterHashes);
+  headerLines[index] = match[1] + match[2] + ':' + match[3] + updated.policy;
+  rootStyleHeaderUpdated = true;
+  rootStyleHeaderAdditions += updated.added;
+}
+if (!rootStyleHeaderUpdated) throw new Error('Global /* _headers CSP has no Content-Security-Policy directive.');
+fs.writeFileSync(headersPath, headerLines.join('\n'), 'utf8');
+console.log('Added ' + rootStyleHeaderAdditions + ' exact Stillwater style hash(es) to the global _headers CSP.');
 
 const htmlTargets = [
   path.join(dist, 'games/stillwater.html'),
@@ -219,7 +246,16 @@ policy.source = '_headers plus exact Stillwater and app style hash allowlists';
 policy.fingerprint = createHash('sha256')
   .update(JSON.stringify({ version: policy.version, source: policy.source, rules: policy.rules }))
   .digest('hex');
-fs.writeFileSync(policyPath, JSON.stringify(policy) + '\n', 'utf8');
+const serializedPolicy = JSON.stringify(policy) + '\n';
+fs.writeFileSync(policyPath, serializedPolicy, 'utf8');
+
+// The immutable release policy must contain the same Stillwater and app-route
+// CSP rules as edge-security-policy.json, including after the final header export.
+const releaseCommit = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || '';
+if (/^[a-f0-9]{40,64}$/i.test(releaseCommit)) {
+  const immutablePolicyPath = path.join(dist, 'edge-security-policy-' + releaseCommit.toLowerCase() + '.json');
+  fs.writeFileSync(immutablePolicyPath, serializedPolicy, 'utf8');
+}
 
 console.log(
   'Worker-backed CSP policy verified: ' + updatedGlobal.added +
