@@ -52,10 +52,11 @@ function syncVisibleReleaseLabels() {
   }
 
   const currentLabel = 'CURIOID v' + releaseVersion;
-  const releaseLabelPattern = /CURIOID(?:\s*\/\s*WEBSITE CONTROL)?\s+v\d+\.\d+\.\d+/g;
-  const normalizeReleaseLabel = match => /^CURIOID\s*\/\s*WEBSITE CONTROL/i.test(match)
-    ? 'CURIOID / WEBSITE CONTROL v' + releaseVersion
-    : 'CURIOID v' + releaseVersion;
+  // Some legacy footer labels are split across nested spans. Match from the
+  // CURIOID prefix through the version across markup boundaries, then replace
+  // only the version token so the original HTML structure remains intact.
+  const releaseLabelPattern = /CURIOID[\s\S]{0,180}?v\d+\.\d+\.\d+/gi;
+  const normalizeReleaseLabel = match => match.replace(/v\d+\.\d+\.\d+/i, 'v' + releaseVersion);
   const sourceRoots = [
     { name: 'src', absolute: path.join(projectRoot, 'src') },
     { name: 'public', absolute: path.join(projectRoot, 'public') },
