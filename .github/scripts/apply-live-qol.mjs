@@ -618,6 +618,7 @@ const faceMachineHitTargetRuntime = String.raw`(() => {
   let queued = false;
   let observer = null;
   let observedSvgRoots = new WeakSet();
+  let pageShowBound = false;
 
   const round = value => Math.round(value * 1000) / 1000;
 
@@ -750,13 +751,17 @@ const faceMachineHitTargetRuntime = String.raw`(() => {
     document.addEventListener('input', schedule, true);
     document.addEventListener('animationend', schedule, true);
     document.addEventListener('transitionend', schedule, true);
-    window.addEventListener('pageshow', event => {
-      if (event.persisted) {
-        observer = null;
-        observedSvgRoots = new WeakSet();
-        start();
-      }
-    });
+    if (!pageShowBound) {
+      window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+          if (observer) observer.disconnect();
+          observer = null;
+          observedSvgRoots = new WeakSet();
+          start();
+        }
+      });
+      pageShowBound = true;
+    }
     window.addEventListener('pagehide', () => {
       if (observer) observer.disconnect();
       window.removeEventListener('resize', schedule);
