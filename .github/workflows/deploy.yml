@@ -246,6 +246,8 @@ jobs:
           node ../../.github/scripts/patch-built-release-labels.mjs dist
           node --check ../../.github/scripts/patch-inline-script-csp.mjs
           node ../../.github/scripts/patch-inline-script-csp.mjs dist
+          node --check ../../.github/scripts/export-edge-security-policy.mjs
+          node ../../.github/scripts/export-edge-security-policy.mjs dist
           node --check ../../.github/scripts/verify-curioid-release.mjs
           node ../../.github/scripts/verify-curioid-release.mjs .
 
