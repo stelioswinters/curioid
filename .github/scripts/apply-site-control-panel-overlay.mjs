@@ -293,7 +293,12 @@ const panelBootstrapBody = [
   "  modeToggle?.addEventListener('click', () => { requestAnimationFrame(() => { if (modeToggle.getAttribute('aria-checked') === 'true') loadPanel().catch(reportFailure); }); });",
   "})();"
 ].join(String.fromCharCode(10));
-const panelBootstrapHash = "'sha256-" + createHash('sha256').update(panelBootstrapBody, 'utf8').digest('base64') + "'";
+const panelBootstrap = '      <script is:inline>' + String.fromCharCode(10) + panelBootstrapBody + String.fromCharCode(10) + '      </script>' + String.fromCharCode(10);
+const panelScriptOpen = panelBootstrap.indexOf('>');
+const panelScriptClose = panelBootstrap.indexOf('</script>', panelScriptOpen);
+if (panelScriptOpen < 0 || panelScriptClose < 0) throw new Error('Generated Control Panel inline bootstrap script tags are malformed.');
+const panelBootstrapHtmlText = panelBootstrap.slice(panelScriptOpen + 1, panelScriptClose);
+const panelBootstrapHash = "'sha256-" + createHash('sha256').update(panelBootstrapHtmlText, 'utf8').digest('base64') + "'";
 for (const policyPath of ['public/_headers', 'src/layouts/SiteLayout.astro']) {
   let policySource = read(policyPath);
   const scriptDirective = policySource.match(/script-src 'self'[^;]*;/);
@@ -307,11 +312,10 @@ for (const policyPath of ['public/_headers', 'src/layouts/SiteLayout.astro']) {
     write(policyPath, policySource);
   }
   if (!policySource.includes(panelBootstrapHash)) {
-    throw new Error('Exact Site Control Panel bootstrap hash was not retained in ' + policyPath);
+    throw new Error('Exact generated Control Panel bootstrap text hash was not retained in ' + policyPath);
   }
 }
-console.log('Pinned the exact Site Control Panel inline bootstrap SHA-256 in the global response and document CSP: ' + panelBootstrapHash);
-const panelBootstrap = '      <script is:inline>' + String.fromCharCode(10) + panelBootstrapBody + String.fromCharCode(10) + '      </script>' + String.fromCharCode(10);
+console.log('Pinned exact generated Control Panel inline script text SHA-256 in global response and document CSP: ' + panelBootstrapHash);
 const panelScript = panelMeta + String.fromCharCode(10) + panelBootstrap;
 const footerMarker = '      <footer class="site-footer"';
 homepage = replaceOnce(homepage, footerMarker, panelScript + footerMarker, 'SRI-pinned Site Control Panel loader');
