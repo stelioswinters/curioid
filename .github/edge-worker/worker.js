@@ -117,7 +117,7 @@ async function loadReleaseRevision(requestUrl) {
       error.code = "release-marker-version";
       throw error;
     }
-    if (typeof release.commit !== "string" || !/^[a-f0-9]{40}$/i.test(release.commit)) {
+    if (typeof release.commit !== "string" || !/^[a-f0-9]{40,64}$/i.test(release.commit)) {
       const error = new Error("Production release marker commit field is invalid.");
       error.code = "release-marker-commit";
       throw error;
