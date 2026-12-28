@@ -100,8 +100,6 @@ jobs:
             node --check ../../.github/scripts/refine-homepage-output.mjs &&
             node ../../.github/scripts/refine-homepage-output.mjs dist &&
             node ../../.github/scripts/fix-curioid-canonical.mjs dist &&
-            node --check ../../.github/scripts/patch-pages-text-compression.mjs &&
-            node ../../.github/scripts/patch-pages-text-compression.mjs dist &&
             node --check ../../.github/scripts/export-edge-security-policy.mjs &&
             node ../../.github/scripts/export-edge-security-policy.mjs dist &&
             node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs &&
