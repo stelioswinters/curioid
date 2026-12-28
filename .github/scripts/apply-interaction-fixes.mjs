@@ -43,7 +43,7 @@ if (!homepage.includes('Keep Settings open so the changed switch and Expert cont
   homepage = replaceOnce(
     homepage,
     `const toggleHomepageMode = () => {\n  setHomepageMode(homepageMode === 'advanced' ? 'basic' : 'advanced');\n  if (settingsMenu?.open) {\n    settingsMenu.open = false;\n    settingsSummary?.focus();\n  }\n};\nsettingsModeToggle?.addEventListener('click', toggleHomepageMode);`,
-    `const toggleHomepageMode = (event) => {\n  event?.preventDefault();\n  setHomepageMode(homepageMode === 'advanced' ? 'basic' : 'advanced');\n  // Keep Settings open so the changed switch and Expert controls are visible.\n  if (settingsMenu) settingsMenu.open = true;\n  settingsModeToggle?.focus({ preventScroll: true });\n};\nsettingsModeToggle?.addEventListener('click', toggleHomepageMode);`,
+    `const toggleHomepageMode = (event) => {\n  event?.preventDefault();\n  setHomepageMode(homepageMode === 'advanced' ? 'basic' : 'advanced');\n  // The native details/summary default action can run after this click handler.\n  // Reopen Settings on the next frame so the selected mode stays visible.\n  requestAnimationFrame(() => {\n    if (settingsMenu) settingsMenu.open = true;\n    settingsModeToggle?.focus({ preventScroll: true });\n  });\n};\nsettingsModeToggle?.addEventListener('click', toggleHomepageMode);`,
     'keep Settings open while the user changes Basic/Expert mode',
   );
   await writeFile(homepagePath, homepage, 'utf8');
