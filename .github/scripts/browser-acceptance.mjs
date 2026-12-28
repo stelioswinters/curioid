@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 const baseUrl = process.argv[2] || 'http://127.0.0.1:4321/curioid/';
+const basePathPrefix = new URL(baseUrl).pathname.replace(/\\/+$/, '');
 const failures = [];
 const diagnostics = [];
 const recordFailure = (message) => failures.push(message);
@@ -343,9 +344,12 @@ try {
         const missingListenApps = requiredListenExperiences.filter(id =>
           !listenEntries.some(entry => entry.id === id),
         );
-        const invalidListenRoutes = listenEntries.filter(entry =>
-          !entry.sameOrigin || !entry.path.startsWith('/apps/'),
-        );
+        const invalidListenRoutes = listenEntries.filter(entry => {
+          const appRoutePath = basePathPrefix && entry.path.startsWith(basePathPrefix + '/')
+            ? entry.path.slice(basePathPrefix.length)
+            : entry.path;
+          return !entry.sameOrigin || !appRoutePath.startsWith('/apps/');
+        });
         const distinctListenRoutes = new Set(listenEntries.map(entry => entry.path).filter(Boolean));
         if (listenEntries.length !== requiredListenExperiences.length ||
             missingListenApps.length || invalidListenRoutes.length ||
