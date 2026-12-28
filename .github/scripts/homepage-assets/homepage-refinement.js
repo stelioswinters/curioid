@@ -86,6 +86,13 @@ if(allExperiencesShortcut&&!allExperiencesShortcut.dataset.behaviorReady){
   allExperiencesShortcut.dataset.behaviorReady='true';
   allExperiencesShortcut.addEventListener('click',event=>{
     event.preventDefault();
+    const appShell=document.querySelector('.app-shell');
+    const modeToggle=document.querySelector('#homepage-settings-mode-toggle');
+    if(appShell?.dataset.homepageMode!=='advanced'&&modeToggle?.getAttribute('aria-checked')!=='true'){
+      modeToggle?.click();
+    }
+    const settings=document.querySelector('#homepage-settings');
+    if(settings?.open)settings.open=false;
     for(const selector of ['#sidebar-search','#catalogue-search','#intent-app-search']){
       const input=document.querySelector(selector);
       if(input&&'value'in input&&input.value){

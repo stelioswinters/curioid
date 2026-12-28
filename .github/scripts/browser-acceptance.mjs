@@ -575,6 +575,7 @@ try {
       const box = element?.getBoundingClientRect();
       return element && box ? {
         x: Math.round(box.x),
+        y: Math.round(box.y),
         width: Math.round(box.width),
         height: Math.round(box.height),
         display: getComputedStyle(element).display,
@@ -589,6 +590,9 @@ try {
       pageContent: rect('.page-content'),
       timePicks: rect('#time-picks'),
       dailySpark: rect('#daily-spark'),
+      randomControl: rect('#random-experience'),
+      allControl: rect('#all-experiences'),
+      settingsControl: rect('#homepage-settings summary'),
     };
   });
   console.log('MOBILE HOMEPAGE LAYOUT ' + JSON.stringify(mobileLayoutMetrics));
@@ -602,6 +606,18 @@ try {
   }
   if (mobileLayoutMetrics.documentWidth > 330) {
     recordFailure('The mobile homepage must not overflow horizontally: ' + JSON.stringify(mobileLayoutMetrics));
+  }
+  const randomControl = mobileLayoutMetrics.randomControl;
+  const allControl = mobileLayoutMetrics.allControl;
+  const settingsControl = mobileLayoutMetrics.settingsControl;
+  if (!randomControl || !allControl || !settingsControl ||
+      randomControl.display === 'none' || allControl.display === 'none' || settingsControl.display === 'none' ||
+      Math.abs(randomControl.y - allControl.y) > 2 ||
+      randomControl.x + randomControl.width > allControl.x + 2 ||
+      allControl.x + allControl.width > settingsControl.x + 2) {
+    recordFailure('At 320px, RANDOM, ALL and Settings must remain visible side by side without overlap: ' + JSON.stringify({
+      randomControl, allControl, settingsControl
+    }));
   }
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(100);

@@ -157,3 +157,34 @@
   outline:2px solid var(--acid);
   outline-offset:3px;
 }
+
+
+/* Keep RANDOM, ALL and Settings side by side at phone widths. */
+@media(max-width:560px){
+  .topbar{
+    display:grid!important;
+    grid-template-columns:auto auto auto!important;
+    justify-content:end!important;
+    align-items:center!important;
+    flex-wrap:nowrap!important;
+    gap:8px!important;
+  }
+  .random-experience-button:not(.all-experiences-button){
+    grid-column:1!important;
+    grid-row:1!important;
+    justify-self:end!important;
+    margin-left:0!important;
+  }
+  .all-experiences-button{
+    grid-column:2!important;
+    grid-row:1!important;
+    justify-self:end!important;
+    margin-left:0!important;
+  }
+  .settings-menu{
+    grid-column:3!important;
+    grid-row:1!important;
+    justify-self:end!important;
+    margin-left:0!important;
+  }
+}
