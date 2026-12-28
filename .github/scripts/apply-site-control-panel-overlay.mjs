@@ -293,6 +293,24 @@ const panelBootstrapBody = [
   "  modeToggle?.addEventListener('click', () => { requestAnimationFrame(() => { if (modeToggle.getAttribute('aria-checked') === 'true') loadPanel().catch(reportFailure); }); });",
   "})();"
 ].join(String.fromCharCode(10));
+const panelBootstrapHash = "'sha256-" + createHash('sha256').update(panelBootstrapBody, 'utf8').digest('base64') + "'";
+for (const policyPath of ['public/_headers', 'src/layouts/SiteLayout.astro']) {
+  let policySource = read(policyPath);
+  const scriptDirective = policySource.match(/script-src 'self'[^;]*;/);
+  if (!scriptDirective) throw new Error('Parent Content-Security-Policy script-src directive is missing from ' + policyPath);
+  const existingHashes = new Set(scriptDirective[0].match(/'sha256-[^']+'/g) || []);
+  if (!existingHashes.has(panelBootstrapHash)) {
+    policySource = policySource.replace(
+      scriptDirective[0],
+      scriptDirective[0].replace(/;$/, ' ' + panelBootstrapHash + ';')
+    );
+    write(policyPath, policySource);
+  }
+  if (!policySource.includes(panelBootstrapHash)) {
+    throw new Error('Exact Site Control Panel bootstrap hash was not retained in ' + policyPath);
+  }
+}
+console.log('Pinned the exact Site Control Panel inline bootstrap SHA-256 in the global response and document CSP: ' + panelBootstrapHash);
 const panelBootstrap = '      <script is:inline>' + String.fromCharCode(10) + panelBootstrapBody + String.fromCharCode(10) + '      </script>' + String.fromCharCode(10);
 const panelScript = panelMeta + String.fromCharCode(10) + panelBootstrap;
 const footerMarker = '      <footer class="site-footer"';
