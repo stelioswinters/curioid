@@ -14,8 +14,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: curioid-production-session-diagnostics-${{ github.event.workflow_run.head_sha || github.sha }}
-  cancel-in-progress: false
+  # Diagnostics are read-only. Keep only the newest live-release audit so
+  # successive deployments cannot produce overlapping mixed-version reports.
+  group: curioid-production-session-diagnostics
+  cancel-in-progress: true
 
 jobs:
   production-session:
