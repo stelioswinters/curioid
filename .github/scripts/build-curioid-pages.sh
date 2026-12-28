@@ -110,9 +110,8 @@ node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite Pages URLs to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
 node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
 run_logged "Restore Cloudflare edge compression for text assets" node "$ROOT/.github/scripts/patch-pages-text-compression.mjs" dist
-node --check ../../.github/scripts/patch-stillwater-csp.mjs
-run_logged "Allow only observed Stillwater style hashes" node ../../.github/scripts/patch-stillwater-csp.mjs dist
-run_logged "Re-export Pages edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
+node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
+run_logged "Allow exact Stillwater style hashes in generated Pages policy" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
 
 node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
 run_logged "Enhance compiled performance and image diagnostics" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
@@ -144,6 +143,8 @@ run_logged "Raise homepage settings checkbox targets to 24px" node "$ROOT/.githu
 echo "=== START: Final production release finalization ==="
 run_logged "Check protected output cleanup script syntax" node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
 run_logged "Normalize protected DUO copies and generated output text" node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
+node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
+run_logged "Re-seal Stillwater CSP after final output cleanup" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
 run_logged "Check production release marker script syntax" node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
 run_logged "Stamp exact production release marker" node "$ROOT/.github/scripts/write-production-release-marker.mjs" dist
 run_logged "Check Pages security middleware generator syntax" node --check "$ROOT/.github/scripts/write-pages-security-middleware.mjs"
@@ -152,7 +153,7 @@ test -s "$ROOT/functions/_middleware.js" || { echo "Generated Pages middleware i
 run_logged "Check generated Pages middleware syntax" node --check "$ROOT/functions/_middleware.js"
 run_logged "Final production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
-run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
+run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 run_logged "Verify homepage interaction dismissal SRI pin" node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
 run_logged "Verify lazy Control Panel bootstrap and static cache strategy" node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); if (!h.includes("CURIOID_LAZY_CONTROL_PANEL_LOADER_V1") || !h.includes("data-panel-sri=")) throw new Error("Homepage does not contain the SRI-pinned lazy Control Panel bootstrap."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); if (!sw.includes("CURIOID_CACHE_FIRST_STATIC_V1")) throw new Error("The live static-cache strategy is missing.");'
 
