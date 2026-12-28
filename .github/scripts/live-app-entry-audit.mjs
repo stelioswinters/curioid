@@ -55,12 +55,19 @@ async function inspect(page) {
         ttfbMs:Math.round(Math.max(0,(entry.responseStart||0)-(entry.requestStart||0))),
         downloadMs:Math.round(Math.max(0,(entry.responseEnd||0)-(entry.responseStart||0)))};
     });
-    const lcp=performance.getEntriesByType('largest-contentful-paint')||[];
-    const shifts=performance.getEntriesByType('layout-shift')||[];
+    const observedPerformance=window.__curioidCspCapture&&window.__curioidCspCapture.performance||{};
+    const lcp=observedPerformance.lcp?.length?observedPerformance.lcp:(performance.getEntriesByType('largest-contentful-paint')||[]);
+    const shifts=observedPerformance.layoutShifts?.length?observedPerformance.layoutShifts:(performance.getEntriesByType('layout-shift')||[]);
     const cls=shifts.filter(function(entry){return !entry.hadRecentInput;}).reduce(function(sum,entry){return sum+(entry.value||0);},0);
-    const events=(performance.getEntriesByType('event')||[]).filter(function(entry){return entry.interactionId>0&&Number.isFinite(entry.duration);}).map(function(entry){return entry.duration;}).sort(function(a,b){return a-b;});
-    const p75=events.length?events[Math.min(events.length-1,Math.ceil(events.length*.75)-1)]:null;
-    const animationFrames=(performance.getEntriesByType('long-animation-frame')||[]).sort(function(a,b){return b.duration-a.duration;});
+    const eventEntries=observedPerformance.eventTiming?.length?observedPerformance.eventTiming:(performance.getEntriesByType('event')||[]);
+    const interactionDurations=new Map();
+    eventEntries.forEach(function(entry){
+      const id=entry.interactionId||0;
+      if(id>0&&Number.isFinite(entry.duration))interactionDurations.set(id,Math.max(interactionDurations.get(id)||0,entry.duration));
+    });
+    const interactions=Array.from(interactionDurations.values()).sort(function(a,b){return a-b;});
+    const p75=interactions.length?interactions[Math.min(interactions.length-1,Math.ceil(interactions.length*.75)-1)]:null;
+    const animationFrames=(observedPerformance.longAnimationFrames?.length?observedPerformance.longAnimationFrames:(performance.getEntriesByType('long-animation-frame')||[])).sort(function(a,b){return b.duration-a.duration;});
     const worstFrames=animationFrames.slice(0,5).map(function(frame){
       return {durationMs:Math.round(frame.duration||0),blockingMs:Math.round(frame.blockingDuration||0),
         scripts:(frame.scripts||[]).slice(0,4).map(function(script){return {source:script.sourceURL||'',function:script.sourceFunctionName||'',invoker:script.invoker||'',
@@ -69,7 +76,7 @@ async function inspect(page) {
     const navigation=performance.getEntriesByType('navigation')[0]||null;
     const performanceSummary={
       lcpMs:lcp.length?Math.round(lcp[lcp.length-1].startTime):null,cls:Number(cls.toFixed(4)),
-      interactionP75Ms:p75==null?null:Math.round(p75),interactionSamples:events.length,
+      interactionP75Ms:p75==null?null:Math.round(p75),interactionSamples:interactions.length,eventTimingEntries:eventEntries.length,
       longAnimationFrameCount:animationFrames.length,blockingFrameCount:animationFrames.filter(function(frame){return (frame.blockingDuration||0)>=50;}).length,
       worstFrames:worstFrames,sameOriginResourceCount:resources.length,
       sameOriginTransferBytes:resources.reduce(function(sum,entry){return sum+(entry.transferSize||0);},0),
@@ -265,7 +272,44 @@ try {
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
     await context.addInitScript(function () {
       if (Object.prototype.hasOwnProperty.call(window, '__curioidCspCapture')) return;
-      const capture = { events: [], styleElements: [], styleAttributes: [] };
+      const capture = { events: [], styleElements: [], styleAttributes: [], performance: { lcp: [], layoutShifts: [], eventTiming: [], longAnimationFrames: [], unsupported: [] } };
+      function observePerformance(type, key, options) {
+        try {
+          const observer = new PerformanceObserver(function (list) {
+            const target = capture.performance[key];
+            list.getEntries().forEach(function (entry) {
+              if (target.length >= 500) return;
+              const record = {
+                startTime: Number(entry.startTime || 0),
+                duration: Number(entry.duration || 0),
+                value: Number(entry.value || 0),
+                hadRecentInput: Boolean(entry.hadRecentInput),
+                interactionId: Number(entry.interactionId || 0),
+                renderTime: Number(entry.renderTime || 0),
+                loadTime: Number(entry.loadTime || 0),
+                blockingDuration: Number(entry.blockingDuration || 0),
+                scripts: Array.from(entry.scripts || []).slice(0, 4).map(function (script) {
+                  return {
+                    sourceURL: script.sourceURL || '',
+                    sourceFunctionName: script.sourceFunctionName || '',
+                    invoker: script.invoker || '',
+                    duration: Number(script.duration || 0),
+                    forcedStyleAndLayoutDuration: Number(script.forcedStyleAndLayoutDuration || 0)
+                  };
+                })
+              };
+              target.push(record);
+            });
+          });
+          observer.observe(Object.assign({ type: type, buffered: true }, options || {}));
+        } catch (error) {
+          capture.performance.unsupported.push({ type: type, reason: String(error && error.message || error).slice(0, 200) });
+        }
+      }
+      observePerformance('largest-contentful-paint', 'lcp');
+      observePerformance('layout-shift', 'layoutShifts');
+      observePerformance('event', 'eventTiming', { durationThreshold: 16 });
+      observePerformance('long-animation-frame', 'longAnimationFrames');
       const seenElements = new Set(), seenAttributes = new Set();
       function classText(element) {
         return typeof element.className === 'string' ? element.className :
