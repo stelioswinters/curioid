@@ -48,7 +48,7 @@ if (!homepageScript.includes('CURIOID_LEGACY_PAGES_SCOPE_CLEANUP_V1')) {
     '  }).catch(() => {});',
     '})();',
     ''
-  ].join('\n');
+  ].join(String.fromCharCode(10));
   fs.writeFileSync(homepageScriptPath, homepageScript);
 }
 
