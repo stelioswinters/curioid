@@ -5,6 +5,8 @@
 .top-nav{display:none!important}
 .random-experience-button{order:2;flex:0 0 auto;margin-left:auto}
 .all-experiences-button{order:3;flex:0 0 auto;margin-left:0!important}
+/* CURIOID_ALL_BUTTON_COMPACT_PADDING_V1: tighten text-side whitespace without reducing target height. */
+#all-experiences{box-sizing:border-box;min-width:0!important;padding-inline:9px!important}
 .settings-menu{order:4;flex:0 0 auto;margin-left:0!important}
 .settings-menu>summary svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .featured-window{width:100%;overflow:hidden}

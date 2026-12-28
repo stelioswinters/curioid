@@ -2,6 +2,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { applyDeepDiagnosticCoverage, patchWorkerRegistrationRelease } from './deep-health-diagnostics.mjs';
 
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const healthPath = path.join(dist, 'runtime/diagnostics/health-check.js');
@@ -245,6 +246,7 @@ function applyFrameClassification(source) {
 async function main() {
   let health = await fs.readFile(healthPath, 'utf8');
   health = applyResultBatching(health);
+  health = applyDeepDiagnosticCoverage(health);
   let patched = false;
   const imagePaintAnchor = "      await run('Current-session paint and interaction signals', () => {";
       const imageCheck = [
@@ -376,6 +378,7 @@ async function main() {
     imageDiagnosticsMarker,
     'CURIOID_DIAGNOSTICS_BATCHING_V1',
     'CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1',
+    'CURIOID_DEEP_DIAGNOSTICS_V1',
   ];
   const missingMarkers = requiredMarkers.filter(value => !health.includes(value));
   if (missingMarkers.length) throw new Error('Performance diagnostics patch is missing required Health Check markers: ' + missingMarkers.join(', '));
@@ -427,6 +430,7 @@ async function main() {
     );
   }
   await fs.writeFile(workerPath, worker);
+  const workerRegistrationPatch = await patchWorkerRegistrationRelease(dist);
 
   const { integrityUpdates, imageDecodeHints } = await refreshHtmlIntegrity();
   for (const file of [healthPath, panelPath, workerPath]) {
@@ -434,7 +438,7 @@ async function main() {
     const check = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
     if (check.status !== 0) throw new Error('JavaScript syntax check failed for ' + file + ': ' + (check.stderr || check.stdout));
   }
-  console.log((patched ? 'Added ' + marker : 'Attribution marker already present') + '; refreshed lazy Health Check pin and URL key; updated ' + integrityUpdates + ' HTML SRI reference(s); added async decode hints to ' + imageDecodeHints + ' non-eager image(s); bumped offline cache to ' + nextCache + '.');
+  console.log('Service-worker registration alignment: ' + workerRegistrationPatch.references + ' reference(s); ' + (patched ? 'Added ' + marker : 'Attribution marker already present') + '; refreshed lazy Health Check pin and URL key; updated ' + integrityUpdates + ' HTML SRI reference(s); added async decode hints to ' + imageDecodeHints + ' non-eager image(s); bumped offline cache to ' + nextCache + '.');
 }
 
 await main().catch(error => {

@@ -30,6 +30,39 @@ function sri(bytes, algorithm = 'sha384') {
   return algorithm + '-' + createHash(algorithm).update(bytes).digest('base64');
 }
 
+
+if (distMode) {
+  const packagePath = path.resolve(assetRoot, '..', 'package.json');
+  const releasePackage = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
+  const expectedWorkerRelease = 'curioid-v' + String(releasePackage.version || '');
+  const workerReferences = [];
+  function scanWorkerRegistrations(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) { scanWorkerRegistrations(file); continue; }
+      if (!entry.isFile() || !/\.(?:html?|js|mjs)$/i.test(entry.name)) continue;
+      const source = fs.readFileSync(file, 'utf8');
+      if (!source.includes('service-worker-current.js')) continue;
+      for (const match of source.matchAll(/service-worker-current\.js\?[^"' \t\r\n<>)]*/g)) {
+        const url = new URL(match[0].replace(/^service-worker-current\.js/, 'https://curioid.invalid/service-worker-current.js'));
+        workerReferences.push({ file: path.relative(assetRoot, file), tag: url.searchParams.get('release') || '' });
+      }
+    }
+  }
+  scanWorkerRegistrations(assetRoot);
+  if (!workerReferences.length) throw new Error('No versioned service-worker registration URL was found in the published site.');
+  const staleWorkerReferences = workerReferences.filter(item => item.tag !== expectedWorkerRelease);
+  if (staleWorkerReferences.length) throw new Error('Service-worker registration tags do not match ' + expectedWorkerRelease + ': ' + staleWorkerReferences.slice(0, 8).map(item => item.file + '=' + item.tag).join(' | '));
+}
+
+
+if (distMode) {
+  const homepageCss = requireFile(path.join(assetRoot, 'homepage-refinement.css'), 'Homepage refinement stylesheet').toString('utf8');
+  if (!homepageCss.includes('CURIOID_ALL_BUTTON_COMPACT_PADDING_V1') || !homepageCss.includes('#all-experiences')) {
+    throw new Error('The ALL shortcut horizontal-padding refinement is missing from the published homepage stylesheet.');
+  }
+}
+
 const healthBytes = requireFile(healthPath, 'Health Check module');
 const panelBytes = requireFile(panelPath, 'Site Control Panel loader');
 const workerBytes = requireFile(workerPath, 'Offline service worker');
@@ -48,6 +81,7 @@ const requiredHealthMarkers = [
   'CURIOID_IMAGE_DECODE_DIAGNOSTICS_V1',
   'CURIOID_DIAGNOSTICS_BATCHING_V1',
   'CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1',
+  'CURIOID_DEEP_DIAGNOSTICS_V1',
 ];
 const missingHealthMarkers = requiredHealthMarkers.filter(marker => !healthSource.includes(marker));
 if (missingHealthMarkers.length) {
