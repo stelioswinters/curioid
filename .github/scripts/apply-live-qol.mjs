@@ -430,7 +430,12 @@ const espenRuntimeIntegrity = sha384For('espen-pro/espen-pro-app.js');
 const espenLoaderCandidates = walk(dist).filter(file => {
   if (!/\.m?js$/i.test(file)) return false;
   const source = fs.readFileSync(file, 'utf8');
-  return source.includes('/curioid/espen-pro/espen-pro-app.js') && source.includes('curioid-espen-pro-editor');
+  // The primary /curioid/ build and the root-based Cloudflare Pages build
+  // intentionally use different public asset prefixes. Match either published
+  // form while still requiring the unique Espen Pro lifecycle loader.
+  return (source.includes('/curioid/espen-pro/espen-pro-app.js') ||
+    source.includes('/espen-pro/espen-pro-app.js')) &&
+    source.includes('curioid-espen-pro-editor');
 });
 if (espenLoaderCandidates.length !== 1) {
   throw new Error('Expected one compiled Espen Pro loader for SRI refresh; found ' + espenLoaderCandidates.length);
@@ -438,7 +443,7 @@ if (espenLoaderCandidates.length !== 1) {
 {
   const file = espenLoaderCandidates[0];
   const before = fs.readFileSync(file, 'utf8');
-  const pattern = /(M=\x60\/curioid\/espen-pro\/espen-pro-app\.js\x60,N=\x60sha384-[^\x60]+\x60,P=\x60)sha384-[^\x60]+(\x60)/;
+  const pattern = /(M=\x60(?:\/curioid)?\/espen-pro\/espen-pro-app\.js\x60,N=\x60sha384-[^\x60]+\x60,P=\x60)sha384-[^\x60]+(\x60)/;
   if (!pattern.test(before)) throw new Error('Compiled Espen Pro editor integrity assignment changed unexpectedly.');
   const after = before.replace(pattern, '$1' + espenRuntimeIntegrity + '$2');
   if (after === before) throw new Error('Espen Pro SRI did not update.');
