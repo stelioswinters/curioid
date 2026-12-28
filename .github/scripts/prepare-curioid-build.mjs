@@ -66,9 +66,11 @@ function syncVisibleReleaseLabels() {
     const relative = path.relative(path.join(projectRoot, rootName), absolute).split(path.sep).join('/');
     if (rootName === 'src' && relative.startsWith('pages/') && relative.endsWith('.astro')) {
       const route = relative.slice('pages/'.length);
-      const outputPath = route.endsWith('/index.astro')
-        ? route.slice(0, -'index.astro'.length) + 'index.html'
-        : route.replace(/\.astro$/, '.html');
+      const outputPath = route === 'index.astro'
+        ? 'index.html'
+        : route.endsWith('/index.astro')
+          ? route.slice(0, -'index.astro'.length) + 'index.html'
+          : route.replace(/\.astro$/, '/index.html');
       changedPageOutputs.add(outputPath);
     } else if (rootName === 'public' && relative.endsWith('.html')) {
       changedPageOutputs.add(relative);
@@ -118,9 +120,11 @@ function syncVisibleReleaseLabels() {
         }
         if (!entry.name.endsWith('.astro')) continue;
         const relative = path.relative(pagesRoot, absolute).split(path.sep).join('/');
-        const outputPath = relative.endsWith('/index.astro')
-          ? relative.slice(0, -'index.astro'.length) + 'index.html'
-          : relative.replace(/\.astro$/, '.html');
+        const outputPath = relative === 'index.astro'
+          ? 'index.html'
+          : relative.endsWith('/index.astro')
+            ? relative.slice(0, -'index.astro'.length) + 'index.html'
+            : relative.replace(/\.astro$/, '/index.html');
         changedPageOutputs.add(outputPath);
       }
     }
