@@ -126,6 +126,9 @@ jobs:
             node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist &&
             node ../../.github/scripts/audit-source-syntax.mjs dist &&
             node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy &&
+            node --check ../../.github/scripts/write-production-release-marker.mjs &&
+            CF_PAGES=1 CF_PAGES_COMMIT_SHA="$GITHUB_SHA" CF_PAGES_BRANCH="$GITHUB_REF_NAME" node ../../.github/scripts/write-production-release-marker.mjs dist &&
+            node -e "const fs=require('node:fs'); for (const file of ['dist/curioid-release.json','dist/.well-known/curioid-release.json']) { const r=JSON.parse(fs.readFileSync(file,'utf8')); if (r.commit!==process.env.GITHUB_SHA || r.branch!=='main' || r.environment!=='production') throw new Error('Production release marker does not identify this exact commit: '+file); }" &&
             node --check ../../.github/scripts/verify-live-homepage.mjs &&
             node ../../.github/scripts/verify-live-homepage.mjs dist/index.html dist/curioid-release.json "$GITHUB_SHA" &&
             node --check ../../.github/scripts/write-production-release-marker.mjs &&
