@@ -7,6 +7,7 @@ on:
     paths:
       - 'CURIOID.zip'
       - '.github/scripts/**'
+      - '!.github/scripts/production-session-audit.mjs'
       - '.github/fast-patch/**'
       - '.github/edge-worker/**'
       - '.github/overlays/**'
