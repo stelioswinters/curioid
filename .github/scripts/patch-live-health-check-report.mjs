@@ -86,7 +86,7 @@ if (!health.includes(offlineRefreshMarker)) {
         for (const button of repairButtons) { button.disabled = false; button.textContent = 'Check offline updates'; }
       }
     }\`;
-  const newOfflineRefresh = \`    async function refreshOfflineUpdates() {
+  const newOfflineRefresh = \`    async function refreshOfflineUpdates() {\n      // CURIOID_OFFLINE_UPDATE_CURRENT_RELEASE_V1
       for (const button of repairButtons) { button.disabled = true; button.textContent = 'Checking updates…'; }
       try {
         if (!('serviceWorker' in navigator)) throw new Error('Service Workers are not available in this browser context.');
@@ -185,16 +185,37 @@ if (!health.includes(offlineRefreshMarker)) {
     throw new Error('Could not find exactly one original Offline update check function to repair.');
   }
   health = health.replace(oldOfflineRefresh, newOfflineRefresh);
-} else if (!health.includes("navigator.serviceWorker.register(workerUrl.href") ||
-           !health.includes("cache: 'no-store'") ||
-           health.includes('registration.unregister()') ||
-           health.includes('caches.delete(')) {
-  throw new Error('Existing current-release offline updater is incomplete or destructive.');
+} 
+const offlineFunctionStart = health.indexOf('async function refreshOfflineUpdates()');
+const offlineFunctionEnd = health.indexOf('    runButton?.addEventListener', offlineFunctionStart);
+if (offlineFunctionStart < 0 || offlineFunctionEnd < 0) throw new Error('Offline update function could not be isolated for post-patch validation.');
+const offlineFunction = health.slice(offlineFunctionStart, offlineFunctionEnd);
+if (!offlineFunction.includes(offlineRefreshMarker) ||
+    !offlineFunction.includes('navigator.serviceWorker.register(workerUrl.href') ||
+    !offlineFunction.includes("cache: 'no-store'") ||
+    offlineFunction.includes('registration.unregister()') ||
+    offlineFunction.includes('caches.delete(')) {
+  throw new Error('Current-release offline updater is missing required checks or contains a destructive operation.');
 }
-if (!health.includes(offlineRefreshMarker)) {
-  const marker = '    async function refreshOfflineUpdates() {';
-  if (!health.includes(marker)) throw new Error('Offline update function marker is missing.');
-  health = health.replace(marker, marker + '\\n      // ' + offlineRefreshMarker);
+
+// Inspect the published current-release worker source rather than trying to
+// refetch an obsolete script URL held by an older active registration.
+const cacheReviewMarker = 'CURIOID_CACHE_POLICY_INSPECT_CURRENT_RELEASE_V1';
+const oldWorkerScriptAssignment = "        const scriptUrl = registration?.active?.scriptURL || registration?.waiting?.scriptURL || registration?.installing?.scriptURL || '';";
+const newWorkerScriptAssignment = [
+  "        // " + cacheReviewMarker + ": review the current release source, not a stale active URL.",
+  "        const currentRelease = document.querySelector('meta[name=\\\"curioid-release\\\"]')?.content?.trim() || '';",
+  "        if (!/^v\\d+\\.\\d+\\.\\d+$/.test(currentRelease)) return { ok:false, warning:true, detail:'The current release marker is unavailable; service-worker cache-policy review is inconclusive.' };",
+  "        const currentWorkerUrl = new URL('service-worker-current.js', baseUrl());",
+  "        currentWorkerUrl.searchParams.set('release', 'curioid-' + currentRelease);",
+  "        const scriptUrl = currentWorkerUrl.href;",
+].join(String.fromCharCode(10));
+if (!health.includes(cacheReviewMarker)) {
+  const count = health.split(oldWorkerScriptAssignment).length - 1;
+  if (count !== 1) throw new Error('Expected exactly one active-worker URL assignment in the cache-policy review; found ' + count + '.');
+  health = health.replace(oldWorkerScriptAssignment, newWorkerScriptAssignment);
+} else if (!health.includes("currentWorkerUrl.searchParams.set('release', 'curioid-' + currentRelease)")) {
+  throw new Error('Existing current-release service-worker source review is incomplete.');
 }
 
 await fs.writeFile(healthPath, health, 'utf8');
