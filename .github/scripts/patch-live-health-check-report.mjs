@@ -95,7 +95,7 @@ if (!health.includes(offlineRefreshMarker)) {
         if (!scopeUrl.pathname.endsWith('/')) scopeUrl.pathname += '/';
         const expectedScope = scopeUrl.pathname;
         const release = document.querySelector('meta[name="curioid-release"]')?.content?.trim() || '';
-        if (!/^v\\\\d+\\\\.\\\\d+\\\\.\\\\d+$/.test(release)) throw new Error('The current CURIOID release marker is missing or invalid.');
+        if (!/^v\\d+\\.\\d+\\.\\d+$/.test(release)) throw new Error('The current CURIOID release marker is missing or invalid.');
         const releaseKey = 'curioid-' + release;
         const workerUrl = new URL('service-worker-current.js', scopeUrl);
         workerUrl.searchParams.set('release', releaseKey);
@@ -116,8 +116,8 @@ if (!health.includes(offlineRefreshMarker)) {
         }
         const workerSource = await workerResponse.text();
         if (workerSource.length < 10000 || !workerSource.includes('SCOPE_PATH') ||
-            !/addEventListener\\\\s*\\\\(\\\\s*['"]install['"]/.test(workerSource) ||
-            !/addEventListener\\\\s*\\\\(\\\\s*['"]fetch['"]/.test(workerSource)) {
+            !/addEventListener\\s*\\(\\s*['"]install['"]/.test(workerSource) ||
+            !/addEventListener\\s*\\(\\s*['"]fetch['"]/.test(workerSource)) {
           throw new Error('Current service-worker response is incomplete or does not contain the expected install/fetch handlers.');
         }
 
@@ -218,7 +218,11 @@ if (!health.includes(cacheReviewMarker)) {
 } else if (!health.includes("currentWorkerUrl.searchParams.set('release', 'curioid-' + currentRelease)")) {
   throw new Error('Existing current-release service-worker source review is incomplete.');
 }
-const sourceFetchOld = "        const response = await fetch(url.href, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });\\n        if (!response.ok) return { ok:false, warning:true, detail:'Worker source could not be inspected: HTTP ' + response.status + '.' };\\n        const source = await response.text();";
+const sourceFetchOld = [
+  "        const response = await fetch(url.href, { cache:'no-store', credentials:'same-origin', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });",
+  "        if (!response.ok) return { ok:false, warning:true, detail:'Worker source could not be inspected: HTTP ' + response.status + '.' };",
+  "        const source = await response.text();",
+].join(String.fromCharCode(10));
 const sourceFetchNew = [
   "        const fetched = await curioidDeepFetch(url.href, 3, ROUTE_TIMEOUT_MS);",
   "        if (!fetched.response?.ok) return { ok:false, warning:true, detail:'Current worker source could not be inspected after ' + fetched.attempts + ' attempt(s): ' + (fetched.error || ('HTTP ' + fetched.response?.status)) + '. This is inconclusive transport evidence, not proof of an unsafe worker.' };",
@@ -308,7 +312,7 @@ const oldCatalogueBody = [
   "              if (!mime.includes('text/html')) { hardFailures.push(task.id + ' route: expected text/html, got ' + (mime || 'unknown MIME')); continue; }",
   "              const body = new Uint8Array(await response.arrayBuffer());",
   "              const html = new TextDecoder().decode(body);",
-  "              if (!/<html(?:\\\\s|>)/i.test(html) || !/<title(?:\\\\s|>)/i.test(html)) hardFailures.push(task.id + ' route: HTML shell/title not found');",
+  "              if (!/<html(?:\\s|>)/i.test(html) || !/<title(?:\\s|>)/i.test(html)) hardFailures.push(task.id + ' route: HTML shell/title not found');",
   "              else routePassed += 1;",
   "            } else {",
   "              if (!mime.includes('image/webp')) { hardFailures.push(task.id + ' thumbnail: expected image/webp, got ' + (mime || 'unknown MIME')); continue; }",
@@ -322,7 +326,7 @@ const newCatalogueBody = [
   "              if (!mime.includes('text/html')) { hardFailures.push(task.id + ' route: expected text/html, got ' + (mime || 'unknown MIME')); continue; }",
   "              try {",
   "                const html = await readResponsePrefix(response, 65536);",
-  "                if (!/<html(?:\\\\s|>)/i.test(html) || !/<title(?:\\\\s|>)/i.test(html)) hardFailures.push(task.id + ' route: HTML shell/title not found');",
+  "                if (!/<html(?:\\s|>)/i.test(html) || !/<title(?:\\s|>)/i.test(html)) hardFailures.push(task.id + ' route: HTML shell/title not found');",
   "                else routePassed += 1;",
   "              } catch (error) { transportFailures += 1; }",
   "            } else {",
