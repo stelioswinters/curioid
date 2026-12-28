@@ -36,10 +36,12 @@ function extendDirective(policyText, directiveName, hashes, options = {}) {
   }
   let added = 0;
   for (const hash of hashes || []) {
-    if (!/^[A-Za-z0-9+/]{43}=$/.test(hash)) {
+    const normalized = String(hash).trim().replace(/^['"]|['"]$/g, '');
+    const base64Hash = normalized.startsWith('sha256-') ? normalized.slice(7) : normalized;
+    if (!/^[A-Za-z0-9+/]{43}=$/.test(base64Hash)) {
       throw new Error('Malformed CSP SHA-256 hash: ' + hash);
     }
-    const token = "'" + (hash.startsWith('sha256-') ? hash : 'sha256-' + hash) + "'";
+    const token = "'sha256-" + base64Hash + "'";
     if (!sources.includes(token)) {
       sources.push(token);
       added += 1;
