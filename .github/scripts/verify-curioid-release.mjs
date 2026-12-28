@@ -19,7 +19,7 @@ const releasePages = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 if (!Array.isArray(releasePages) || !releasePages.length) {
   throw new Error('Release-page verification manifest is empty or invalid.');
 }
-for (const required of ['apps/dark-looper/index.html', 'apps/sound-garden/index.html']) {
+for (const required of ['apps/dark-looper/index.html', 'apps/sound-garden/index.html', 'games/stratum-v.html']) {
   if (!releasePages.includes(required)) {
     throw new Error('Required versioned app page is absent from verification manifest: ' + required);
   }
@@ -29,6 +29,7 @@ const requiredVersionedPages = new Set([
   'index.html',
   'apps/dark-looper/index.html',
   'apps/sound-garden/index.html',
+  'games/stratum-v.html',
 ]);
 const missing = [];
 const stalePages = [];
