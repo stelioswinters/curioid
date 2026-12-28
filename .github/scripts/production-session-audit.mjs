@@ -196,11 +196,15 @@ async function probeResponseHeaders(label, target, useRange = true) {
       ...(useRange ? ['--header', 'Range: bytes=0-0'] : []),
       '--dump-header', '-', '--output', '/dev/null', requested.href,
     ], { encoding: 'utf8', timeout: 35000, maxBuffer: 256 * 1024 });
-    const headerBlocks = headerOutput.split(/\\r?\\n\\r?\\n/).filter(Boolean);
-    const finalBlock = headerBlocks.filter(block => /^HTTP\\//i.test(block.trim())).slice(-1)[0] || '';
-    const statusLine = finalBlock.split(/\\r?\\n/, 1)[0] || '';
-    const statusMatch = statusLine.match(/^HTTP\\/\\S+\\s+(\\d{3})/i);
-    const headerMap = new Map(finalBlock.split(/\\r?\\n/).slice(1).map(line => {
+    const headerBlocks = headerOutput.replaceAll(String.fromCharCode(13), '').split(String.fromCharCode(10) + String.fromCharCode(10)).filter(Boolean);
+    const finalBlock = headerBlocks.filter(block => block.trimStart().startsWith('HTTP/')).slice(-1)[0] || '';
+    const headerLines = finalBlock.split(String.fromCharCode(10));
+    const statusLine = headerLines[0] || '';
+    const statusParts = statusLine.trim().split(/\\s+/);
+    const status = /^HTTP\\//i.test(statusLine) && /^\\d{3}$/.test(statusParts[1] || '')
+      ? Number(statusParts[1])
+      : response.status;
+    const headerMap = new Map(headerLines.slice(1).map(line => {
       const index = line.indexOf(':');
       return index < 0 ? ['', ''] : [line.slice(0, index).trim().toLowerCase(), line.slice(index + 1).trim()];
     }).filter(([name]) => name));
@@ -208,7 +212,6 @@ async function probeResponseHeaders(label, target, useRange = true) {
     const missing = securityHeaderNames.filter(name => !headers[name]);
     const edge = Object.fromEntries(['server', 'cf-ray', 'cf-cache-status', 'cf-mitigated'].map(name =>
       [name, headerMap.get(name) || null]));
-    const status = statusMatch ? Number(statusMatch[1]) : response.status;
     return {
       label,
       requestType: useRange ? 'GET with one-byte Range' : 'ordinary GET',
