@@ -6,7 +6,7 @@ const projectRoot = path.resolve(process.argv[2] ?? 'website/v2');
 const distRoot = path.join(projectRoot, 'dist');
 const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
 const expected = 'CURIOID v' + pkg.version;
-const releaseLabelPattern = /CURIOID v\\d+\\.\\d+\\.\\d+/g;
+const releaseLabelPattern = /CURIOID v\d+\.\d+\.\d+/g;
 const manifestPath = path.join(projectRoot, '.curioid-release-pages.json');
 
 if (!fs.existsSync(manifestPath)) {
