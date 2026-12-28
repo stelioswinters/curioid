@@ -70,6 +70,8 @@ run_logged "Trust canonical Pages origin in Spark Palace wallet bridge" node "$R
 run_logged "Install dependencies" npm install --save-dev @types/node@^22
 run_logged "Dependency security audit" npm audit --audit-level=low
 run_logged "Astro production build" npm run build
+node --check "$ROOT/.github/scripts/patch-built-release-labels.mjs"
+run_logged "Normalize compiled release labels, including standalone STRATUM V" node "$ROOT/.github/scripts/patch-built-release-labels.mjs" dist
 node --check "$ROOT/.github/scripts/verify-spark-palace-pages-origin.mjs"
 run_logged "Verify Spark Palace wallet handshake origin and CSP pin" node "$ROOT/.github/scripts/verify-spark-palace-pages-origin.mjs" dist
 run_logged "Install Playwright Chromium" npx playwright install chromium
