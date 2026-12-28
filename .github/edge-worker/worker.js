@@ -44,13 +44,17 @@ async function loadReleaseRevision(requestUrl) {
 
   const promise = (async () => {
     const releaseUrl = new URL(RELEASE_PATH, requestUrl);
+    // Use a short-lived URL cache key rather than cf.cacheTtl=0. The latter is
+    // not required here and can be rejected by some edge cache configurations.
+    // The marker is revalidated at most once per second per isolate.
+    releaseUrl.searchParams.set("edgeRevisionProbe", String(Math.floor(Date.now() / 1_000)));
     const response = await fetch(new Request(releaseUrl.toString(), {
       method: "GET",
       headers: {
         "Cache-Control": "no-cache",
         "Pragma": "no-cache",
       },
-    }), { cf: { cacheTtl: 0 } });
+    }));
 
     if (!response.ok) {
       throw new Error("Published production release marker returned HTTP " + response.status);
