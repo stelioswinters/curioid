@@ -63,7 +63,7 @@ health = health.slice(0, headerStart) + headerBlock + health.slice(headerEnd + h
 // storage; a new worker may wait for a normal reload while existing tabs finish.
 const offlineRefreshMarker = 'CURIOID_OFFLINE_UPDATE_CURRENT_RELEASE_V1';
 if (!health.includes(offlineRefreshMarker)) {
-  const oldOfflineRefresh = \`    async function refreshOfflineUpdates() {
+  const oldOfflineRefresh = `    async function refreshOfflineUpdates() {
       for (const button of repairButtons) { button.disabled = true; button.textContent = 'Checking updates…'; }
       try {
         if (!('serviceWorker' in navigator)) throw new Error('Service Workers are not available in this browser context.');
@@ -85,8 +85,8 @@ if (!health.includes(offlineRefreshMarker)) {
       } finally {
         for (const button of repairButtons) { button.disabled = false; button.textContent = 'Check offline updates'; }
       }
-    }\`;
-  const newOfflineRefresh = \`    async function refreshOfflineUpdates() {\n      // CURIOID_OFFLINE_UPDATE_CURRENT_RELEASE_V1
+    }`;
+  const newOfflineRefresh = `    async function refreshOfflineUpdates() {\n      // CURIOID_OFFLINE_UPDATE_CURRENT_RELEASE_V1
       for (const button of repairButtons) { button.disabled = true; button.textContent = 'Checking updates…'; }
       try {
         if (!('serviceWorker' in navigator)) throw new Error('Service Workers are not available in this browser context.');
@@ -180,7 +180,7 @@ if (!health.includes(offlineRefreshMarker)) {
       } finally {
         for (const button of repairButtons) { button.disabled = false; button.textContent = 'Check offline updates'; }
       }
-    }\`;
+    }`;
   if (health.split(oldOfflineRefresh).length !== 2) {
     throw new Error('Could not find exactly one original Offline update check function to repair.');
   }
