@@ -33,63 +33,111 @@ function write(relativePath, content) {
 
 function syncVisibleReleaseLabels() {
   const packageJson = JSON.parse(read('package.json'));
-  const currentLabel = 'CURIOID v' + packageJson.version;
-  const previousLabel = 'CURIOID v0.3.642';
-  const sourceRoot = path.join(projectRoot, 'src');
+  const currentParts = String(packageJson.version || '').split('.').map(Number);
+  if (currentParts.length !== 3 || currentParts.some(value => !Number.isInteger(value) || value < 0)) {
+    throw new Error('The source archive has an invalid semantic package version: ' + packageJson.version);
+  }
+
+  // Bump the patch version from the source archive baseline deterministically.
+  const releaseVersion = currentParts[0] + '.' + currentParts[1] + '.' + (currentParts[2] + 1);
+  packageJson.version = releaseVersion;
+  write('package.json', JSON.stringify(packageJson, null, 2) + '\n');
+
+  const packageLockPath = path.join(projectRoot, 'package-lock.json');
+  if (fs.existsSync(packageLockPath)) {
+    const packageLock = JSON.parse(fs.readFileSync(packageLockPath, 'utf8'));
+    packageLock.version = releaseVersion;
+    if (packageLock.packages?.['']) packageLock.packages[''].version = releaseVersion;
+    fs.writeFileSync(packageLockPath, JSON.stringify(packageLock, null, 2) + '\n');
+  }
+
+  const currentLabel = 'CURIOID v' + releaseVersion;
+  const releaseLabelPattern = /CURIOID v\d+\.\d+\.\d+/g;
+  const sourceRoots = [
+    { name: 'src', absolute: path.join(projectRoot, 'src') },
+    { name: 'public', absolute: path.join(projectRoot, 'public') },
+  ];
   let updatedFiles = 0;
   let updatedLabels = 0;
   const changedPageOutputs = new Set();
 
-  function visit(directory) {
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      const absolute = path.join(directory, entry.name);
-      if (entry.isDirectory()) {
-        visit(absolute);
-        continue;
-      }
-      if (!/\.(?:astro|ts|js)$/.test(entry.name)) continue;
-      const source = fs.readFileSync(absolute, 'utf8');
-      const count = source.split(previousLabel).length - 1;
-      if (!count) continue;
-      fs.writeFileSync(absolute, source.split(previousLabel).join(currentLabel));
-      updatedFiles++;
-      updatedLabels += count;
-      const sourceRelative = path.relative(sourceRoot, absolute).split(path.sep).join('/');
-      if (sourceRelative.startsWith('pages/') && sourceRelative.endsWith('.astro')) {
-        const route = sourceRelative.slice('pages/'.length);
-        const outputPath = route.endsWith('/index.astro')
-          ? route.slice(0, -'index.astro'.length) + 'index.html'
-          : route.replace(/\.astro$/, '.html');
-        changedPageOutputs.add(outputPath);
-      }
+  function trackPageOutput(rootName, absolute) {
+    const relative = path.relative(path.join(projectRoot, rootName), absolute).split(path.sep).join('/');
+    if (rootName === 'src' && relative.startsWith('pages/') && relative.endsWith('.astro')) {
+      const route = relative.slice('pages/'.length);
+      const outputPath = route.endsWith('/index.astro')
+        ? route.slice(0, -'index.astro'.length) + 'index.html'
+        : route.replace(/\.astro$/, '.html');
+      changedPageOutputs.add(outputPath);
+    } else if (rootName === 'public' && relative.endsWith('.html')) {
+      changedPageOutputs.add(relative);
     }
   }
 
-  visit(sourceRoot);
-  if (!updatedLabels) {
-    console.log('Visible app release labels already match ' + currentLabel + '.');
-  } else {
-    console.log('Updated ' + updatedLabels + ' visible app release labels across ' + updatedFiles + ' files to ' + currentLabel + '.');
+  for (const root of sourceRoots) {
+    if (!fs.existsSync(root.absolute)) continue;
+    function visit(directory) {
+      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const absolute = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+          visit(absolute);
+          continue;
+        }
+        if (!/\.(?:astro|ts|js|html|json)$/.test(entry.name)) continue;
+        const source = fs.readFileSync(absolute, 'utf8');
+        const matches = [...source.matchAll(releaseLabelPattern)];
+        if (!matches.length) continue;
+        const staleLabels = matches.filter(match => match[0] !== currentLabel);
+        if (!staleLabels.length) continue;
+        const updated = source.replace(releaseLabelPattern, currentLabel);
+        fs.writeFileSync(absolute, updated, 'utf8');
+        updatedFiles += 1;
+        updatedLabels += staleLabels.length;
+        trackPageOutput(root.name, absolute);
+      }
+    }
+    visit(root.absolute);
   }
+
+  console.log('Prepared CURIOID release ' + releaseVersion + ': updated ' + updatedLabels +
+    ' stale visible release labels across ' + updatedFiles + ' source files.');
+
   const releasePageOutputs = [...changedPageOutputs].sort();
-  if (!releasePageOutputs.includes('apps/dark-looper/index.html') || !releasePageOutputs.includes('apps/sound-garden/index.html')) {
-    throw new Error('D4RK L00P3R and Sound Garden must both be included in the release-label synchronization set.');
+  if (!releasePageOutputs.includes('index.html') ||
+      !releasePageOutputs.includes('apps/dark-looper/index.html') ||
+      !releasePageOutputs.includes('apps/sound-garden/index.html')) {
+    throw new Error(
+      'Release-label synchronization must include the homepage, D4RK L00P3R, and Sound Garden. Updated outputs: ' +
+      releasePageOutputs.join(', ')
+    );
   }
-  fs.writeFileSync(path.join(projectRoot, '.curioid-release-pages.json'), JSON.stringify(releasePageOutputs, null, 2) + '\n');
+  fs.writeFileSync(path.join(projectRoot, '.curioid-release-pages.json'),
+    JSON.stringify(releasePageOutputs, null, 2) + '\n');
   console.log('Recorded ' + releasePageOutputs.length + ' compiled pages for exact release-label verification.');
 
   const stale = [];
-  function verify(directory) {
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      const absolute = path.join(directory, entry.name);
-      if (entry.isDirectory()) verify(absolute);
-      else if (/\.(?:astro|ts|js)$/.test(entry.name) && fs.readFileSync(absolute, 'utf8').includes(previousLabel)) stale.push(path.relative(sourceRoot, absolute));
+  for (const root of sourceRoots) {
+    if (!fs.existsSync(root.absolute)) continue;
+    function verify(directory) {
+      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const absolute = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+          verify(absolute);
+        } else if (/\.(?:astro|ts|js|html|json)$/.test(entry.name)) {
+          const content = fs.readFileSync(absolute, 'utf8');
+          for (const match of content.matchAll(releaseLabelPattern)) {
+            if (match[0] !== currentLabel) stale.push(path.relative(projectRoot, absolute) + ': ' + match[0]);
+          }
+        }
+      }
     }
+    verify(root.absolute);
   }
-  verify(sourceRoot);
-  if (stale.length) throw new Error('Stale visible app release labels remain: ' + stale.join(', '));
+  if (stale.length) throw new Error('Stale visible CURIOID release labels remain: ' + stale.join(', '));
+  console.log('Verified every visible CURIOID release label matches ' + currentLabel + '.');
 }
-
 function syncCurioidSitemap() {
   const catalogueRoot = path.join(projectRoot, 'src/data/experiences');
   const catalogueFiles = fs.readdirSync(catalogueRoot).filter(file => file.endsWith('.json')).sort();
