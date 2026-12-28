@@ -342,6 +342,7 @@ jobs:
           grep -Fq 'curioid-release.json' .github/edge-worker/worker.js
           grep -Fq 'edgeRevisionProbe' .github/edge-worker/worker.js
           grep -Fq 'searchParams.set("revision", revision)' .github/edge-worker/worker.js
+          grep -Fq '/^[a-f0-9]{40,64}$/i.test(release.commit)' .github/edge-worker/worker.js
           if grep -Fq 'new URL(RELEASE_PATH, requestUrl)' .github/edge-worker/worker.js || grep -Fq 'new URL(POLICY_PATH, requestUrl)' .github/edge-worker/worker.js; then
             echo "::error::Cloudflare edge proxy must fetch its release marker and policy from the separate Pages origin, not recursively from the protected custom domain."
             exit 1
