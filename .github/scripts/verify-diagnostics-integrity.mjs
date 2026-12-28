@@ -142,6 +142,14 @@ if (!headerProbe.includes("method: 'GET'")
   throw new Error('Health Check must inspect security headers from the active page origin with a same-origin GET range request, not the canonical URL or HEAD.');
 }
 if (!workerSource.includes('CURIOID_CACHE_FIRST_STATIC_V1')) throw new Error('Service worker does not contain the tested cache-first static asset strategy.');
+if (!workerSource.includes('CURIOID_NETWORK_FIRST_UNVERSIONED_SCRIPTS_V1')
+  || !workerSource.includes('function isCacheFirstRequest(request, url)')
+  || workerSource.includes('if (CACHE_FIRST_DESTINATIONS.has(request.destination)) {')) {
+  throw new Error('Unversioned application scripts are not protected by the network-first service-worker policy.');
+}
+if (!/const CACHE_NAME\s*=\s*['"]curioid-v2-runtime-shell-release-\d+-\d+-\d+['"]/.test(workerSource)) {
+  throw new Error('Service-worker cache name is not scoped to the production release version.');
+}
 const shellStart = workerSource.indexOf('const SHELL_ASSETS = [');
 const shellEnd = workerSource.indexOf('];', shellStart);
 if (shellStart < 0 || shellEnd < 0) throw new Error('Offline shell asset list was not found.');

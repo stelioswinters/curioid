@@ -27,6 +27,8 @@ done
 
 node --check .github/scripts/fix-shared-text-flow.mjs
 node .github/scripts/fix-shared-text-flow.mjs "$ROOT/website"
+node --check .github/scripts/bump-curioid-release.mjs
+node .github/scripts/bump-curioid-release.mjs "$SITE_ROOT"
 node --check .github/scripts/prepare-curioid-build.mjs
 node .github/scripts/prepare-curioid-build.mjs "$SITE_ROOT"
 node --check .github/scripts/apply-live-polish.mjs
@@ -165,6 +167,8 @@ run_logged "Generate and test Pages security middleware" node "$ROOT/.github/scr
 test -s "$ROOT/functions/_middleware.js" || { echo "Generated Pages middleware is missing: $ROOT/functions/_middleware.js" >&2; exit 1; }
 run_logged "Check generated Pages middleware syntax" node --check "$ROOT/functions/_middleware.js"
 run_logged "Final production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
+node --check ../../.github/scripts/patch-service-worker-cache.mjs
+run_logged "Repair service-worker caches and unversioned script revalidation" node ../../.github/scripts/patch-service-worker-cache.mjs dist
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 run_logged "Verify homepage interaction dismissal SRI pin" node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'

@@ -45,6 +45,8 @@ jobs:
           test -f website/v2/package-lock.json || { echo "::error::The archive does not contain v2/package-lock.json."; exit 1; }
           test -f website/v2/astro.config.mjs || { echo "::error::The archive does not contain v2/astro.config.mjs."; exit 1; }
           test -f website/v2/src/pages/index.astro || { echo "::error::The Astro homepage is missing."; exit 1; }
+          node --check .github/scripts/bump-curioid-release.mjs
+          node .github/scripts/bump-curioid-release.mjs website/v2
           node -e "const p=require('./website/v2/package.json'); console.log('Building CURIOID v'+p.version)"
           echo "Source archive validated and extracted."
 
@@ -217,6 +219,9 @@ jobs:
           node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
           node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
           node ../../.github/scripts/audit-source-syntax.mjs dist
+          node --check ../../.github/scripts/patch-service-worker-cache.mjs
+          node ../../.github/scripts/patch-service-worker-cache.mjs dist
+          node --check dist/service-worker-current.js
           node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 
       - name: Normalize final release labels and verify every branded output
