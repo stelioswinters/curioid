@@ -100,7 +100,7 @@ function syncVisibleReleaseLabels() {
           visit(absolute);
           continue;
         }
-        if (!/\.(?:astro|ts|js|html|json)$/.test(entry.name)) continue;
+        if (!/\.(?:astro|ts|js|mjs|cjs|html|json)$/.test(entry.name)) continue;
         const source = fs.readFileSync(absolute, 'utf8');
         const matches = [...source.matchAll(releaseLabelPattern)];
         if (!matches.length) continue;
@@ -175,7 +175,7 @@ function syncVisibleReleaseLabels() {
               (root.name === 'legacy' && entry.name === 'v2') ||
               ((root.name === 'legacy' || root.name === 'public') && entry.name === 'hypnograft')) continue;
           verify(absolute);
-        } else if (/\.(?:astro|ts|js|html|json)$/.test(entry.name)) {
+        } else if (/\.(?:astro|ts|js|mjs|cjs|html|json)$/.test(entry.name)) {
           const content = fs.readFileSync(absolute, 'utf8');
           for (const match of content.matchAll(releaseLabelPattern)) {
             if (match[0] !== normalizeReleaseLabel(match[0])) stale.push(path.relative(root.absolute, absolute) + ': ' + match[0]);
