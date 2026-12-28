@@ -13,7 +13,6 @@ on:
       - '!.github/scripts/verify-diagnostics-integrity.mjs'
       - '!.github/scripts/verify-live-homepage.mjs'
       - '!.github/scripts/verify-live-app-style-csp.mjs'
-      - '!.github/scripts/verify-live-worker-csp.mjs'
       - '!.github/scripts/verify-spark-palace-pages-origin.mjs'
       - '!.github/scripts/inspect-spark-palace-source.mjs'
       - '!.github/scripts/audit-source-syntax.mjs'
@@ -508,6 +507,7 @@ jobs:
             echo "Live edge policy probe: ${site_base}edge-security-policy.json -> HTTP ${policy_status:-request-failed}"
             [[ "$policy_status" == "200" ]] || { echo "::error::The exact published edge security policy is not reachable on the canonical production hostname."; exit 1; }
             jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null || { echo "::error::The published edge security policy has no valid global CSP rule."; exit 1; }
+            echo "Verifying canonical /curioid/ response against the Pages-origin root policy path / (Worker path mapping)."
             node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$policy_file" /
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
             require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
