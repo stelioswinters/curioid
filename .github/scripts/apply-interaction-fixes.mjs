@@ -83,7 +83,7 @@ for (const htmlPath of htmlFiles) {
 }
 let worker = await readFile(workerPath, 'utf8');
 if (!worker.includes('async function enhanceNavigationResponse(response)')) {
-  const cacheMatch = worker.match(/const CACHE_NAME\s*=\s*(['"])curioid-v2-runtime-shell-([^'"]+)\1;/);
+const cacheMatch = worker.match(/const CACHE_NAME\\s*=\\s*(['\"`])curioid-v2-runtime-shell-([^'\"`]+)\\1;/);
   if (!cacheMatch) throw new Error('Could not identify the versioned CURIOID service-worker cache.');
   const oldCache = 'curioid-v2-runtime-shell-' + cacheMatch[2];
   const nextCache = 'curioid-v2-runtime-shell-' +
