@@ -322,9 +322,25 @@ for (const relative of ['apps/aether/index.html','apps/espen-pro/index.html','ap
 }
 editOutput('generated/umbra-runtime.js', source =>
   replaceExact(source, '<h3 data-ua-title>', '<h2 data-ua-title>', 'Umbra app title heading level'), 'Umbra heading hierarchy');
-editOutput('apps/dark-looper/index.html', html =>
-  html.replace(/<h3(\s[^>]*)?>/g, match => match.replace(/^<h3/, '<h2')).replace(/<\/h3>/g, '</h2>'),
-  'Dark Looper heading hierarchy');
+editOutput('apps/dark-looper/index.html', html => {
+  let next = html.replace(/<h3(\s[^>]*)?>/g, match => match.replace(/^<h3/, '<h2')).replace(/<\/h3>/g, '</h2>');
+  next = replaceExact(next,
+    '<div aria-hidden="true" class="step-strip" id="stepStrip"',
+    '<div role="group" aria-label="16-step sequencer" class="step-strip" id="stepStrip"',
+    'expose the interactive Dark Looper sequencer to assistive technology');
+  return next;
+}, 'Dark Looper heading and sequencer accessibility');
+
+// Face Machine's second-mouth SVG control was the only remaining undersized
+// interactive target in the 58-app audit (58x14 CSS px). Add an invisible,
+// pointer-active 80x32 hit area inside its existing labelled group so its
+// established click/keyboard behaviour and appearance remain unchanged.
+editOutput('games/creative-studios/web-experiments-category.js', source =>
+  replaceExact(source,
+    String.raw`const editableSecondMouth = secondMouth ? \`<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}>${secondMouth}</g>\` : "";`,
+    String.raw`const editableSecondMouth = secondMouth ? \`<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}><rect class="face-edit-hit-area" x="${n(secondMouthX - 40)}" y="${n(secondMouthY - 16)}" width="80" height="32" fill="transparent" pointer-events="all" aria-hidden="true"/>${secondMouth}</g>\` : "";`,
+    'expand Face Machine second-mouth target to 80x32 CSS pixels'),
+  'Face Machine second-mouth hit area');
 
 // Use visible clip text first in the dynamic Espen Pro accessible name.
 editOutput('espen-pro/espen-pro-app.js', source => {
@@ -496,6 +512,14 @@ function sha384For(relative) {
   if (!fs.existsSync(file)) throw new Error('Cannot compute integrity for missing asset: ' + relative);
   return 'sha384-' + createHash('sha384').update(fs.readFileSync(file)).digest('base64');
 }
+const webExperimentsIntegrity = sha384For('games/creative-studios/web-experiments-category.js');
+editOutput('games/creative-studios/creative-studios-runtime.js', source => {
+  const pattern = /('web-experiments-category\\.js':\\s*')(sha384-[^']+)(')/;
+  if (!pattern.test(source)) throw new Error('Creative Studios web-experiments module SRI assignment changed unexpectedly.');
+  const next = source.replace(pattern, '$1' + webExperimentsIntegrity + '$3');
+  if (next === source) throw new Error('Creative Studios web-experiments module SRI did not refresh.');
+  return next;
+}, 'refresh Creative Studios Face Machine lazy-module integrity');
 const espenRuntimeIntegrity = sha384For('espen-pro/espen-pro-app.js');
 const espenLoaderCandidates = walk(dist).filter(file => {
   if (!/\.m?js$/i.test(file)) return false;
@@ -537,14 +561,16 @@ console.log('Editor integrity refreshed from final assets: Espen Pro and UMBRA S
     ':where(button,[role="button"]){min-inline-size:24px!important}',
     ':where(input[type="checkbox"],input[type="radio"]){inline-size:24px!important;block-size:24px!important;min-inline-size:24px!important;min-block-size:24px!important}',
     ':where(input[type="range"]){touch-action:pan-y}',
-    ':where(header a[href="/curioid/"],footer a[href="/curioid/"],.companion-quick-links a,.curioid-audio-guide a){display:inline-flex;align-items:center;min-block-size:24px;min-inline-size:24px;box-sizing:border-box}'
+    ':where(header a[href="/curioid/"],footer a[href="/curioid/"],header a[href="/"],footer a[href="/"],.companion-quick-links a,.curioid-audio-guide a){display:inline-flex;align-items:center;min-block-size:24px;min-inline-size:24px;box-sizing:border-box}'
   ].join('\n') + '\n';
   const shortHash = createHash('sha256').update(targetCss, 'utf8').digest('hex').slice(0, 12);
   const targetCssName = 'curioid-interaction-targets.' + shortHash + '.css';
   const targetCssPath = path.join(dist, targetCssName);
   fs.writeFileSync(targetCssPath, targetCss, 'utf8');
   const targetCssSri = 'sha384-' + createHash('sha384').update(targetCss, 'utf8').digest('base64');
-  const targetLink = '<link rel="stylesheet" data-curioid-interaction-targets="v1" href="/curioid/' +
+  const homepageSource = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const publicAssetPrefix = /(?:src|href)=["']\/curioid\//i.test(homepageSource) ? '/curioid/' : '/';
+  const targetLink = '<link rel="stylesheet" data-curioid-interaction-targets="v1" href="' + publicAssetPrefix +
     targetCssName + '" integrity="' + targetCssSri + '" crossorigin="anonymous">';
   let linkedPages = 0;
   for (const file of walk(dist).filter(file => /\.html?$/i.test(file))) {
