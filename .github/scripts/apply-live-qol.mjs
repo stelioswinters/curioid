@@ -142,3 +142,202 @@ const shellBlock = worker.match(/const SHELL_ASSETS\s*=\s*\[([\s\S]*?)\];/)?.[0]
 if (/site-control-panel\.js|runtime\/diagnostics\/health-check\.js/.test(shellBlock)) throw new Error('Expert-only diagnostic assets remain in the offline shell.');
 fs.writeFileSync(workerPath, worker);
 console.log('Live QoL service-worker strategy applied; runtime cache revision ' + revision + '.');
+
+
+// Focused accessibility repairs from the 58-app Chromium/axe audit.
+function editOutput(relative, transform, label) {
+  const file = path.join(dist, relative);
+  if (!fs.existsSync(file)) throw new Error('Accessibility patch target is missing (' + label + '): ' + relative);
+  const before = fs.readFileSync(file, 'utf8');
+  const after = transform(before);
+  if (typeof after !== 'string') throw new Error('Accessibility patch did not return text: ' + label);
+  if (after !== before) fs.writeFileSync(file, after, 'utf8');
+}
+function replaceExact(source, before, after, label) {
+  const count = source.split(before).length - 1;
+  if (count !== 1) throw new Error(label + ': expected one exact match, found ' + count);
+  return source.replace(before, after);
+}
+function injectAppStyle(relative, cssText) {
+  editOutput(relative, html => {
+    const marker = 'curioid-a11y-' + relative.replace(/[^a-z0-9]+/gi, '-');
+    if (html.includes('id="' + marker + '"')) return html;
+    if (!html.includes('</head>')) throw new Error('Cannot add accessibility CSS without </head>: ' + relative);
+    const style = '<style id="' + marker + '">.curioid-a11y-title{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}\n' + cssText + '\n</style>';
+    return html.replace('</head>', style + '</head>');
+  }, 'inject app accessibility CSS');
+}
+function addHiddenHeading(relative, title, mainClass) {
+  editOutput(relative, html => {
+    if (/<h1(?:\s|>)/i.test(html)) return html;
+    const open = '<main class="' + mainClass + '"';
+    const index = html.indexOf(open);
+    if (index < 0) throw new Error('Expected main landmark not found for hidden heading: ' + relative);
+    const close = html.indexOf('>', index);
+    if (close < 0) throw new Error('Malformed main landmark: ' + relative);
+    return html.slice(0, close + 1) + '<h1 class="curioid-a11y-title">' + title + '</h1>' + html.slice(close + 1);
+  }, 'add semantic page heading');
+}
+
+editOutput('apps/doors98/index.html', html =>
+  replaceExact(html,
+    '<input type="file" data-sandbox-import-file data-sandbox-builder-control accept=".curioid-sandbox.json,application/json" hidden',
+    '<input type="file" data-sandbox-import-file data-sandbox-builder-control accept=".curioid-sandbox.json,application/json" aria-label="Import a Sandbox workspace JSON file" hidden',
+    'label the hidden Sandbox import input'
+  ), 'label the Sandbox import file input');
+injectAppStyle('apps/doors98/index.html', [
+  '.sandbox-document-picker,.sandbox-title-field,.sandbox-editor{color:#4d5e51!important}',
+  '.sandbox-document-picker select{min-height:28px!important}',
+  '.sandbox-title-field input,.sandbox-editor textarea{color:#26352b!important}'
+].join('\n'));
+
+injectAppStyle('apps/echonoise/index.html', [
+  '.echo-piano-steps{gap:8px!important}',
+  '.echo-piano-cell{box-sizing:border-box!important;height:28px!important;min-height:28px!important}',
+  '.echo-piano-row{margin-bottom:8px!important}',
+  'input[type="range"]{min-height:24px!important;height:24px!important}',
+  'input[type="checkbox"]{width:20px!important;height:20px!important}'
+].join('\n'));
+
+editOutput('apps/contact-sheet/index.html', html =>
+  replaceExact(html, '<div class="contact-file-list" data-contact-list aria-label="Selected images"',
+    '<div class="contact-file-list" data-contact-list role="group" aria-label="Selected images"',
+    'give the Contact Sheet file list a group role'), 'Contact Sheet list semantics');
+
+// The generated template escapes quotes twice. Build the literal safely.
+const doubleSlash = String.fromCharCode(92).repeat(2);
+const escapedQuote = doubleSlash + '"';
+editOutput('generated/aether-markup.js', source => {
+  let next = replaceExact(source,
+    '<main class=' + escapedQuote + 'aether-stage' + escapedQuote + ' data-a-stage',
+    '<section class=' + escapedQuote + 'aether-stage' + escapedQuote + ' data-a-stage',
+    'Aether stage main opening');
+  const closeBefore = '</main>' + doubleSlash + 'n        <aside class=' + escapedQuote + 'aether-inspector' + escapedQuote;
+  const closeAfter = '</section>' + doubleSlash + 'n        <aside class=' + escapedQuote + 'aether-inspector' + escapedQuote;
+  next = replaceExact(next, closeBefore, closeAfter, 'Aether stage main closing');
+  return next;
+}, 'Aether nested main landmark');
+editOutput('apps/espen-pro/index.html', html => {
+  let next = replaceExact(html, '<main class="stage-wrap">', '<section class="stage-wrap">', 'Espen stage opening');
+  next = replaceExact(next, '</span></div></main><!-- Right Column', '</span></div></section><!-- Right Column', 'Espen stage closing');
+  return next;
+}, 'Espen Pro nested main landmark');
+editOutput('generated/glitchyard-app.js', source => {
+  let next = replaceExact(source, '<main class="dt-workspace">', '<section class="dt-workspace">', 'Glitchyard workspace opening');
+  const tick = String.fromCharCode(96);
+  const closeBefore = '</footer>\n        </main>\n      </div>\n    </div>' + tick + ';';
+  const closeAfter = '</footer>\n        </section>\n      </div>\n    </div>' + tick + ';';
+  next = replaceExact(next, closeBefore, closeAfter, 'Glitchyard workspace closing');
+  next = replaceExact(next, '<h3>GLITCHYARD <small>DEV LAB</small></h3>', '<h2>GLITCHYARD <small>DEV LAB</small></h2>', 'Glitchyard app title heading level');
+  next = next.replaceAll('<h4>', '<h3>').replaceAll('</h4>', '</h3>');
+  next = next.replaceAll('<h4 data-dt-title>', '<h3 data-dt-title>');
+  return next;
+}, 'Glitchyard landmarks and heading hierarchy');
+
+addHiddenHeading('apps/aether/index.html', 'Aether: Local Knowledge Workspace', 'aether-page');
+addHiddenHeading('apps/espen-pro/index.html', 'Espen Pro: Video and Motion Studio', 'espen-page');
+addHiddenHeading('apps/umbra/index.html', 'Umbra Studio: Local Image Workspace', 'umbra-page');
+addHiddenHeading('apps/dark-looper/index.html', 'D4RK L00P3R: Generative Audio Studio', 'dark-looper-page');
+for (const relative of ['apps/aether/index.html','apps/espen-pro/index.html','apps/umbra/index.html','apps/dark-looper/index.html']) {
+  injectAppStyle(relative, '');
+}
+editOutput('generated/umbra-runtime.js', source =>
+  replaceExact(source, '<h3 data-ua-title>', '<h2 data-ua-title>', 'Umbra app title heading level'), 'Umbra heading hierarchy');
+editOutput('apps/dark-looper/index.html', html =>
+  html.replace(/<h3(\s[^>]*)?>/g, match => match.replace(/^<h3/, '<h2')).replace(/<\/h3>/g, '</h2>'),
+  'Dark Looper heading hierarchy');
+
+// Use visible clip text first in the dynamic Espen Pro accessible name.
+editOutput('espen-pro/espen-pro-app.js', source => {
+  const start = "el.setAttribute('aria-label',";
+  const first = source.indexOf(start);
+  const second = first < 0 ? -1 : source.indexOf(start, first + start.length);
+  if (first < 0 || second >= 0) throw new Error('Expected one Espen Pro clip accessible-name assignment.');
+  const end = source.indexOf(');', first);
+  if (end < 0) throw new Error('Espen Pro accessible-name assignment is malformed.');
+  const before = source.slice(first, end + 2);
+  if (!before.includes('c.title||c.kind') || !before.includes('fmtTime(c.start)')) {
+    throw new Error('Espen Pro clip accessible-name assignment changed unexpectedly.');
+  }
+  const after = "el.setAttribute('aria-label',(c.text||c.title||c.kind)+\", \"+(c.title||c.kind)+\", \"+fmtTime(c.start)+\" to \"+fmtTime(c.end)+\". Press Enter to select.\");";
+  return source.slice(0, first) + after + source.slice(end + 2);
+}, 'Espen Pro clip names');
+editOutput('apps/vanta-deck/index.html', html => {
+  const pattern = /aria-label="Clear VANTA DECK session data"([^>]*)>Clear Session<\/button>/;
+  if (!pattern.test(html)) throw new Error('VANTA DECK Clear Session button was not found.');
+  return html.replace(pattern, 'aria-label="Clear Session, clear VANTA DECK session data"$1>Clear Session</button>');
+}, 'VANTA DECK accessible name');
+editOutput('generated/umbra-runtime.js', source =>
+  replaceExact(source, 'aria-label="Chromatic shift">⌁ RGB shift</button>',
+    'aria-label="RGB shift, chromatic shift">⌁ RGB shift</button>',
+    'include visible RGB shift label in its name'), 'Umbra tool accessible name');
+editOutput('apps/room-remembers/index.html', html => {
+  let changed = 0;
+  const next = html.replace(/(<button\b[^>]*data-room-tile="(\d+)"[^>]*aria-label=")Room \d+(")/g, (_all, prefix, index, suffix) => {
+    changed += 1;
+    return prefix + String(Number(index) + 1).padStart(2, '0') + ', Room ' + (Number(index) + 1) + suffix;
+  });
+  if (changed !== 16) throw new Error('The Room Remembers accessible-name repair expected 16 room tiles, found ' + changed);
+  return next;
+}, 'Room Remembers tile names');
+editOutput('generated/dream-index.js', source =>
+  replaceExact(source,
+    'button.setAttribute("aria-label", "Visit location " + (index + 1) + ": " + location.title);',
+    'button.setAttribute("aria-label", String(index + 1).padStart(2, "0") + ", visit location " + (index + 1) + ": " + location.title);',
+    'include the visible location number in Dream Index names'), 'Dream Index accessible names');
+
+for (const relative of [
+  'apps/atlas-unclaimed/index.html',
+  'apps/museum-almost/index.html',
+  'apps/missing-minutes/index.html',
+  'apps/unreturned-doors/index.html',
+  'apps/unbuilt-tomorrow/index.html'
+]) {
+  editOutput(relative, html => html
+    .replace(/aria-label="Make (?:story|museum) text smaller"/g, 'aria-label="A−, make reading text smaller"')
+    .replace(/aria-label="Make (?:story|museum) text larger"/g, 'aria-label="A+, make reading text larger"'),
+  'archive reading control names');
+}
+
+const escapedPips = 'class=' + escapedQuote + 'pips' + escapedQuote + ' id=' + escapedQuote + 'hudLives' + escapedQuote;
+editOutput('generated/threshold.js', source =>
+  replaceExact(source, escapedPips,
+    escapedPips + ' role=' + escapedQuote + 'status' + escapedQuote + ' aria-live=' + escapedQuote + 'polite' + escapedQuote,
+    'make Threshold coherence a live status'), 'Threshold live status');
+editOutput('generated/face-machine.js', source =>
+  replaceExact(source,
+    '<svg id="faceArt" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="An uncanny ',
+    '<svg id="faceArt" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="group" aria-label="Interactive face sculpture, an uncanny ',
+    'allow Face Machine focusable editing controls inside an interactive group'), 'Face Machine nested controls');
+
+// Contrast fixes for the exact audited surfaces, scoped to each affected app.
+const footerContrastPages = [
+  'apps/contact-sheet/index.html',
+  'apps/idea-tumbler/index.html',
+  'apps/sprite-sheet-studio/index.html',
+  'apps/moth-census/index.html',
+  'apps/borrowed-gravity/index.html',
+  'apps/gravity-garden/index.html',
+  'apps/impossible-objects/index.html',
+  'apps/pendulum-choir/index.html',
+  'apps/room-remembers/index.html',
+  'apps/face-machine/index.html'
+];
+for (const relative of footerContrastPages) injectAppStyle(relative, 'footer>span{color:#9ba99c!important}');
+injectAppStyle('apps/threshold/index.html', [
+  'footer>span{color:#9ba9b8!important}',
+  '.threshold-engine #thresholdNum,.threshold-engine .c-top{color:#aebdce!important}'
+].join('\n'));
+injectAppStyle('apps/dream-index/index.html', [
+  'footer>span{color:#a5a3b2!important}',
+  '.dream-map-heading>small{color:#aaa8b8!important}'
+].join('\n'));
+injectAppStyle('apps/one-button-ritual/index.html', [
+  'footer>span{color:#9ba99c!important}',
+  '.ritual-hint{color:#a4a69e!important}'
+].join('\n'));
+injectAppStyle('apps/glitchyard/index.html', [
+  '[data-dt-result-count],.dt-result-pane>footer>span:nth-child(2){color:#a4b0bf!important}'
+].join('\n'));
+
+console.log('Accessibility repairs applied: labelled imports, safe piano-roll hit areas, aligned accessible names, valid landmarks, page headings and scoped WCAG contrast fixes.');
