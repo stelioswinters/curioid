@@ -60,6 +60,7 @@ function syncVisibleReleaseLabels() {
   const sourceRoots = [
     { name: 'src', absolute: path.join(projectRoot, 'src') },
     { name: 'public', absolute: path.join(projectRoot, 'public') },
+    { name: 'scripts', absolute: path.join(projectRoot, 'scripts') },
     { name: 'legacy', absolute: path.resolve(projectRoot, '..') },
   ];
   let updatedFiles = 0;
