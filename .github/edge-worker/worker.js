@@ -54,6 +54,15 @@ function matchesPattern(pattern, pathname) {
   return pattern.endsWith("*") || cursor === pathname.length;
 }
 
+function toStaticPolicyPath(pathname) {
+  // The alias is deployed at host root, while the primary site lives below
+  // /curioid/. Convert the incoming custom-domain path back to the exact
+  // root-relative path used by the alias _headers and edge-security-policy.json.
+  if (pathname === SITE_PREFIX || pathname === SITE_PREFIX + "/") return "/";
+  if (pathname.startsWith(SITE_PREFIX + "/")) return pathname.slice(SITE_PREFIX.length);
+  return pathname;
+}
+
 async function loadReleaseRevision(requestUrl) {
   if (cachedReleaseRevision && Date.now() < cachedReleaseExpires) {
     return cachedReleaseRevision;
@@ -252,7 +261,7 @@ export default {
         throw error;
       }
       const policy = await loadPolicy(request.url);
-      return applyPolicy(originResponse, incoming.pathname, policy);
+      return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy);
     } catch (error) {
       const failureCode = edgeFailureCode(error);
       return new Response("CURIOID edge security policy unavailable. The request was not served without the required policy.", {
