@@ -59,6 +59,15 @@ async function inspect(page) {
     const lcp=observedPerformance.lcp?.length?observedPerformance.lcp:(performance.getEntriesByType('largest-contentful-paint')||[]);
     const shifts=observedPerformance.layoutShifts?.length?observedPerformance.layoutShifts:(performance.getEntriesByType('layout-shift')||[]);
     const cls=shifts.filter(function(entry){return !entry.hadRecentInput;}).reduce(function(sum,entry){return sum+(entry.value||0);},0);
+    const layoutShiftAttributions=shifts.filter(function(entry){return !entry.hadRecentInput;})
+      .sort(function(a,b){return (b.value||0)-(a.value||0);}).slice(0,8).map(function(entry){
+        return {
+          startTimeMs:Math.round(entry.startTime||0),value:Number((entry.value||0).toFixed(4)),
+          sources:(entry.sources||[]).slice(0,6).map(function(source){return {
+            element:source.element||null,previousRect:source.previousRect||null,currentRect:source.currentRect||null
+          };})
+        };
+      });
     const eventEntries=observedPerformance.eventTiming?.length?observedPerformance.eventTiming:(performance.getEntriesByType('event')||[]);
     const interactionDurations=new Map();
     eventEntries.forEach(function(entry){
@@ -76,6 +85,7 @@ async function inspect(page) {
     const navigation=performance.getEntriesByType('navigation')[0]||null;
     const performanceSummary={
       lcpMs:lcp.length?Math.round(lcp[lcp.length-1].startTime):null,cls:Number(cls.toFixed(4)),
+      layoutShiftAttributions:layoutShiftAttributions,
       interactionP75Ms:p75==null?null:Math.round(p75),interactionSamples:interactions.length,eventTimingEntries:eventEntries.length,
       longAnimationFrameCount:animationFrames.length,blockingFrameCount:animationFrames.filter(function(frame){return (frame.blockingDuration||0)>=50;}).length,
       worstFrames:worstFrames,sameOriginResourceCount:resources.length,
@@ -300,6 +310,25 @@ try {
                 renderTime: Number(entry.renderTime || 0),
                 loadTime: Number(entry.loadTime || 0),
                 blockingDuration: Number(entry.blockingDuration || 0),
+                sources: Array.from(entry.sources || []).slice(0, 6).map(function (source) {
+                  const node = source.node;
+                  function rect(value) {
+                    return value ? {
+                      x: Math.round(value.x || 0), y: Math.round(value.y || 0),
+                      width: Math.round(value.width || 0), height: Math.round(value.height || 0)
+                    } : null;
+                  }
+                  return {
+                    element: node ? {
+                      tag: String(node.tagName || '').toLowerCase(),
+                      id: node.id || '',
+                      className: String(node.className && node.className.baseVal || node.className || '').slice(0, 140),
+                      text: String(node.innerText || node.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 100)
+                    } : null,
+                    previousRect: rect(source.previousRect),
+                    currentRect: rect(source.currentRect)
+                  };
+                }),
                 scripts: Array.from(entry.scripts || []).slice(0, 4).map(function (script) {
                   return {
                     sourceURL: script.sourceURL || '',
