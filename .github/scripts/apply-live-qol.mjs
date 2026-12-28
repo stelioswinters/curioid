@@ -576,7 +576,7 @@ editOutput('generated/face-machine.js', source => {
   const eyeCode = [
     '\tconst extraEyeHitArea = index === 3 ? \'<rect class="face-edit-hit-area" x="\' + n(ex - 48) + \'" y="\' + n(ey - 64) + \'" width="96" height="128" fill="transparent" pointer-events="all" aria-hidden="true"/>\' : \'\';',
     ''
-  ].join('\\n');
+  ].join('\n');
   let next = source.slice(0, returnStart) + eyeCode + source.slice(returnStart);
   const shiftedEyeOpen = eyeOpen + eyeCode.length;
   next = next.slice(0, shiftedEyeOpen + 1) + '${extraEyeHitArea}' + next.slice(shiftedEyeOpen + 1);
