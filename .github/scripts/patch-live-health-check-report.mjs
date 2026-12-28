@@ -38,6 +38,36 @@ if (!/aria-controls=["']catalogue["']/i.test(verifiedButton)) throw new Error('A
 console.log('ALL shortcut is connected to #catalogue with aria-controls.');
 
 let health = await fs.readFile(healthPath, 'utf8');
+
+// CURIOID_SAFE_FETCH_RETRY_V1: this function is hoisted, so early Health Check
+// probes never touch a later const binding in the temporal dead zone.
+const safeFetchMarker = 'CURIOID_SAFE_FETCH_RETRY_V1';
+const safeFetchPatch = [
+  '// ' + safeFetchMarker,
+  'async function curioidSafeFetch(url, attempts = 3, timeoutMs = 12000) {',
+  '  let lastError = null;',
+  '  for (let attempt = 0; attempt < attempts; attempt += 1) {',
+  '    const controller = new AbortController();',
+  '    const timer = setTimeout(() => controller.abort(), timeoutMs);',
+  '    try {',
+  "      const response = await fetch(url, { method:'GET', cache:attempt ? 'reload' : 'no-store', credentials:'same-origin', redirect:'follow', signal:controller.signal });",
+  '      if (response.ok || response.status < 500 || attempt + 1 >= attempts) return { response, attempts:attempt + 1, error:null };',
+  '      try { await response.body?.cancel(); } catch { }',
+  '    } catch (error) {',
+  "      lastError = String(error?.message || error);",
+  '      if (attempt + 1 >= attempts) return { response:null, attempts:attempt + 1, error:lastError };',
+  '    } finally { clearTimeout(timer); }',
+  '    await new Promise(resolve => setTimeout(resolve, 180 * (attempt + 1)));',
+  '  }',
+  "  return { response:null, attempts, error:lastError || 'Request failed.' };",
+  '}',
+  '',
+].join(String.fromCharCode(10));
+if (!health.includes(safeFetchMarker)) {
+  health = safeFetchPatch + health;
+} else if (!health.includes('async function curioidSafeFetch(')) {
+  throw new Error('Retry helper marker exists but its hoisted function is missing.');
+}
 const headerStart = health.indexOf("await run('Homepage response headers'");
 const headerEndToken = "}, 'Security');";
 const headerEnd = health.indexOf(headerEndToken, headerStart);
@@ -224,13 +254,13 @@ const sourceFetchOld = [
   "        const source = await response.text();",
 ].join(String.fromCharCode(10));
 const sourceFetchNew = [
-  "        const fetched = await curioidDeepFetch(url.href, 3, ROUTE_TIMEOUT_MS);",
+  "        const fetched = await curioidSafeFetch(url.href, 3, ROUTE_TIMEOUT_MS);",
   "        if (!fetched.response?.ok) return { ok:false, warning:true, detail:'Current worker source could not be inspected after ' + fetched.attempts + ' attempt(s): ' + (fetched.error || ('HTTP ' + fetched.response?.status)) + '. This is inconclusive transport evidence, not proof of an unsafe worker.' };",
   "        let source;",
   "        try { source = await fetched.response.text(); } catch (error) { return { ok:false, warning:true, detail:'Current worker source body could not be read: ' + String(error?.message || error) + '.' }; }",
 ].join(String.fromCharCode(10));
 if (health.split(sourceFetchOld).length === 2) health = health.replace(sourceFetchOld, sourceFetchNew);
-else if (!health.includes("const fetched = await curioidDeepFetch(url.href, 3, ROUTE_TIMEOUT_MS)")) {
+else if (!health.includes("const fetched = await curioidSafeFetch(url.href, 3, ROUTE_TIMEOUT_MS)")) {
   throw new Error('Could not upgrade the current service-worker source probe to retry-backed fetches.');
 }
 
@@ -283,8 +313,8 @@ const oldRobotsFetch = [
 ].join(String.fromCharCode(10));
 const newRobotsFetch = [
   "        const [robotsResult, sitemapResult] = await Promise.all([",
-  "          curioidDeepFetch(robotsUrl.href, 3, ROUTE_TIMEOUT_MS),",
-  "          curioidDeepFetch(sitemapUrl.href, 3, ROUTE_TIMEOUT_MS),",
+  "          curioidSafeFetch(robotsUrl.href, 3, ROUTE_TIMEOUT_MS),",
+  "          curioidSafeFetch(sitemapUrl.href, 3, ROUTE_TIMEOUT_MS),",
   "        ]);",
   "        const robotsResponse = robotsResult.response;",
   "        const sitemapResponse = sitemapResult.response;",
@@ -295,7 +325,7 @@ const newRobotsFetch = [
   "        catch (error) { return { ok:false, warning:true, detail:'robots/sitemap response body read was inconclusive: ' + String(error?.message || error) + '.' }; }",
 ].join(String.fromCharCode(10));
 if (health.split(oldRobotsFetch).length === 2) health = health.replace(oldRobotsFetch, newRobotsFetch);
-else if (!health.includes('curioidDeepFetch(robotsUrl.href, 3, ROUTE_TIMEOUT_MS)')) throw new Error('Robots/sitemap checks could not be converted to retry-backed fetches.');
+else if (!health.includes('curioidSafeFetch(robotsUrl.href, 3, ROUTE_TIMEOUT_MS)')) throw new Error('Robots/sitemap checks could not be converted to retry-backed fetches.');
 
 // Bound the 116-request catalogue audit and prevent a body-stream interruption
 // from escaping the check as a generic thrown "Failed to fetch" issue.
@@ -304,8 +334,8 @@ health = health.replace(
   "const workers = Array.from({ length: 5 }, async () => {",
 );
 health = health.replace(
-  "const fetched = await curioidDeepFetch(task.url.href, 2, 5500);",
-  "const fetched = await curioidDeepFetch(task.url.href, 3, 9000);",
+  "const fetched = await curioidSafeFetch(task.url.href, 2, 5500);",
+  "const fetched = await curioidSafeFetch(task.url.href, 3, 9000);",
 );
 const oldCatalogueBody = [
   "            if (task.kind === 'route') {",
