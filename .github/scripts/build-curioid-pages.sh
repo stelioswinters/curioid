@@ -143,6 +143,8 @@ run_logged "Raise homepage settings checkbox targets to 24px" node "$ROOT/.githu
 echo "=== START: Final production release finalization ==="
 run_logged "Check protected output cleanup script syntax" node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
 run_logged "Normalize protected DUO copies and generated output text" node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
+node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
+run_logged "Reapply idempotent diagnostics after all content mutations" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
 node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
 run_logged "Re-seal Stillwater CSP after final output cleanup" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
 run_logged "Check production release marker script syntax" node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
