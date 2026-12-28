@@ -136,10 +136,11 @@ if (headerStart < 0 || headerEnd < 0) throw new Error('Live homepage response-he
 const headerProbe = healthSource.slice(headerStart, headerEnd + headerEnding.length);
 if (!headerProbe.includes("method: 'GET'")
   || !headerProbe.includes("fetch(location.href,")
-  || !headerProbe.includes("headers: { Range: 'bytes=0-0' }")
+  || !headerProbe.includes('CURIOID_HEADER_PROBE_NO_RANGE_V1')
+  || headerProbe.includes("headers: { Range: 'bytes=0-0' }")
   || headerProbe.includes("fetch(deployment.href,")
   || headerProbe.includes("method: 'HEAD'")) {
-  throw new Error('Health Check must inspect security headers from the active page origin with a same-origin GET range request, not the canonical URL or HEAD.');
+  throw new Error('Health Check must inspect security headers using a same-origin GET without a Range request or canonical URL.');
 }
 if (!workerSource.includes('CURIOID_CACHE_FIRST_STATIC_V1')) throw new Error('Service worker does not contain the tested cache-first static asset strategy.');
 if (!workerSource.includes('CURIOID_NETWORK_FIRST_UNVERSIONED_SCRIPTS_V1')

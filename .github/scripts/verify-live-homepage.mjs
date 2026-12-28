@@ -22,6 +22,10 @@ const allShortcutLabel = (allShortcutMatch?.[1] || '')
   .replace(/&amp;/gi, '&')
   .replace(/\s+/g, ' ')
   .trim();
+const allButtonAttributes = allShortcutMatch?.[0] || '';
+const allTargetId = allButtonAttributes.match(/\baria-controls=["']([^"']+)["']/i)?.[1] || '';
+const catalogueTargetExists = /<[^>]*\bid=["']catalogue["'][^>]*>/i.test(html);
+const allShortcutConnected = allTargetId === 'catalogue' && catalogueTargetExists;
 const randomShortcutMatch = html.match(/<button\b(?=[^>]*\bid=["']random-experience["'])[^>]*>[\s\S]*?<\/button>/i);
 const settingsShortcutMatch = html.match(/<[^>]*\bid=["']homepage-settings["'][^>]*>/i);
 const shortcutOrderIsValid = Boolean(randomShortcutMatch && allShortcutMatch && settingsShortcutMatch
@@ -33,6 +37,7 @@ const checks = [
   ['RANDOM control', /id=["']random-experience["']/.test(html)],
   ['ALL experiences shortcut', Boolean(allShortcutMatch)],
   ['ALL shortcut visible label is exactly ALL', /^ALL$/i.test(allShortcutLabel)],
+  ['ALL shortcut is programmatically connected to the catalogue', allShortcutConnected],
   ['ALL shortcut ordered after RANDOM and before Settings', shortcutOrderIsValid],
   ['Basic/Expert switch', /id=["']homepage-settings-mode-toggle["']/.test(html)],
   ['Expert Site Control Panel entry', /id=["']open-site-control["']/.test(html)],

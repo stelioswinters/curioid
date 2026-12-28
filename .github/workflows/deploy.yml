@@ -218,6 +218,8 @@ jobs:
           node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
           node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
           node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+          node --check ../../.github/scripts/patch-live-health-check-report.mjs
+          node ../../.github/scripts/patch-live-health-check-report.mjs dist
           node ../../.github/scripts/audit-source-syntax.mjs dist
           node --check ../../.github/scripts/patch-service-worker-cache.mjs
           node ../../.github/scripts/patch-service-worker-cache.mjs dist
@@ -459,6 +461,11 @@ jobs:
           assets=(
             "service-worker-current.js"
             "manifest.webmanifest"
+            "curioid-icon.svg"
+            "curioid-icon-192.png"
+            "curioid-icon-512.png"
+            "site-control-panel.js"
+            "runtime/diagnostics/health-check.js"
             "homepage-refinement.js"
             "homepage-refinement.css"
             "generated/doors98.js"
@@ -474,6 +481,26 @@ jobs:
             echo "Asset probe: /${asset} -> HTTP ${status:-request-failed}"
             [[ "$status" == "200" ]] || { echo "::error::Live asset failed: /${asset}"; exit 1; }
           done
+
+          for spec in "curioid-icon.svg|image/svg+xml" "curioid-icon-192.png|image/png" "curioid-icon-512.png|image/png"; do
+            asset="${spec%%|*}"
+            expected_type="${spec#*|}"
+            result="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" --output /dev/null --write-out '%{http_code}|%{content_type}' "${site_base}${asset}" || true)"
+            status="${result%%|*}"
+            content_type="${result#*|}"
+            echo "PWA icon probe: /${asset} -> HTTP ${status:-request-failed} (${content_type:-unknown})"
+            [[ "$status" == "200" && "$content_type" == "${expected_type}"* ]] || { echo "::error::PWA icon failed its HTTP/MIME check: /${asset}"; exit 1; }
+          done
+
+          curl --location --silent --show-error --connect-timeout 10 --max-time 45 -A "$browser_ua" --output "$manifest_file" "${site_base}manifest.webmanifest" || {
+            echo "::error::The PWA manifest could not be retrieved."
+            exit 1
+          }
+          jq -e '.start_url == "./" and .scope == "./" and any(.icons[]; .src == "curioid-icon-192.png" and .type == "image/png") and any(.icons[]; .src == "curioid-icon-512.png" and .type == "image/png")' "$manifest_file" > /dev/null || {
+            echo "::error::The published PWA manifest does not declare the expected relative PNG icons."
+            cat "$manifest_file"
+            exit 1
+          }
 
           manifest_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 -A "$browser_ua" --output "$manifest_file" --write-out '%{http_code}' "${site_base}app-thumbnails/manifest.json" || true)"
           [[ "$manifest_status" == "200" ]] || { echo "::error::Live app thumbnail manifest failed: HTTP ${manifest_status:-request-failed}"; exit 1; }

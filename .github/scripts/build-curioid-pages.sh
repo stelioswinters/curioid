@@ -167,6 +167,8 @@ run_logged "Generate and test Pages security middleware" node "$ROOT/.github/scr
 test -s "$ROOT/functions/_middleware.js" || { echo "Generated Pages middleware is missing: $ROOT/functions/_middleware.js" >&2; exit 1; }
 run_logged "Check generated Pages middleware syntax" node --check "$ROOT/functions/_middleware.js"
 run_logged "Final production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
+node --check ../../.github/scripts/patch-live-health-check-report.mjs
+run_logged "Connect ALL shortcut and repair Health Check header probe" node ../../.github/scripts/patch-live-health-check-report.mjs dist
 node --check ../../.github/scripts/patch-service-worker-cache.mjs
 run_logged "Repair service-worker caches and unversioned script revalidation" node ../../.github/scripts/patch-service-worker-cache.mjs dist
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
