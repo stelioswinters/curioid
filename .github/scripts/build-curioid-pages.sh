@@ -48,17 +48,17 @@ run_logged() {
   shift
   local output
   local status
+  local started="$SECONDS"
   output="$(mktemp)"
   echo "=== START: $label ==="
   set +e
-  "$@" >"$output" 2>&1
-  status=$?
+  "$@" 2>&1 | tee "$output"
+  status="${PIPESTATUS[0]}"
   set -e
   if [[ "$status" -eq 0 ]]; then
-    echo "=== PASS: $label ==="
-    tail -n 8 "$output" || true
+    echo "=== PASS: $label ($((SECONDS - started))s) ==="
   else
-    echo "=== FAIL: $label (exit $status) ==="
+    echo "=== FAIL: $label (exit $status; $((SECONDS - started))s) ==="
     tail -n 180 "$output" || true
   fi
   rm -f "$output"
