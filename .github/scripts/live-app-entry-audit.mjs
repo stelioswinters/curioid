@@ -295,10 +295,56 @@ try {
       await page.waitForTimeout(app.id === 'duo' ? 2200 : 1100);
       if (app.id === 'duo') await page.locator('#catalog .game-card,.game-card').first().waitFor({ state: 'visible', timeout: 15000 });
       if (app.id === 'spark-palace') {
-        await page.waitForFunction(() => {
-          const status = document.getElementById('spark-palace-host-status');
-          return !!status && /House Chips connected/i.test(status.textContent || '');
-        }, null, { timeout: 15000 });
+        try {
+          await page.waitForFunction(() => {
+            const status = document.getElementById('spark-palace-host-status');
+            return !!status && /House Chips connected/i.test(status.textContent || '');
+          }, null, { timeout: 15000 });
+        } catch (handshakeError) {
+          const parentDiagnostics = await page.evaluate(() => {
+            const frame = document.querySelector('#spark-palace-game');
+            return {
+              status: document.querySelector('#spark-palace-host-status')?.textContent?.trim() || '(missing)',
+              iframeCount: document.querySelectorAll('#spark-palace-game').length,
+              iframeSrc: frame?.getAttribute('src') || '',
+              iframeDataUrl: frame?.getAttribute('data-game-url') || '',
+              iframeReadyState: frame?.contentDocument?.readyState || '(opaque or unavailable)',
+              walletApiPresent: Boolean(window.CurioidPalaceWallet),
+              walletApiType: typeof window.CurioidPalaceWallet,
+              anomalyApiPresent: Boolean(window.CurioidAnomalies),
+              hostScript: [...document.scripts].filter(script => /spark-palace-host\.js/.test(script.src)).map(script => ({
+                src: script.src,
+                loaded: Boolean(performance.getEntriesByName(script.src).length),
+              })),
+              walletScript: [...document.scripts].filter(script => /runtime\/services\/spark-wallet\.js/.test(script.src)).map(script => ({
+                src: script.src,
+                loaded: Boolean(performance.getEntriesByName(script.src).length),
+              })),
+              frameCount: window.frames.length,
+              origin: location.origin,
+              base: location.pathname,
+            };
+          }).catch(error => ({ evaluationError: msg(error) }));
+          const frameDiagnostics = await Promise.all(page.frames().filter(frame => frame !== page.mainFrame()).map(async frame => ({
+            url: frame.url(),
+            state: await frame.evaluate(() => ({
+              title: document.title,
+              referrer: document.referrer,
+              origin: location.origin,
+              body: (document.body?.innerText || '').slice(0, 900),
+              readyState: document.readyState,
+            })).catch(error => ({ evaluationError: msg(error) })),
+          })));
+          throw new Error('Spark Palace House Chips host handshake did not complete: ' + JSON.stringify({
+            cause: msg(handshakeError),
+            parent: parentDiagnostics,
+            frames: frameDiagnostics,
+            pageErrors: pageErrors.slice(0, 8),
+            consoleErrors: consoleErrors.slice(0, 8),
+            requestFailures: requestFailures.slice(0, 8),
+            localFailures: localFailures.slice(0, 8),
+          }));
+        }
         const palaceFrameElement = page.locator('#spark-palace-game');
         if (await palaceFrameElement.count() !== 1) {
           throw new Error('Spark Palace host iframe #spark-palace-game is missing or duplicated.');
