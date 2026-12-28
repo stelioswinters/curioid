@@ -250,6 +250,7 @@ jobs:
           node ../../.github/scripts/export-edge-security-policy.mjs dist
           node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
           node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+          node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
           node --check ../../.github/scripts/verify-curioid-release.mjs
           node ../../.github/scripts/verify-curioid-release.mjs .
 
