@@ -50,7 +50,7 @@ const decoratedHero = heroMatch[0].replace(/(<[^>]+>|[^<]+)/g, part => {
 assert.ok(decoratedHero.includes('class="hero-strange-word"'), 'The visible Strange text node was not decorated.');
 homepage = homepage.replace(heroMatch[0], decoratedHero);
 
-// Keep only the clickable CURIOID home link, Random and the Settings gear.
+// Keep the clickable CURIOID home link, Random, the separate ALL shortcut and Settings.
 homepage = replaceOne(
   homepage,
   /<div class="topbar-identity">([\s\S]*?)<\/div>/,
@@ -58,6 +58,15 @@ homepage = replaceOne(
   'top-bar identity',
 );
 homepage = homepage.replace(/<nav class="top-nav"[^>]*>[\s\S]*?<\/nav>/, '');
+
+const allShortcutMarkup = '<button type="button" class="random-experience-button all-experiences-button" id="all-experiences" aria-label="Show all experiences" title="Show all experiences">ALL</button>';
+if (!homepage.includes('id="all-experiences"')) {
+  const randomButton = homepage.match(/<button\\b(?=[^>]*\\bid="random-experience")[^>]*>[\\s\\S]*?<\\/button>/i);
+  assert.ok(randomButton, 'The Random control is required before adding the ALL shortcut.');
+  homepage = homepage.replace(randomButton[0], randomButton[0] + '\\n        ' + allShortcutMarkup);
+}
+assert.equal((homepage.match(/id="all-experiences"/g) || []).length, 1, 'The top bar must contain exactly one ALL shortcut.');
+assert.ok(homepage.indexOf('id="random-experience"') < homepage.indexOf('id="all-experiences"'), 'The ALL shortcut must appear immediately after RANDOM in the top bar.');
 
 // Restore the personal site shortcut at the bottom of the navigation sidebar.
 const sidebarPersonalLink = '<a class="sidebar-personal-link" href="https://stelioswinters.com/" target="_blank" rel="noopener noreferrer" aria-label="STELIOSWINTERS.COM, visit my personal website">STELIOSWINTERS.COM <span aria-hidden="true">↗</span></a>';
@@ -127,6 +136,7 @@ assert.equal((homepage.match(/data-intent-category="/g) || []).length, 6, 'The h
 assert.ok(homepage.includes('class="hero-strange-word"') && (homepage.match(/class="strange-letter strange-letter-/g) || []).length === 7, 'The hero STRANGE word must use the uneven-letter treatment.');
 assert.ok(homepage.includes('data-intent-category="work"'), "WORK category was not generated.");
 assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads assurance is missing.');
+assert.ok(homepage.includes('id="all-experiences"'), 'The top-bar ALL experiences shortcut is missing.');
 assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant featured instruction is still present.');
 await writeFile(homepagePath, homepage, 'utf8');
 

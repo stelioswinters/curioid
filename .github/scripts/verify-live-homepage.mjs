@@ -16,6 +16,7 @@ assert.match(marker.version, /^\d+\.\d+\.\d+$/, 'Release marker version is inval
 
 const checks = [
   ['RANDOM control', /id=["']random-experience["']/.test(html)],
+  ['ALL experiences shortcut', /id=["']all-experiences["']/.test(html)],
   ['Basic/Expert switch', /id=["']homepage-settings-mode-toggle["']/.test(html)],
   ['Expert Site Control Panel entry', /id=["']open-site-control["']/.test(html)],
   ['lazy Control Panel bootstrap', html.includes('CURIOID_LAZY_CONTROL_PANEL_LOADER_V1')],

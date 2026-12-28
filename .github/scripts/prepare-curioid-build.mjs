@@ -106,6 +106,8 @@ function syncVisibleReleaseLabels() {
         // STRATUM V's builder requires its reviewed original source marker.
         if ((root.name === 'legacy' || root.name === 'public') &&
             path.relative(root.absolute, absolute) === 'games/stratum-v.html') continue;
+        // Its old source label is an integrity sentinel, not a visible site label.
+        if (root.name === 'scripts' && path.relative(root.absolute, absolute) === 'build-stratum-v.mjs') continue;
         const source = fs.readFileSync(absolute, 'utf8');
         const matches = [...source.matchAll(releaseLabelPattern)];
         if (!matches.length) continue;
@@ -185,6 +187,8 @@ function syncVisibleReleaseLabels() {
         } else if ((root.name === 'legacy' || root.name === 'public') &&
           path.relative(root.absolute, absolute) === 'games/stratum-v.html') {
           // It is version-normalized after the standalone game builder has verified it.
+        } else if (root.name === 'scripts' && path.relative(root.absolute, absolute) === 'build-stratum-v.mjs') {
+          // Its embedded v0.3.631 marker validates the immutable Brotli source archive.
         } else if (/\.(?:astro|ts|js|mjs|cjs|html|json)$/.test(entry.name)) {
           const content = fs.readFileSync(absolute, 'utf8');
           for (const match of content.matchAll(releaseLabelPattern)) {

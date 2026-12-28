@@ -81,6 +81,35 @@ if(featuredTrack&&featuredPrevious&&featuredNext&&featuredCounter&&featuredOrigi
   schedule();
 }
 
+const allExperiencesShortcut=document.querySelector('#all-experiences');
+if(allExperiencesShortcut&&!allExperiencesShortcut.dataset.behaviorReady){
+  allExperiencesShortcut.dataset.behaviorReady='true';
+  allExperiencesShortcut.addEventListener('click',event=>{
+    event.preventDefault();
+    for(const selector of ['#sidebar-search','#catalogue-search','#intent-app-search']){
+      const input=document.querySelector(selector);
+      if(input&&'value'in input&&input.value){
+        input.value='';
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+    }
+    const candidates=[...document.querySelectorAll(
+      '.sidebar-categories button,.sidebar-categories a,.sidebar-categories [role="button"],#catalogue button,#catalogue a,#catalogue [role="button"],[data-category="all"],[data-filter="all"]'
+    )];
+    const allFilter=candidates.find(element=>{
+      if(element===allExperiencesShortcut)return false;
+      const label=String(element.getAttribute('aria-label')||element.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();
+      return label==='all'||String(element.dataset.category||'').toLowerCase()==='all'||String(element.dataset.filter||'').toLowerCase()==='all';
+    });
+    if(allFilter)allFilter.click();
+    else console.warn('CURIOID ALL shortcut could not find the existing All catalogue filter.');
+    document.querySelector('#catalogue')?.scrollIntoView({
+      behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
+      block:'start'
+    });
+  });
+}
+
 const intentInput=document.querySelector('#intent-app-search');
 const intentResults=document.querySelector('#intent-search-results');
 const intentGrid=document.querySelector('.intent-grid');

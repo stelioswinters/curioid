@@ -263,8 +263,26 @@ try {
     || headerHomeTarget !== expectedHomepagePath) {
     recordFailure('The CURIOID name in the top bar must link to the current deployment homepage.');
   }
-  if (await page.locator('.top-nav').count() !== 0 || await page.locator('#random-experience').count() !== 1) {
-    recordFailure('The top bar should keep Random and Settings without the extra navigation choices.');
+  if (await page.locator('.top-nav').count() !== 0 ||
+      await page.locator('#random-experience').count() !== 1 ||
+      await page.locator('#all-experiences').count() !== 1 ||
+      await page.locator('#homepage-settings').count() !== 1) {
+    recordFailure('The top bar must show one each of Random, ALL and Settings, without the removed navigation menu.');
+  } else {
+    const ordered = await page.evaluate(() => {
+      const random = document.querySelector('#random-experience');
+      const all = document.querySelector('#all-experiences');
+      const settings = document.querySelector('#homepage-settings');
+      return Boolean(random && all && settings &&
+        (random.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+        (all.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING));
+    });
+    if (!ordered) recordFailure('The ALL shortcut must sit directly after Random and before Settings.');
+    await page.locator('#all-experiences').click();
+    const catalogueText = await page.locator('#catalogue').innerText().catch(() => '');
+    if (!/Showing\\s+all\\s+58\\s+experiences/i.test(catalogueText)) {
+      recordFailure('The ALL shortcut must clear search/category filters and restore all 58 experiences.');
+    }
   }
   if (!(await page.locator('body').innerText()).includes('NO DOWNLOADS · NO ACCOUNT · NO ADS')) {
     recordFailure('The NO ADS assurance is missing from the homepage.');

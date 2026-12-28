@@ -4,7 +4,8 @@
 .topbar-identity:hover{color:var(--acid)!important}
 .top-nav{display:none!important}
 .random-experience-button{order:2;flex:0 0 auto;margin-left:auto}
-.settings-menu{order:3;flex:0 0 auto;margin-left:0!important}
+.all-experiences-button{order:3;flex:0 0 auto;margin-left:0!important}
+.settings-menu{order:4;flex:0 0 auto;margin-left:0!important}
 .settings-menu>summary svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .featured-window{width:100%;overflow:hidden}
 #featured-track{display:flex!important;width:800%!important;max-width:none!important;max-inline-size:none!important;transition:transform .42s cubic-bezier(.2,.7,.2,1)!important}
@@ -80,7 +81,7 @@
 
 
 .featured-card-title-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-@media(max-width:850px){.topbar-identity{display:none!important}.random-experience-button{margin-left:auto!important}}
+@media(max-width:850px){.topbar-identity{display:none!important}.random-experience-button:not(.all-experiences-button){margin-left:auto!important}.all-experiences-button{margin-left:0!important}}
 
 
 /* Intent category results: replace only the circles, never the rest of the homepage. */
