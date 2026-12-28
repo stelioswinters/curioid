@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 const baseUrl = process.argv[2] || 'http://127.0.0.1:4321/curioid/';
-const basePathPrefix = new URL(baseUrl).pathname.replace(/\\/+$/, '');
+const basePathPrefix = new URL(baseUrl).pathname.replace(/\/+$/, '');
 const failures = [];
 const diagnostics = [];
 const recordFailure = (message) => failures.push(message);
