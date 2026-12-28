@@ -466,6 +466,24 @@ jobs:
 
           node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA"
 
+          # Verify the exact release-versioned service worker that browsers register.
+          sw_version="$(jq -r '.version' "$release_marker_file")"
+          sw_url="${site_base}service-worker-current.js?release=curioid-v${sw_version}"
+          sw_result="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Cache-Control: no-cache' --output "$tmp_file" --write-out '%{http_code}|%{content_type}' "$sw_url" || true)"
+          sw_status="${sw_result%%|*}"
+          sw_type="${sw_result#*|}"
+          echo "Release service-worker probe: ${sw_url} -> HTTP ${sw_status:-request-failed} (${sw_type:-unknown})"
+          [[ "$sw_status" == "200" && "$sw_type" == application/javascript* ]] || {
+            echo "::error::The exact release service-worker script is not publicly available as JavaScript."
+            sed -n '1,18p' "$header_file" || true
+            head -c 700 "$tmp_file" || true
+            exit 1
+          }
+          grep -Fq "const SCOPE_PATH = '/curioid/'" "$tmp_file" || { echo "::error::The live service worker has the wrong scope."; exit 1; }
+          grep -Fq "self.addEventListener('install'" "$tmp_file" || { echo "::error::The live service worker has no install handler."; exit 1; }
+          grep -Fq "self.addEventListener('fetch'" "$tmp_file" || { echo "::error::The live service worker has no fetch handler."; exit 1; }
+          echo "Verified current release service worker: ${sw_version}, valid scope/install/fetch handlers."
+
           # Verify the actual edge response headers with GET. Do not rely on HEAD,
           # which can be treated differently by caches and static hosting layers.
           curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 \
