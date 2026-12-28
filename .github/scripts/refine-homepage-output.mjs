@@ -68,17 +68,42 @@ if (!homepage.includes('id="all-experiences"')) {
 assert.equal((homepage.match(/id="all-experiences"/g) || []).length, 1, 'The top bar must contain exactly one ALL shortcut.');
 assert.ok(homepage.indexOf('id="random-experience"') < homepage.indexOf('id="all-experiences"'), 'The ALL shortcut must appear immediately after RANDOM in the top bar.');
 
-// Restore the personal site shortcut at the bottom of the navigation sidebar.
-const sidebarPersonalLink = '<a class="sidebar-personal-link" href="https://stelioswinters.com/" target="_blank" rel="noopener noreferrer" aria-label="STELIOSWINTERS.COM, visit my personal website">STELIOSWINTERS.COM <span aria-hidden="true">↗</span></a>';
-const sidebarFooterPattern = /(<div class="sidebar-footer"[^>]*>[\s\S]*?<small>Made to explore, play and create\.<\/small>)(\s*<\/div>)/;
-if (!homepage.includes('class="sidebar-personal-link"')) {
-  assert.match(homepage, sidebarFooterPattern, 'The sidebar footer personal-link insertion point is missing.');
-  homepage = homepage.replace(sidebarFooterPattern, (_, footerContent, footerEnd) =>
-    footerContent + '\n        ' + sidebarPersonalLink + footerEnd
-  );
-}
-assert.equal((homepage.match(/class="sidebar-personal-link"/g) || []).length, 1, 'The sidebar must contain exactly one personal-site link.');
-assert.ok(homepage.includes('href="https://stelioswinters.com/"'), 'The sidebar personal-site link must point to stelioswinters.com.');
+// Restore the personal-site shortcut using the destination and label recovered
+// from the pre-migration website source, not a guessed replacement.
+const legacyLinkPath = path.resolve(scriptDirectory, '../../website/.curioid-legacy-sidebar-link.json');
+const legacyLink = JSON.parse(await readFile(legacyLinkPath, 'utf8'));
+const legacyHref = new URL(String(legacyLink.href || ''));
+assert.equal(legacyHref.protocol, 'https:', 'Legacy personal-site link must use HTTPS.');
+assert.ok(['stelioswinters.com', 'www.stelioswinters.com'].includes(legacyHref.hostname),
+  'Legacy personal-site link must point to the owner website.');
+const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
+})[character]);
+const legacyLabel = String(legacyLink.label || '').trim();
+assert.ok(legacyLabel.length >= 3 && legacyLabel.length <= 64,
+  'Recovered legacy sidebar-link label is missing or unreasonable.');
+const sidebarPersonalLink = '<a class="sidebar-personal-link" href="' + escapeHtml(legacyHref.href) +
+  '" target="_blank" rel="noopener noreferrer" aria-label="' + escapeHtml(legacyLabel + ', visit my personal website') +
+  '">' + escapeHtml(legacyLabel) + ' <span aria-hidden="true">↗</span></a>';
+const sidebarFooterPattern = /(<div class="sidebar-footer"[^>]*>[\s\S]*?<small>Made to explore, play and create\.<\/small>)[\s\S]*?<\/div>/;
+homepage = homepage.replace(/<a\b(?=[^>]*class=["'][^"']*\bsidebar-personal-link\b)[^>]*>[\s\S]*?<\/a>/gi, '');
+assert.match(homepage, sidebarFooterPattern, 'The sidebar footer personal-link insertion point is missing.');
+homepage = homepage.replace(sidebarFooterPattern, (_, footerStart) =>
+  footerStart + '\n        ' + sidebarPersonalLink + '\n      </div>'
+);
+const sidebarLinkMatches = [...homepage.matchAll(/<a\b[^>]*class="sidebar-personal-link"[^>]*>[\s\S]*?<\/a>/g)];
+assert.equal(sidebarLinkMatches.length, 1, 'The sidebar must contain exactly one personal-site link.');
+assert.ok(sidebarLinkMatches[0][0].includes('href="' + legacyHref.href.replace(/&/g, '&amp;') + '"'),
+  'The sidebar personal-site link must match the recovered legacy destination.');
+const sidebarFooterStart = homepage.indexOf('<div class="sidebar-footer"');
+const sidebarFooterEnd = homepage.indexOf('</div>', sidebarFooterStart);
+const sidebarLinkPosition = sidebarLinkMatches[0].index;
+assert.ok(sidebarFooterStart >= 0 && sidebarLinkPosition > sidebarFooterStart && sidebarLinkPosition < sidebarFooterEnd,
+  'The personal-site shortcut must be inside the sidebar footer, at the end of the navigation.');
+assert.ok(homepage.indexOf('<small>Made to explore, play and create.</small>', sidebarFooterStart) < sidebarLinkPosition,
+  'The personal-site shortcut must sit below the original sidebar footer caption.');
+console.log('Restored legacy sidebar link from ' + legacyLink.source + ': ' + legacyLabel + ' -> ' + legacyHref.href);
+
 homepage = homepage.replace(/<span class="topbar-slash">[\s\S]*?<\/span><span>58 EXPERIENCES<\/span>/, '');
 homepage = homepage.replace('NO DOWNLOADS · NO ACCOUNT · JUST EXPLORE', 'NO DOWNLOADS · NO ACCOUNT · NO ADS');
 
