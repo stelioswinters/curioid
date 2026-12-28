@@ -54,6 +54,8 @@ jobs:
           unzip -q CURIOID.zip -d website
           node --check .github/scripts/inspect-spark-palace-source.mjs
           node .github/scripts/inspect-spark-palace-source.mjs website
+          node --check .github/scripts/restore-legacy-sidebar-link.mjs
+          node .github/scripts/restore-legacy-sidebar-link.mjs website
           test -f website/v2/package.json || { echo "::error::The archive does not contain v2/package.json."; exit 1; }
           test -f website/v2/package-lock.json || { echo "::error::The archive does not contain v2/package-lock.json."; exit 1; }
           test -f website/v2/astro.config.mjs || { echo "::error::The archive does not contain v2/astro.config.mjs."; exit 1; }
