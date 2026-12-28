@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const [headersFile, policyFile] = process.argv.slice(2);
-if (!headersFile || !policyFile) {
-  throw new Error('Usage: verify-live-worker-csp.mjs <curl-response-headers.txt> <edge-security-policy.json>');
+const [headersFile, policyFile, policyPath = '/curioid/'] = process.argv.slice(2);
+if (!headersFile || !policyFile || !policyPath.startsWith('/')) {
+  throw new Error('Usage: verify-live-worker-csp.mjs <curl-response-headers.txt> <edge-security-policy.json> [request-path]');
 }
 
 const source = fs.readFileSync(headersFile, 'utf8');
@@ -36,15 +36,41 @@ assert.equal(policy?.version, 1, 'Published edge security policy has an unsuppor
 assert.ok(Array.isArray(policy.rules) && policy.rules.length > 0, 'Published edge security policy has no rules.');
 const globalRule = policy.rules.find(rule => rule.pattern === '/*');
 assert.ok(globalRule, 'Published edge security policy is missing its global /* rule.');
-const expectedCsp = globalRule.headers?.['Content-Security-Policy'];
-assert.ok(typeof expectedCsp === 'string' && expectedCsp.length > 0, 'Published global edge policy is missing Content-Security-Policy.');
+
+function matchesPattern(pattern, pathname) {
+  const parts = pattern.split('*');
+  if (parts.length === 1) return pathname === pattern;
+  let cursor = 0;
+  for (let index = 0; index < parts.length; index += 1) {
+    const part = parts[index];
+    if (!part) continue;
+    const found = pathname.indexOf(part, cursor);
+    if (found < 0) return false;
+    if (index === 0 && !pattern.startsWith('*') && found !== 0) return false;
+    cursor = found + part.length;
+  }
+  return pattern.endsWith('*') || cursor === pathname.length;
+}
+
+// Cloudflare applies matching _headers rules in order. A route-specific
+// /curioid/* rule can override the global /* CSP, so compare the live response
+// with the effective policy for the actual homepage path, not the global rule.
+const effectiveHeaders = new Map(Object.entries(globalRule.headers || {}).map(([name, value]) => [name.toLowerCase(), value]));
+for (const rule of policy.rules) {
+  if (!matchesPattern(rule.pattern, policyPath)) continue;
+  for (const name of rule.removals || []) effectiveHeaders.delete(String(name).toLowerCase());
+  for (const [name, value] of Object.entries(rule.headers || {})) effectiveHeaders.set(name.toLowerCase(), value);
+}
+const expectedCsp = effectiveHeaders.get('content-security-policy');
+assert.ok(typeof expectedCsp === 'string' && expectedCsp.length > 0,
+  'Published effective edge policy is missing Content-Security-Policy for ' + policyPath + '.');
 
 const liveCsp = headers.get('content-security-policy') || '';
 assert.ok(liveCsp, 'Live Worker response is missing Content-Security-Policy.');
 assert.equal(
   liveCsp,
   expectedCsp,
-  'Live Worker CSP does not exactly match the current published edge-security-policy.json. The Worker policy revision is stale or the wrong route policy was applied.',
+  'Live Worker CSP does not exactly match the effective published edge-security-policy.json for ' + policyPath + '. The Worker policy revision is stale or the wrong route policy was applied.',
 );
 
 for (const [directive, required] of [
