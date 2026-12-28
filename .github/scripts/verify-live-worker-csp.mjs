@@ -72,7 +72,7 @@ if (liveCsp !== expectedCsp) {
   const digest = value => createHash('sha256').update(value).digest('hex');
   let firstDiff = 0;
   while (firstDiff < Math.min(liveCsp.length, expectedCsp.length) && liveCsp[firstDiff] === expectedCsp[firstDiff]) firstDiff += 1;
-  const rawCspLines = lastBlock.split(/\\r?\\n/).filter(line => /^content-security-policy:/i.test(line));
+  const rawCspLines = lastBlock.split(/\r?\n/).filter(line => /^content-security-policy:/i.test(line));
   throw new Error([
     'Live Worker CSP does not exactly match the effective published edge-security-policy.json for ' + policyPath + '.',
     'This is a confirmed header mismatch, not a generic policy failure.',
@@ -82,7 +82,7 @@ if (liveCsp !== expectedCsp) {
     'Live excerpt: ' + JSON.stringify(liveCsp.slice(Math.max(0, firstDiff - 100), firstDiff + 220)),
     'Expected excerpt: ' + JSON.stringify(expectedCsp.slice(Math.max(0, firstDiff - 100), firstDiff + 220)),
     'Raw CSP headers in the final HTTP response block: ' + (rawCspLines.join(' | ') || 'none'),
-  ].join('\\n'));
+  ].join('\n'));
 }
 
 for (const [directive, required] of [
