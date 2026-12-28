@@ -12,9 +12,11 @@
 
   function syncExpertControls() {
     if (!controlPanelButton) return;
-    const expert = shell
-      ? shell.dataset.homepageMode === 'advanced'
-      : modeToggle?.getAttribute('aria-checked') === 'true';
+    // The accessible switch is the canonical state. The outer shell is updated
+    // by a separate animation path and can lag by one frame during rapid toggles.
+    const expert = modeToggle
+      ? modeToggle.getAttribute('aria-checked') === 'true'
+      : shell?.dataset.homepageMode === 'advanced';
     controlPanelButton.hidden = !expert;
     if (!expert && panel?.open) panel.close('basic-mode');
   }
@@ -25,6 +27,15 @@
       attributeFilter: ['data-homepage-mode'],
     });
   }
+  if (modeToggle && typeof MutationObserver === 'function') {
+    new MutationObserver(syncExpertControls).observe(modeToggle, {
+      attributes: true,
+      attributeFilter: ['aria-checked'],
+    });
+  }
+  // Reconcile after the application's click handler and its native disclosure
+  // default action have completed, including an Expert -> Basic transition.
+  modeToggle?.addEventListener('click', () => requestAnimationFrame(syncExpertControls));
   document.addEventListener('curioid:experience-mode-change', syncExpertControls);
   window.addEventListener('storage', event => {
     if (event.key === null || [
