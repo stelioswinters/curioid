@@ -80,7 +80,6 @@ run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-o
 run_logged "Export initial edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
 run_logged "Fix canonical routes" node ../../.github/scripts/fix-curioid-canonical.mjs dist
 run_logged "Astro type and accessibility checks" npx astro check
-run_logged "Verify release integrity" node ../../.github/scripts/verify-curioid-release.mjs .
 run_logged "Fix Doors98 chunk base" node ../../.github/scripts/fix-doors98-build-chunk-base.mjs dist
 run_logged "Fix standalone app entry runtime" node ../../.github/scripts/fix-app-entry-runtime.mjs dist
 node --input-type=module -e "import fs from 'node:fs'; import zlib from 'node:zlib'; fs.writeFileSync('/tmp/patch-stratum-v-audio.mjs', zlib.gunzipSync(fs.readFileSync('../../.github/scripts/patch-stratum-v-audio.mjs.gz')))"
@@ -155,6 +154,10 @@ node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
 run_logged "Reapply idempotent diagnostics after all content mutations" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
 node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
 run_logged "Re-seal Stillwater CSP after final output cleanup" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+node --check ../../.github/scripts/patch-built-release-labels.mjs
+run_logged "Normalize final release labels after all output transforms" node ../../.github/scripts/patch-built-release-labels.mjs dist
+node --check ../../.github/scripts/verify-curioid-release.mjs
+run_logged "Verify all final release labels including standalone STRATUM V" node ../../.github/scripts/verify-curioid-release.mjs .
 run_logged "Check production release marker script syntax" node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
 run_logged "Stamp exact production release marker" node "$ROOT/.github/scripts/write-production-release-marker.mjs" dist
 run_logged "Check Pages security middleware generator syntax" node --check "$ROOT/.github/scripts/write-pages-security-middleware.mjs"
