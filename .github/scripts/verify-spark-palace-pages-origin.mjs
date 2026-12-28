@@ -7,8 +7,20 @@ import vm from 'node:vm';
 
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const htmlPath = path.join(dist, 'games/spark-palace.html');
+const parentPagePath = path.join(dist, 'apps/spark-palace/index.html');
+const hostScriptPath = path.join(dist, 'spark-palace-host.js');
 if (!fs.existsSync(htmlPath)) throw new Error('Built Spark Palace game is missing: ' + htmlPath);
+if (!fs.existsSync(parentPagePath)) throw new Error('Built Spark Palace host route is missing: ' + parentPagePath);
+if (!fs.existsSync(hostScriptPath)) throw new Error('Built Spark Palace wallet host script is missing: ' + hostScriptPath);
 const html = fs.readFileSync(htmlPath, 'utf8');
+const parentPage = fs.readFileSync(parentPagePath, 'utf8');
+const hostScript = fs.readFileSync(hostScriptPath, 'utf8');
+assert.ok(/id=["']spark-palace-game["'][^>]*sandbox=["']allow-scripts allow-downloads["']/.test(parentPage),
+  'Spark Palace must retain its opaque-origin iframe sandbox without same-origin access.');
+assert.ok(parentPage.includes("games/spark-palace.html"), 'Spark Palace host route must load the built standalone game asset.');
+assert.ok(hostScript.includes("event.source !== frame?.contentWindow") && hostScript.includes("event.origin !== 'null'") &&
+  hostScript.includes("message.hostToken !== hostToken"),
+  'Spark Palace host must authenticate the opaque iframe by exact frame window, null sandbox origin, and per-load host token.');
 assert.ok(html.includes('https://curioid.pages.dev'),
   'Built Spark Palace page does not trust the canonical Pages deployment origin.');
 assert.ok(!html.includes('https://*.pages.dev'), 'Built Spark Palace uses an unsafe wildcard Pages origin.');
