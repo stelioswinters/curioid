@@ -333,11 +333,19 @@ jobs:
       - name: Check out source for the Cloudflare edge proxy
         uses: actions/checkout@v7
 
-      - name: Stamp the policy revision
+      - name: Verify release-aware Cloudflare edge proxy
         shell: bash
         run: |
           set -Eeuo pipefail
-          sed -i "s/__POLICY_REVISION__/${GITHUB_SHA}/g" .github/edge-worker/worker.js
+          node --check .github/edge-worker/worker.js
+          grep -Fq 'curioid-release.json' .github/edge-worker/worker.js
+          grep -Fq 'cacheTtl: 0' .github/edge-worker/worker.js
+          grep -Fq 'searchParams.set("revision", revision)' .github/edge-worker/worker.js
+          if grep -Fq '__POLICY_REVISION__' .github/edge-worker/worker.js; then
+            echo "::error::Cloudflare edge proxy still contains a hardcoded policy revision."
+            exit 1
+          fi
+          echo "Cloudflare edge proxy dynamically follows the exact production release marker and policy revision."
 
       - name: Check Cloudflare edge proxy credentials
         id: edge_credentials
@@ -351,7 +359,7 @@ jobs:
             echo "Cloudflare edge credentials are configured."
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Cloudflare Worker upload skipped because GitHub deployment credentials are not configured. The live production response will still be required to prove the existing edge Worker is active."
+            echo "::notice::Cloudflare Worker code upload skipped because GitHub deployment credentials are not configured. The installed Worker follows curioid-release.json and refreshes the matching CSP policy automatically; the live production response must still prove the exact current policy is active."
           fi
 
       - name: Deploy Cloudflare edge security proxy
