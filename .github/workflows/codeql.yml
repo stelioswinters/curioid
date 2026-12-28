@@ -15,8 +15,8 @@ permissions:
   security-events: write
 
 concurrency:
-  group: codeql-${{ github.ref }}
-  cancel-in-progress: true
+  group: curioid-codeql-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   analyze:
