@@ -36,8 +36,10 @@ for (const hash of [
   'sha256-LdMsu9tk+yDOKYcyX412RG3lRHN7NNKeDrnqAdiWfGc=',
 ]) assert.ok(style[1].includes("'" + hash + "'"), 'Live Worker CSP is missing Stillwater hash ' + hash);
 assert.ok(!/style-src-elem[^;]*'unsafe-inline'/i.test(csp), 'Live Worker CSP contains unsafe-inline.');
+// Keep only the fixed browser-observed hash whose exact executable script
+// bytes remain in current builds. The release-specific service-worker bootstrap
+// hash is computed and verified by patch-inline-script-csp.mjs during every build.
 const scriptHashes = [
-  'sha256-xut0U6zrncHcJ+PeS3t6G7n4yLzaTY4oCkckmX9l0ms=',
   'sha256-P1YPIOZAlreOytTOWOeecXF7uDjBFP6fbxuaCtsY0f8=',
 ];
 const scriptDirective = csp.match(/(?:^|;)\s*script-src(?:-elem)?\s+([^;]*)/i);
