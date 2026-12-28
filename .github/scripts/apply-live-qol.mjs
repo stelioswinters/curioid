@@ -561,11 +561,13 @@ console.log('Editor integrity refreshed from final assets: Espen Pro and UMBRA S
     linkedPages += 1;
   }
   const worker = fs.readFileSync(workerPath, 'utf8');
-  const precacheAnchor = "  SCOPE_PATH + 'interaction-dismissals.js',";
+  const shellArray = worker.match(/const SHELL_ASSETS\\s*=\\s*\\[([\\s\\S]*?)\\];/);
+  if (!shellArray) throw new Error('Could not identify the service-worker SHELL_ASSETS array.');
   const precacheEntry = "  SCOPE_PATH + '" + targetCssName + "',";
-  if (!worker.includes(precacheEntry)) {
-    if (worker.split(precacheAnchor).length !== 2) throw new Error('Could not add the shared interaction-target stylesheet to the offline shell.');
-    fs.writeFileSync(workerPath, worker.replace(precacheAnchor, precacheAnchor + '\n' + precacheEntry), 'utf8');
+  if (!shellArray[1].includes(targetCssName)) {
+    const nextWorker = worker.replace(shellArray[0], shellArray[0].replace(/\\s*\\];$/, '\\n' + precacheEntry + '\\n];'));
+    if (nextWorker === worker) throw new Error('Could not append the shared interaction-target stylesheet to SHELL_ASSETS.');
+    fs.writeFileSync(workerPath, nextWorker, 'utf8');
   }
   console.log('Shared interaction-target baseline applied to ' + linkedPages + ' HTML page(s); SRI=' + targetCssSri + '; offline shell includes ' + targetCssName + '.');
 }
