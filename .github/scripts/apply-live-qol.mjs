@@ -268,7 +268,7 @@ editOutput('espen-pro/espen-pro-app.js', source => {
   if (!before.includes('c.title||c.kind') || !before.includes('fmtTime(c.start)')) {
     throw new Error('Espen Pro clip accessible-name assignment changed unexpectedly.');
   }
-  const after = "el.setAttribute('aria-label',(c.text||c.title||c.kind)+\", \"+(c.title||c.kind)+\", \"+fmtTime(c.start)+\" to \"+fmtTime(c.end)+\". Press Enter to select.\");";
+  const after = "el.title=(c.title||c.kind)+\", \"+fmtTime(c.start)+\" to \"+fmtTime(c.end)+\". Press Enter to select.\";"
   return source.slice(0, first) + after + source.slice(end + 2);
 }, 'Espen Pro clip names');
 editOutput('apps/vanta-deck/index.html', html => {
@@ -397,6 +397,28 @@ editOutput('apps/kineta-hyperion/index.html', html =>
     '<div data-ksection="population">\n    <section class="kineta-panel"><h2>Creature population</h2>',
     'restore sequential heading hierarchy for the population section'),
   'KINETA population heading');
+
+// Patch the actual compiled Astro Dream Index module. The standalone generated file
+// is not consumed by this route, so target the unique bundle containing the stop builder.
+{
+  const oldName = 'r.setAttribute(\`aria-label\`,\`Visit location \`+(n+1)+\`: \`+t.title)';
+  const newName = 'r.setAttribute(\`aria-label\`,String(n+1).padStart(2,\`0\`)+\`, visit location \`+(n+1)+\`: \`+t.title)';
+  const candidates = walk(dist).filter(file => {
+    if (!/\.m?js$/i.test(file)) return false;
+    const source = fs.readFileSync(file, 'utf8');
+    return source.includes(oldName) && source.includes('dream-map-stop');
+  });
+  if (candidates.length !== 1) {
+    throw new Error('Expected one compiled Dream Index bundle for accessible stop-name repair; found ' + candidates.length);
+  }
+  const file = candidates[0];
+  const relative = path.relative(dist, file).split(path.sep).join('/');
+  editOutput(relative, source => replaceExact(
+    source, oldName, newName,
+    'prefix Dream Index stop-button accessible names with their visible numbers'
+  ), 'Dream Index compiled Astro runtime');
+  console.log('Dream Index compiled runtime accessible names aligned with visible numbered stops.');
+}
 
 // Refresh loader-side SRI hashes after the output transforms changed the files.
 function sha384For(relative) {
