@@ -35,7 +35,7 @@ try {
       const compactMessage = /Content Security Policy/i.test(rawMessage) ? rawMessage.slice(-700) : rawMessage.slice(0, 1200);
       const detail = 'Console error at ' + page.url() + ': ' + compactMessage;
       diagnostics.push(detail);
-      if (/\\[CURIOID\\].*failed to mount|desktop is missing a required control|Unhandled page error/i.test(message.text())) {
+      if (/\\[CURIOID\\].*failed to mount|desktop is missing a required control|Unhandled page error|Refused to execute inline script/i.test(message.text())) {
         recordFailure(detail);
       }
     }
