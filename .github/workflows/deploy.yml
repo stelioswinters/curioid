@@ -387,7 +387,7 @@ jobs:
             grep -Eiq '<title[^>]*>[[:space:]]*[^<[:space:]]' "$tmp_file" || { echo "::error::App route is missing a non-empty document title: /${route}"; exit 1; }
 
             if [[ "$site_base" == "https://stelioswinters.com/curioid/" && "${EDGE_PROXY_DEPLOYED:-false}" == "true" ]]; then
-              node .github/scripts/verify-live-app-style-csp.mjs "/$route" "$header_file"
+              node .github/scripts/verify-live-app-style-csp.mjs "/curioid/$route" "$header_file"
             fi
             thumbnail_asset="${thumbnail_paths[$index]}"
             case "$thumbnail_asset" in
