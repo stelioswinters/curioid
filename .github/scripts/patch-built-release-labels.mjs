@@ -13,7 +13,7 @@ const currentPageLabel = 'CURIOID v' + version;
 const currentControlLabel = 'CURIOID / WEBSITE CONTROL v' + version;
 
 // Match the version token across any markup or whitespace between the brand and version.
-const releaseLabelPattern = /CURIOID[\s\S]{0,180}?v(\d+\.\d+\.\d+)/gi;
+const releaseLabelPattern = /CURIOID[\s\S]{0,4096}?v(\d+\.\d+\.\d+)/gi;
 const visibleLabelPattern = /CURIOID\s*\/\s*WEBSITE CONTROL\s+v\d+\.\d+\.\d+|CURIOID v\d+\.\d+\.\d+/gi;
 const currentVisibleLabelPattern = new RegExp(
   'CURIOID\\s*(?:/\\s*WEBSITE\\s+CONTROL)?\\s+v' +
