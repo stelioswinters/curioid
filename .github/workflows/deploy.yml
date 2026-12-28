@@ -97,7 +97,7 @@ jobs:
           node .github/scripts/audit-source-syntax.mjs .
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22.23.5
           cache: npm
@@ -295,7 +295,7 @@ jobs:
           fi
       - name: Save visual QA screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: curioid-visual-qa
           path: |
@@ -304,7 +304,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload verified website to GitHub Pages
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: website/v2/dist
 
@@ -320,7 +320,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
       - name: Check out source for the Cloudflare edge proxy
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Stamp the policy revision
         shell: bash
