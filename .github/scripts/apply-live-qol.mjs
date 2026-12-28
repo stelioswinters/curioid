@@ -205,15 +205,15 @@ editOutput('apps/contact-sheet/index.html', html =>
     'give the Contact Sheet file list a group role'), 'Contact Sheet list semantics');
 
 // The generated template escapes quotes twice. Build the literal safely.
-const doubleSlash = String.fromCharCode(92).repeat(2);
-const escapedQuote = doubleSlash + '"';
+const singleSlash = String.fromCharCode(92);
+const escapedQuote = singleSlash + '"';
 editOutput('generated/aether-markup.js', source => {
   let next = replaceExact(source,
     '<main class=' + escapedQuote + 'aether-stage' + escapedQuote + ' data-a-stage',
     '<section class=' + escapedQuote + 'aether-stage' + escapedQuote + ' data-a-stage',
     'Aether stage main opening');
-  const closeBefore = '</main>' + doubleSlash + 'n        <aside class=' + escapedQuote + 'aether-inspector' + escapedQuote;
-  const closeAfter = '</section>' + doubleSlash + 'n        <aside class=' + escapedQuote + 'aether-inspector' + escapedQuote;
+  const closeBefore = '</main>' + singleSlash + 'n        <aside class=' + escapedQuote + 'aether-inspector' + escapedQuote;
+  const closeAfter = '</section>' + singleSlash + 'n        <aside class=' + escapedQuote + 'aether-inspector' + escapedQuote;
   next = replaceExact(next, closeBefore, closeAfter, 'Aether stage main closing');
   return next;
 }, 'Aether nested main landmark');
