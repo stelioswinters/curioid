@@ -400,14 +400,12 @@ jobs:
             if [[ "$status" == "200" ]] && grep -qi '<html' "$tmp_file" && grep -qi 'CURIOID' "$tmp_file"; then
               site_base="${candidate%/}/"
               break
-            elif [[ "$status" == "403" ]]; then
-              echo "403 response headers:"
-              sed -n '1,18p' "$header_file" || true
-              echo "403 response body preview:"
-              head -c 700 "$tmp_file" || true
-              echo
-              other_failures=$((other_failures + 1))
             else
+              echo "Non-200 canonical response headers (HTTP ${status:-request-failed}):"
+              sed -n '1,28p' "$header_file" || true
+              echo "Non-200 canonical response body preview:"
+              head -c 1000 "$tmp_file" || true
+              echo
               other_failures=$((other_failures + 1))
             fi
           done
