@@ -526,6 +526,9 @@ jobs:
             [[ "$current_fingerprint" == "$immutable_fingerprint" ]] || { echo "::error::The canonical policy and immutable commit-addressed policy contain different security rules."; exit 1; }
             echo "Verified immutable policy file for commit $GITHUB_SHA and matching CSP fingerprint."
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
+            require_edge_header 'X-CURIOID-Edge-Policy-Revision' "$GITHUB_SHA"
+            expected_policy_fingerprint="$(jq -r '.fingerprint' "$policy_file")"
+            require_edge_header 'X-CURIOID-Edge-Policy-Fingerprint' "$expected_policy_fingerprint"
             require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
             require_edge_header 'X-Content-Type-Options' 'nosniff'
             require_edge_header 'X-Frame-Options' 'SAMEORIGIN'
