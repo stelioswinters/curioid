@@ -126,6 +126,8 @@ jobs:
             node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist &&
             node ../../.github/scripts/audit-source-syntax.mjs dist &&
             node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy &&
+            node --check ../../.github/scripts/verify-live-homepage.mjs &&
+            node ../../.github/scripts/verify-live-homepage.mjs dist/index.html dist/curioid-release.json "$GITHUB_SHA" &&
             node --check ../../.github/scripts/write-production-release-marker.mjs &&
             CF_PAGES=1 CF_PAGES_COMMIT_SHA="$GITHUB_SHA" CF_PAGES_BRANCH="$GITHUB_REF_NAME" node ../../.github/scripts/write-production-release-marker.mjs dist &&
             node -e "const fs=require('node:fs'); for (const file of ['dist/curioid-release.json','dist/.well-known/curioid-release.json']) { const r=JSON.parse(fs.readFileSync(file,'utf8')); if (r.commit!==process.env.GITHUB_SHA || r.branch!=='main' || r.environment!=='production') throw new Error('Production release marker does not identify this exact commit: '+file); }"
@@ -273,24 +275,7 @@ jobs:
             exit 1
           fi
 
-          node - "$tmp_file" <<'NODE'
-          const fs = require('node:fs');
-          const html = fs.readFileSync(process.argv[2], 'utf8');
-          const checks = [
-            ['RANDOM control', /id=["']random-experience["']/.test(html)],
-            ['ALL shortcut beside RANDOM', /id=["']all-experiences["']/.test(html)],
-            ['Basic/Expert switch', /id=["']homepage-settings-mode-toggle["']/.test(html)],
-            ['Expert Site Control Panel entry', /id=["']open-site-control["']/.test(html)],
-            ['lazy Control Panel bootstrap', html.includes('CURIOID_LAZY_CONTROL_PANEL_LOADER_V1')],
-            ['personal website sidebar link', /class=["'][^"']*sidebar-personal-link/.test(html)],
-            ['personal website destination', /href=["']https:\/\/stelioswinters\.com\//.test(html)],
-          ];
-          const linkCount = (html.match(/sidebar-personal-link/g) || []).length;
-          checks.push(['exactly one personal website link', linkCount === 1]);
-          for (const [label, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + label);
-          const failures = checks.filter(([, passed]) => !passed);
-          if (failures.length) throw new Error('Live homepage is missing required items: ' + failures.map(([label]) => label).join(', '));
-          NODE
+          node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$manifest_file" "$GITHUB_SHA"
 
           # Verify the actual edge response headers with GET. Do not rely on HEAD,
           # which can be treated differently by caches and static hosting layers.
@@ -309,6 +294,7 @@ jobs:
             echo "Verified live security header: ${name}"
           }
           if [[ "$site_base" == "https://stelioswinters.com/curioid/" && "${EDGE_PROXY_DEPLOYED:-false}" == "true" ]]; then
+            node .github/scripts/verify-live-worker-csp.mjs "$header_file"
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
             require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
             require_edge_header 'X-Content-Type-Options' 'nosniff'
@@ -322,21 +308,7 @@ jobs:
               echo "::error::The live custom-domain response still disables Cloudflare edge compression."
               exit 1
             fi
-            node - "$header_file" <<'NODE'
-            const fs = require('node:fs');
-            const source = fs.readFileSync(process.argv[2], 'utf8');
-            const csp = (source.match(/^content-security-policy:\\s*(.*)$/im) || [])[1] || '';
-            const style = csp.match(/(?:^|;)\\s*style-src-elem\\s+([^;]*)/i);
-            if (!style) throw new Error('Live custom-domain CSP is missing style-src-elem.');
-            const hashes = [
-              'sha256-KvYH/VodB6ayGDmCQrwMMEpqZJnbZMkpxbn1nJAtLMQ=',
-              'sha256-hSAkS972ubaRwtEpBEPMgN5cJKBdC67q8RZrPRQX0fo=',
-              'sha256-LdMsu9tk+yDOKYcyX412RG3lRHN7NNKeDrnqAdiWfGc=',
-            ];
-            for (const hash of hashes) if (!style[1].includes("'" + hash + "'")) throw new Error('Live custom-domain CSP is missing Stillwater hash ' + hash);
-            if (/style-src-elem[^;]*'unsafe-inline'/i.test(csp)) throw new Error('Live custom-domain CSP contains unsafe-inline.');
-            console.log('Live custom-domain CSP: all three exact Stillwater style hashes present; no unsafe-inline.');
-            NODE
+            node .github/scripts/verify-live-worker-csp.mjs "$header_file"
           elif [[ "$site_base" == "https://stelioswinters.com/curioid/" ]]; then
             echo "::warning::The custom-domain site is reachable, but this run did not deploy the Cloudflare Worker. Edge policy changes are not certified."
           else
@@ -428,7 +400,7 @@ jobs:
             echo "Cache-busted version probe: /${route} -> HTTP ${status:-request-failed}"
             sed -n '1,12p' "$header_file" || true
             [[ "$status" == "200" ]] || { echo "::error::Version probe failed for /${route}"; exit 1; }
-            grep -q 'CURIOID v0.3.651' "$tmp_file" || { echo "::error::Current release marker missing from /${route}"; exit 1; }
+            grep -Fq "CURIOID v${site_version}" "$tmp_file" || { echo "::error::Current release marker missing from /${route}"; exit 1; }
             if grep -q 'CURIOID v0.3.642' "$tmp_file"; then
               echo "::error::Stale release marker still served by /${route}"
               exit 1
