@@ -326,6 +326,36 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Wait for matching Cloudflare Pages policy origin
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          marker_file="$(mktemp)"
+          policy_file="$(mktemp)"
+          trap 'rm -f "$marker_file" "$policy_file"' EXIT
+          browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          marker_base='https://curioid.pages.dev/curioid-release.json'
+          policy_base='https://curioid.pages.dev/edge-security-policy.json'
+          for attempt in $(seq 1 180); do
+            marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_base}?releaseProbe=${attempt}" || true)"
+            if [[ "$marker_status" == "200" ]] && jq -e --arg commit "$EXPECTED_COMMIT" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and (.version | type == "string")' "$marker_file" > /dev/null; then
+              policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$policy_file" --write-out '%{http_code}' "${policy_base}?revision=${EXPECTED_COMMIT}&releaseProbe=${attempt}" || true)"
+              if [[ "$policy_status" == "200" ]] && jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null; then
+                version="$(jq -r '.version' "$marker_file")"
+                echo "Cloudflare Pages policy origin is ready for exact commit ${EXPECTED_COMMIT} (CURIOID v${version}); canonical publish may proceed."
+                exit 0
+              fi
+            fi
+            if (( attempt % 12 == 0 )); then
+              echo "Waiting for curioid.pages.dev to publish ${EXPECTED_COMMIT}; latest marker HTTP=${marker_status:-request-failed} (attempt ${attempt}/180)."
+            fi
+            sleep 5
+          done
+          echo "::error::Cloudflare Pages did not publish the exact marker and edge policy for ${EXPECTED_COMMIT}. The canonical hostname was not updated, preventing a mixed-release CSP."
+          exit 1
+
       - name: Publish website
         id: deployment
         uses: actions/deploy-pages@v5
