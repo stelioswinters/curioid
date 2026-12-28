@@ -1,6 +1,6 @@
 const SITE_PREFIX = "/curioid";
 const POLICY_PATH = "/curioid/edge-security-policy.json";
-const POLICY_REVISION = "__POLICY_REVISION__";
+const RELEASE_PATH = "/curioid/curioid-release.json";
 const REQUIRED_HEADERS = [
   "Strict-Transport-Security",
   "X-Content-Type-Options",
@@ -9,9 +9,17 @@ const REQUIRED_HEADERS = [
   "Permissions-Policy",
   "Content-Security-Policy",
 ];
+
+// The release marker is checked once per isolate per second. Its commit SHA
+// becomes the immutable policy URL cache key, so a new Pages/GitHub release
+// automatically selects its own exact CSP policy without another Worker upload.
+let cachedReleaseRevision = null;
+let cachedReleaseExpires = 0;
+let releasePromise = null;
 let cachedPolicy = null;
+let cachedPolicyRevision = null;
 let cachedPolicyExpires = 0;
-let policyPromise = null;
+const policyPromises = new Map();
 
 function matchesPattern(pattern, pathname) {
   const parts = pattern.split("*");
@@ -28,17 +36,74 @@ function matchesPattern(pattern, pathname) {
   return pattern.endsWith("*") || cursor === pathname.length;
 }
 
-async function loadPolicy(requestUrl) {
-  if (cachedPolicy && Date.now() < cachedPolicyExpires) return cachedPolicy;
-  if (policyPromise) return policyPromise;
+async function loadReleaseRevision(requestUrl) {
+  if (cachedReleaseRevision && Date.now() < cachedReleaseExpires) {
+    return cachedReleaseRevision;
+  }
+  if (releasePromise) return releasePromise;
 
-  policyPromise = (async () => {
+  const promise = (async () => {
+    const releaseUrl = new URL(RELEASE_PATH, requestUrl);
+    const response = await fetch(new Request(releaseUrl.toString(), {
+      method: "GET",
+      headers: {
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+      },
+    }), { cf: { cacheTtl: 0 } });
+
+    if (!response.ok) {
+      throw new Error("Published production release marker returned HTTP " + response.status);
+    }
+    const release = await response.json();
+    if (
+      release?.site !== "CURIOID" ||
+      release?.branch !== "main" ||
+      release?.environment !== "production" ||
+      typeof release?.version !== "string" ||
+      typeof release?.commit !== "string" ||
+      !/^[a-f0-9]{40}$/i.test(release.commit)
+    ) {
+      throw new Error("Published production release marker has an unsupported schema or revision.");
+    }
+
+    cachedReleaseRevision = release.commit.toLowerCase();
+    cachedReleaseExpires = Date.now() + 1_000;
+    return cachedReleaseRevision;
+  })();
+
+  releasePromise = promise;
+  try {
+    return await promise;
+  } finally {
+    if (releasePromise === promise) releasePromise = null;
+  }
+}
+
+async function loadPolicy(requestUrl) {
+  const revision = await loadReleaseRevision(requestUrl);
+  if (
+    cachedPolicy &&
+    cachedPolicyRevision === revision &&
+    Date.now() < cachedPolicyExpires
+  ) {
+    return cachedPolicy;
+  }
+
+  const existing = policyPromises.get(revision);
+  if (existing) return existing;
+
+  const promise = (async () => {
     const policyUrl = new URL(POLICY_PATH, requestUrl);
-    policyUrl.searchParams.set("revision", POLICY_REVISION);
+    policyUrl.searchParams.set("revision", revision);
     const policyResponse = await fetch(new Request(policyUrl.toString(), {
       method: "GET",
-      headers: { "Cache-Control": "no-cache" },
+      headers: {
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+      },
     }), { cf: { cacheTtl: 300, cacheEverything: true } });
+
     if (!policyResponse.ok) {
       throw new Error("Published edge policy returned HTTP " + policyResponse.status);
     }
@@ -49,20 +114,32 @@ async function loadPolicy(requestUrl) {
     const globalRule = policy.rules.find(rule => rule.pattern === "/*");
     if (!globalRule) throw new Error("Published policy has no global /* rule.");
     const missing = REQUIRED_HEADERS.filter(name => !globalRule.headers?.[name]);
-    if (missing.length) throw new Error("Published policy is missing security headers: " + missing.join(", "));
-    const csp = globalRule.headers["Content-Security-Policy"] || "";
-    if (!csp.includes("object-src 'none'") || !csp.includes("frame-ancestors 'self'")) {
-      throw new Error("Published policy CSP is missing mandatory restrictions.");
+    if (missing.length) {
+      throw new Error("Published policy is missing security headers: " + missing.join(", "));
     }
+    const csp = globalRule.headers["Content-Security-Policy"] || "";
+    if (
+      !csp.includes("default-src 'self'") ||
+      !csp.includes("base-uri 'self'") ||
+      !csp.includes("object-src 'none'") ||
+      !csp.includes("frame-ancestors 'self'") ||
+      /script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp) ||
+      /style-src-elem[^;]*'unsafe-inline'/i.test(csp)
+    ) {
+      throw new Error("Published policy CSP is missing mandatory restrictions or contains unsafe-inline.");
+    }
+
     cachedPolicy = policy;
+    cachedPolicyRevision = revision;
     cachedPolicyExpires = Date.now() + 60_000;
     return policy;
   })();
 
+  policyPromises.set(revision, promise);
   try {
-    return await policyPromise;
+    return await promise;
   } finally {
-    policyPromise = null;
+    policyPromises.delete(revision);
   }
 }
 
@@ -73,6 +150,7 @@ function applyPolicy(response, pathname, policy) {
     for (const name of rule.removals || []) headers.delete(name);
     for (const [name, value] of Object.entries(rule.headers || {})) headers.set(name, value);
   }
+
   // CURIOID_EDGE_COMPRESSION_POLICY_V1: Cloudflare compresses eligible text responses unless no-transform is present.
   const cacheControl = headers.get("Cache-Control");
   if (cacheControl) {
