@@ -341,3 +341,27 @@ injectAppStyle('apps/glitchyard/index.html', [
 ].join('\n'));
 
 console.log('Accessibility repairs applied: labelled imports, safe piano-roll hit areas, aligned accessible names, valid landmarks, page headings and scoped WCAG contrast fixes.');
+
+
+// The accessibility transforms above mutate generated JS after the initial
+// shell setup. Re-fingerprint the final output so cache-first clients cannot
+// retain pre-fix scripts under an unchanged service-worker cache name.
+const postPatchStaticFiles = walk(dist)
+  .filter(file => staticExtensions.has(path.extname(file).toLowerCase()))
+  .filter(file => path.resolve(file) !== path.resolve(workerPath))
+  .sort();
+const postPatchFingerprint = createHash('sha256');
+for (const file of postPatchStaticFiles) {
+  postPatchFingerprint.update(path.relative(dist, file).split(path.sep).join('/'));
+  postPatchFingerprint.update('\0');
+  postPatchFingerprint.update(fs.readFileSync(file));
+  postPatchFingerprint.update('\0');
+}
+const postPatchRevision = postPatchFingerprint.digest('hex').slice(0, 16);
+let finalWorker = fs.readFileSync(workerPath, 'utf8');
+const previousRevision = finalWorker.match(/const CACHE_NAME\s*=\s*(['"])curioid-v2-runtime-shell-[^'"]+\1;/);
+if (!previousRevision) throw new Error('Final post-transform static-asset fingerprint could not find the runtime-shell cache name.');
+const finalCacheName = 'curioid-v2-runtime-shell-' + postPatchRevision;
+finalWorker = finalWorker.replace(previousRevision[0], "const CACHE_NAME = '" + finalCacheName + "';");
+fs.writeFileSync(workerPath, finalWorker, 'utf8');
+console.log('Final post-transform static-asset fingerprint: ' + postPatchRevision + ' (' + postPatchStaticFiles.length + ' files).');
