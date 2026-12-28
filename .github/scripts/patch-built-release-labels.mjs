@@ -30,7 +30,10 @@ function collectHtml(directory, files = []) {
       if (path.resolve(directory) === dist && entry.name === 'hypnograft') continue;
       collectHtml(absolute, files);
     }
-    else if (entry.isFile() && /\.html?$/i.test(entry.name)) files.push(absolute);
+    else if (entry.isFile() && /\.html?$/i.test(entry.name)) {
+      if (path.relative(dist, absolute).split(path.sep).join('/') === 'duo.html') continue;
+      files.push(absolute);
+    }
   }
   return files;
 }
