@@ -336,12 +336,23 @@ editOutput('apps/dark-looper/index.html', html => {
 // pointer-active 96x72 SVG-unit hit area inside its existing labelled group.
 // This remains >=24x24 CSS px at the mobile audit viewport while preserving
 // the existing appearance and the group's established click/keyboard behaviour.
-const faceSecondMouthBefore = "const editableSecondMouth = secondMouth ? `<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}>${secondMouth}</g>` : \"\";";
-const faceSecondMouthAfter = "const editableSecondMouth = secondMouth ? `<g ${facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')}><rect class=\"face-edit-hit-area\" x=\"${n(secondMouthX - 48)}\" y=\"${n(secondMouthY - 36)}\" width=\"96\" height=\"72\" fill=\"transparent\" pointer-events=\"all\" aria-hidden=\"true\"/>${secondMouth}</g>` : \"\";";
-editOutput('games/creative-studios/web-experiments-category.js', source =>
-  replaceExact(source, faceSecondMouthBefore, faceSecondMouthAfter,
-    'expand Face Machine second-mouth target to a 96x72 SVG-unit hit area'),
-  'Face Machine second-mouth hit area');
+editOutput('games/creative-studios/web-experiments-category.js', source => {
+  const marker = 'const editableSecondMouth = secondMouth ? ';
+  const start = source.indexOf(marker);
+  if (start < 0) throw new Error('Face Machine second-mouth template was not found in the optional category module.');
+  const end = source.indexOf(';\\n', start);
+  if (end < 0) throw new Error('Face Machine second-mouth template did not terminate as expected.');
+  const statement = source.slice(start, end + 1);
+  if (!statement.includes("facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')")) {
+    throw new Error('Face Machine second-mouth group signature changed: ' + statement.slice(0, 320));
+  }
+  if (statement.includes('face-edit-hit-area')) return source;
+  const groupEnd = statement.indexOf('}>');
+  if (groupEnd < 0) throw new Error('Face Machine second-mouth opening group could not be located: ' + statement.slice(0, 320));
+  const hitArea = '<rect class="face-edit-hit-area" x="${n(secondMouthX - 48)}" y="${n(secondMouthY - 36)}" width="96" height="72" fill="transparent" pointer-events="all" aria-hidden="true"/>';
+  const updatedStatement = statement.slice(0, groupEnd + 2) + hitArea + statement.slice(groupEnd + 2);
+  return source.slice(0, start) + updatedStatement + source.slice(end + 1);
+}, 'Face Machine second-mouth hit area');
 
 // Use visible clip text first in the dynamic Espen Pro accessible name.
 editOutput('espen-pro/espen-pro-app.js', source => {
