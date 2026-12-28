@@ -617,7 +617,7 @@ const faceMachineHitTargetRuntime = String.raw`(() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   let queued = false;
   let observer = null;
-  const observedSvgRoots = new WeakSet();
+  let observedSvgRoots = new WeakSet();
 
   const round = value => Math.round(value * 1000) / 1000;
 
@@ -753,7 +753,7 @@ const faceMachineHitTargetRuntime = String.raw`(() => {
     window.addEventListener('pageshow', event => {
       if (event.persisted) {
         observer = null;
-        observedSvgRoots.clear?.();
+        observedSvgRoots = new WeakSet();
         start();
       }
     });
