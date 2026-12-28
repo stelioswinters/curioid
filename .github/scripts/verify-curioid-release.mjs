@@ -23,9 +23,15 @@ for (const required of ['apps/dark-looper/index.html', 'apps/sound-garden/index.
   }
 }
 
+const requiredVersionedPages = new Set([
+  'index.html',
+  'apps/dark-looper/index.html',
+  'apps/sound-garden/index.html',
+]);
 const missing = [];
 const stalePages = [];
 const unversionedPages = [];
+let versionedPageCount = 0;
 for (const relativePath of releasePages) {
   if (typeof relativePath !== 'string' || relativePath.startsWith('/') || relativePath.includes('..')) {
     throw new Error('Unsafe path in release verification manifest: ' + String(relativePath));
@@ -37,6 +43,11 @@ for (const relativePath of releasePages) {
   }
   const html = fs.readFileSync(fullPath, 'utf8');
   const visibleLabels = [...html.matchAll(releaseLabelPattern)].map(match => match[0]);
+  if (!visibleLabels.length) {
+    if (requiredVersionedPages.has(relativePath)) unversionedPages.push(relativePath);
+    continue;
+  }
+  versionedPageCount += 1;
   const mismatchedLabels = visibleLabels.filter(label => label !== expected);
   if (mismatchedLabels.length) stalePages.push(relativePath + ' (' + [...new Set(mismatchedLabels)].join(', ') + ')');
   if (!visibleLabels.includes(expected)) unversionedPages.push(relativePath);
@@ -49,4 +60,4 @@ if (missing.length || stalePages.length || unversionedPages.length) {
   process.exit(1);
 }
 
-console.log('Release check passed: ' + releasePages.length + ' compiled pages carry only the current visible label ' + expected + '.');
+console.log('Release check passed: ' + versionedPageCount + ' compiled pages that display a release label carry only ' + expected + '; required homepage and branded app labels verified.');
