@@ -97,27 +97,19 @@ if (!worker.includes('async function enhanceNavigationResponse(response)')) {
       "const OBSOLETE_CACHE_NAMES = new Set([\n  '" + oldCache + "'," + entries + ']);'
     );
   }
-  const interactionPrecacheEntry = `  SCOPE_PATH + 'interaction-dismissals.js',`;
-  if (!worker.includes(interactionPrecacheEntry)) {
-    const panelPrecacheEntry = `  SCOPE_PATH + 'site-control-panel.js',`;
-    const shellPrecacheEntry = `  SCOPE_PATH + 'index.html',`;
-    if (worker.includes(panelPrecacheEntry)) {
-      worker = replaceOnce(
-        worker,
-        panelPrecacheEntry,
-        panelPrecacheEntry + '\n' + interactionPrecacheEntry,
-        'precache the shared dismissal controller beside the lazy Control Panel',
-      );
-    } else if (worker.includes(shellPrecacheEntry)) {
-      worker = replaceOnce(
-        worker,
-        shellPrecacheEntry,
-        shellPrecacheEntry + '\n' + interactionPrecacheEntry,
-        'precache the shared dismissal controller beside the offline shell',
-      );
-    } else {
-      throw new Error('Could not find a stable service-worker precache insertion point for the shared dismissal controller.');
-    }
+  const interactionPrecacheEntry = "SCOPE_PATH + 'interaction-dismissals.js'";
+  const shellAssetsMatch = worker.match(/const SHELL_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+  if (!shellAssetsMatch) throw new Error('Could not identify the offline SHELL_ASSETS precache array.');
+  if (!shellAssetsMatch[1].includes("interaction-dismissals.js")) {
+    const currentArrayBody = shellAssetsMatch[1].trimEnd();
+    const separator = currentArrayBody.trimEnd().endsWith(',') ? '\n  ' : ',\n  ';
+    const nextArrayBody = currentArrayBody + separator + interactionPrecacheEntry + ',';
+    worker = replaceOnce(
+      worker,
+      shellAssetsMatch[0],
+      shellAssetsMatch[0].replace(shellAssetsMatch[1], nextArrayBody + '\n'),
+      'precache the shared dismissal controller in SHELL_ASSETS',
+    );
   }
   worker = replaceOnce(
     worker,
