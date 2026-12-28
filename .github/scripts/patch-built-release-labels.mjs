@@ -24,7 +24,12 @@ const currentVisibleLabelPattern = new RegExp(
 function collectHtml(directory, files = []) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const absolute = path.join(directory, entry.name);
-    if (entry.isDirectory()) collectHtml(absolute, files);
+    if (entry.isDirectory()) {
+      // HYPNOGRAFT is a separate offline app whose worker pins its exact index bytes.
+      // Keep its application-owned release marker and hash-protected shell untouched.
+      if (path.resolve(directory) === dist && entry.name === 'hypnograft') continue;
+      collectHtml(absolute, files);
+    }
     else if (entry.isFile() && /\.html?$/i.test(entry.name)) files.push(absolute);
   }
   return files;
