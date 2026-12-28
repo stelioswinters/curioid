@@ -375,6 +375,8 @@ jobs:
           grep -Fq 'edgeRevisionProbe' .github/edge-worker/worker.js
           grep -Fq 'searchParams.set("revision", revision)' .github/edge-worker/worker.js
           grep -Fq '/^[a-f0-9]{40,64}$/i.test(release.commit)' .github/edge-worker/worker.js
+          grep -Fq 'function toStaticPolicyPath(pathname)' .github/edge-worker/worker.js
+          grep -Fq 'applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy)' .github/edge-worker/worker.js
           if grep -Fq 'new URL(RELEASE_PATH, requestUrl)' .github/edge-worker/worker.js || grep -Fq 'new URL(POLICY_PATH, requestUrl)' .github/edge-worker/worker.js; then
             echo "::error::Cloudflare edge proxy must fetch its release marker and policy from the separate Pages origin, not recursively from the protected custom domain."
             exit 1
@@ -508,7 +510,7 @@ jobs:
             echo "Live edge policy probe: ${site_base}edge-security-policy.json -> HTTP ${policy_status:-request-failed}"
             [[ "$policy_status" == "200" ]] || { echo "::error::The exact published edge security policy is not reachable on the canonical production hostname."; exit 1; }
             jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null || { echo "::error::The published edge security policy has no valid global CSP rule."; exit 1; }
-            node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$policy_file" /curioid/
+            node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$policy_file" /
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
             require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
             require_edge_header 'X-Content-Type-Options' 'nosniff'
