@@ -245,7 +245,19 @@ try {
   if (new URL(baseUrl).hostname === 'stelioswinters.com') candidates.push('https://stelioswinters.github.io/curioid/');
   const probeResults = [];
   for (const candidate of candidates) {
-    const response = await fetch(new URL('app-thumbnails/manifest.json', candidate), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } });
+    const response = await fetch(new URL('app-thumbnails/manifest.json', candidate), {
+      cache: 'no-store',
+      headers: {
+        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        accept: 'application/json,text/plain,*/*',
+        'accept-language': 'en-US,en;q=0.9',
+        'cache-control': 'no-cache',
+        pragma: 'no-cache',
+        'upgrade-insecure-requests': '1',
+      },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(15000),
+    });
     probeResults.push(candidate + ' -> HTTP ' + response.status);
     if (response.ok) {
       baseUrl = candidate.replace(/\/?$/, '/');
