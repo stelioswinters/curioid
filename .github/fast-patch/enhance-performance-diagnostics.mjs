@@ -412,10 +412,11 @@ async function main() {
   // Invalidate the protected offline shell and install a fresh copy of the
   // homepage, Control Panel and Health Check module for returning visitors.
   let worker = await fs.readFile(workerPath, 'utf8');
-  const cacheMatch = worker.match(/const CACHE_NAME\s*=\s*(['"])curioid-v2-runtime-shell-r(\d+)\1;/);
+  const cacheMatch = worker.match(/const CACHE_NAME\s*=\s*(['"])curioid-v2-runtime-shell-([^'"]+)\1;/);
   if (!cacheMatch) throw new Error('Could not identify the versioned offline shell cache.');
-  const oldCache = 'curioid-v2-runtime-shell-r' + cacheMatch[2];
-  const nextCache = 'curioid-v2-runtime-shell-r' + (Number(cacheMatch[2]) + 1);
+  const oldCache = 'curioid-v2-runtime-shell-' + cacheMatch[2];
+  const nextCache = 'curioid-v2-runtime-shell-' +
+    sha256(Buffer.concat([healthBytes, Buffer.from(panel), Buffer.from(worker)])).slice(0, 16);
   worker = worker.replace(cacheMatch[0], "const CACHE_NAME = '" + nextCache + "';");
   const obsoletePattern = /const OBSOLETE_CACHE_NAMES\s*=\s*new Set\(\[([\s\S]*?)\]\);/;
   const obsoleteMatch = worker.match(obsoletePattern);
