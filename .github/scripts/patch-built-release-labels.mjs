@@ -50,7 +50,10 @@ const stale = [];
 // duplicate a label merely because its text is split across nested spans.
 const homepagePath = path.join(dist, 'index.html');
 let homepage = fs.readFileSync(homepagePath, 'utf8');
-if (!currentVisibleLabelPattern.test(visibleText(homepage))) {
+visibleLabelPattern.lastIndex = 0;
+const homepageHasAnyReleaseLabel = visibleLabelPattern.test(visibleText(homepage));
+visibleLabelPattern.lastIndex = 0;
+if (!homepageHasAnyReleaseLabel) {
   const footerClose = homepage.lastIndexOf('</footer>');
   assert.ok(footerClose >= 0, 'Homepage footer is missing; cannot stamp the current visible release label.');
   const labelMarkup = '<small class="site-footer-version">' + currentControlLabel + '</small>';
@@ -64,9 +67,19 @@ for (const file of files) {
   const original = fs.readFileSync(file, 'utf8');
   let localUpdates = 0;
   const updated = original.replace(releaseLabelPattern, (whole, oldVersion) => {
-    if (oldVersion !== version) localUpdates += 1;
-    return whole.replace(/v\\d+\\.\\d+\\.\\d+/i, 'v' + version);
+    if (oldVersion === version) return whole;
+    const normalized = whole.replace(/v\d+\.\d+\.\d+/i, 'v' + version);
+    if (normalized === whole) {
+      throw new Error('Matched stale release label but could not replace its version token in ' +
+        path.relative(dist, file).split(path.sep).join('/') + ': ' + whole);
+    }
+    localUpdates += 1;
+    return normalized;
   });
+  if (localUpdates > 0 && updated === original) {
+    throw new Error('Release-label scan counted stale labels but did not change file contents: ' +
+      path.relative(dist, file).split(path.sep).join('/'));
+  }
   if (updated !== original) {
     fs.writeFileSync(file, updated, 'utf8');
     updatedFiles += 1;
