@@ -567,7 +567,7 @@ editOutput('games/creative-studios/creative-studios-runtime.js', source => {
 editOutput('generated/face-machine.js', source => {
   if (source.includes('const extraEyeHitArea = index === 3')) return source;
   const makeEyeStart = source.indexOf('function makeEye(');
-  const returnMarker = 'return \`<g ${facePartAttrs(config,key,ex,ey,';
+  const returnMarker = 'return \`<g \${facePartAttrs(config, ';
   const returnStart = source.indexOf(returnMarker, makeEyeStart);
   const eyeOpen = source.indexOf('><g class="face-eye-motion"', returnStart);
   if (makeEyeStart < 0 || returnStart < 0 || eyeOpen < 0) {
