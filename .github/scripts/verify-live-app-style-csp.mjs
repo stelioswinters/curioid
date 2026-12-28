@@ -35,9 +35,12 @@ assert.ok(/base-uri\s+'self'/i.test(csp), 'Live app CSP is missing base-uri self
 assert.ok(!/style-src-elem[^;]*'unsafe-inline'/i.test(csp), 'Live app CSP uses unsafe-inline in style-src-elem: ' + pathname);
 assert.ok(!/style-src-attr[^;]*'unsafe-inline'/i.test(csp), 'Live app CSP uses unsafe-inline in style-src-attr: ' + pathname);
 
+const allowlistPath = pathname === '/curioid' || pathname.startsWith('/curioid/')
+  ? pathname.slice('/curioid'.length) || '/'
+  : pathname;
 const matching = allowlist.rules.filter(rule => rule.path.endsWith('/*')
-  ? pathname.startsWith(rule.path.slice(0, -1))
-  : pathname === rule.path);
+  ? allowlistPath.startsWith(rule.path.slice(0, -1))
+  : allowlistPath === rule.path);
 if (matching.length > 1) {
   matching.sort((a, b) => b.path.length - a.path.length);
 }
