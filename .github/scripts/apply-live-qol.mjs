@@ -340,7 +340,7 @@ editOutput('games/creative-studios/web-experiments-category.js', source => {
   const marker = 'const editableSecondMouth = secondMouth ? ';
   const start = source.indexOf(marker);
   if (start < 0) throw new Error('Face Machine second-mouth template was not found in the optional category module.');
-  const end = source.indexOf(';\\n', start);
+  const end = source.indexOf(';', start);
   if (end < 0) throw new Error('Face Machine second-mouth template did not terminate as expected.');
   const statement = source.slice(start, end + 1);
   if (!statement.includes("facePartAttrs(config,'mouth-2',secondMouthX,secondMouthY,'second mouth')")) {
