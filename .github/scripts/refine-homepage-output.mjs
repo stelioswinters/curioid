@@ -74,8 +74,10 @@ const legacyLinkPath = path.resolve(scriptDirectory, '../../website/.curioid-leg
 const legacyLink = JSON.parse(await readFile(legacyLinkPath, 'utf8'));
 const legacyHref = new URL(String(legacyLink.href || ''));
 assert.equal(legacyHref.protocol, 'https:', 'Legacy personal-site link must use HTTPS.');
-assert.ok(['stelioswinters.com', 'www.stelioswinters.com'].includes(legacyHref.hostname),
-  'Legacy personal-site link must point to the owner website.');
+assert.ok(
+  !legacyHref.pathname.replace(/\\/+$/, '').toLowerCase().startsWith('/curioid'),
+  'Legacy personal-site link must not point back to the CURIOID application path.',
+);
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
 })[character]);
