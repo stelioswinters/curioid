@@ -76,9 +76,27 @@ const dynamicWorkerPages = dynamicWorkerScriptHashes.get(dynamicWorkerScriptHash
 if (dynamicWorkerPages.length < 50) {
   throw new Error('The version-stamped shared service-worker bootstrap appeared on only ' + dynamicWorkerPages.length + ' pages; expected at least 50.');
 }
-const observedHashes = [...fixedObservedHashes, dynamicWorkerScriptHash];
+// Browser-observed hashes are release evidence, not permanent required assets.
+// Reuse only hashes whose exact executable inline-script bytes still exist in this
+// build. When a later transform externalizes or removes an observed inline script,
+// retaining its obsolete hash as a hard build requirement would block an otherwise
+// correct release. This never invents or broadens an allowance.
+const executableScriptHashes = new Set();
+for (const file of htmlFiles) {
+  const html = fs.readFileSync(file, 'utf8');
+  for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)) {
+    if (!isExecutableInlineScript(match[1])) continue;
+    executableScriptHashes.add('sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64'));
+  }
+}
+const activeFixedObservedHashes = fixedObservedHashes.filter(hash => executableScriptHashes.has(hash));
+const retiredFixedObservedHashes = fixedObservedHashes.filter(hash => !executableScriptHashes.has(hash));
+const observedHashes = [...new Set([...activeFixedObservedHashes, dynamicWorkerScriptHash])];
 const tokens = observedHashes.map(value => "'" + value + "'");
-console.log('Derived exact final service-worker bootstrap CSP hash ' + dynamicWorkerScriptHash + ' across ' + dynamicWorkerPages.length + ' pages.'); 
+if (retiredFixedObservedHashes.length) {
+  console.log('Retired ' + retiredFixedObservedHashes.length + ' stale browser-observed inline-script hash(es): their exact executable script bytes are no longer present in the final build.');
+}
+console.log('Derived exact final service-worker bootstrap CSP hash ' + dynamicWorkerScriptHash + ' across ' + dynamicWorkerPages.length + ' pages; active historical hashes=' + activeFixedObservedHashes.length + '.');
 const pageHashes = new Map();
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
