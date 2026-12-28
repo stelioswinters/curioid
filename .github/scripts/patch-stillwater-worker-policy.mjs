@@ -16,7 +16,7 @@ function addExactHashes(policy, preferredDirective, allowFallback = false) {
   let directive = preferredDirective;
   let match = policy.match(preferred);
   if (!match && allowFallback && preferredDirective === 'style-src-elem') {
-    match = policy.match(/(^|;)\\s*style-src\\s+([^;]*)/i);
+    match = policy.match(/(^|;)\s*style-src\s+([^;]*)/i);
     if (match) directive = 'style-src';
   }
   if (!match) throw new Error('The active CSP is missing ' + preferredDirective + '.');
@@ -98,7 +98,8 @@ for (const file of htmlTargets) {
   for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
     if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) continue;
     const content = tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
-    const style = content?.[2].match(/(?:^|;)\s*style-src-elem\s+([^;]*)/i)\n      || content?.[2].match(/(?:^|;)\s*style-src\s+([^;]*)/i);
+    const style = content?.[2].match(/(?:^|;)\s*style-src-elem\s+([^;]*)/i)
+      || content?.[2].match(/(?:^|;)\s*style-src\s+([^;]*)/i);
     if (!style || style[1].includes("'unsafe-inline'")) {
       throw new Error('Stillwater meta CSP has no valid restrictive style directive in ' + file);
     }
