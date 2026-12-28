@@ -280,7 +280,7 @@ try {
     if (!ordered) recordFailure('The ALL shortcut must sit directly after Random and before Settings.');
     await page.locator('#all-experiences').click();
     const catalogueText = await page.locator('#catalogue').innerText().catch(() => '');
-    if (!/Showing\\s+all\\s+58\\s+experiences/i.test(catalogueText)) {
+    if (!/Showing\s+all\s+58\s+experiences/i.test(catalogueText)) {
       recordFailure('The ALL shortcut must clear search/category filters and restore all 58 experiences.');
     }
   }

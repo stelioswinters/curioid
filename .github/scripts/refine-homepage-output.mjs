@@ -61,9 +61,9 @@ homepage = homepage.replace(/<nav class="top-nav"[^>]*>[\s\S]*?<\/nav>/, '');
 
 const allShortcutMarkup = '<button type="button" class="random-experience-button all-experiences-button" id="all-experiences" aria-label="Show all experiences" title="Show all experiences">ALL</button>';
 if (!homepage.includes('id="all-experiences"')) {
-  const randomButton = homepage.match(/<button\\b(?=[^>]*\\bid="random-experience")[^>]*>[\\s\\S]*?<\\/button>/i);
+  const randomButton = homepage.match(/<button\b(?=[^>]*\bid="random-experience")[^>]*>[\s\S]*?<\/button>/i);
   assert.ok(randomButton, 'The Random control is required before adding the ALL shortcut.');
-  homepage = homepage.replace(randomButton[0], randomButton[0] + '\\n        ' + allShortcutMarkup);
+  homepage = homepage.replace(randomButton[0], randomButton[0] + '\n        ' + allShortcutMarkup);
 }
 assert.equal((homepage.match(/id="all-experiences"/g) || []).length, 1, 'The top bar must contain exactly one ALL shortcut.');
 assert.ok(homepage.indexOf('id="random-experience"') < homepage.indexOf('id="all-experiences"'), 'The ALL shortcut must appear immediately after RANDOM in the top bar.');

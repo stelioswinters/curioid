@@ -98,7 +98,7 @@ if(allExperiencesShortcut&&!allExperiencesShortcut.dataset.behaviorReady){
     )];
     const allFilter=candidates.find(element=>{
       if(element===allExperiencesShortcut)return false;
-      const label=String(element.getAttribute('aria-label')||element.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();
+      const label=String(element.getAttribute('aria-label')||element.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
       return label==='all'||String(element.dataset.category||'').toLowerCase()==='all'||String(element.dataset.filter||'').toLowerCase()==='all';
     });
     if(allFilter)allFilter.click();
