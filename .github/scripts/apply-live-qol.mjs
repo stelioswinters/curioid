@@ -617,7 +617,7 @@ const faceMachineHitTargetRuntime = String.raw`(() => {
   const SVG_NS = 'http://www.w3.org/2000/svg';
   let queued = false;
   let observer = null;
-  let resizeObserver = null;
+  const observedSvgRoots = new WeakSet();
 
   const round = value => Math.round(value * 1000) / 1000;
 
@@ -711,13 +711,21 @@ const faceMachineHitTargetRuntime = String.raw`(() => {
     polygon.removeAttribute('display');
   }
 
+  function observeSvg(svg) {
+    if (!observer || observedSvgRoots.has(svg)) return;
+    observedSvgRoots.add(svg);
+    observer.observe(svg, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['aria-label', 'transform', 'style', 'class', 'viewBox', 'width', 'height']
+    });
+  }
+
   function refresh() {
     queued = false;
-    document.querySelectorAll(TARGET_SELECTOR).forEach(group => {
-      syncTarget(group);
-      if (resizeObserver) resizeObserver.observe(group);
-    });
-    if (resizeObserver) document.querySelectorAll('svg').forEach(svg => resizeObserver.observe(svg));
+    document.querySelectorAll('svg').forEach(observeSvg);
+    document.querySelectorAll(TARGET_SELECTOR).forEach(syncTarget);
   }
 
   function schedule() {
@@ -727,24 +735,14 @@ const faceMachineHitTargetRuntime = String.raw`(() => {
   }
 
   function start() {
-    refresh();
     if (typeof MutationObserver === 'function' && document.documentElement) {
       observer = new MutationObserver(records => {
         if (records.some(record => !(record.type === 'attributes' &&
             record.target.hasAttribute(TARGET_ATTRIBUTE)))) schedule();
       });
-      observer.observe(document.documentElement, {
-        subtree: true,
-        childList: true,
-        attributes: true,
-        attributeFilter: ['aria-label', 'transform', 'style', 'class', 'viewBox', 'width', 'height']
-      });
+      observer.observe(document.documentElement, { subtree: true, childList: true });
     }
-    if (typeof ResizeObserver === 'function') {
-      resizeObserver = new ResizeObserver(schedule);
-      document.querySelectorAll('svg').forEach(svg => resizeObserver.observe(svg));
-      document.querySelectorAll(TARGET_SELECTOR).forEach(group => resizeObserver.observe(group));
-    }
+    refresh();
     const viewport = window.visualViewport;
     window.addEventListener('resize', schedule, { passive: true });
     window.addEventListener('orientationchange', schedule, { passive: true });
@@ -755,7 +753,6 @@ const faceMachineHitTargetRuntime = String.raw`(() => {
     document.addEventListener('transitionend', schedule, true);
     window.addEventListener('pagehide', () => {
       if (observer) observer.disconnect();
-      if (resizeObserver) resizeObserver.disconnect();
       window.removeEventListener('resize', schedule);
       window.removeEventListener('orientationchange', schedule);
       if (viewport) viewport.removeEventListener('resize', schedule);
