@@ -101,7 +101,8 @@ if (!best) {
   throw new Error('No clearly labelled external personal-site link was found in the extracted legacy website sources (the /curioid/ application path is explicitly excluded). Refusing to invent or replace its destination.');
 }
 const selectedUrl = new URL(best.href);
-if (selectedUrl.protocol !== 'https:' || selectedUrl.pathname.replace(/\\/+$/, '').toLowerCase().startsWith('/curioid')) {
+const selectedPath = selectedUrl.pathname.toLowerCase();
+if (selectedUrl.protocol !== 'https:' || selectedPath === '/curioid' || selectedPath.startsWith('/curioid/')) {
   throw new Error('The selected legacy personal-site link is not a valid external personal-site destination.');
 }
 const record = {
