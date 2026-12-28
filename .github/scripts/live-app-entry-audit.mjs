@@ -322,11 +322,6 @@ try {
   const browserRequestProfile = {
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + chromiumVersion + ' Safari/537.36',
     locale: 'en-US',
-    extraHTTPHeaders: {
-      'Accept-Language': 'en-US,en;q=0.9',
-      'Cache-Control': 'no-cache',
-      'Upgrade-Insecure-Requests': '1',
-    },
   };
   for (let index = 0; index < routesToTest.length; index++) {
     const app = routesToTest[index], url = new URL(app.route, baseUrl).toString();
