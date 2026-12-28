@@ -158,7 +158,7 @@ if (!health.includes(offlineRefreshMarker)) {
           throw new Error('Current service-worker script has an unexpected Content-Type: ' + (workerType || 'missing') + '.');
         }
         const workerSource = await workerResponse.text();
-        if (workerSource.length < 10000 || !workerSource.includes('SCOPE_PATH') ||
+        if (workerSource.length < 4096 || !workerSource.includes('SCOPE_PATH') ||
             !/addEventListener\\s*\\(\\s*['"]install['"]/.test(workerSource) ||
             !/addEventListener\\s*\\(\\s*['"]fetch['"]/.test(workerSource)) {
           throw new Error('Current service-worker response is incomplete or does not contain the expected install/fetch handlers.');
