@@ -42,7 +42,7 @@ jobs:
 
       - name: Set up Node
         if: steps.patch.outputs.available == 'true'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 22.23.5
           cache: npm
@@ -50,7 +50,7 @@ jobs:
 
       - name: Cache Playwright browser binaries
         if: steps.patch.outputs.available == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-curioid-playwright-${{ hashFiles('website/v2/package-lock.json') }}
@@ -123,7 +123,7 @@ jobs:
 
       - name: Save the patched artifact for inspection or retry
         if: steps.patch.outputs.available == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: curioid-pages-fast-patch
           path: website/v2/dist/
