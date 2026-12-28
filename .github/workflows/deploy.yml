@@ -429,7 +429,10 @@ jobs:
             fi
             echo "Verified live security header: ${name}"
           }
-          if [[ "$site_base" == "https://stelioswinters.com/curioid/" && "${EDGE_PROXY_DEPLOYED:-false}" == "true" ]]; then
+          if [[ "$site_base" == "https://stelioswinters.com/curioid/" ]]; then
+            if [[ "${EDGE_PROXY_DEPLOYED:-false}" != "true" ]]; then
+              echo "::warning::The Worker upload was skipped, so its code revision was not refreshed. The currently deployed edge Worker must still pass every live security-header and CSP check below."
+            fi
             node .github/scripts/verify-live-worker-csp.mjs "$header_file"
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
             require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
@@ -444,18 +447,8 @@ jobs:
               echo "::error::The live custom-domain response still disables Cloudflare edge compression."
               exit 1
             fi
-            node .github/scripts/verify-live-worker-csp.mjs "$header_file"
-          elif [[ "$site_base" == "https://stelioswinters.com/curioid/" ]]; then
-            echo "::warning::The custom-domain site is reachable, but this run did not deploy the Cloudflare Worker. Edge policy changes are not certified."
           else
-            echo "::warning::Live page routes will be checked, but Cloudflare edge security headers are NOT verified because the edge Worker was not deployed."
-            for name in Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy Permissions-Policy Content-Security-Policy; do
-              if grep -Eiq "^$name:[[:space:]]*.+$" "$header_file"; then
-                echo "Observed live header: $name"
-              else
-                echo "::warning::Missing live response header: $name"
-              fi
-            done
+            echo "::warning::Using the GitHub Pages fallback origin. Custom-domain Cloudflare edge headers cannot be certified from this origin."
           fi
 
           routes=(
