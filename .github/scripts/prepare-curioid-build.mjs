@@ -101,7 +101,7 @@ function syncVisibleReleaseLabels() {
         const source = fs.readFileSync(absolute, 'utf8');
         const matches = [...source.matchAll(releaseLabelPattern)];
         if (!matches.length) continue;
-        const staleLabels = matches.filter(match => match[0] !== currentLabel);
+        const staleLabels = matches.filter(match => match[0] !== normalizeReleaseLabel(match[0]));
         if (!staleLabels.length) continue;
         const updated = source.replace(releaseLabelPattern, normalizeReleaseLabel);
         fs.writeFileSync(absolute, updated, 'utf8');
@@ -168,7 +168,8 @@ function syncVisibleReleaseLabels() {
       for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
         const absolute = path.join(directory, entry.name);
         if (entry.isDirectory()) {
-          if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+          if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git' || entry.name === '.astro' ||
+              (root.name === 'legacy' && entry.name === 'v2')) continue;
           verify(absolute);
         } else if (/\.(?:astro|ts|js|html|json)$/.test(entry.name)) {
           const content = fs.readFileSync(absolute, 'utf8');
