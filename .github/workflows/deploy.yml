@@ -276,9 +276,21 @@ jobs:
             exit 1
           fi
           node --check ../../.github/scripts/static-preview-server.mjs
+          set +e
+          node ../../.github/scripts/audit-built-inline-scripts.mjs dist
+          inline_syntax_status=$?
           node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/curioid/
+          homepage_status=$?
           node ../../.github/scripts/verify-site-control-panel-browser.mjs http://127.0.0.1:4321/curioid/
+          panel_status=$?
           node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/curioid/
+          all_apps_status=$?
+          set -e
+          echo "Audit statuses: inline-syntax=$inline_syntax_status homepage=$homepage_status control-panel=$panel_status all-apps=$all_apps_status"
+          if [[ "$inline_syntax_status" -ne 0 || "$homepage_status" -ne 0 || "$panel_status" -ne 0 || "$all_apps_status" -ne 0 ]]; then
+            echo "::error::One or more CURIOID audits failed. All browser audit stages were still executed for complete diagnostics."
+            exit 1
+          fi
       - name: Save visual QA screenshots
         if: always()
         uses: actions/upload-artifact@v4
