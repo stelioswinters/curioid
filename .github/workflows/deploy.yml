@@ -282,7 +282,6 @@ jobs:
             cat "$manifest_file"
             exit 1
           }
-          site_version="$(jq -r '.version' "$manifest_file")"
 
           node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$manifest_file" "$GITHUB_SHA"
 
