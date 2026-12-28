@@ -56,6 +56,15 @@
     ? target
     : target?.parentElement instanceof Element ? target.parentElement : null;
 
+  // ALL is an explicit navigation action; close Settings before the
+  // dynamically injected catalogue click handler runs.
+  document.addEventListener('click', event => {
+    const target = toElement(event.target);
+    if (!target?.closest('#all-experiences') || !settings) return;
+    settings.open = false;
+    settingsSummary?.focus({ preventScroll: true });
+  }, true);
+
   function controlledBy(target, panelElement) {
     const id = panelElement.id;
     if (!id) return false;
