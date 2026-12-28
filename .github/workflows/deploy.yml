@@ -125,7 +125,10 @@ jobs:
             node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs &&
             node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist &&
             node ../../.github/scripts/audit-source-syntax.mjs dist &&
-            node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
+            node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy &&
+            node --check ../../.github/scripts/write-production-release-marker.mjs &&
+            CF_PAGES=1 CF_PAGES_COMMIT_SHA="$GITHUB_SHA" CF_PAGES_BRANCH="$GITHUB_REF_NAME" node ../../.github/scripts/write-production-release-marker.mjs dist &&
+            node -e "const fs=require('node:fs'); for (const file of ['dist/curioid-release.json','dist/.well-known/curioid-release.json']) { const r=JSON.parse(fs.readFileSync(file,'utf8')); if (r.commit!==process.env.GITHUB_SHA || r.branch!=='main' || r.environment!=='production') throw new Error('Production release marker does not identify this exact commit: '+file); }"
 
       - name: Install Chromium and run browser acceptance
         shell: bash
@@ -213,7 +216,7 @@ jobs:
         shell: bash
         env:
           PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-          EDGE_PROXY_DEPLOYED: ${{ steps.edge_proxy.outcome == 'success' || steps.edge_credentials.outputs.available == 'false' }}
+          EDGE_PROXY_DEPLOYED: ${{ steps.edge_proxy.outcome == 'success' }}
         run: |
           set -Eeuo pipefail
           tmp_file="$(mktemp)"
@@ -222,7 +225,7 @@ jobs:
           trap 'rm -f "$tmp_file" "$header_file" "$manifest_file"' EXIT
           browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
           candidates=("https://stelioswinters.com/curioid/" "https://stelioswinters.github.io/curioid/")
-          [[ -z "${PAGE_URL:-}" ]] || candidates=("${PAGE_URL/http:/https:}" "${candidates[@]}")
+          [[ -z "${PAGE_URL:-}" ]] || candidates+=("${PAGE_URL/http:/https:}")
           site_base=""
           blocked=0
           other_failures=0
@@ -254,10 +257,40 @@ jobs:
             exit 1
           fi
 
-          if ! grep -qi 'v0.3.651' "$tmp_file"; then
-            echo "::error::The deployed homepage does not identify release v0.3.651."
+          curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 \
+            -A "$browser_ua" -H 'Cache-Control: no-cache' --output "$manifest_file" "${site_base}curioid-release.json" || {
+              echo "::error::The exact production release marker could not be retrieved."
+              exit 1
+            }
+          jq -e --arg commit "$GITHUB_SHA" '.commit == $commit and .branch == "main" and .environment == "production" and (.version | type == "string" and length > 0)' "$manifest_file" > /dev/null || {
+            echo "::error::The live release marker does not identify this exact production commit."
+            cat "$manifest_file"
+            exit 1
+          }
+          site_version="$(jq -r '.version' "$manifest_file")"
+          if ! grep -Fq "CURIOID v${site_version}" "$tmp_file"; then
+            echo "::error::The deployed homepage does not identify source version v${site_version}."
             exit 1
           fi
+
+          node - "$tmp_file" <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync(process.argv[2], 'utf8');
+          const checks = [
+            ['RANDOM control', /id=["']random-experience["']/.test(html)],
+            ['ALL shortcut beside RANDOM', /id=["']all-experiences["']/.test(html)],
+            ['Basic/Expert switch', /id=["']homepage-settings-mode-toggle["']/.test(html)],
+            ['Expert Site Control Panel entry', /id=["']open-site-control["']/.test(html)],
+            ['lazy Control Panel bootstrap', html.includes('CURIOID_LAZY_CONTROL_PANEL_LOADER_V1')],
+            ['personal website sidebar link', /class=["'][^"']*sidebar-personal-link/.test(html)],
+            ['personal website destination', /href=["']https:\/\/stelioswinters\.com\//.test(html)],
+          ];
+          const linkCount = (html.match(/sidebar-personal-link/g) || []).length;
+          checks.push(['exactly one personal website link', linkCount === 1]);
+          for (const [label, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + label);
+          const failures = checks.filter(([, passed]) => !passed);
+          if (failures.length) throw new Error('Live homepage is missing required items: ' + failures.map(([label]) => label).join(', '));
+          NODE
 
           # Verify the actual edge response headers with GET. Do not rely on HEAD,
           # which can be treated differently by caches and static hosting layers.
@@ -275,7 +308,7 @@ jobs:
             fi
             echo "Verified live security header: ${name}"
           }
-          if [[ "${EDGE_PROXY_DEPLOYED:-false}" == "true" ]]; then
+          if [[ "$site_base" == "https://stelioswinters.com/curioid/" && "${EDGE_PROXY_DEPLOYED:-false}" == "true" ]]; then
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
             require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
             require_edge_header 'X-Content-Type-Options' 'nosniff'
@@ -285,6 +318,27 @@ jobs:
             require_edge_header 'Content-Security-Policy' '.*object-src[[:space:]]+.*none.*'
             require_edge_header 'Content-Security-Policy' '.*base-uri[[:space:]]+.*self.*'
             require_edge_header 'Content-Security-Policy' '.*frame-ancestors[[:space:]]+.*self.*'
+            if grep -Eiq '^Cache-Control:.*no-transform' "$header_file"; then
+              echo "::error::The live custom-domain response still disables Cloudflare edge compression."
+              exit 1
+            fi
+            node - "$header_file" <<'NODE'
+            const fs = require('node:fs');
+            const source = fs.readFileSync(process.argv[2], 'utf8');
+            const csp = (source.match(/^content-security-policy:\\s*(.*)$/im) || [])[1] || '';
+            const style = csp.match(/(?:^|;)\\s*style-src-elem\\s+([^;]*)/i);
+            if (!style) throw new Error('Live custom-domain CSP is missing style-src-elem.');
+            const hashes = [
+              'sha256-KvYH/VodB6ayGDmCQrwMMEpqZJnbZMkpxbn1nJAtLMQ=',
+              'sha256-hSAkS972ubaRwtEpBEPMgN5cJKBdC67q8RZrPRQX0fo=',
+              'sha256-LdMsu9tk+yDOKYcyX412RG3lRHN7NNKeDrnqAdiWfGc=',
+            ];
+            for (const hash of hashes) if (!style[1].includes("'" + hash + "'")) throw new Error('Live custom-domain CSP is missing Stillwater hash ' + hash);
+            if (/style-src-elem[^;]*'unsafe-inline'/i.test(csp)) throw new Error('Live custom-domain CSP contains unsafe-inline.');
+            console.log('Live custom-domain CSP: all three exact Stillwater style hashes present; no unsafe-inline.');
+            NODE
+          elif [[ "$site_base" == "https://stelioswinters.com/curioid/" ]]; then
+            echo "::warning::The custom-domain site is reachable, but this run did not deploy the Cloudflare Worker. Edge policy changes are not certified."
           else
             echo "::warning::Live page routes will be checked, but Cloudflare edge security headers are NOT verified because the edge Worker was not deployed."
             for name in Strict-Transport-Security X-Content-Type-Options X-Frame-Options Referrer-Policy Permissions-Policy Content-Security-Policy; do
@@ -375,13 +429,17 @@ jobs:
             sed -n '1,12p' "$header_file" || true
             [[ "$status" == "200" ]] || { echo "::error::Version probe failed for /${route}"; exit 1; }
             grep -q 'CURIOID v0.3.651' "$tmp_file" || { echo "::error::Current release marker missing from /${route}"; exit 1; }
-            if [[ "$route" == "" ]]; then
-              grep -q 'Latest Updates' "$tmp_file" || { echo "::error::Latest Updates heading is missing from the live homepage."; exit 1; }
-              grep -Fq 'homepage-refinement.js?v=' "$tmp_file" || { echo "::error::Homepage interactions are not using a versioned script URL."; exit 1; }
-            fi
             if grep -q 'CURIOID v0.3.642' "$tmp_file"; then
               echo "::error::Stale release marker still served by /${route}"
               exit 1
             fi
           done
+
+          homepage_probe_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$tmp_file" --write-out '%{http_code}' "${site_base}?curioid_release=$GITHUB_SHA" || true)"
+          [[ "$homepage_probe_status" == "200" ]] || { echo "::error::Cache-busted homepage probe failed: HTTP ${homepage_probe_status:-request-failed}"; exit 1; }
+          grep -q 'Latest Updates' "$tmp_file" || { echo "::error::Latest Updates heading is missing from the live homepage."; exit 1; }
+          grep -Fq 'homepage-refinement.js?v=' "$tmp_file" || { echo "::error::Homepage interactions are not using a versioned script URL."; exit 1; }
+          grep -Fq 'id="all-experiences"' "$tmp_file" || { echo "::error::The deployed ALL shortcut is missing from the homepage."; exit 1; }
+          grep -Fq 'sidebar-personal-link' "$tmp_file" || { echo "::error::The personal website shortcut is missing from the sidebar."; exit 1; }
+          echo "Verified cache-busted homepage navigation, ALL shortcut and personal link."
           echo "Live website smoke tests passed at ${site_base}"
