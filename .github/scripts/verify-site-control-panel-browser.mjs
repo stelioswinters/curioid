@@ -294,7 +294,7 @@ try {
   assert(await page.locator('#homepage-settings').evaluate(element => !element.open), 'Clicking outside the Control Panel must not reopen Settings.');
 
   console.log('PANEL TEST: outside click closes disclosure menus on another app route');
-  await page.goto(new URL('/apps/dream-index/', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto(new URL('apps/dream-index/', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForFunction(() => window.__CURIOID_INTERACTION_DISMISSALS_V1__ === true, null, { timeout: 10000 });
   const companionDetails = page.locator('details.companion-details').first();
   await companionDetails.waitFor({ state: 'attached', timeout: 7000 });
@@ -303,7 +303,7 @@ try {
   await page.locator('h1').first().click();
   await page.waitForFunction(() => !document.querySelector('details.companion-details')?.open, null, { timeout: 5000 });
   console.log('PANEL TEST: outside click closes a dropdown on another app');
-  await page.goto(new URL('/apps/duo/', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto(new URL('apps/duo/', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
   const duoMenu = page.locator('#headerTools');
   await duoMenu.locator('summary').click();
   assert(await duoMenu.evaluate(element => element.open), 'DUO header menu did not open.');
@@ -311,7 +311,7 @@ try {
   await page.waitForFunction(() => !document.querySelector('#headerTools')?.open, null, { timeout: 5000 });
 
   console.log('PANEL TEST: outside click closes HYPNOGRAFT Start menu');
-  await page.goto(new URL('/hypnograft/', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto(new URL('hypnograft/', baseUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('#startButton').click();
   await page.waitForFunction(() => document.querySelector('#startMenu')?.hidden === false, null, { timeout: 5000 });
   await page.mouse.click(4, 4);
