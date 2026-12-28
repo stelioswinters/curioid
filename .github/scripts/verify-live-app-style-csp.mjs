@@ -34,6 +34,14 @@ assert.ok(/object-src\s+'none'/i.test(csp), 'Live app CSP is missing object-src 
 assert.ok(/base-uri\s+'self'/i.test(csp), 'Live app CSP is missing base-uri self: ' + pathname);
 assert.ok(!/style-src-elem[^;]*'unsafe-inline'/i.test(csp), 'Live app CSP uses unsafe-inline in style-src-elem: ' + pathname);
 assert.ok(!/style-src-attr[^;]*'unsafe-inline'/i.test(csp), 'Live app CSP uses unsafe-inline in style-src-attr: ' + pathname);
+const exactInlineScriptHashes = [
+  'sha256-xut0U6zrncHcJ+PeS3t6G7n4yLzaTY4oCkckmX9l0ms=',
+  'sha256-JLucMN53o3SiSNlgNCVxVkQfai5rda6mDaglpBL6Thg=',
+];
+for (const hash of exactInlineScriptHashes) {
+  assert.ok(csp.includes("'" + hash + "'"), 'Live app CSP is missing exact browser-observed inline script hash on ' + pathname + ': ' + hash);
+}
+assert.ok(!/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp), 'Live app CSP uses unsafe-inline in a script directive: ' + pathname);
 
 const allowlistRoutePath = pathname === '/curioid' || pathname.startsWith('/curioid/')
   ? pathname.slice('/curioid'.length) || '/'

@@ -232,6 +232,10 @@ jobs:
         run: |
           node --check ../../.github/scripts/patch-built-release-labels.mjs
           node ../../.github/scripts/patch-built-release-labels.mjs dist
+          node --check ../../.github/scripts/patch-inline-script-csp.mjs
+          node ../../.github/scripts/patch-inline-script-csp.mjs dist
+          node --check ../../.github/scripts/write-pages-security-middleware.mjs
+          node ../../.github/scripts/write-pages-security-middleware.mjs dist
           node --check ../../.github/scripts/verify-curioid-release.mjs
           node ../../.github/scripts/verify-curioid-release.mjs .
 

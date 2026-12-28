@@ -171,6 +171,9 @@ node --check ../../.github/scripts/patch-live-health-check-report.mjs
 run_logged "Connect ALL shortcut and repair Health Check header probe" node ../../.github/scripts/patch-live-health-check-report.mjs dist
 node --check ../../.github/scripts/patch-service-worker-cache.mjs
 run_logged "Repair service-worker caches and unversioned script revalidation" node ../../.github/scripts/patch-service-worker-cache.mjs dist
+node --check ../../.github/scripts/patch-inline-script-csp.mjs
+run_logged "Allow only browser-observed inline script hashes in CSP" node ../../.github/scripts/patch-inline-script-csp.mjs dist
+run_logged "Regenerate and test Pages security middleware with final CSP" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 run_logged "Verify homepage interaction dismissal SRI pin" node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
