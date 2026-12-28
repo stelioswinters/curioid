@@ -516,23 +516,26 @@ jobs:
             if [[ "${EDGE_PROXY_DEPLOYED:-false}" != "true" ]]; then
               echo "::warning::The Worker upload was skipped, so its code revision was not refreshed. The currently deployed edge Worker must still pass every live security-header and CSP check below."
             fi
-            policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' -H 'Upgrade-Insecure-Requests: 1' --output "$policy_file" --write-out '%{http_code}' "${site_base}edge-security-policy.json" || true)"
-            echo "Live edge policy probe: ${site_base}edge-security-policy.json -> HTTP ${policy_status:-request-failed}"
-            [[ "$policy_status" == "200" ]] || { echo "::error::The exact published edge security policy is not reachable on the canonical production hostname."; exit 1; }
-            jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null || { echo "::error::The published edge security policy has no valid global CSP rule."; exit 1; }
-            echo "Verifying canonical /curioid/ response against the Pages-origin root policy path / (Worker path mapping)."
+            # The edge Worker reads its policy from this separate Pages origin. Compare the custom-domain response
+            # against that exact origin, not the policy file from the independent GitHub Pages build.
+            policy_origin='https://curioid.pages.dev'
+            policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$policy_file" --write-out '%{http_code}' "${policy_origin}/edge-security-policy.json" || true)"
+            echo "Worker policy source probe: ${policy_origin}/edge-security-policy.json -> HTTP ${policy_status:-request-failed}"
+            [[ "$policy_status" == "200" ]] || { echo "::error::The edge Worker's configured Pages policy source is not reachable."; exit 1; }
+            jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null || { echo "::error::The Worker's Pages policy source has no valid global CSP rule."; exit 1; }
+            echo "Verifying canonical /curioid/ response against the exact Pages-origin policy path / (Worker path mapping)."
             node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$policy_file" /
             versioned_policy_file="$(mktemp)"
-            versioned_policy_url="${site_base}edge-security-policy-${GITHUB_SHA}.json"
+            versioned_policy_url="${policy_origin}/edge-security-policy-${GITHUB_SHA}.json"
             versioned_policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' --output "$versioned_policy_file" --write-out '%{http_code}' "$versioned_policy_url?policyProbe=$GITHUB_SHA" || true)"
-            echo "Immutable release policy probe: $versioned_policy_url -> HTTP ${versioned_policy_status:-request-failed}"
-            [[ "$versioned_policy_status" == "200" ]] || { rm -f "$versioned_policy_file"; echo "::error::The exact immutable Worker policy for this release is not reachable on the canonical hostname."; exit 1; }
+            echo "Immutable Worker policy probe: $versioned_policy_url -> HTTP ${versioned_policy_status:-request-failed}"
+            [[ "$versioned_policy_status" == "200" ]] || { rm -f "$versioned_policy_file"; echo "::error::The exact immutable Worker policy for this release is not reachable on the Pages policy origin."; exit 1; }
             jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$versioned_policy_file" > /dev/null || { rm -f "$versioned_policy_file"; echo "::error::The immutable release policy has no valid global CSP rule."; exit 1; }
             current_fingerprint="$(jq -r '.fingerprint' "$policy_file")"
             immutable_fingerprint="$(jq -r '.fingerprint' "$versioned_policy_file")"
             rm -f "$versioned_policy_file"
-            [[ "$current_fingerprint" == "$immutable_fingerprint" ]] || { echo "::error::The canonical policy and immutable commit-addressed policy contain different security rules."; exit 1; }
-            echo "Verified immutable policy file for commit $GITHUB_SHA and matching CSP fingerprint."
+            [[ "$current_fingerprint" == "$immutable_fingerprint" ]] || { echo "::error::The Pages policy source and immutable commit-addressed Worker policy contain different security rules."; exit 1; }
+            echo "Verified Worker policy source and immutable policy for commit $GITHUB_SHA with matching CSP fingerprints."
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
             require_edge_header 'X-CURIOID-Edge-Policy-Revision' "$GITHUB_SHA"
             expected_policy_fingerprint="$(jq -r '.fingerprint' "$policy_file")"
