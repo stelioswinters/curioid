@@ -139,13 +139,22 @@ function syncVisibleReleaseLabels() {
     console.log('A shared release-label component changed; included all compiled Astro page outputs in release verification.');
   }
 
+  // Standalone STRATUM V is copied into dist/games outside the Astro page tree.
+  // Its archived source has an older footer, so the compiled-output release pass
+  // normalizes that asset and this manifest makes it a mandatory version check.
+  const requiredVersionedOutputs = [
+    'index.html',
+    'apps/dark-looper/index.html',
+    'apps/sound-garden/index.html',
+    'games/stratum-v.html',
+  ];
+  for (const output of requiredVersionedOutputs) changedPageOutputs.add(output);
   const releasePageOutputs = [...changedPageOutputs].sort();
-  if (!releasePageOutputs.includes('index.html') ||
-      !releasePageOutputs.includes('apps/dark-looper/index.html') ||
-      !releasePageOutputs.includes('apps/sound-garden/index.html')) {
+  const missingRequiredOutputs = requiredVersionedOutputs.filter(output => !releasePageOutputs.includes(output));
+  if (missingRequiredOutputs.length) {
     throw new Error(
-      'Release-label synchronization must include the homepage, D4RK L00P3R, and Sound Garden. Updated outputs: ' +
-      releasePageOutputs.join(', ')
+      'Release-label synchronization must include the homepage, D4RK L00P3R, Sound Garden and standalone STRATUM V. Missing: ' +
+      missingRequiredOutputs.join(', ')
     );
   }
   fs.writeFileSync(path.join(projectRoot, '.curioid-release-pages.json'),
