@@ -88,6 +88,13 @@ try {
     }).observe(document, { childList: true, subtree: true });
   });
   page.on('pageerror', error => errors.push(String(error?.message || error).slice(0, 400)));
+  page.on('console', message => {
+    if (message.type() !== 'error') return;
+    const value = message.text();
+    if (/Refused to execute inline script|Content Security Policy.*script-src/i.test(value)) {
+      errors.push('CSP script execution was blocked: ' + value.slice(0, 700));
+    }
+  });
   page.on('requestfailed', request => {
     try {
       const url = new URL(request.url());
