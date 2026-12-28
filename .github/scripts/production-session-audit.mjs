@@ -491,11 +491,6 @@ const chromiumVersion = String(browser.version() || '131.0.0.0').match(/\d+(?:\.
 const browserRequestProfile = {
   userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + chromiumVersion + ' Safari/537.36',
   locale: 'en-US',
-  extraHTTPHeaders: {
-    'Accept-Language': 'en-US,en;q=0.9',
-    'Cache-Control': 'no-cache',
-    'Upgrade-Insecure-Requests': '1',
-  },
 };
 const diagnostics = {
   consoleErrors: [],
