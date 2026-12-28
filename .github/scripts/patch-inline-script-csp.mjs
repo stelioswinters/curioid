@@ -6,10 +6,9 @@ import { createHash } from 'node:crypto';
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const headersPath = path.join(dist, '_headers');
 const policyPath = path.join(dist, 'edge-security-policy.json');
-const knownSharedHash = 'sha256-xut0U6zrncHcJ+PeS3t6G7n4yLzaTY4oCkckmX9l0ms=';
-const knownHypnograftHash = 'sha256-P1YPIOZAlreOytTOWOeecXF7uDjBFP6fbxuaCtsY0f8=';
-const minimumSharedPages = 50;
-const hypnograftPage = 'apps/hypnograft/index.html';
+const fixedObservedHashes = [
+  'sha256-P1YPIOZAlreOytTOWOeecXF7uDjBFP6fbxuaCtsY0f8=',
+];
 
 if (!fs.existsSync(headersPath)) throw new Error('Production _headers is missing: ' + headersPath);
 if (!fs.existsSync(policyPath)) throw new Error('Generated edge security policy is missing: ' + policyPath);
@@ -52,75 +51,51 @@ function isPatternMatch(pathname, pattern) {
 }
 
 const htmlFiles = walkHtml(dist);
-const scriptRecords = new Map();
+const dynamicWorkerScriptHashes = new Map();
 for (const file of htmlFiles) {
-  const relative = path.relative(dist, file).split(path.sep).join('/');
   const html = fs.readFileSync(file, 'utf8');
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-    if (!isExecutableInlineScript(match[1]) || !match[2].trim()) continue;
-    const hash = 'sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64');
-    let record = scriptRecords.get(hash);
-    if (!record) {
-      record = { hash, pages: new Set(), sourceLength: match[2].length };
-      scriptRecords.set(hash, record);
-    }
-    record.pages.add(relative);
+    if (!isExecutableInlineScript(match[1])) continue;
+    const script = match[2];
+    const isReleaseAwareWorkerBootstrap =
+      script.includes("navigator.serviceWorker.register(worker.href") &&
+      script.includes("document.querySelector('meta[name=\"curioid-release\"]')") &&
+      script.includes("worker.searchParams.set('release', \`curioid-\${release}\`)") &&
+      /new URL\('service-worker-current\.js\?release=curioid-v\d+\.\d+\.\d+'/.test(script);
+    if (!isReleaseAwareWorkerBootstrap) continue;
+    const hash = 'sha256-' + createHash('sha256').update(script, 'utf8').digest('base64');
+    if (!dynamicWorkerScriptHashes.has(hash)) dynamicWorkerScriptHashes.set(hash, []);
+    dynamicWorkerScriptHashes.get(hash).push(path.relative(dist, file));
   }
 }
-
-const knownShared = scriptRecords.get(knownSharedHash);
-let sharedRecord = knownShared && knownShared.pages.size >= minimumSharedPages ? knownShared : null;
-if (!sharedRecord) {
-  const sharedCandidates = [...scriptRecords.values()].filter(record =>
-    record.hash !== knownHypnograftHash &&
-    record.pages.size >= minimumSharedPages &&
-    [...record.pages].filter(page => page.startsWith('apps/')).length >= minimumSharedPages
-  );
-  if (sharedCandidates.length !== 1) {
-    const summary = sharedCandidates.map(record =>
-      record.hash + ' (' + record.pages.size + ' pages, ' + record.sourceLength + ' chars)'
-    ).join('; ') || 'none';
-    throw new Error('Could not identify one exact shared app inline script after release transformation. ' +
-      'Expected at least ' + minimumSharedPages + ' identical app pages; candidates: ' + summary);
-  }
-  sharedRecord = sharedCandidates[0];
+if (dynamicWorkerScriptHashes.size !== 1) {
+  throw new Error('Expected exactly one version-stamped shared service-worker bootstrap hash, found ' + dynamicWorkerScriptHashes.size + '.');
 }
-
-const knownHypnograft = scriptRecords.get(knownHypnograftHash);
-let hypnograftRecord = knownHypnograft &&
-  knownHypnograft.pages.size === 1 &&
-  knownHypnograft.pages.has(hypnograftPage) ? knownHypnograft : null;
-if (!hypnograftRecord) {
-  const hypnograftCandidates = [...scriptRecords.values()].filter(record =>
-    record.pages.size === 1 && record.pages.has(hypnograftPage)
-  );
-  if (hypnograftCandidates.length !== 1) {
-    const summary = hypnograftCandidates.map(record =>
-      record.hash + ' (' + record.sourceLength + ' chars)'
-    ).join('; ') || 'none';
-    throw new Error('Could not identify the single Hypnograft inline runtime script. Candidates: ' + summary);
-  }
-  hypnograftRecord = hypnograftCandidates[0];
+const dynamicWorkerScriptHash = [...dynamicWorkerScriptHashes.keys()][0];
+const dynamicWorkerPages = dynamicWorkerScriptHashes.get(dynamicWorkerScriptHash);
+if (dynamicWorkerPages.length < 50) {
+  throw new Error('The version-stamped shared service-worker bootstrap appeared on only ' + dynamicWorkerPages.length + ' pages; expected at least 50.');
 }
-if (sharedRecord.hash === hypnograftRecord.hash) {
-  throw new Error('The shared app script and Hypnograft runtime unexpectedly resolved to the same hash.');
-}
-
-const observedHashes = [sharedRecord.hash, hypnograftRecord.hash];
+const observedHashes = [...fixedObservedHashes, dynamicWorkerScriptHash];
 const tokens = observedHashes.map(value => "'" + value + "'");
+console.log('Derived exact final service-worker bootstrap CSP hash ' + dynamicWorkerScriptHash + ' across ' + dynamicWorkerPages.length + ' pages.'); 
 const pageHashes = new Map();
-for (const record of [sharedRecord, hypnograftRecord]) {
-  for (const relative of record.pages) {
-    const file = path.join(dist, relative);
-    let hashes = pageHashes.get(file);
-    if (!hashes) { hashes = new Set(); pageHashes.set(file, hashes); }
-    hashes.add(record.hash);
+for (const file of htmlFiles) {
+  const html = fs.readFileSync(file, 'utf8');
+  const found = new Set();
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    if (!isExecutableInlineScript(match[1])) continue;
+    const hash = 'sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64');
+    if (observedHashes.includes(hash)) found.add(hash);
+  }
+  if (found.size) {
+    pageHashes.set(file, found);
   }
 }
-for (const record of [sharedRecord, hypnograftRecord]) {
-  console.log('Verified exact inline script ' + record.hash + ' in ' + record.pages.size +
-    ' page(s); source length=' + record.sourceLength + '; sample=' +
-    [...record.pages].slice(0, 5).join(', '));
+for (const hash of observedHashes) {
+  const pages = [...pageHashes.entries()].filter(([, values]) => values.has(hash)).map(([file]) => path.relative(dist, file));
+  if (!pages.length) throw new Error('Browser-observed inline script hash does not match final executable script bytes: ' + hash);
+  console.log('Verified exact inline script ' + hash + ' in ' + pages.length + ' page(s): ' + pages.slice(0, 8).join(', '));
 }
 
 let totalMetaChanges = 0;
@@ -147,8 +122,9 @@ for (const [file] of pageHashes) {
 }
 
 // Update only the global response policy and more-specific policies that actually match
-// a page containing one of the verified inline scripts.
-const headerLines = fs.readFileSync(headersPath, 'utf8').split(/\r?\n/);
+// a page containing one of the browser-observed inline scripts.
+const headerPath = headersPath;
+const headerLines = fs.readFileSync(headerPath, 'utf8').split(/\r?\n/);
 let currentPattern = null;
 let headerAdditions = 0;
 let rootPolicyUpdated = false;
@@ -165,7 +141,7 @@ const updatedHeaderLines = headerLines.map(line => {
   return match[1] + match[2] + ':' + match[3] + result.policy;
 });
 if (!rootPolicyUpdated) throw new Error('Global /* _headers CSP was not updated with the exact script hashes.');
-fs.writeFileSync(headersPath, updatedHeaderLines.join('\n'), 'utf8');
+fs.writeFileSync(headerPath, updatedHeaderLines.join('\n'), 'utf8');
 
 const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
 if (policy?.version !== 1 || !Array.isArray(policy.rules)) throw new Error('Unsupported edge-security-policy.json schema.');
@@ -183,7 +159,7 @@ for (const rule of policy.rules) {
 if (!edgeGlobalUpdated) throw new Error('Global /* edge CSP was not updated with the exact script hashes.');
 for (const token of tokens) {
   if (!policy.rules.find(rule => rule.pattern === '/*')?.headers?.['Content-Security-Policy']?.includes(token)) {
-    throw new Error('Global edge CSP is missing exact inline script hash ' + token);
+    throw new Error('Global edge CSP is missing browser-observed hash ' + token);
   }
 }
 for (const rule of policy.rules) {
@@ -192,12 +168,12 @@ for (const rule of policy.rules) {
     throw new Error('Script CSP must remain free of unsafe-inline: ' + rule.pattern);
   }
 }
-policy.source = String(policy.source || '_headers') + ' plus exact verified inline script hashes';
+policy.source = String(policy.source || '_headers') + ' plus exact browser-observed inline script hashes';
 policy.fingerprint = createHash('sha256')
   .update(JSON.stringify({ version: policy.version, source: policy.source, rules: policy.rules }))
   .digest('hex');
 fs.writeFileSync(policyPath, JSON.stringify(policy) + '\n', 'utf8');
 
-console.log('Exact inline-script CSP repaired: 2 tightly scoped SHA-256 hashes; page meta additions=' +
+console.log('Exact inline-script CSP repaired: ' + observedHashes.length + ' browser-observed SHA-256 hashes; page meta additions=' +
   totalMetaChanges + '; _headers additions=' + headerAdditions + '; edge policy additions=' + edgeAdditions +
   '. No unsafe-inline or unsafe-eval was added.');
