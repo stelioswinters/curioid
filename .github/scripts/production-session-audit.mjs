@@ -45,7 +45,7 @@ function curlGetText(target, options = {}) {
     timeout: 35000,
     maxBuffer: 2 * 1024 * 1024,
   });
-  const marker = output.match(/\\n__CURIOID_HTTP__(\\d{3})\\t([^\\r\\n]+)$/);
+  const marker = output.match(/\n__CURIOID_HTTP__(\d{3})\t([^\r\n]+)$/);
   if (!marker) throw new Error('curl returned no HTTP status or final URL marker.');
   const finalUrl = new URL(marker[2]);
   if (finalUrl.origin !== requested.origin) throw new Error('Production probe redirected outside its selected origin.');
@@ -180,7 +180,7 @@ async function probeResponseHeaders(label, target, useRange = true) {
     const response = curlGetText(requested.href, {
       accept: 'text/html,application/json,text/plain,*/*',
       range: useRange,
-      maxBytes: 65536,
+      maxBytes: 1048576,
     });
     const headers = Object.fromEntries(securityHeaderNames.map(name => [name, null]));
     const headerOutput = execFileSync('curl', [
@@ -483,7 +483,7 @@ async function waitForExpectedRelease() {
 
 const release = await waitForExpectedRelease();
 const browser = await chromium.launch({ headless: true });
-const chromiumVersion = String(browser.version() || '131.0.0.0').match(/\\d+(?:\\.\\d+){1,3}/)?.[0] || '131.0.0.0';
+const chromiumVersion = String(browser.version() || '131.0.0.0').match(/\d+(?:\.\d+){1,3}/)?.[0] || '131.0.0.0';
 const browserRequestProfile = {
   userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + chromiumVersion + ' Safari/537.36',
   locale: 'en-US',
