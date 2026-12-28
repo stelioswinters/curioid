@@ -54,14 +54,14 @@ const htmlFiles = walkHtml(dist);
 const dynamicWorkerScriptHashes = new Map();
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
-  for (const match of html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)) {
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     if (!isExecutableInlineScript(match[1])) continue;
     const script = match[2];
     const isReleaseAwareWorkerBootstrap =
       script.includes("navigator.serviceWorker.register(worker.href") &&
       script.includes("document.querySelector('meta[name=\"curioid-release\"]')") &&
-      script.includes("worker.searchParams.set('release', `curioid-\\${release}`)") &&
-      /new URL\\('service-worker-current\\.js\\?release=curioid-v\\d+\\.\\d+\\.\\d+'/.test(script);
+      script.includes("worker.searchParams.set('release', \`curioid-\${release}\`)") &&
+      /new URL\('service-worker-current\.js\?release=curioid-v\d+\.\d+\.\d+'/.test(script);
     if (!isReleaseAwareWorkerBootstrap) continue;
     const hash = 'sha256-' + createHash('sha256').update(script, 'utf8').digest('base64');
     if (!dynamicWorkerScriptHashes.has(hash)) dynamicWorkerScriptHashes.set(hash, []);
