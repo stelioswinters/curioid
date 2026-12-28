@@ -562,46 +562,50 @@ editOutput('games/creative-studios/creative-studios-runtime.js', source => {
   return next;
 }, 'refresh Creative Studios Face Machine lazy-module integrity');
 // Face Machine's standalone route uses generated/face-machine.js, not the
-// Creative Studios lazy module above. Apply the same target treatment to the
-// actual live route: extra eye 2, the primary mouth and the second mouth.
+// Creative Studios lazy module above. Expand its three actual interactive SVG
+// groups: extra eye 2, primary mouth and second mouth.
 editOutput('generated/face-machine.js', source => {
-  if (source.includes('const extraEyeHitArea = index === 3')) return source;
   const makeEyeStart = source.indexOf('function makeEye(');
-  const returnMarker = 'return \`<g \${facePartAttrs(config, ';
-  const returnStart = source.indexOf(returnMarker, makeEyeStart);
-  const eyeOpen = source.indexOf('><g class="face-eye-motion"', returnStart);
-  if (makeEyeStart < 0 || returnStart < 0 || eyeOpen < 0) {
-    throw new Error('Generated Face Machine extra-eye target structure changed.');
+  const eyeOpen = source.indexOf('><g class="face-eye-motion"', makeEyeStart);
+  const eyeReturnStart = source.lastIndexOf('return ' + String.fromCharCode(96), eyeOpen);
+  if (makeEyeStart < 0 || eyeOpen < 0 || eyeReturnStart < makeEyeStart) {
+    throw new Error('Generated Face Machine eye return markup could not be located.');
   }
-  const eyeCode = [
-    '\tconst extraEyeHitArea = index === 3 ? \'<rect class="face-edit-hit-area" x="\' + n(ex - 48) + \'" y="\' + n(ey - 64) + \'" width="96" height="128" fill="transparent" pointer-events="all" aria-hidden="true"/>\' : \'\';',
-    ''
-  ].join('\n');
-  let next = source.slice(0, returnStart) + eyeCode + source.slice(returnStart);
-  const shiftedEyeOpen = eyeOpen + eyeCode.length;
-  next = next.slice(0, shiftedEyeOpen + 1) + '${extraEyeHitArea}' + next.slice(shiftedEyeOpen + 1);
+  const eyePrefix = source.slice(eyeReturnStart, eyeOpen + 1);
+  if (!eyePrefix.includes('face-edit-hit-area')) {
+    // Insert the expression inside makeEye's existing SVG template. It expands
+    // only the third eye and leaves all others visually unchanged.
+    const eyeInterpolation = "\${index === 3 ? '<rect class=\"face-edit-hit-area\" x=\"' + n(ex - 48) + '\" y=\"' + n(ey - 64) + '\" width=\"96\" height=\"128\" fill=\"transparent\" pointer-events=\"all\" aria-hidden=\"true\"/>' : ''}";
+    source = source.slice(0, eyeOpen + 1) + eyeInterpolation + source.slice(eyeOpen + 1);
+  }
 
   function addFeatureHitArea(input, marker, signature, x, y, label) {
     const start = input.indexOf(marker);
     const end = input.indexOf(';', start);
     if (start < 0 || end < 0) throw new Error('Generated Face Machine ' + label + ' template is missing.');
     const statement = input.slice(start, end + 1);
-    if (!statement.includes(signature)) throw new Error('Generated Face Machine ' + label + ' group signature changed.');
+    if (!statement.includes(signature)) {
+      throw new Error('Generated Face Machine ' + label + ' group signature changed: ' + statement.slice(0, 260));
+    }
     if (statement.includes('face-edit-hit-area')) return input;
     const groupEnd = statement.indexOf('}>');
     if (groupEnd < 0) throw new Error('Generated Face Machine ' + label + ' group opener is missing.');
-    const rect = '<rect class="face-edit-hit-area" x="${n(' + x + ' - 48)}" y="${n(' + y + ' - 64)}" width="96" height="128" fill="transparent" pointer-events="all" aria-hidden="true"/>';
+    const rect = '<rect class="face-edit-hit-area" x="\${n(' + x + ' - 48)}" y="\${n(' + y + ' - 64)}" width="96" height="128" fill="transparent" pointer-events="all" aria-hidden="true"/>';
     const updated = statement.slice(0, groupEnd + 2) + rect + statement.slice(groupEnd + 2);
     return input.slice(0, start) + updated + input.slice(end + 1);
   }
-  next = addFeatureHitArea(next, 'const editableMouth = ',
+
+  source = addFeatureHitArea(source, 'const editableMouth = ',
     'facePartAttrs(config, "mouth", mouthX, mouthY, "mouth")',
     'mouthX', 'mouthY', 'primary mouth');
-  next = addFeatureHitArea(next, 'const editableSecondMouth = secondMouth ? ',
+  source = addFeatureHitArea(source, 'const editableSecondMouth = secondMouth ? ',
     'facePartAttrs(config, "mouth-2", secondMouthX, secondMouthY, "second mouth")',
     'secondMouthX', 'secondMouthY', 'second mouth');
-  console.log('Standalone Face Machine target repair applied: extra eye 2, primary mouth and second mouth.');
-  return next;
+
+  const targetCount = (source.match(/face-edit-hit-area/g) || []).length;
+  if (targetCount < 3) throw new Error('Expected three Face Machine hit-area repairs; found ' + targetCount);
+  console.log('Standalone Face Machine target repair applied: extra eye 2, primary mouth and second mouth (' + targetCount + ' hit areas total).');
+  return source;
 }, 'Standalone Face Machine SVG interaction targets');
 
 const espenRuntimeIntegrity = sha384For('espen-pro/espen-pro-app.js');
