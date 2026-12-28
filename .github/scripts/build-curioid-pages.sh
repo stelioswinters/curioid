@@ -110,6 +110,8 @@ node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite Pages URLs to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
 node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
 run_logged "Restore Cloudflare edge compression for text assets" node "$ROOT/.github/scripts/patch-pages-text-compression.mjs" dist
+node --check ../../.github/scripts/export-edge-security-policy.mjs
+run_logged "Re-export final root-based Pages edge policy after header transforms" node ../../.github/scripts/export-edge-security-policy.mjs dist
 node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
 run_logged "Allow exact Stillwater style hashes in generated Pages policy" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
 
