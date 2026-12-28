@@ -169,7 +169,6 @@ jobs:
         timeout-minutes: 12
         run: |
           npx astro check
-          node ../../.github/scripts/verify-curioid-release.mjs .
 
       - name: Verify critical routes and all 58 generated screenshots
         working-directory: website/v2
@@ -219,6 +218,15 @@ jobs:
           node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
           node ../../.github/scripts/audit-source-syntax.mjs dist
           node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
+
+      - name: Normalize final release labels and verify every branded output
+        working-directory: website/v2
+        timeout-minutes: 3
+        run: |
+          node --check ../../.github/scripts/patch-built-release-labels.mjs
+          node ../../.github/scripts/patch-built-release-labels.mjs dist
+          node --check ../../.github/scripts/verify-curioid-release.mjs
+          node ../../.github/scripts/verify-curioid-release.mjs .
 
       - name: Stamp and verify the exact production release
         working-directory: website/v2
