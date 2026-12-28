@@ -145,8 +145,8 @@ async function loadReleaseRevision(requestUrl) {
   }
 }
 
-async function loadPolicy(requestUrl) {
-  const revision = await loadReleaseRevision(requestUrl);
+async function loadPolicy(requestUrl, knownRevision) {
+  const revision = knownRevision || await loadReleaseRevision(requestUrl);
   if (
     cachedPolicy &&
     cachedPolicyRevision === revision &&
@@ -217,7 +217,7 @@ async function loadPolicy(requestUrl) {
   }
 }
 
-function applyPolicy(response, pathname, policy) {
+function applyPolicy(response, pathname, policy, revision) {
   const headers = new Headers(response.headers);
   headers.delete("X-CURIOID-Edge-Failure");
   for (const rule of policy.rules) {
@@ -234,6 +234,8 @@ function applyPolicy(response, pathname, policy) {
     else headers.delete("Cache-Control");
   }
   headers.set("X-CURIOID-Edge-Policy", "v1");
+  headers.set("X-CURIOID-Edge-Policy-Revision", revision);
+  headers.set("X-CURIOID-Edge-Policy-Fingerprint", String(policy.fingerprint || ""));
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -262,8 +264,9 @@ export default {
         error.code = "origin-fetch";
         throw error;
       }
-      const policy = await loadPolicy(request.url);
-      return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy);
+      const policyRevision = await loadReleaseRevision(request.url);
+      const policy = await loadPolicy(request.url, policyRevision);
+      return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyRevision);
     } catch (error) {
       const failureCode = edgeFailureCode(error);
       return new Response("CURIOID edge security policy unavailable. The request was not served without the required policy.", {
