@@ -336,11 +336,11 @@ jobs:
           trap 'rm -f "$marker_file" "$policy_file"' EXIT
           browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
           marker_base='https://curioid.pages.dev/curioid-release.json'
-          policy_base='https://curioid.pages.dev/edge-security-policy.json'
+          policy_base="https://curioid.pages.dev/edge-security-policy-${EXPECTED_COMMIT}.json"
           for attempt in $(seq 1 180); do
             marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_base}?releaseProbe=${attempt}" || true)"
             if [[ "$marker_status" == "200" ]] && jq -e --arg commit "$EXPECTED_COMMIT" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and (.version | type == "string")' "$marker_file" > /dev/null; then
-              policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$policy_file" --write-out '%{http_code}' "${policy_base}?revision=${EXPECTED_COMMIT}&releaseProbe=${attempt}" || true)"
+              policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$policy_file" --write-out '%{http_code}' "${policy_base}?releaseProbe=${attempt}" || true)"
               if [[ "$policy_status" == "200" ]] && jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null; then
                 version="$(jq -r '.version' "$marker_file")"
                 echo "Cloudflare Pages policy origin is ready for exact commit ${EXPECTED_COMMIT} (CURIOID v${version}); canonical publish may proceed."
@@ -370,7 +370,12 @@ jobs:
           grep -Fq 'curioid.pages.dev' .github/edge-worker/worker.js
           grep -Fq 'curioid-release.json' .github/edge-worker/worker.js
           grep -Fq 'edgeRevisionProbe' .github/edge-worker/worker.js
-          grep -Fq 'searchParams.set("revision", revision)' .github/edge-worker/worker.js
+          grep -Fq 'const POLICY_PATH_PREFIX = "/edge-security-policy-"' .github/edge-worker/worker.js
+          grep -Fq 'new URL(POLICY_PATH_PREFIX + revision + ".json", STATIC_POLICY_ORIGIN)' .github/edge-worker/worker.js
+          if grep -Fq 'searchParams.set("revision", revision)' .github/edge-worker/worker.js; then
+            echo "::error::Cloudflare edge proxy still relies on a query-string-only policy cache key."
+            exit 1
+          fi
           grep -Fq '/^[a-f0-9]{40,64}$/i.test(release.commit)' .github/edge-worker/worker.js
           grep -Fq 'function toStaticPolicyPath(pathname)' .github/edge-worker/worker.js
           grep -Fq 'applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy)' .github/edge-worker/worker.js
@@ -509,6 +514,17 @@ jobs:
             jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null || { echo "::error::The published edge security policy has no valid global CSP rule."; exit 1; }
             echo "Verifying canonical /curioid/ response against the Pages-origin root policy path / (Worker path mapping)."
             node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$policy_file" /
+            versioned_policy_file="$(mktemp)"
+            versioned_policy_url="${site_base}edge-security-policy-${GITHUB_SHA}.json"
+            versioned_policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' --output "$versioned_policy_file" --write-out '%{http_code}' "$versioned_policy_url?policyProbe=$GITHUB_SHA" || true)"
+            echo "Immutable release policy probe: $versioned_policy_url -> HTTP ${versioned_policy_status:-request-failed}"
+            [[ "$versioned_policy_status" == "200" ]] || { rm -f "$versioned_policy_file"; echo "::error::The exact immutable Worker policy for this release is not reachable on the canonical hostname."; exit 1; }
+            jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$versioned_policy_file" > /dev/null || { rm -f "$versioned_policy_file"; echo "::error::The immutable release policy has no valid global CSP rule."; exit 1; }
+            current_fingerprint="$(jq -r '.fingerprint' "$policy_file")"
+            immutable_fingerprint="$(jq -r '.fingerprint' "$versioned_policy_file")"
+            rm -f "$versioned_policy_file"
+            [[ "$current_fingerprint" == "$immutable_fingerprint" ]] || { echo "::error::The canonical policy and immutable commit-addressed policy contain different security rules."; exit 1; }
+            echo "Verified immutable policy file for commit $GITHUB_SHA and matching CSP fingerprint."
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
             require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
             require_edge_header 'X-Content-Type-Options' 'nosniff'
