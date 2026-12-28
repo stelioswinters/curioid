@@ -532,6 +532,19 @@ try {
       item.screenshots = {};
       item.screenshots.entry = path.join(screenshotDir, app.id + '-entry.png');
       await page.screenshot({path:item.screenshots.entry,fullPage:false,animations:'disabled'});
+      if (item.accessibilityAudit.status !== 'complete') {
+        throw new Error('Axe accessibility audit did not complete: ' + (item.accessibilityAudit.error || 'unknown audit error'));
+      }
+      if (item.accessibilityAudit.serious > 0 || item.accessibilityAudit.critical > 0) {
+        throw new Error('Serious/critical accessibility violations: ' +
+          item.accessibilityAudit.serious + ' serious, ' + item.accessibilityAudit.critical + ' critical; ' +
+          JSON.stringify(item.accessibilityAudit.violations.filter(function(v){return v.impact==='serious'||v.impact==='critical';}).slice(0,4)));
+      }
+      const entryA11y = item.entry.accessibility;
+      if (entryA11y.smallTargetCount > 0) throw new Error('Undersized interactive targets: ' + JSON.stringify(entryA11y.smallTargets.slice(0,6)));
+      if (entryA11y.unnamedControlCount > 0 || entryA11y.unlabeledFormControlCount > 0 || entryA11y.duplicateIdCount > 0) {
+        throw new Error('Accessibility inventory regression: ' + JSON.stringify(entryA11y));
+      }
       if (item.entry.bodyChars < 18 && item.entry.canvases === 0 && item.entry.frames === 0) throw new Error('Empty entry screen: ' + item.entry.bodyChars + ' text chars and no canvas/frame');
       if (item.entry.controls === 0 && item.entry.canvases === 0 && item.entry.frames === 0 && item.entry.svgs === 0 && item.entry.bodyChars < 100) throw new Error('No visible usable interface on entry');
       if (item.entry.brokenLocalImages.length) throw new Error('Broken visible local images: ' + item.entry.brokenLocalImages.join(', '));
@@ -664,6 +677,10 @@ try {
       if (criticalExternalFailures.length) throw new Error('External app dependency failed: ' + JSON.stringify(criticalExternalFailures[0]));
       const after = await inspect(page);
       if (after.bodyChars < 10 && after.canvases === 0 && after.frames === 0) throw new Error('App became blank after first interaction');
+      if (after.accessibility.smallTargetCount > 0 || after.accessibility.unnamedControlCount > 0 ||
+          after.accessibility.unlabeledFormControlCount > 0 || after.accessibility.duplicateIdCount > 0) {
+        throw new Error('Accessibility regression after first interaction: ' + JSON.stringify(after.accessibility));
+      }
       item.performance={entry:item.entry.performance,afterInteraction:after.performance};
       item.accessibilityInventory={entry:item.entry.accessibility,afterInteraction:after.accessibility};
       item.afterInteraction = { bodyChars: after.bodyChars, controls: after.controls, canvases: after.canvases, url: page.url(),
@@ -706,6 +723,10 @@ try {
         item.screenshots.mobile = path.join(screenshotDir, app.id + '-mobile.png');
         await mobilePage.screenshot({path:item.screenshots.mobile,fullPage:false,animations:'disabled'});
         if(mobile.bodyChars<10&&mobile.canvases===0&&mobile.frames===0)throw new Error('App entry is blank at 390px mobile viewport.');
+        if(mobile.accessibility.smallTargetCount>0||mobile.accessibility.unnamedControlCount>0||
+          mobile.accessibility.unlabeledFormControlCount>0||mobile.accessibility.duplicateIdCount>0){
+          throw new Error('Mobile accessibility inventory regression: '+JSON.stringify(mobile.accessibility));
+        }
         if(mobile.brokenLocalImages.length)throw new Error('Broken visible mobile images: '+mobile.brokenLocalImages.join(', '));
         if(mobile.horizontalOverflow>1)throw new Error('Mobile page overflows viewport by '+mobile.horizontalOverflow+'px: '+JSON.stringify(mobile.overflowElements.slice(0,5)));
         if(mobilePageErrors.length)throw new Error('Mobile runtime errors: '+mobilePageErrors.slice(0,3).join(' | '));
