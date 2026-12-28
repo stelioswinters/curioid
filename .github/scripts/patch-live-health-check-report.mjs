@@ -58,6 +58,145 @@ if (!headerBlock.includes('CURIOID_HEADER_PROBE_NO_RANGE_V1')) {
     "await run('Homepage response headers', async () => {\n        // CURIOID_HEADER_PROBE_NO_RANGE_V1: avoid unreliable one-byte Range probes; read one streamed byte then cancel.");
 }
 health = health.slice(0, headerStart) + headerBlock + health.slice(headerEnd + headerEndToken.length);
+// CURIOID_OFFLINE_UPDATE_CURRENT_RELEASE_V1: explicitly fetch and register the
+// current release worker URL. Never unregister the existing worker or clear user
+// storage; a new worker may wait for a normal reload while existing tabs finish.
+const offlineRefreshMarker = 'CURIOID_OFFLINE_UPDATE_CURRENT_RELEASE_V1';
+if (!health.includes(offlineRefreshMarker)) {
+  const oldOfflineRefresh = \`    async function refreshOfflineUpdates() {
+      for (const button of repairButtons) { button.disabled = true; button.textContent = 'Checking updates…'; }
+      try {
+        if (!('serviceWorker' in navigator)) throw new Error('Service Workers are not available in this browser context.');
+        const registration = await getScopedServiceWorkerRegistration(baseUrl());
+        if (!registration) throw new Error('No current CURIOID service-worker registration was found.');
+        await registration.update();
+        const waiting = Boolean(registration.waiting);
+        const detail = waiting
+          ? 'A new offline shell is waiting. It has not been activated. Reload normally when you are ready; other open tabs and saved data are not changed.'
+          : 'The registered offline shell was checked. No waiting update is currently available. No update was activated and no reload was triggered.';
+        addRow([], 'Offline shell update check', { ok: true, warning: waiting, detail, group: 'Offline' });
+        setStatus(detail);
+        if (state) { state.textContent = waiting ? 'UPDATE WAITING' : 'CURRENT'; state.dataset.state = waiting ? 'warning' : 'healthy'; }
+      } catch (error) {
+        const detail = safeError(error);
+        addRow([], 'Offline shell update check', { ok: false, warning: true, detail, group: 'Offline' });
+        setStatus(\`Offline update check could not complete: \${detail}. Saved data was not changed.\`);
+        setState('WARNINGS');
+      } finally {
+        for (const button of repairButtons) { button.disabled = false; button.textContent = 'Check offline updates'; }
+      }
+    }\`;
+  const newOfflineRefresh = \`    async function refreshOfflineUpdates() {
+      for (const button of repairButtons) { button.disabled = true; button.textContent = 'Checking updates…'; }
+      try {
+        if (!('serviceWorker' in navigator)) throw new Error('Service Workers are not available in this browser context.');
+        const scopeUrl = new URL(baseUrl(), location.href);
+        if (scopeUrl.origin !== location.origin) throw new Error('The offline update scope is not same-origin.');
+        if (!scopeUrl.pathname.endsWith('/')) scopeUrl.pathname += '/';
+        const expectedScope = scopeUrl.pathname;
+        const release = document.querySelector('meta[name="curioid-release"]')?.content?.trim() || '';
+        if (!/^v\\\\d+\\\\.\\\\d+\\\\.\\\\d+$/.test(release)) throw new Error('The current CURIOID release marker is missing or invalid.');
+        const releaseKey = 'curioid-' + release;
+        const workerUrl = new URL('service-worker-current.js', scopeUrl);
+        workerUrl.searchParams.set('release', releaseKey);
+
+        // Probe the exact script URL before registration so hosting/CDN failures
+        // are reported as HTTP/MIME/source diagnostics instead of an opaque SW error.
+        const workerResponse = await fetch(workerUrl.href, {
+          method: 'GET',
+          cache: 'no-store',
+          credentials: 'same-origin',
+          redirect: 'follow',
+          signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS),
+        });
+        if (!workerResponse.ok) throw new Error('Current service-worker script returned HTTP ' + workerResponse.status + '.');
+        const workerType = workerResponse.headers.get('content-type') || '';
+        if (!/(?:javascript|ecmascript)/i.test(workerType)) {
+          throw new Error('Current service-worker script has an unexpected Content-Type: ' + (workerType || 'missing') + '.');
+        }
+        const workerSource = await workerResponse.text();
+        if (workerSource.length < 10000 || !workerSource.includes('SCOPE_PATH') ||
+            !/addEventListener\\\\s*\\\\(\\\\s*['"]install['"]/.test(workerSource) ||
+            !/addEventListener\\\\s*\\\\(\\\\s*['"]fetch['"]/.test(workerSource)) {
+          throw new Error('Current service-worker response is incomplete or does not contain the expected install/fetch handlers.');
+        }
+
+        // register() uses the versioned URL and updateViaCache:none. Existing
+        // cache/storage namespaces and app data are intentionally left untouched.
+        const registration = await navigator.serviceWorker.register(workerUrl.href, {
+          scope: expectedScope,
+          updateViaCache: 'none',
+        });
+        if (registration.scope !== new URL(expectedScope, location.origin).href) {
+          throw new Error('The browser registered an unexpected service-worker scope: ' + registration.scope);
+        }
+        const candidate = registration.installing || registration.waiting;
+        if (candidate && candidate.state === 'installing') {
+          await Promise.race([
+            new Promise(resolve => {
+              const onState = () => {
+                if (candidate.state !== 'installing') {
+                  candidate.removeEventListener('statechange', onState);
+                  resolve();
+                }
+              };
+              candidate.addEventListener('statechange', onState);
+              onState();
+            }),
+            new Promise(resolve => setTimeout(resolve, 15000)),
+          ]);
+        }
+
+        const waiting = Boolean(registration.waiting);
+        const installed = Boolean(registration.installing || registration.waiting);
+        const activeUrl = registration.active?.scriptURL || '';
+        const activeRelease = (() => {
+          try { return new URL(activeUrl).searchParams.get('release') || ''; } catch { return ''; }
+        })();
+        const activeIsCurrent = activeRelease === releaseKey;
+        const detail = waiting
+          ? 'The current offline shell (' + release + ') is downloaded and waiting. It has not been forced to activate. Reload normally when ready; other tabs and saved data are preserved.'
+          : activeIsCurrent
+            ? 'The current offline shell (' + release + ') is installed and active. Saved data and existing app caches were not changed.'
+            : installed
+              ? 'The current offline shell (' + release + ') is installing. Keep using the site; it can finish without clearing saved data.'
+              : 'The current release script was fetched and registered, but the browser has not activated it yet. Existing site data was preserved.';
+        addRow([], 'Offline shell update check', {
+          ok: true,
+          warning: !activeIsCurrent,
+          detail: detail + ' Script HTTP 200; ' + workerType + '; ' + workerSource.length + ' bytes; active release=' + (activeRelease || 'older/not active') + '.',
+          group: 'Offline',
+        });
+        setStatus(detail);
+        if (state) {
+          state.textContent = waiting ? 'UPDATE WAITING' : activeIsCurrent ? 'CURRENT' : 'INSTALLING';
+          state.dataset.state = waiting || !activeIsCurrent ? 'warning' : 'healthy';
+        }
+      } catch (error) {
+        const detail = safeError(error);
+        addRow([], 'Offline shell update check', { ok: false, warning: true, detail, group: 'Offline' });
+        setStatus('Offline update check could not complete: ' + detail + '. Saved data was not changed; existing app caches were preserved.');
+        setState('WARNINGS');
+      } finally {
+        for (const button of repairButtons) { button.disabled = false; button.textContent = 'Check offline updates'; }
+      }
+    }\`;
+  if (health.split(oldOfflineRefresh).length !== 2) {
+    throw new Error('Could not find exactly one original Offline update check function to repair.');
+  }
+  health = health.replace(oldOfflineRefresh, newOfflineRefresh);
+} else if (!health.includes("navigator.serviceWorker.register(workerUrl.href") ||
+           !health.includes("cache: 'no-store'") ||
+           health.includes('registration.unregister()') ||
+           health.includes('caches.delete(')) {
+  throw new Error('Existing current-release offline updater is incomplete or destructive.');
+}
+if (!health.includes(offlineRefreshMarker)) {
+  const marker = '    async function refreshOfflineUpdates() {';
+  if (!health.includes(marker)) throw new Error('Offline update function marker is missing.');
+  health = health.replace(marker, marker + '\\n      // ' + offlineRefreshMarker);
+}
+
 await fs.writeFile(healthPath, health, 'utf8');
 
 const healthBytes = await fs.readFile(healthPath);
