@@ -527,6 +527,49 @@ editOutput('generated/umbra-page.js', source => {
 }, 'refresh UMBRA runtime integrity');
 console.log('Editor integrity refreshed from final assets: Espen Pro and UMBRA SHA-384 hashes are aligned.');
 
+// Shared WCAG 2.2 touch-target baseline for the app catalogue. Keep this in
+// one versioned, SRI-pinned stylesheet so every standalone app and iframe shell
+// receives the same minimum hit-area fixes without changing each app's design.
+{
+  const targetCss = [
+    '/* CURIOID_INTERACTION_TARGETS_V1 */',
+    ':where(button,[role="button"],select,textarea,input[type="file"],input[type="range"],input[type="checkbox"],input[type="radio"]){box-sizing:border-box;min-block-size:24px!important}',
+    ':where(button,[role="button"]){min-inline-size:24px!important}',
+    ':where(input[type="checkbox"],input[type="radio"]){inline-size:24px!important;block-size:24px!important;min-inline-size:24px!important;min-block-size:24px!important}',
+    ':where(input[type="range"]){touch-action:pan-y}',
+    ':where(a[href="/curioid/"],a[href^="/curioid/#"],.curioid-audio-guide a){display:inline-flex;align-items:center;min-block-size:24px;box-sizing:border-box}'
+  ].join('\\n') + '\\n';
+  const shortHash = createHash('sha256').update(targetCss, 'utf8').digest('hex').slice(0, 12);
+  const targetCssName = 'curioid-interaction-targets.' + shortHash + '.css';
+  const targetCssPath = path.join(dist, targetCssName);
+  fs.writeFileSync(targetCssPath, targetCss, 'utf8');
+  const targetCssSri = 'sha384-' + createHash('sha384').update(targetCss, 'utf8').digest('base64');
+  const targetLink = '<link rel="stylesheet" data-curioid-interaction-targets="v1" href="/curioid/' +
+    targetCssName + '" integrity="' + targetCssSri + '" crossorigin="anonymous">';
+  let linkedPages = 0;
+  for (const file of walk(dist).filter(file => /\\.html?$/i.test(file))) {
+    const before = fs.readFileSync(file, 'utf8');
+    const markerPattern = /<link\\b(?=[^>]*data-curioid-interaction-targets=["']v1["'])[^>]*>/i;
+    let after;
+    if (markerPattern.test(before)) {
+      after = before.replace(markerPattern, targetLink);
+    } else {
+      if (!before.includes('</head>')) throw new Error('Cannot attach shared interaction-target CSS without </head>: ' + path.relative(dist, file));
+      after = before.replace('</head>', targetLink + '</head>');
+    }
+    if (after !== before) fs.writeFileSync(file, after, 'utf8');
+    linkedPages += 1;
+  }
+  const worker = fs.readFileSync(workerPath, 'utf8');
+  const precacheAnchor = "  SCOPE_PATH + 'interaction-dismissals.js',";
+  const precacheEntry = "  SCOPE_PATH + '" + targetCssName + "',";
+  if (!worker.includes(precacheEntry)) {
+    if (worker.split(precacheAnchor).length !== 2) throw new Error('Could not add the shared interaction-target stylesheet to the offline shell.');
+    fs.writeFileSync(workerPath, worker.replace(precacheAnchor, precacheAnchor + '\\n' + precacheEntry), 'utf8');
+  }
+  console.log('Shared interaction-target baseline applied to ' + linkedPages + ' HTML page(s); SRI=' + targetCssSri + '; offline shell includes ' + targetCssName + '.');
+}
+
 // The accessibility transforms above mutate generated JS after the initial
 // shell setup. Re-fingerprint the final output so cache-first clients cannot
 // retain pre-fix scripts under an unchanged service-worker cache name.
