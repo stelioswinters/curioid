@@ -21,6 +21,20 @@ let cachedPolicyRevision = null;
 let cachedPolicyExpires = 0;
 const policyPromises = new Map();
 
+function edgeFailureCode(error) {
+  const code = error && typeof error.code === "string" ? error.code : "";
+  if (code) return code;
+  const message = String(error && error.message || "");
+  if (message.includes("Published production release marker returned HTTP")) return "release-marker-http";
+  if (message.includes("Published production release marker has an unsupported")) return "release-marker-schema";
+  if (message.includes("Published edge policy returned HTTP")) return "edge-policy-http";
+  if (message.includes("Published edge policy has an unsupported")) return "edge-policy-schema";
+  if (message.includes("Published policy has no global")) return "edge-policy-global-rule";
+  if (message.includes("Published policy is missing security headers")) return "edge-policy-required-headers";
+  if (message.includes("Published policy CSP")) return "edge-policy-csp";
+  return "edge-request-failed";
+}
+
 function matchesPattern(pattern, pathname) {
   const parts = pattern.split("*");
   if (parts.length === 1) return pathname === pattern;
@@ -48,13 +62,20 @@ async function loadReleaseRevision(requestUrl) {
     // not required here and can be rejected by some edge cache configurations.
     // The marker is revalidated at most once per second per isolate.
     releaseUrl.searchParams.set("edgeRevisionProbe", String(Math.floor(Date.now() / 1_000)));
-    const response = await fetch(new Request(releaseUrl.toString(), {
-      method: "GET",
-      headers: {
-        "Cache-Control": "no-cache",
-        "Pragma": "no-cache",
-      },
-    }));
+    let response;
+    try {
+      response = await fetch(new Request(releaseUrl.toString(), {
+        method: "GET",
+        headers: {
+          "Cache-Control": "no-cache",
+          "Pragma": "no-cache",
+        },
+      }));
+    } catch {
+      const error = new Error("Production release marker fetch failed.");
+      error.code = "release-marker-fetch";
+      throw error;
+    }
 
     if (!response.ok) {
       throw new Error("Published production release marker returned HTTP " + response.status);
@@ -100,13 +121,20 @@ async function loadPolicy(requestUrl) {
   const promise = (async () => {
     const policyUrl = new URL(POLICY_PATH, requestUrl);
     policyUrl.searchParams.set("revision", revision);
-    const policyResponse = await fetch(new Request(policyUrl.toString(), {
-      method: "GET",
-      headers: {
-        "Cache-Control": "no-cache",
-        "Pragma": "no-cache",
-      },
-    }), { cf: { cacheTtl: 300, cacheEverything: true } });
+    let policyResponse;
+    try {
+      policyResponse = await fetch(new Request(policyUrl.toString(), {
+        method: "GET",
+        headers: {
+          "Cache-Control": "no-cache",
+          "Pragma": "no-cache",
+        },
+      }), { cf: { cacheTtl: 300, cacheEverything: true } });
+    } catch {
+      const error = new Error("Published edge policy fetch failed.");
+      error.code = "edge-policy-fetch";
+      throw error;
+    }
 
     if (!policyResponse.ok) {
       throw new Error("Published edge policy returned HTTP " + policyResponse.status);
@@ -149,6 +177,7 @@ async function loadPolicy(requestUrl) {
 
 function applyPolicy(response, pathname, policy) {
   const headers = new Headers(response.headers);
+  headers.delete("X-CURIOID-Edge-Failure");
   for (const rule of policy.rules) {
     if (!matchesPattern(rule.pattern, pathname)) continue;
     for (const name of rule.removals || []) headers.delete(name);
@@ -183,12 +212,18 @@ export default {
     try {
       // For a Worker Route, fetch(request) reaches the configured origin server
       // directly. It does not recursively invoke this same-zone Route Worker.
-      const [originResponse, policy] = await Promise.all([
-        fetch(request),
-        loadPolicy(request.url),
-      ]);
+      let originResponse;
+      try {
+        originResponse = await fetch(request);
+      } catch {
+        const error = new Error("Origin fetch failed.");
+        error.code = "origin-fetch";
+        throw error;
+      }
+      const policy = await loadPolicy(request.url);
       return applyPolicy(originResponse, incoming.pathname, policy);
     } catch (error) {
+      const failureCode = edgeFailureCode(error);
       return new Response("CURIOID edge security policy unavailable. The request was not served without the required policy.", {
         status: 503,
         headers: {
@@ -196,6 +231,7 @@ export default {
           "Cache-Control": "no-store",
           "Retry-After": "10",
           "X-CURIOID-Edge-Policy": "unavailable",
+          "X-CURIOID-Edge-Failure": failureCode,
         },
       });
     }
