@@ -51,7 +51,7 @@ function checkJavaScript(file, source) {
       maxBuffer: 16 * 1024 * 1024,
     });
     if (result.status === 0) return;
-    lastError = (result.stderr || result.stdout || 'Node syntax check failed').trim().split('\n').slice(-5).join('\n');
+    lastError = (result.stderr || result.stdout || 'Node syntax check failed').trim().split(String.fromCharCode(10)).slice(-14).join(String.fromCharCode(10));
   }
   failures.push(file + ': JavaScript syntax error\n' + lastError);
 }
