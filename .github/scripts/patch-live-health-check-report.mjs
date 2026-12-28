@@ -124,8 +124,21 @@ if (!health.includes(offlineRefreshMarker)) {
         if (scopeUrl.origin !== location.origin) throw new Error('The offline update scope is not same-origin.');
         if (!scopeUrl.pathname.endsWith('/')) scopeUrl.pathname += '/';
         const expectedScope = scopeUrl.pathname;
-        const release = document.querySelector('meta[name="curioid-release"]')?.content?.trim() || '';
-        if (!/^v\\d+\\.\\d+\\.\\d+$/.test(release)) throw new Error('The current CURIOID release marker is missing or invalid.');
+        const markerUrl = new URL('curioid-release.json', scopeUrl);
+        const markerResult = await curioidSafeFetch(markerUrl.href, 3, ROUTE_TIMEOUT_MS);
+        if (!markerResult.response?.ok) {
+          throw new Error('Current release marker could not be fetched after ' + markerResult.attempts + ' attempt(s): ' + (markerResult.error || ('HTTP ' + markerResult.response?.status)) + '.');
+        }
+        let releaseMarker;
+        try { releaseMarker = await markerResult.response.json(); }
+        catch { throw new Error('Current release marker did not contain valid JSON.'); }
+        if (releaseMarker?.site !== 'CURIOID' || releaseMarker?.branch !== 'main' ||
+            releaseMarker?.environment !== 'production' ||
+            typeof releaseMarker?.version !== 'string' || !/^\\d+\\.\\d+\\.\\d+$/.test(releaseMarker.version) ||
+            typeof releaseMarker?.commit !== 'string' || !/^[a-f0-9]{40,64}$/i.test(releaseMarker.commit)) {
+          throw new Error('Current production release marker has an invalid site, branch, environment, version or commit.');
+        }
+        const release = 'v' + releaseMarker.version;
         const releaseKey = 'curioid-' + release;
         const workerUrl = new URL('service-worker-current.js', scopeUrl);
         workerUrl.searchParams.set('release', releaseKey);
