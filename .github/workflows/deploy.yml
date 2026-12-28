@@ -125,7 +125,7 @@ jobs:
             node ../../.github/scripts/apply-live-qol.mjs dist &&
             node --input-type=module -e "import fs from 'node:fs'; import zlib from 'node:zlib'; fs.writeFileSync('/tmp/apply-outsider-qol.mjs', zlib.brotliDecompressSync(fs.readFileSync('../../.github/scripts/apply-outsider-qol.mjs.br')))" &&
             node --check /tmp/apply-outsider-qol.mjs &&
-            node /tmp/apply-outsider-qol.mjs dist &&
+            CURIOID_STRATUM_PATCH=/tmp/patch-stratum-v-audio.mjs node /tmp/apply-outsider-qol.mjs dist &&
             node ../../.github/scripts/fix-health-check-catalogue-identity.mjs dist &&
             node ../../.github/scripts/fix-homepage-intent-categories.mjs dist &&
             node ../../.github/scripts/patch-homepage-pointer-targets.mjs dist &&
