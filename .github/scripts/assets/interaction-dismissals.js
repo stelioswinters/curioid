@@ -72,6 +72,10 @@
   document.addEventListener('click', event => {
     const target = toElement(event.target);
     if (!target?.closest('#all-experiences') || !settings) return;
+    if (window.__CURIOID_SETTINGS_REOPEN_FRAME__) {
+      cancelAnimationFrame(window.__CURIOID_SETTINGS_REOPEN_FRAME__);
+      window.__CURIOID_SETTINGS_REOPEN_FRAME__ = 0;
+    }
     settings.open = false;
     settingsSummary?.focus({ preventScroll: true });
   }, true);
