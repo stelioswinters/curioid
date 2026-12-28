@@ -342,6 +342,17 @@ homepageJs = replaceTextOnce(homepageJs,
   'setQuickGuideVisible(true, false);' + String.fromCharCode(10) + '}' + String.fromCharCode(10) + 'dismissQuickGuideButton',
   'setQuickGuideVisible(false, false);' + String.fromCharCode(10) + '}' + String.fromCharCode(10) + 'dismissQuickGuideButton',
   'keep the quick guide closed when local storage is unavailable');
+homepageJs = replaceTextOnce(homepageJs,
+  "settingsModeToggle?.addEventListener('click', toggleHomepageMode);",
+  `settingsModeToggle?.addEventListener('click', toggleHomepageMode);
+const allExperiencesShortcut = document.querySelector('#all-experiences');
+allExperiencesShortcut?.addEventListener('click', (event) => {
+  event.preventDefault();
+  setHomepageMode('advanced', { scrollToCatalogue: true });
+  if (settingsMenu?.open) settingsMenu.open = false;
+});`,
+  'bind the top-bar ALL shortcut to the canonical homepage mode controller',
+);
 if (homepageJs !== homepageJsBefore) await writeFile(homepageJsPath, homepageJs, 'utf8');
 
 const catalogueStylesPath = path.join(projectRoot, 'src/styles/tokens-catalogue.css');

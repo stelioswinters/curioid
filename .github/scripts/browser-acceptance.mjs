@@ -279,9 +279,28 @@ try {
     });
     if (!ordered) recordFailure('The ALL shortcut must sit directly after Random and before Settings.');
     await page.locator('#all-experiences').click();
-    const catalogueText = await page.locator('#catalogue').innerText().catch(() => '');
-    if (!/Showing\s+all\s+58\s+experiences/i.test(catalogueText)) {
-      recordFailure('The ALL shortcut must clear search/category filters and restore all 58 experiences.');
+    await page.waitForFunction(() => {
+      const catalogue = document.querySelector('#catalogue');
+      return document.querySelector('.app-shell')?.dataset.homepageMode === 'advanced'
+        && catalogue instanceof HTMLElement && !catalogue.hidden;
+    });
+    const firstAllState = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('#catalogue [data-experience-card][data-experience-id]')];
+      const visible = cards.filter((card) => !card.hidden
+        && getComputedStyle(card).display !== 'none'
+        && getComputedStyle(card).visibility !== 'hidden');
+      return {
+        summary: (document.querySelector('#catalogue')?.innerText || '').split('\n').slice(0, 3).join(' / '),
+        uniqueApps: new Set(visible.map((card) => card.getAttribute('data-experience-id')).filter(Boolean)).size,
+        noSearch: ['#sidebar-search', '#catalogue-search', '#intent-app-search'].every((selector) => {
+          const input = document.querySelector(selector);
+          return !(input instanceof HTMLInputElement) || input.value === '';
+        }),
+      };
+    });
+    console.log('ALL SHORTCUT FIRST PASS ' + JSON.stringify(firstAllState));
+    if (firstAllState.uniqueApps !== 57 || !firstAllState.noSearch) {
+      recordFailure('The ALL shortcut must clear search/category filters and restore all 57 unique public experiences: ' + JSON.stringify(firstAllState));
     }
   }
   if (!(await page.locator('body').innerText()).includes('NO DOWNLOADS · NO ACCOUNT · NO ADS')) {
@@ -443,6 +462,14 @@ try {
   const modeToggle = page.locator('#homepage-settings-mode-toggle');
   const settings = page.locator('#homepage-settings');
   if (await settings.getAttribute('open') === null) await settings.locator('summary').click();
+  const modeBeforeToggleTest = await page.locator('.app-shell').getAttribute('data-homepage-mode');
+  if (modeBeforeToggleTest !== 'basic') await modeToggle.click();
+  await page.waitForFunction(() => document.querySelector('.app-shell')?.dataset.homepageMode === 'basic'
+    && document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'false');
+  console.log('BASIC/EXPERT TEST BASELINE ' + JSON.stringify({
+    mode: await page.locator('.app-shell').getAttribute('data-homepage-mode'),
+    checked: await modeToggle.getAttribute('aria-checked'),
+  }));
   await page.waitForTimeout(150);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(100);
