@@ -235,7 +235,7 @@ try {
         secureExternal,
         visible: rect.width > 0 && rect.height >= 36 && style.display !== 'none' && style.visibility !== 'hidden',
         insideSidebar: Boolean(sidebar && sidebarRect && rect.left >= sidebarRect.left - 2 && rect.right <= sidebarRect.right + 2 && rect.bottom <= sidebarRect.bottom + 4),
-        pinnedFooter: Boolean(footerStyle && (footerStyle.position === 'sticky' || footerStyle.display === 'grid')),
+        pinnedFooter: Boolean(footerStyle && footerStyle.position === 'sticky'),
         afterFooterCaption: Boolean(footer && footer.querySelector('small') && link.compareDocumentPosition(footer.querySelector('small')) & Node.DOCUMENT_POSITION_PRECEDING),
         targetBlank: link.getAttribute('target') === '_blank',
         safeRel: rel.includes('noopener') && rel.includes('noreferrer'),
