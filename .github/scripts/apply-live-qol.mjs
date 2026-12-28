@@ -349,10 +349,39 @@ editOutput('games/creative-studios/web-experiments-category.js', source => {
   if (statement.includes('face-edit-hit-area')) return source;
   const groupEnd = statement.indexOf('}>');
   if (groupEnd < 0) throw new Error('Face Machine second-mouth opening group could not be located: ' + statement.slice(0, 320));
-  const hitArea = '<rect class="face-edit-hit-area" x="${n(secondMouthX - 48)}" y="${n(secondMouthY - 36)}" width="96" height="72" fill="transparent" pointer-events="all" aria-hidden="true"/>';
+  const hitArea = '<rect class="face-edit-hit-area" x="${n(secondMouthX - 48)}" y="${n(secondMouthY - 64)}" width="96" height="128" fill="transparent" pointer-events="all" aria-hidden="true"/>';
   const updatedStatement = statement.slice(0, groupEnd + 2) + hitArea + statement.slice(groupEnd + 2);
   return source.slice(0, start) + updatedStatement + source.slice(end + 1);
 }, 'Face Machine second-mouth hit area');
+
+editOutput('games/creative-studios/web-experiments-category.js', source => {
+  const marker = 'const editableMouth = ';
+  const start = source.indexOf(marker);
+  if (start < 0) throw new Error('Face Machine primary mouth template was not found.');
+  const end = source.indexOf(';', start);
+  if (end < 0) throw new Error('Face Machine primary mouth template did not terminate as expected.');
+  const statement = source.slice(start, end + 1);
+  if (!statement.includes("facePartAttrs(config,'mouth',mouthX,mouthY,'mouth')")) {
+    throw new Error('Face Machine primary mouth group signature changed: ' + statement.slice(0, 320));
+  }
+  if (statement.includes('face-edit-hit-area')) return source;
+  const groupEnd = statement.indexOf('}>');
+  if (groupEnd < 0) throw new Error('Face Machine primary mouth opening group could not be located.');
+  const hitArea = '<rect class="face-edit-hit-area" x="${n(mouthX - 48)}" y="${n(mouthY - 64)}" width="96" height="128" fill="transparent" pointer-events="all" aria-hidden="true"/>';
+  const updatedStatement = statement.slice(0, groupEnd + 2) + hitArea + statement.slice(groupEnd + 2);
+  return source.slice(0, start) + updatedStatement + source.slice(end + 1);
+}, 'Face Machine primary mouth hit area');
+
+editOutput('games/creative-studios/web-experiments-category.js', source => {
+  const marker = 'return `<g ${facePartAttrs(config,key,ex,ey,';
+  const start = source.indexOf(marker);
+  if (start < 0) throw new Error('Face Machine eye target template was not found.');
+  const groupEnd = source.indexOf('><g class="face-eye-motion"', start);
+  if (groupEnd < 0) throw new Error('Face Machine eye group opener could not be located.');
+  if (source.slice(start, groupEnd + 1).includes('face-edit-hit-area')) return source;
+  const hitArea = '<rect class="face-edit-hit-area" x="${n(ex - 48)}" y="${n(ey - 64)}" width="96" height="128" fill="transparent" pointer-events="all" aria-hidden="true"/>';
+  return source.slice(0, groupEnd + 1) + hitArea + source.slice(groupEnd + 1);
+}, 'Face Machine eye hit areas');
 
 // Use visible clip text first in the dynamic Espen Pro accessible name.
 editOutput('espen-pro/espen-pro-app.js', source => {
