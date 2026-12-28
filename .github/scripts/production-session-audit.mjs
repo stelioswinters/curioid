@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import https from 'node:https';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -18,6 +19,42 @@ await mkdir(reportDir, { recursive: true });
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 function round(value) { return Number.isFinite(value) ? Math.round(value * 10) / 10 : null; }
 function cleanError(value) { return String(value || '').replace(/\s+/g, ' ').slice(0, 500); }
+
+const ordinaryBrowserUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+function curlGetText(target, options = {}) {
+  const requested = new URL(target);
+  if (requested.protocol !== 'https:') throw new Error('Public production probes require HTTPS.');
+  const args = [
+    '--location', '--silent', '--show-error',
+    '--connect-timeout', '10', '--max-time', '25',
+    '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
+    '--max-filesize', String(options.maxBytes || 1048576),
+    '--proto', '=https', '--proto-redir', '=https',
+    '--user-agent', ordinaryBrowserUserAgent,
+    '--header', 'Accept: ' + (options.accept || '*/*'),
+    '--header', 'Accept-Language: en-US,en;q=0.9',
+    '--header', 'Cache-Control: no-cache',
+    '--header', 'Pragma: no-cache',
+    '--header', 'Upgrade-Insecure-Requests: 1',
+  ];
+  if (options.range) args.push('--header', 'Range: bytes=0-0');
+  args.push('--write-out', '\\n__CURIOID_HTTP__%{http_code}\\t%{url_effective}', requested.href);
+  const output = execFileSync('curl', args, {
+    encoding: 'utf8',
+    timeout: 35000,
+    maxBuffer: 2 * 1024 * 1024,
+  });
+  const marker = output.match(/\\n__CURIOID_HTTP__(\\d{3})\\t([^\\r\\n]+)$/);
+  if (!marker) throw new Error('curl returned no HTTP status or final URL marker.');
+  const finalUrl = new URL(marker[2]);
+  if (finalUrl.origin !== requested.origin) throw new Error('Production probe redirected outside its selected origin.');
+  return {
+    status: Number(marker[1]),
+    finalUrl: finalUrl.href,
+    body: output.slice(0, marker.index),
+  };
+}
 function detailText(value) {
   if (typeof value === 'string') return cleanError(value);
   try { return cleanError(JSON.stringify(value)); } catch { return cleanError(value); }
@@ -140,42 +177,50 @@ async function collectSecurityPolicyViolations(page, label, loadType) {
 async function probeResponseHeaders(label, target, useRange = true) {
   const requested = new URL(target);
   try {
-    const headersToSend = {
-      'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    const response = curlGetText(requested.href, {
       accept: 'text/html,application/json,text/plain,*/*',
-      'accept-language': 'en-US,en;q=0.9',
-      'cache-control': 'no-cache',
-      pragma: 'no-cache',
-      'upgrade-insecure-requests': '1',
-    };
-    if (useRange) headersToSend.range = 'bytes=0-0';
-    const response = await fetch(requested.href, {
-      method: 'GET',
-      headers: headersToSend,
-      redirect: 'follow',
-      signal: AbortSignal.timeout(20000),
+      range: useRange,
+      maxBytes: 65536,
     });
-    const headers = Object.fromEntries(securityHeaderNames.map(name => [
-      name, response.headers.get(name),
-    ]));
+    const headers = Object.fromEntries(securityHeaderNames.map(name => [name, null]));
+    const headerOutput = execFileSync('curl', [
+      '--silent', '--show-error', '--connect-timeout', '10', '--max-time', '25',
+      '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
+      '--proto', '=https', '--proto-redir', '=https',
+      '--user-agent', ordinaryBrowserUserAgent,
+      '--header', 'Accept: text/html,application/json,text/plain,*/*',
+      '--header', 'Accept-Language: en-US,en;q=0.9',
+      '--header', 'Cache-Control: no-cache',
+      '--header', 'Pragma: no-cache',
+      '--header', 'Upgrade-Insecure-Requests: 1',
+      ...(useRange ? ['--header', 'Range: bytes=0-0'] : []),
+      '--dump-header', '-', '--output', '/dev/null', requested.href,
+    ], { encoding: 'utf8', timeout: 35000, maxBuffer: 256 * 1024 });
+    const headerBlocks = headerOutput.split(/\\r?\\n\\r?\\n/).filter(Boolean);
+    const finalBlock = headerBlocks.filter(block => /^HTTP\\//i.test(block.trim())).slice(-1)[0] || '';
+    const statusLine = finalBlock.split(/\\r?\\n/, 1)[0] || '';
+    const statusMatch = statusLine.match(/^HTTP\\/\\S+\\s+(\\d{3})/i);
+    const headerMap = new Map(finalBlock.split(/\\r?\\n/).slice(1).map(line => {
+      const index = line.indexOf(':');
+      return index < 0 ? ['', ''] : [line.slice(0, index).trim().toLowerCase(), line.slice(index + 1).trim()];
+    }).filter(([name]) => name));
+    for (const name of securityHeaderNames) headers[name] = headerMap.get(name.toLowerCase()) || null;
     const missing = securityHeaderNames.filter(name => !headers[name]);
-    const edge = Object.fromEntries([
-      'server', 'cf-ray', 'cf-cache-status', 'cf-mitigated',
-    ].map(name => [name, response.headers.get(name)]));
-    const result = {
+    const edge = Object.fromEntries(['server', 'cf-ray', 'cf-cache-status', 'cf-mitigated'].map(name =>
+      [name, headerMap.get(name) || null]));
+    const status = statusMatch ? Number(statusMatch[1]) : response.status;
+    return {
       label,
       requestType: useRange ? 'GET with one-byte Range' : 'ordinary GET',
       requestedUrl: requested.origin + requested.pathname,
-      finalUrl: new URL(response.url).origin + new URL(response.url).pathname,
-      status: response.status,
-      ok: response.ok || response.status === 206,
+      finalUrl: new URL(response.finalUrl).origin + new URL(response.finalUrl).pathname,
+      status,
+      ok: status === 200 || status === 206,
       edge,
       headers,
       missing,
       allPresent: missing.length === 0,
     };
-    await response.body?.cancel().catch(() => {});
-    return result;
   } catch (error) {
     return {
       label,
@@ -379,27 +424,18 @@ async function probeTextAssetCompression() {
 async function fetchEdgePolicy(base) {
   const url = new URL('edge-security-policy.json', base);
   try {
-    const response = await fetch(url.href, {
-      headers: {
-        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        accept: 'application/json,text/plain,*/*',
-        'accept-language': 'en-US,en;q=0.9',
-        'cache-control': 'no-cache',
-        pragma: 'no-cache',
-        'upgrade-insecure-requests': '1',
-      },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(20000),
+    const response = curlGetText(url.href, {
+      accept: 'application/json,text/plain,*/*',
+      maxBytes: 1048576,
     });
-    const text = await response.text();
     let policy = null;
-    try { policy = JSON.parse(text); } catch {}
+    try { policy = JSON.parse(response.body); } catch {}
     return {
       status: response.status,
-      ok: response.ok,
-      finalUrl: response.url,
+      ok: response.status === 200,
+      finalUrl: response.finalUrl,
       policy,
-      textPreview: policy ? null : cleanError(text),
+      textPreview: policy ? null : cleanError(response.body),
     };
   } catch (error) {
     return { status: null, ok: false, error: cleanError(error.message || error) };
@@ -420,20 +456,12 @@ async function waitForExpectedRelease() {
         // tests. The previous undici default User-Agent plus a synthetic query
         // string could trigger the custom domain's bot challenge even while the
         // homepage, app routes, and release marker were publicly reachable.
-        const response = await fetch(url, {
-          headers: {
-            'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-            accept: 'application/json,text/plain,*/*',
-            'accept-language': 'en-US,en;q=0.9',
-            'cache-control': 'no-cache',
-            pragma: 'no-cache',
-            'upgrade-insecure-requests': '1',
-          },
-          redirect: 'follow',
-          signal: AbortSignal.timeout(15000),
+        const response = curlGetText(url.href, {
+          accept: 'application/json,text/plain,*/*',
+          maxBytes: 65536,
         });
-        if (response.ok) {
-          const record = await response.json();
+        if (response.status === 200) {
+          const record = JSON.parse(response.body);
           last = { path: markerPath, status: response.status, record };
           const matchesCommit = !expectedCommit || record.commit === expectedCommit;
           const isProduction = record.branch === 'main' && record.environment === 'production';
@@ -455,6 +483,16 @@ async function waitForExpectedRelease() {
 
 const release = await waitForExpectedRelease();
 const browser = await chromium.launch({ headless: true });
+const chromiumVersion = String(browser.version() || '131.0.0.0').match(/\\d+(?:\\.\\d+){1,3}/)?.[0] || '131.0.0.0';
+const browserRequestProfile = {
+  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + chromiumVersion + ' Safari/537.36',
+  locale: 'en-US',
+  extraHTTPHeaders: {
+    'Accept-Language': 'en-US,en;q=0.9',
+    'Cache-Control': 'no-cache',
+    'Upgrade-Insecure-Requests': '1',
+  },
+};
 const diagnostics = {
   consoleErrors: [],
   pageErrors: [],
@@ -635,6 +673,7 @@ async function collectMetrics(page, response, label, route, viewport, loadType) 
 
 async function measureRoute(route, viewport, label) {
   const context = await browser.newContext({
+    ...browserRequestProfile,
     viewport,
     serviceWorkers: 'allow',
     reducedMotion: 'reduce',
@@ -675,6 +714,7 @@ async function measureRoute(route, viewport, label) {
 
 async function runHealthCheck() {
   const context = await browser.newContext({
+    ...browserRequestProfile,
     viewport: { width: 1365, height: 900 },
     serviceWorkers: 'allow',
     reducedMotion: 'reduce',
