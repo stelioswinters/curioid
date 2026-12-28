@@ -128,7 +128,22 @@ try {
         request.resourceType() === 'fetch' &&
         url.origin === expectedHome.origin &&
         normalizePath(url.pathname) === normalizePath(expectedHome.pathname);
+      // App routes are opened in the same tab during this acceptance test.
+      // Fetch/XHR requests belonging to the previous app document may be
+      // cancelled by that deliberate navigation. They are not HTTP failures;
+      // failed documents, scripts, styles, images and non-aborted requests
+      // remain visible in the failure report.
+      const abortedAppRouteFetch = failure.includes('net::ERR_ABORTED') &&
+        request.method() === 'GET' &&
+        ['fetch', 'xhr'].includes(request.resourceType()) &&
+        url.origin === expectedHome.origin &&
+        url.pathname.includes('/apps/') &&
+        !headers.range;
       if (boundedAppProbe) return;
+      if (abortedAppRouteFetch) {
+        console.log('PANEL TEST: ignored navigation-cancelled app fetch (' + request.resourceType() + '): ' + request.url());
+        return;
+      }
       if (abortedDuplicateHomepage || abortedDiagnosticHeadProbe) {
         console.log('PANEL TEST: ignored superseded homepage probe (' + request.method() + '; ' + request.resourceType() + '): ' + request.url());
         return;
