@@ -14,42 +14,84 @@ function msg(e) { return String(e && e.message || e).replace(/\s+/g, ' ').slice(
 async function inspect(page) {
   return page.evaluate(function () {
     function visible(el) {
-      const r = el.getBoundingClientRect(), s = getComputedStyle(el);
-      return r.width > 2 && r.height > 2 && s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity || 1) > 0.01;
+      const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+      return r.width>2&&r.height>2&&s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity||1)>.01;
     }
-    const body = (document.body && document.body.innerText || '').trim();
-    const controls = Array.from(document.querySelectorAll('button:not([disabled]),[role="button"]:not([aria-disabled="true"]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),a[href],[contenteditable="true"]')).filter(visible);
-    const canvases = Array.from(document.querySelectorAll('canvas')).filter(visible);
-    const frames = Array.from(document.querySelectorAll('iframe')).filter(visible);
-    const svgs = Array.from(document.querySelectorAll('svg')).filter(visible);
-    const headings = Array.from(document.querySelectorAll('h1,h2,[role="heading"]')).filter(visible);
-    const labels = controls.slice(0, 25).map(function (el) {
-      return (el.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.getAttribute('title') || el.value || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 90);
+    const body=(document.body&&document.body.innerText||'').trim();
+    const controls=Array.from(document.querySelectorAll('button:not([disabled]),[role="button"]:not([aria-disabled="true"]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),a[href],[contenteditable="true"]')).filter(visible);
+    const canvases=Array.from(document.querySelectorAll('canvas')).filter(visible);
+    const frames=Array.from(document.querySelectorAll('iframe')).filter(visible);
+    const svgs=Array.from(document.querySelectorAll('svg')).filter(visible);
+    const headings=Array.from(document.querySelectorAll('h1,h2,[role="heading"]')).filter(visible);
+    const labels=controls.slice(0,25).map(function(el){return (el.innerText||el.getAttribute('aria-label')||el.getAttribute('placeholder')||el.getAttribute('title')||el.value||el.tagName).trim().replace(/\s+/g,' ').slice(0,90);});
+    function accessibleName(el){
+      const direct=(el.getAttribute('aria-label')||el.getAttribute('title')||el.getAttribute('alt')||el.getAttribute('placeholder')||'').trim();
+      if(direct)return direct;
+      const refs=(el.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean);
+      if(refs.length){const value=refs.map(function(id){return document.getElementById(id)?.innerText||'';}).join(' ').trim();if(value)return value;}
+      if(el.labels&&el.labels.length){const value=Array.from(el.labels).map(function(label){return label.innerText||'';}).join(' ').trim();if(value)return value;}
+      return String(el.innerText||el.textContent||el.value||'').trim();
+    }
+    const unnamedControls=controls.filter(function(el){return !accessibleName(el);}).slice(0,20).map(function(el){
+      return {tag:el.tagName.toLowerCase(),id:el.id||'',type:el.type||'',role:el.getAttribute('role')||'',className:String(el.className||'').slice(0,100)};
     });
-    const broken = Array.from(document.images).filter(function (img) {
-      if (!visible(img)) return false;
-      const src = img.currentSrc || img.src;
-      return src && new URL(src, location.href).origin === location.origin && (!img.complete || img.naturalWidth === 0);
-    }).map(function (img) { return img.currentSrc || img.src; }).slice(0, 10);
-    const viewportWidth = document.documentElement.clientWidth;
-    const overflowElements = Array.from(document.querySelectorAll('body *')).filter(visible).map(function (el) {
-      const rect = el.getBoundingClientRect();
-      if (rect.right <= viewportWidth + 1 || rect.width < 1) return null;
-      let parent = el.parentElement;
-      while (parent && parent !== document.body) {
-        const overflowX = getComputedStyle(parent).overflowX;
-        if (['auto', 'scroll', 'hidden', 'clip'].includes(overflowX)) return null;
-        parent = parent.parentElement;
-      }
-      const className = typeof el.className === 'string' ? el.className : (el.className && el.className.baseVal) || '';
-      return {tag:el.tagName.toLowerCase(),id:el.id || '',className:String(className).slice(0,120),
-        left:Math.round(rect.left),right:Math.round(rect.right),width:Math.round(rect.width)};
+    const idCounts=new Map();
+    document.querySelectorAll('[id]').forEach(function(el){if(el.id)idCounts.set(el.id,(idCounts.get(el.id)||0)+1);});
+    const duplicateIds=Array.from(idCounts.entries()).filter(function(entry){return entry[1]>1;}).slice(0,20).map(function(entry){return {id:entry[0],count:entry[1]};});
+    const smallTargets=controls.filter(function(el){const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&(r.width<24||r.height<24);}).slice(0,20).map(function(el){
+      const r=el.getBoundingClientRect();return {tag:el.tagName.toLowerCase(),id:el.id||'',name:accessibleName(el).slice(0,70),width:Math.round(r.width),height:Math.round(r.height)};
+    });
+    const unlabeledFormControls=Array.from(document.querySelectorAll('input:not([type="hidden"]),select,textarea')).filter(visible).filter(function(el){return !accessibleName(el);}).length;
+    const broken=Array.from(document.images).filter(function(img){if(!visible(img))return false;const src=img.currentSrc||img.src;return src&&new URL(src,location.href).origin===location.origin&&(!img.complete||img.naturalWidth===0);}).map(function(img){return img.currentSrc||img.src;}).slice(0,10);
+
+    const resources=(performance.getEntriesByType('resource')||[]).filter(function(entry){try{return new URL(entry.name,location.href).origin===location.origin;}catch(_){return false;}});
+    const groups=new Map();resources.forEach(function(entry){groups.set(entry.name,(groups.get(entry.name)||0)+1);});
+    const duplicateResources=Array.from(groups.entries()).filter(function(entry){return entry[1]>1;}).slice(0,10).map(function(entry){let pathname=entry[0];try{pathname=new URL(entry[0]).pathname;}catch(_){}return {path:pathname,count:entry[1]};});
+    const slowResources=resources.filter(function(entry){return entry.duration>1500;}).sort(function(a,b){return b.duration-a.duration;}).slice(0,8).map(function(entry){
+      let pathname=entry.name;try{pathname=new URL(entry.name).pathname;}catch(_){}
+      return {path:pathname,durationMs:Math.round(entry.duration),transferBytes:entry.transferSize||0,initiator:entry.initiatorType||'',
+        dnsMs:Math.round(Math.max(0,(entry.domainLookupEnd||0)-(entry.domainLookupStart||0))),
+        connectMs:Math.round(Math.max(0,(entry.connectEnd||0)-(entry.connectStart||0))),
+        ttfbMs:Math.round(Math.max(0,(entry.responseStart||0)-(entry.requestStart||0))),
+        downloadMs:Math.round(Math.max(0,(entry.responseEnd||0)-(entry.responseStart||0)))};
+    });
+    const lcp=performance.getEntriesByType('largest-contentful-paint')||[];
+    const shifts=performance.getEntriesByType('layout-shift')||[];
+    const cls=shifts.filter(function(entry){return !entry.hadRecentInput;}).reduce(function(sum,entry){return sum+(entry.value||0);},0);
+    const events=(performance.getEntriesByType('event')||[]).filter(function(entry){return entry.interactionId>0&&Number.isFinite(entry.duration);}).map(function(entry){return entry.duration;}).sort(function(a,b){return a-b;});
+    const p75=events.length?events[Math.min(events.length-1,Math.ceil(events.length*.75)-1)]:null;
+    const frames=(performance.getEntriesByType('long-animation-frame')||[]).sort(function(a,b){return b.duration-a.duration;});
+    const worstFrames=frames.slice(0,5).map(function(frame){
+      return {durationMs:Math.round(frame.duration||0),blockingMs:Math.round(frame.blockingDuration||0),
+        scripts:(frame.scripts||[]).slice(0,4).map(function(script){return {source:script.sourceURL||'',function:script.sourceFunctionName||'',invoker:script.invoker||'',
+          durationMs:Math.round(script.duration||0),forcedLayoutMs:Math.round(script.forcedStyleAndLayoutDuration||0)};})};
+    });
+    const navigation=performance.getEntriesByType('navigation')[0]||null;
+    const performanceSummary={
+      lcpMs:lcp.length?Math.round(lcp[lcp.length-1].startTime):null,cls:Number(cls.toFixed(4)),
+      interactionP75Ms:p75==null?null:Math.round(p75),interactionSamples:events.length,
+      longAnimationFrameCount:frames.length,blockingFrameCount:frames.filter(function(frame){return (frame.blockingDuration||0)>=50;}).length,
+      worstFrames:samplesSafe(worstFrames),sameOriginResourceCount:resources.length,
+      sameOriginTransferBytes:resources.reduce(function(sum,entry){return sum+(entry.transferSize||0);},0),
+      renderBlockingResources:resources.filter(function(entry){return entry.renderBlockingStatus==='blocking';}).length,
+      slowResources:slowResources,duplicateResources:duplicateResources,
+      navigationMs:navigation?Math.round(navigation.duration):null,domContentLoadedMs:navigation?Math.round(navigation.domContentLoadedEventEnd):null
+    };
+    function samplesSafe(value){return value;}
+    const viewportWidth=document.documentElement.clientWidth;
+    const overflowElements=Array.from(document.querySelectorAll('body *')).filter(visible).map(function(el){
+      const rect=el.getBoundingClientRect();if(rect.right<=viewportWidth+1||rect.width<1)return null;
+      let parent=el.parentElement;while(parent&&parent!==document.body){if(['auto','scroll','hidden','clip'].includes(getComputedStyle(parent).overflowX))return null;parent=parent.parentElement;}
+      const className=typeof el.className==='string'?el.className:(el.className&&el.className.baseVal)||'';
+      return {tag:el.tagName.toLowerCase(),id:el.id||'',className:String(className).slice(0,120),left:Math.round(rect.left),right:Math.round(rect.right),width:Math.round(rect.width)};
     }).filter(Boolean).sort(function(a,b){return b.right-a.right;}).slice(0,12);
-    return { title: document.title, url: location.href, viewportWidth: document.documentElement.clientWidth, documentWidth: document.documentElement.scrollWidth,
-      horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - viewportWidth), overflowElements:overflowElements, bodyChars: body.length, bodyPreview: body.slice(0, 2000),
-      heading: headings.length ? headings[0].innerText.trim().slice(0, 150) : null,
-      controls: controls.length, canvases: canvases.length, frames: frames.length, svgs: svgs.length,
-      labels: labels, brokenLocalImages: broken };
+    return {title:document.title,url:location.href,viewportWidth:viewportWidth,documentWidth:document.documentElement.scrollWidth,
+      horizontalOverflow:Math.max(0,document.documentElement.scrollWidth-viewportWidth),overflowElements:overflowElements,
+      bodyChars:body.length,bodyPreview:body.slice(0,2000),heading:headings.length?headings[0].innerText.trim().slice(0,150):null,
+      h1Count:document.querySelectorAll('h1').length,controls:controls.length,canvases:canvases.length,frames:frames.length,svgs:svgs.length,
+      labels:labels,brokenLocalImages:broken,accessibility:{duplicateIds:duplicateIds,duplicateIdCount:Array.from(idCounts.values()).filter(function(count){return count>1;}).length,
+        unnamedControlCount:unnamedControls.length,unnamedControls:unnamedControls,unlabeledFormControlCount:unlabeledFormControls,
+        smallTargetCount:smallTargets.length,smallTargets:smallTargets},performance:performanceSummary};
   });
 }
 async function interactInLaunchedApp(page) {
@@ -389,6 +431,20 @@ try {
         };
       }
       item.entry = await inspect(page);
+      item.accessibilityAudit={status:'unavailable',passes:0,incomplete:0,violations:[],serious:0,critical:0};
+      try{
+        await page.addScriptTag({url:new URL('axe.min.js',baseUrl).href});
+        const axeResult=await page.evaluate(async function(){
+          const result=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}});
+          return {passes:result.passes.length,incomplete:result.incomplete.length,violations:result.violations.map(function(v){
+            return {id:v.id,impact:v.impact,help:v.help,helpUrl:v.helpUrl,nodes:v.nodes.length,
+              examples:v.nodes.slice(0,4).map(function(n){return {target:n.target,summary:n.failureSummary||''};})};
+          })};
+        });
+        item.accessibilityAudit={status:'complete',passes:axeResult.passes,incomplete:axeResult.incomplete,violations:axeResult.violations,
+          serious:axeResult.violations.filter(function(v){return v.impact==='serious';}).length,
+          critical:axeResult.violations.filter(function(v){return v.impact==='critical';}).length};
+      }catch(axeError){item.accessibilityAudit={status:'unavailable',error:msg(axeError),passes:0,incomplete:0,violations:[],serious:0,critical:0};}
       item.screenshots = {};
       item.screenshots.entry = path.join(screenshotDir, app.id + '-entry.png');
       await page.screenshot({path:item.screenshots.entry,fullPage:false,animations:'disabled'});
@@ -524,6 +580,8 @@ try {
       if (criticalExternalFailures.length) throw new Error('External app dependency failed: ' + JSON.stringify(criticalExternalFailures[0]));
       const after = await inspect(page);
       if (after.bodyChars < 10 && after.canvases === 0 && after.frames === 0) throw new Error('App became blank after first interaction');
+      item.performance={entry:item.entry.performance,afterInteraction:after.performance};
+      item.accessibilityInventory={entry:item.entry.accessibility,afterInteraction:after.accessibility};
       item.afterInteraction = { bodyChars: after.bodyChars, controls: after.controls, canvases: after.canvases, url: page.url(),
         horizontalOverflow: after.horizontalOverflow, actionChangedBody: !!item.interaction.bodyChanged,
         actionChangedControls: !!item.interaction.controlsChanged, actionChangedUrl: !!item.interaction.urlChanged };
@@ -533,6 +591,16 @@ try {
       try {
         const mobilePage = await mobileContext.newPage();
         mobilePage.setDefaultTimeout(7000);
+        const mobilePageErrors=[],mobileRequestFailures=[],mobileHttpFailures=[];
+        mobilePage.on('pageerror',function(error){mobilePageErrors.push(msg(error));});
+        mobilePage.on('requestfailed',function(request){
+          const failure=request.failure();let sameOrigin=false;try{sameOrigin=new URL(request.url()).origin===new URL(baseUrl).origin;}catch(_){}
+          if(sameOrigin)mobileRequestFailures.push({url:request.url(),type:request.resourceType(),error:failure?failure.errorText:'request failed'});
+        });
+        mobilePage.on('response',function(response){
+          if(response.status()<400)return;
+          try{const u=new URL(response.url()),b=new URL(baseUrl);if(u.origin===b.origin&&u.pathname.startsWith(b.pathname))mobileHttpFailures.push({status:response.status(),url:response.url(),type:response.request().resourceType()});}catch(_){}
+        });
         const mobileResponse = await mobilePage.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
         if(!mobileResponse||!mobileResponse.ok())throw new Error('Mobile route returned HTTP '+(mobileResponse?mobileResponse.status():'no response'));
         await mobilePage.waitForTimeout(app.id==='duo'?1400:450);
@@ -549,12 +617,16 @@ try {
         const mobile = await inspect(mobilePage);
         item.mobile = {bodyChars:mobile.bodyChars,controls:mobile.controls,canvases:mobile.canvases,frames:mobile.frames,
           viewportWidth:mobile.viewportWidth,documentWidth:mobile.documentWidth,horizontalOverflow:mobile.horizontalOverflow,
-          brokenLocalImages:mobile.brokenLocalImages};
+          brokenLocalImages:mobile.brokenLocalImages,performance:mobile.performance,accessibility:mobile.accessibility,
+          pageErrors:mobilePageErrors,requestFailures:mobileRequestFailures,httpFailures:mobileHttpFailures};
         item.screenshots.mobile = path.join(screenshotDir, app.id + '-mobile.png');
         await mobilePage.screenshot({path:item.screenshots.mobile,fullPage:false,animations:'disabled'});
         if(mobile.bodyChars<10&&mobile.canvases===0&&mobile.frames===0)throw new Error('App entry is blank at 390px mobile viewport.');
         if(mobile.brokenLocalImages.length)throw new Error('Broken visible mobile images: '+mobile.brokenLocalImages.join(', '));
         if(mobile.horizontalOverflow>1)throw new Error('Mobile page overflows viewport by '+mobile.horizontalOverflow+'px: '+JSON.stringify(mobile.overflowElements.slice(0,5)));
+        if(mobilePageErrors.length)throw new Error('Mobile runtime errors: '+mobilePageErrors.slice(0,3).join(' | '));
+        if(mobileRequestFailures.length)throw new Error('Mobile same-origin request failures: '+JSON.stringify(mobileRequestFailures.slice(0,3)));
+        if(mobileHttpFailures.length)throw new Error('Mobile same-origin HTTP failures: '+JSON.stringify(mobileHttpFailures.slice(0,3)));
       } finally {
         await mobileContext.close();
       }
@@ -569,9 +641,17 @@ try {
       item.screenshot = path.join(out, app.id + '-FAIL.png');
       await page.screenshot({ path: item.screenshot, fullPage: false, animations: 'disabled' }).catch(function () {});
     }
+    const perf=item.performance?.afterInteraction||item.entry?.performance||{};
+    const a11y=item.accessibilityAudit||{};
+    const inventory=item.entry?.accessibility||{};
     console.log('[' + String(index + 1).padStart(2, '0') + '/' + routesToTest.length + '] ' + (item.ok ? 'PASS ' : 'FAIL ') + app.id +
       ' HTTP=' + (item.httpStatus || 'ERR') + ' controls=' + (item.entry ? item.entry.controls : 0) +
-      ' action=' + (item.interaction ? item.interaction.method : 'none') + (item.failure ? ' reason=' + item.failure : ''));
+      ' action=' + (item.interaction ? item.interaction.method : 'none') +
+      ' LCP='+(perf.lcpMs==null?'n/a':perf.lcpMs+'ms')+' CLS='+(perf.cls==null?'n/a':perf.cls)+
+      ' INP~p75='+(perf.interactionP75Ms==null?'n/a':perf.interactionP75Ms+'ms')+' LoAF='+(perf.longAnimationFrameCount||0)+
+      ' slowRes='+(perf.slowResources?.length||0)+' dupRes='+(perf.duplicateResources?.length||0)+
+      ' axe='+(a11y.status==='complete'?a11y.violations.length:'n/a')+' unnamed='+(inventory.unnamedControlCount||0)+
+      ' smallTargets='+(inventory.smallTargetCount||0)+(item.failure ? ' reason=' + item.failure : ''));
     await context.close();
   }
 } catch (e) {
@@ -585,12 +665,37 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
   passed: results.filter(function (x) { return x.ok; }).length, failed: results.filter(function (x) { return !x.ok; }).length,
   consoleErrorCount: results.reduce(function(n,x){return n+(x.consoleErrors ? x.consoleErrors.length : 0);},0),
   requestFailureCount: results.reduce(function(n,x){return n+(x.requestFailures ? x.requestFailures.length : 0);},0),
+  accessibility:{
+    axeAuditedApps:results.filter(function(x){return x.accessibilityAudit?.status==='complete';}).length,
+    serious:results.reduce(function(n,x){return n+(x.accessibilityAudit?.serious||0);},0),
+    critical:results.reduce(function(n,x){return n+(x.accessibilityAudit?.critical||0);},0),
+    violationRules:results.reduce(function(n,x){return n+(x.accessibilityAudit?.violations?.length||0);},0),
+    unnamedControls:results.reduce(function(n,x){return n+(x.entry?.accessibility?.unnamedControlCount||0);},0),
+    unlabeledFormControls:results.reduce(function(n,x){return n+(x.entry?.accessibility?.unlabeledFormControlCount||0);},0),
+    smallTargets:results.reduce(function(n,x){return n+(x.entry?.accessibility?.smallTargetCount||0);},0),
+    duplicateIds:results.reduce(function(n,x){return n+(x.entry?.accessibility?.duplicateIdCount||0);},0)
+  },
+  performance:{
+    appsWithLcp:results.filter(function(x){return x.entry?.performance?.lcpMs!=null;}).length,
+    appsWithInteractionSamples:results.filter(function(x){return (x.entry?.performance?.interactionSamples||0)>0;}).length,
+    longAnimationFrames:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.longAnimationFrameCount||x.entry?.performance?.longAnimationFrameCount||0);},0),
+    slowResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.slowResources?.length||x.entry?.performance?.slowResources?.length||0);},0),
+    duplicateResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.duplicateResources?.length||x.entry?.performance?.duplicateResources?.length||0);},0)
+  },
   setupFailures: setupFailures, results: results };
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / 58**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Total passed: **' + report.passed + ' / ' + report.testedApps + '**\n- Failed: **' + report.failed + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
-  summary += '| App | HTTP | Controls | First action | Status |\n|---|---:|---:|---|---|\n';
-  results.forEach(function (x) { summary += '| ' + x.title + ' (' + x.id + ') | ' + (x.httpStatus || 'ERR') + ' | ' + (x.entry ? x.entry.controls : 0) + ' | ' + (x.interaction ? x.interaction.method : 'none') + ' | ' + (x.ok ? 'PASS' : 'FAIL') + ' |\n'; });
+  summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '**; serious/critical: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; small targets: **' + report.accessibility.smallTargets + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
+  summary += '- Performance samples: **' + report.performance.appsWithLcp + ' LCP**, **' + report.performance.appsWithInteractionSamples + ' interaction**; LoAFs: **' + report.performance.longAnimationFrames + '**; slow resources: **' + report.performance.slowResources + '**; duplicate resources: **' + report.performance.duplicateResources + '**\\n\\n';
+  summary += '| App | HTTP | Controls | LCP | CLS | INP~p75 | LoAF | Axe | Status |\\n|---|---:|---:|---:|---:|---:|---:|---:|---|\\n';
+  results.forEach(function(x){
+    const p=x.performance?.afterInteraction||x.entry?.performance||{},a=x.accessibilityAudit||{};
+    summary+='| '+x.title+' ('+x.id+') | '+(x.httpStatus||'ERR')+' | '+(x.entry?x.entry.controls:0)+' | '+
+      (p.lcpMs==null?'n/a':p.lcpMs+'ms')+' | '+(p.cls==null?'n/a':p.cls)+' | '+
+      (p.interactionP75Ms==null?'n/a':p.interactionP75Ms+'ms')+' | '+(p.longAnimationFrameCount||0)+' | '+
+      (a.status==='complete'?a.violations.length:'n/a')+' | '+(x.ok?'PASS':'FAIL')+' |\\n';
+  });
   if (report.failed) summary += '\n## Failures\n' + results.filter(function (x) { return !x.ok; }).map(function (x) { return '- **' + x.title + '**: ' + x.failure; }).join('\n') + '\n';
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
