@@ -28,7 +28,10 @@ try {
   });
 
   page.setDefaultTimeout(8000);
-  page.on('pageerror', (error) => recordFailure('Unhandled page error at ' + page.url() + ': ' + error.message));
+  page.on('pageerror', (error) => {
+    const stack = String(error?.stack || error?.message || error).split('\\n').slice(0, 7).join(' | ').slice(0, 1100);
+    recordFailure('Unhandled page error at ' + page.url() + ': ' + stack);
+  });
   page.on('console', (message) => {
     if (message.type() === 'error') {
       const rawMessage = message.text();
