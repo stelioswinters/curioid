@@ -105,14 +105,14 @@ if (!worker.includes('async function enhanceNavigationResponse(response)')) {
       worker = replaceOnce(
         worker,
         panelPrecacheEntry,
-        panelPrecacheEntry + '\\n' + interactionPrecacheEntry,
+        panelPrecacheEntry + '\n' + interactionPrecacheEntry,
         'precache the shared dismissal controller beside the lazy Control Panel',
       );
     } else if (worker.includes(shellPrecacheEntry)) {
       worker = replaceOnce(
         worker,
         shellPrecacheEntry,
-        shellPrecacheEntry + '\\n' + interactionPrecacheEntry,
+        shellPrecacheEntry + '\n' + interactionPrecacheEntry,
         'precache the shared dismissal controller beside the offline shell',
       );
     } else {
