@@ -12,13 +12,8 @@ assert.match(version, /^\d+\.\d+\.\d+$/, 'Production package version must be sem
 const currentPageLabel = 'CURIOID v' + version;
 const currentControlLabel = 'CURIOID / WEBSITE CONTROL v' + version;
 
-const gap = '(?:\\s|&nbsp;|&#160;|&#xA0;|<[^>]*>)*';
-const gapPlus = '(?:\\s|&nbsp;|&#160;|&#xA0;|<[^>]*>)+';
-const releaseLabelPattern = new RegExp(
-  '(CURIOID' + gap + '/' + gap + 'WEBSITE' + gapPlus + 'CONTROL' + gapPlus + 'v|' +
-  'CURIOID' + gapPlus + 'v)' + gap + '(\\d+\\.\\d+\\.\\d+)',
-  'gi',
-);
+// Match the version token across any markup or whitespace between the brand and version.
+const releaseLabelPattern = /CURIOID[\s\S]{0,180}?v(\d+\.\d+\.\d+)/gi;
 const visibleLabelPattern = /CURIOID\s*\/\s*WEBSITE CONTROL\s+v\d+\.\d+\.\d+|CURIOID v\d+\.\d+\.\d+/gi;
 const currentVisibleLabelPattern = new RegExp(
   'CURIOID\\s*(?:/\\s*WEBSITE\\s+CONTROL)?\\s+v' +
@@ -68,9 +63,9 @@ if (!currentVisibleLabelPattern.test(visibleText(homepage))) {
 for (const file of files) {
   const original = fs.readFileSync(file, 'utf8');
   let localUpdates = 0;
-  const updated = original.replace(releaseLabelPattern, (whole, prefix, oldVersion) => {
+  const updated = original.replace(releaseLabelPattern, (whole, oldVersion) => {
     if (oldVersion !== version) localUpdates += 1;
-    return prefix + version;
+    return whole.replace(/v\\d+\\.\\d+\\.\\d+/i, 'v' + version);
   });
   if (updated !== original) {
     fs.writeFileSync(file, updated, 'utf8');
