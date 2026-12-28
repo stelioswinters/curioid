@@ -157,55 +157,58 @@ for (const appRule of sortedAppRules) {
   }
   if (!elementHashes.length && !attributeHashes.length) continue;
 
-  const samplePath = representativePath(pattern);
-  let effectiveCsp = globalCsp;
-  for (const rule of policy.rules) {
-    if (!matchesPattern(samplePath, rule.pattern)) continue;
-    if (typeof rule.headers?.['Content-Security-Policy'] === 'string') {
-      effectiveCsp = rule.headers['Content-Security-Policy'];
+  const targetPatterns = [pattern, '/curioid' + pattern];
+  for (const targetPattern of targetPatterns) {
+    const samplePath = representativePath(targetPattern);
+    let effectiveCsp = globalCsp;
+    for (const rule of policy.rules) {
+      if (!matchesPattern(samplePath, rule.pattern)) continue;
+      if (typeof rule.headers?.['Content-Security-Policy'] === 'string') {
+        effectiveCsp = rule.headers['Content-Security-Policy'];
+      }
     }
-  }
 
-  if (elementHashes.length) {
-    const updated = extendDirective(effectiveCsp, 'style-src-elem', elementHashes);
-    effectiveCsp = updated.policy;
-    appElementAdditions += updated.added;
-  }
-  if (attributeHashes.length) {
-    const updated = extendDirective(effectiveCsp, 'style-src-attr', attributeHashes, { requireUnsafeHashes: true });
-    effectiveCsp = updated.policy;
-    appAttributeAdditions += updated.added;
-  }
-  if (/style-src-elem[^;]*'unsafe-inline'/i.test(effectiveCsp) ||
-      /style-src-attr[^;]*'unsafe-inline'/i.test(effectiveCsp)) {
-    throw new Error('Route-specific app CSP must not use unsafe-inline: ' + pattern);
-  }
+    if (elementHashes.length) {
+      const updated = extendDirective(effectiveCsp, 'style-src-elem', elementHashes);
+      effectiveCsp = updated.policy;
+      appElementAdditions += updated.added;
+    }
+    if (attributeHashes.length) {
+      const updated = extendDirective(effectiveCsp, 'style-src-attr', attributeHashes, { requireUnsafeHashes: true });
+      effectiveCsp = updated.policy;
+      appAttributeAdditions += updated.added;
+    }
+    if (/style-src-elem[^;]*'unsafe-inline'/i.test(effectiveCsp) ||
+        /style-src-attr[^;]*'unsafe-inline'/i.test(effectiveCsp)) {
+      throw new Error('Route-specific app CSP must not use unsafe-inline: ' + targetPattern);
+    }
 
-  let existingIndex = -1;
-  for (let index = 0; index < policy.rules.length; index += 1) {
-    if (policy.rules[index].pattern === pattern) existingIndex = index;
-  }
-  if (existingIndex >= 0) {
-    const existing = policy.rules[existingIndex];
-    existing.headers = { ...(existing.headers || {}), 'Content-Security-Policy': effectiveCsp };
-  } else {
-    policy.rules.push({
-      pattern,
-      headers: { 'Content-Security-Policy': effectiveCsp },
-      removals: [],
-    });
-  }
+    let existingIndex = -1;
+    for (let index = 0; index < policy.rules.length; index += 1) {
+      if (policy.rules[index].pattern === targetPattern) existingIndex = index;
+    }
+    if (existingIndex >= 0) {
+      const existing = policy.rules[existingIndex];
+      existing.headers = { ...(existing.headers || {}), 'Content-Security-Policy': effectiveCsp };
+    } else {
+      policy.rules.push({
+        pattern: targetPattern,
+        headers: { 'Content-Security-Policy': effectiveCsp },
+        removals: [],
+      });
+    }
 
-  const verificationRule = [...policy.rules].reverse().find(rule => rule.pattern === pattern);
-  const verifiedCsp = verificationRule?.headers?.['Content-Security-Policy'] || '';
-  for (const hash of elementHashes) {
-    if (!verifiedCsp.includes("'sha256-" + hash + "'")) throw new Error(pattern + ' is missing an exact style-element CSP hash.');
-  }
-  for (const hash of attributeHashes) {
-    if (!verifiedCsp.includes("'sha256-" + hash + "'")) throw new Error(pattern + ' is missing an exact style-attribute CSP hash.');
-  }
-  if (attributeHashes.length && !/style-src-attr[^;]*'unsafe-hashes'/i.test(verifiedCsp)) {
-    throw new Error(pattern + ' is missing unsafe-hashes for exact style attributes.');
+    const verificationRule = [...policy.rules].reverse().find(rule => rule.pattern === targetPattern);
+    const verifiedCsp = verificationRule?.headers?.['Content-Security-Policy'] || '';
+    for (const hash of elementHashes) {
+      if (!verifiedCsp.includes("'sha256-" + hash + "'")) throw new Error(targetPattern + ' is missing an exact style-element CSP hash.');
+    }
+    for (const hash of attributeHashes) {
+      if (!verifiedCsp.includes("'sha256-" + hash + "'")) throw new Error(targetPattern + ' is missing an exact style-attribute CSP hash.');
+    }
+    if (attributeHashes.length && !/style-src-attr[^;]*'unsafe-hashes'/i.test(verifiedCsp)) {
+      throw new Error(targetPattern + ' is missing unsafe-hashes for exact style attributes.');
+    }
   }
 }
 
