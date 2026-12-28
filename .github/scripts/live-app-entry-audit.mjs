@@ -71,13 +71,12 @@ async function inspect(page) {
       lcpMs:lcp.length?Math.round(lcp[lcp.length-1].startTime):null,cls:Number(cls.toFixed(4)),
       interactionP75Ms:p75==null?null:Math.round(p75),interactionSamples:events.length,
       longAnimationFrameCount:frames.length,blockingFrameCount:frames.filter(function(frame){return (frame.blockingDuration||0)>=50;}).length,
-      worstFrames:samplesSafe(worstFrames),sameOriginResourceCount:resources.length,
+      worstFrames:worstFrames,sameOriginResourceCount:resources.length,
       sameOriginTransferBytes:resources.reduce(function(sum,entry){return sum+(entry.transferSize||0);},0),
       renderBlockingResources:resources.filter(function(entry){return entry.renderBlockingStatus==='blocking';}).length,
       slowResources:slowResources,duplicateResources:duplicateResources,
       navigationMs:navigation?Math.round(navigation.duration):null,domContentLoadedMs:navigation?Math.round(navigation.domContentLoadedEventEnd):null
     };
-    function samplesSafe(value){return value;}
     const viewportWidth=document.documentElement.clientWidth;
     const overflowElements=Array.from(document.querySelectorAll('body *')).filter(visible).map(function(el){
       const rect=el.getBoundingClientRect();if(rect.right<=viewportWidth+1||rect.width<1)return null;
@@ -687,8 +686,8 @@ await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / 58**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Total passed: **' + report.passed + ' / ' + report.testedApps + '**\n- Failed: **' + report.failed + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
   summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '**; serious/critical: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; small targets: **' + report.accessibility.smallTargets + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
-  summary += '- Performance samples: **' + report.performance.appsWithLcp + ' LCP**, **' + report.performance.appsWithInteractionSamples + ' interaction**; LoAFs: **' + report.performance.longAnimationFrames + '**; slow resources: **' + report.performance.slowResources + '**; duplicate resources: **' + report.performance.duplicateResources + '**\\n\\n';
-  summary += '| App | HTTP | Controls | LCP | CLS | INP~p75 | LoAF | Axe | Status |\\n|---|---:|---:|---:|---:|---:|---:|---:|---|\\n';
+  summary += '- Performance samples: **' + report.performance.appsWithLcp + ' LCP**, **' + report.performance.appsWithInteractionSamples + ' interaction**; LoAFs: **' + report.performance.longAnimationFrames + '**; slow resources: **' + report.performance.slowResources + '**; duplicate resources: **' + report.performance.duplicateResources + '**\n\n';
+  summary += '| App | HTTP | Controls | LCP | CLS | INP~p75 | LoAF | Axe | Status |\n|---|---:|---:|---:|---:|---:|---:|---:|---|\n';
   results.forEach(function(x){
     const p=x.performance?.afterInteraction||x.entry?.performance||{},a=x.accessibilityAudit||{};
     summary+='| '+x.title+' ('+x.id+') | '+(x.httpStatus||'ERR')+' | '+(x.entry?x.entry.controls:0)+' | '+

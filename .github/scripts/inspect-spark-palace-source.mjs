@@ -56,22 +56,27 @@ for (const file of files) {
   }
   if (!hits.length) continue;
   matchingFiles += 1;
-  console.log('\n=== SPARK PALACE SOURCE: ' + path.relative(root, file) + ' (' + source.length + ' chars) ===');
-  const unique = [];
-  for (const hit of hits.sort((a, b) => a.index - b.index)) {
-    if (unique.some(value => Math.abs(value.index - hit.index) < 280)) continue;
-    unique.push(hit);
-  }
-  for (const hit of unique.slice(0, 12)) {
-    const before = Math.max(0, hit.index - 420);
-    const after = Math.min(source.length, hit.index + 720);
-    console.log('\n--- ' + hit.needle + ' @ ' + hit.index + ' ---');
-    console.log(source.slice(before, after).replace(/\r/g, '').replace(/\n{3,}/g, '\n\n'));
+  const counts = Object.create(null);
+  for (const hit of hits) counts[hit.needle] = (counts[hit.needle] || 0) + 1;
+  console.log('SPARK PALACE SOURCE ' + path.relative(root, file) + ' (' + source.length + ' chars): ' +
+    Object.entries(counts).map(function(entry){return entry[0] + '=' + entry[1];}).join(', '));
+  if (process.argv.includes('--verbose')) {
+    const unique = [];
+    for (const hit of hits.sort((a, b) => a.index - b.index)) {
+      if (unique.some(value => Math.abs(value.index - hit.index) < 280)) continue;
+      unique.push(hit);
+    }
+    for (const hit of unique.slice(0, 12)) {
+      const before = Math.max(0, hit.index - 420);
+      const after = Math.min(source.length, hit.index + 720);
+      console.log('\n--- ' + hit.needle + ' @ ' + hit.index + ' ---');
+      console.log(source.slice(before, after).replace(/\r/g, '').replace(/\n{3,}/g, '\n\n'));
+    }
   }
 }
 if (!matchingFiles) {
   console.error('No Spark Palace host, wallet, ledger, or iframe source markers were found under ' + root);
   process.exitCode = 1;
 } else {
-  console.log('\nSpark Palace source inspection complete: ' + matchingFiles + ' files contain host/bridge markers.');
+  console.log('Spark Palace source inspection complete: ' + matchingFiles + ' files contain host/bridge markers across ' + files.size + ' inspected files.' + (process.argv.includes('--verbose') ? ' Detailed windows printed.' : ' Use --verbose for source windows.'));
 }
