@@ -181,29 +181,38 @@ if (!rootStyleHeaderUpdated) throw new Error('Global /* _headers CSP has no Cont
 fs.writeFileSync(headersPath, headerLines.join('\n'), 'utf8');
 
 // The edge policy was exported before this route-specific style pass. Re-read
-// the final global CSP from _headers now, so the Worker policy cannot discard
-// exact inline-script hashes added by patch-inline-script-csp.mjs.
+// the final global CSP from _headers so the Worker policy cannot discard exact
+// inline-script hashes added by patch-inline-script-csp.mjs.
 const finalRootHeaderCsp = (() => {
   let activePattern = '';
   for (const rawLine of headerLines) {
-    if (!rawLine.trim() || rawLine.trimStart().startsWith('#')) continue;
-    if (!/^\s/.test(rawLine)) {
-      activePattern = rawLine.trim();
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const beginsHeaderSection = rawLine.length === rawLine.trimStart().length;
+    if (beginsHeaderSection) {
+      activePattern = trimmed;
       continue;
     }
     if (activePattern !== '/*') continue;
-    const match = rawLine.match(/^\s*Content-Security-Policy\s*:\s*(.*)$/i);
-    if (match) return match[1].trim();
+    const separator = rawLine.indexOf(':');
+    if (separator < 0) continue;
+    const headerName = rawLine.slice(0, separator).trim().toLowerCase();
+    if (headerName === 'content-security-policy') {
+      return rawLine.slice(separator + 1).trim();
+    }
   }
   return '';
 })();
 if (!finalRootHeaderCsp) throw new Error('Final global _headers CSP could not be re-read after Stillwater policy sealing.');
-const finalScriptDirective = finalRootHeaderCsp.split(';').map(value => value.trim()).find(value => value.split(/\s+/, 1)[0].toLowerCase() === 'script-src');
+const finalScriptDirective = finalRootHeaderCsp
+  .split(';')
+  .map(value => value.trim())
+  .find(value => value.split(' ', 1)[0].toLowerCase() === 'script-src');
 if (!finalScriptDirective) throw new Error('Final global _headers CSP has no script-src directive.');
-if (/script-src(?:-elem)?[^;]*'unsafe-inline'|script-src(?:-elem)?[^;]*'unsafe-eval'/i.test(finalRootHeaderCsp)) {
+if (finalScriptDirective.includes("'unsafe-inline'") || finalScriptDirective.includes("'unsafe-eval'")) {
   throw new Error('Final global _headers CSP must remain free of unsafe-inline and unsafe-eval.');
 }
-const finalScriptSourceTokens = finalScriptDirective.split(/\s+/).slice(1);
+const finalScriptSourceTokens = finalScriptDirective.split(' ').filter(Boolean).slice(1);
 if (!finalScriptSourceTokens.length) throw new Error('Final global _headers script-src directive is empty.');
 globalCsp = finalRootHeaderCsp;
 globalRule.headers['Content-Security-Policy'] = finalRootHeaderCsp;
