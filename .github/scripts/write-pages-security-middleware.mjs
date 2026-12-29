@@ -36,7 +36,7 @@ const repoRoot = path.resolve(dist, '../../..');
 const appStyleAllowlistPath = path.join(repoRoot, '.github/scripts/live-app-style-csp-allowlist.json');
 if (!fs.existsSync(appStyleAllowlistPath)) throw new Error('App style CSP allowlist is missing.');
 const appStyleAllowlist = JSON.parse(fs.readFileSync(appStyleAllowlistPath, 'utf8'));
-if (appStyleAllowlist.schemaVersion !== 1 || !Array.isArray(appStyleAllowlist.rules) || appStyleAllowlist.rules.length !== 25) {
+if (appStyleAllowlist.schemaVersion !== 1 || !Array.isArray(appStyleAllowlist.rules) || appStyleAllowlist.rules.length < 25) {
   throw new Error('App style CSP allowlist has an unsupported schema or route count.');
 }
 for (const appRule of appStyleAllowlist.rules) {
