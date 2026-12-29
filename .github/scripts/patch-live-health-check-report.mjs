@@ -330,18 +330,19 @@ const oldVisibleImageAudit = [
 ].join(String.fromCharCode(10));
 const newVisibleImageAudit = [
   "      await run('Visible broken local images', () => {",
+  "        /* CURIOID_HEALTH_LAZY_IMAGE_PROBE_V1 */",
   "        const visible = [...document.images].filter(isRendered);",
-  "        const broken = visible.filter(img => {",
-  "          const current = String(img.currentSrc || '').trim();",
-  "          return Boolean(current && img.complete && img.naturalWidth === 0 && isSameSite(current));",
-  "        });",
-  "        const deferredLazy = visible.filter(img => img.loading === 'lazy' && !String(img.currentSrc || '').trim());",
-  "        const examples = broken.slice(0, 8).map(img => { try { return new URL(img.currentSrc).pathname; } catch { return 'unresolved image URL'; } });",
-  "        return { ok: broken.length === 0, warning: deferredLazy.length > 0, detail: broken.length + ' requested same-origin image(s) completed with zero natural width' + (examples.length ? '; examples: ' + examples.join(', ') : '') + '. ' + deferredLazy.length + ' visible lazy image(s) have not been requested yet and are not counted as broken.' };",
+  "        const requestedNames = new Set(performance.getEntriesByType('resource').map(item => item.name));",
+  "        const requested = visible.filter(img => { const current = String(img.currentSrc || img.src || '').trim(); return Boolean(current && requestedNames.has(current)); });",
+  "        const broken = requested.filter(img => img.complete && img.naturalWidth === 0 && isSameSite(img.currentSrc || img.src));",
+  "        const deferredLazy = visible.filter(img => img.loading === 'lazy' && !requestedNames.has(String(img.currentSrc || img.src || '').trim()));",
+  "        const examples = broken.slice(0, 8).map(img => { try { return new URL(img.currentSrc || img.src).pathname; } catch { return 'unresolved image URL'; } });",
+  "        window.__CURIOID_HEALTH_V2_LAZY_IMAGE_AUDIT = {visible:visible.length,requested:requested.length,broken:broken.length,deferredLazy:deferredLazy.length};",
+  "        return { ok: broken.length === 0, warning: broken.length > 0, detail: requested.length + ' requested same-origin image(s) inspected; ' + broken.length + ' completed broken image(s); ' + deferredLazy.length + ' visible lazy image(s) deferred and not treated as broken.' + (examples.length ? ' Examples: ' + examples.join(', ') + '.' : ' No requested local image has a broken response.') };",
   "      }, 'Assets');",
 ].join(String.fromCharCode(10));
 if (health.split(oldVisibleImageAudit).length === 2) health = health.replace(oldVisibleImageAudit, newVisibleImageAudit);
-else if (!health.includes("requested same-origin image(s) completed with zero natural width")) throw new Error('Visible broken-image diagnostic could not be updated.');
+else if (!health.includes('CURIOID_HEALTH_LAZY_IMAGE_PROBE_V1') || !health.includes('window.__CURIOID_HEALTH_V2_LAZY_IMAGE_AUDIT')) throw new Error('Visible broken-image diagnostic could not be updated.');
 
 // Apply the same confirmed-image definition to the image decode/layout summary.
 const oldDecodeBroken = "const loadedBroken = images.filter(image => image.currentSrc && image.complete && image.naturalWidth === 0);";
