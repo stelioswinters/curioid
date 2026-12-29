@@ -217,3 +217,30 @@
     margin-left:0!important;
   }
 }
+
+
+/* CURIOID_MINIMUM_POINTER_TARGETS_28PX_V1
+   Keep compact controls compact horizontally while avoiding fractional 24px targets. */
+#random-experience,
+#all-experiences,
+#homepage-settings-mode-toggle,
+#homepage-show-quick-guide,
+.filter-list .filter-chip,
+.sidebar-categories a,
+.catalogue-favorite {
+  min-height: 28px !important;
+}
+#homepage-settings-mode-toggle {
+  min-width: 36px !important;
+}
+.catalogue-favorite {
+  min-width: 28px !important;
+}
+.settings-accessibility input[type="checkbox"] {
+  box-sizing: border-box !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  flex: 0 0 28px !important;
+}

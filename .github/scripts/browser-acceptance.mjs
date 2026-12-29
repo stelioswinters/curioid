@@ -278,6 +278,17 @@ try {
     recordFailure('Intent categories must use the exact six final names and order.');
   }
 
+  const requiredWorkExperiences = ['devtoys','vanta-deck','curioid-exchange','espen-pro'];
+  const liveWorkMembership = await page.locator('[data-experience-card][data-experience-id]').evaluateAll(cards =>
+    [...new Set(cards.filter(card => (card.dataset.intentCategories || '').split(/\s+/).includes('work'))
+      .map(card => card.dataset.experienceId))],
+  );
+  const missingWorkExperiences = requiredWorkExperiences.filter(id => !liveWorkMembership.includes(id));
+  if (missingWorkExperiences.length) {
+    recordFailure('WORK must expose all four specialist tools. Missing: ' + missingWorkExperiences.join(', ') +
+      '. Found: ' + liveWorkMembership.filter(id => requiredWorkExperiences.includes(id)).join(', ') + '.');
+  }
+
   const requiredListenExperiences = ['frequency-garden','resonance','stratum-v','dark-looper','echonoise-os','throat-lab','pendulum-choir'];
   const liveListenMembership = await page.locator('[data-experience-card][data-experience-id]').evaluateAll(cards =>
     [...new Set(cards.filter(card => (card.dataset.intentCategories || '').split(/\s+/).includes('listen'))

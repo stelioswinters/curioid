@@ -101,6 +101,102 @@ for (const file of files) {
   }
 }
 
+
+const appManifestPath = path.join(dist, 'app-thumbnails', 'manifest.json');
+if (fs.existsSync(appManifestPath)) {
+  const appManifest = JSON.parse(fs.readFileSync(appManifestPath, 'utf8'));
+  assert.ok(Array.isArray(appManifest) && appManifest.length === 58,
+    'The final app manifest must contain exactly 58 catalogue entries before app release markers are stamped.');
+  const appPages = new Map();
+  for (const app of appManifest) {
+    assert.ok(app && typeof app.id === 'string' && typeof app.route === 'string',
+      'Every app manifest entry must contain a stable ID and route.');
+    const routePath = app.route.split(/[?#]/, 1)[0].replace(/^\/+/, '');
+    assert.match(routePath, /^apps\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/,
+      'Unsupported app route in release metadata manifest: ' + app.route);
+    const page = path.resolve(dist, routePath, 'index.html');
+    const relative = path.relative(dist, page);
+    assert.ok(relative && !relative.startsWith('..') && !path.isAbsolute(relative),
+      'App release metadata route escaped the production output directory: ' + app.route);
+    assert.ok(fs.existsSync(page),
+      'App route is missing its compiled HTML shell while stamping release metadata: ' + app.route);
+    if (!appPages.has(page)) appPages.set(page, []);
+    appPages.get(page).push(app.id);
+  }
+
+  let appMarkerUpdates = 0;
+  for (const [page, ids] of appPages) {
+    const original = fs.readFileSync(page, 'utf8');
+    const markerMatch = original.match(/<meta\b(?=[^>]*\bname\s*=\s*(["'])curioid-release\1)[^>]*>/i);
+    let updated = original;
+    const canonicalMarker = '<meta name="curioid-release" content="' + version + '">';
+    if (markerMatch) {
+      let nextTag = markerMatch[0];
+      if (/\bcontent\s*=\s*(["'])[^"']*\1/i.test(nextTag)) {
+        nextTag = nextTag.replace(/\bcontent\s*=\s*(["'])[^"']*\1/i, 'content="
+  'index.html',
+  'apps/dark-looper/index.html',
+  'apps/sound-garden/index.html',
+  'games/stratum-v.html',
+];
+for (const relative of required) {
+  const absolute = path.join(dist, relative);
+  assert.ok(fs.existsSync(absolute), 'Required versioned production page is missing: ' + relative);
+  const html = fs.readFileSync(absolute, 'utf8');
+  assert.ok(
+    currentVisibleLabelPattern.test(visibleText(html)),
+    'Required production page does not visibly display the current release label: ' + relative,
+  );
+}
+assert.deepEqual(stale, [], 'Stale release labels remain in compiled HTML: ' + stale.join('; '));
+console.log('Compiled release labels normalized: ' + updatedLabels + ' stale labels updated in ' +
+  updatedFiles + '/' + files.length + ' HTML pages to ' + version +
+  '; homepage, D4RK L00P3R, Sound Garden and standalone STRATUM V are mandatory.');
+ + '{version}' + '"');
+        nextTag = nextTag.replace('content="
+  'index.html',
+  'apps/dark-looper/index.html',
+  'apps/sound-garden/index.html',
+  'games/stratum-v.html',
+];
+for (const relative of required) {
+  const absolute = path.join(dist, relative);
+  assert.ok(fs.existsSync(absolute), 'Required versioned production page is missing: ' + relative);
+  const html = fs.readFileSync(absolute, 'utf8');
+  assert.ok(
+    currentVisibleLabelPattern.test(visibleText(html)),
+    'Required production page does not visibly display the current release label: ' + relative,
+  );
+}
+assert.deepEqual(stale, [], 'Stale release labels remain in compiled HTML: ' + stale.join('; '));
+console.log('Compiled release labels normalized: ' + updatedLabels + ' stale labels updated in ' +
+  updatedFiles + '/' + files.length + ' HTML pages to ' + version +
+  '; homepage, D4RK L00P3R, Sound Garden and standalone STRATUM V are mandatory.');
+ + '{version}' + '"', 'content="' + version + '"');
+      } else {
+        nextTag = nextTag.replace(/\/?>$/, ' content="' + version + '">');
+      }
+      updated = original.replace(markerMatch[0], nextTag);
+    } else {
+      const head = original.match(/<head\b[^>]*>/i);
+      assert.ok(head, 'App HTML shell has no head element for release metadata: ' + path.relative(dist, page));
+      updated = original.replace(head[0], head[0] + canonicalMarker);
+    }
+    const prefix = updated.slice(0, 2048);
+    assert.ok(/<meta\b(?=[^>]*\bname=["']curioid-release["'])[^>]*>/i.test(prefix)
+      && prefix.includes('content="' + version + '"'),
+      'Current release metadata was not stamped near the head of ' + path.relative(dist, page));
+    if (updated !== original) {
+      fs.writeFileSync(page, updated, 'utf8');
+      appMarkerUpdates += 1;
+    }
+  }
+  console.log('App release metadata verified: ' + appManifest.length + ' catalogue routes mapped to ' +
+    appPages.size + ' compiled app HTML shells; ' + appMarkerUpdates + ' marker(s) inserted or refreshed for ' + version + '.');
+} else {
+  console.log('App thumbnail manifest is not generated yet; app release metadata will be stamped by the final release-normalization pass.');
+}
+
 const required = [
   'index.html',
   'apps/dark-looper/index.html',
