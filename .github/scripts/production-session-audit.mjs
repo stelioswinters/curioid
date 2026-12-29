@@ -89,10 +89,33 @@ function effectiveStyleDirective(policy) {
   return { directive, sources: match[1].trim().split(/\s+/).filter(Boolean) };
 }
 
+function effectiveScriptDirective(policy) {
+  const match = policy.match(/(?:^|;)\s*script-src-elem\s+([^;]*)/i)
+    || policy.match(/(?:^|;)\s*script-src\s+([^;]*)/i)
+    || policy.match(/(?:^|;)\s*default-src\s+([^;]*)/i);
+  if (!match) return null;
+  const directive = match[0].replace(/^;/, '').trim().split(/\s+/)[0].toLowerCase();
+  return { directive, sources: match[1].trim().split(/\s+/).filter(Boolean) };
+}
+
+function isCspHashableInlineScript(typeValue) {
+  const type = String(typeValue || '').trim().toLowerCase().split(';', 1)[0].trim();
+  return !type || type === 'module' || type === 'importmap' ||
+    type === 'speculationrules' || /(?:java|ecma)script/i.test(type);
+}
+
 async function verifyStillwaterCsp(page, response, loadType) {
   const errors = [];
   const responsePolicy = response?.headers()?.['content-security-policy'] || '';
   const responseStyle = effectiveStyleDirective(responsePolicy);
+  const inlineScripts = await page.locator('script:not([src])').evaluateAll(nodes =>
+    nodes.filter(node => isCspHashableInlineScript(node.getAttribute('type')) && (node.textContent || '').trim())
+      .map(node => ({ type:node.getAttribute('type') || 'classic', content:node.textContent || '' })),
+  );
+  const inlineScriptHashes = [...new Set(inlineScripts.map(script =>
+    "'sha256-" + createHash('sha256').update(script.content, 'utf8').digest('base64') + "'",
+  ))];
+  const responseScript = effectiveScriptDirective(responsePolicy);
   if (!responsePolicy) {
     errors.push('The Stillwater response has no Content-Security-Policy header.');
   } else if (!responseStyle) {
@@ -108,6 +131,21 @@ async function verifyStillwaterCsp(page, response, loadType) {
     }
   }
 
+  if (!responsePolicy) {
+    // The style branch above records the missing response policy once.
+  } else if (!responseScript) {
+    errors.push('The Stillwater response CSP has no effective script-src-elem, script-src or default-src directive.');
+  } else {
+    if (responseScript.sources.includes("'unsafe-inline'") || responseScript.sources.includes("'unsafe-eval'")) {
+      errors.push('The Stillwater response CSP contains an unsafe inline/eval script allowance.');
+    }
+    for (const hash of inlineScriptHashes) {
+      if (!responseScript.sources.includes(hash)) {
+        errors.push('The Stillwater response CSP is missing exact inline script hash ' + hash + '.');
+      }
+    }
+  }
+
   const metaPolicies = await page.locator('meta[http-equiv]').evaluateAll(nodes =>
     nodes.filter(node =>
       (node.getAttribute('http-equiv') || '').trim().toLowerCase() === 'content-security-policy',
@@ -118,7 +156,18 @@ async function verifyStillwaterCsp(page, response, loadType) {
   }
   const metaResults = metaPolicies.map((policy, index) => {
     const style = effectiveStyleDirective(policy);
+    const script = effectiveScriptDirective(policy);
     const metaErrors = [];
+    if (!script) {
+      metaErrors.push('No effective script-src-elem, script-src or default-src directive.');
+    } else {
+      if (script.sources.includes("'unsafe-inline'") || script.sources.includes("'unsafe-eval'")) {
+        metaErrors.push('unsafe-inline/unsafe-eval is present in ' + script.directive + '.');
+      }
+      for (const hash of inlineScriptHashes) {
+        if (!script.sources.includes(hash)) metaErrors.push('Missing exact inline script hash ' + hash + '.');
+      }
+    }
     if (!style) {
       metaErrors.push('No effective style-src-elem or style-src directive.');
     } else {
@@ -139,6 +188,11 @@ async function verifyStillwaterCsp(page, response, loadType) {
     responseDirective: responseStyle?.directive || null,
     responseHashesPresent: responseStyle
       ? stillwaterStyleHashes.filter(hash => responseStyle.sources.includes(hash)).length
+      : 0,
+    inlineScriptCount: inlineScripts.length,
+    responseScriptDirective: responseScript?.directive || null,
+    responseScriptHashesPresent: responseScript
+      ? inlineScriptHashes.filter(hash => responseScript.sources.includes(hash)).length
       : 0,
     metaPolicyCount: metaPolicies.length,
     metaPolicies: metaResults,
