@@ -883,6 +883,14 @@ const metricRows = report.samples.map(sample => {
     (m.sameOriginTransferBytes ?? 'n/a') + ' | ' + (m.longTaskCount ?? 'n/a') + ' |';
 });
 const health = report.health;
+const expectedCspViolations = diagnostics.cspViolations.filter(item =>
+  item.page === 'health-check' &&
+  item.effectiveDirective === 'script-src' &&
+  item.blockedURI === 'wasm-eval',
+);
+const unexpectedCspViolations = diagnostics.cspViolations.filter(item =>
+  !expectedCspViolations.includes(item),
+);
 const warningRows = health?.summary
   ? health.warnings.map(item =>
     '- **' + item.label + '**: ' + detailText(item.detail || item.message || 'Warning') + '.'
@@ -999,7 +1007,9 @@ const lines = [
   '',
   '- Console errors: ' + diagnostics.consoleErrors.length,
   '- Stillwater CSP violation events: ' + diagnostics.cspViolations.filter(item => item.page === 'stillwater-desktop').length,
-  '- CSP events across all audited sessions (includes intentional capability probes): ' + diagnostics.cspViolations.length,
+  '- Expected strict-CSP WebAssembly canary events: ' + expectedCspViolations.length,
+  '- Unexpected enforced CSP violations: ' + unexpectedCspViolations.length,
+  '- All CSP events: ' + diagnostics.cspViolations.length,
   ...diagnostics.cspViolations.map(item =>
     '  - ' + item.page + ' (' + item.loadType + '): ' + item.effectiveDirective +
     '; blocked=' + item.blockedURI + (item.sourceFile ? '; source=' + item.sourceFile : ''),
@@ -1016,7 +1026,7 @@ console.log(lines.join('\n'));
 const stillwaterCspViolationCount = diagnostics.cspViolations.filter(item => item.page === 'stillwater-desktop').length;
 if (report.fatalError || !health?.summary || health.summary.failures > 0 ||
     !report.stillwaterCsp?.passed || !report.edgePolicyAlignment?.ok ||
-    stillwaterCspViolationCount > 0 ||
+    stillwaterCspViolationCount > 0 || unexpectedCspViolations.length > 0 ||
     diagnostics.pageErrors.length || diagnostics.failedRequests.length || diagnostics.httpErrors.length) {
   process.exitCode = 1;
 }
