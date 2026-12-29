@@ -173,6 +173,12 @@ node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite final Pages HTML to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
 node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
 run_logged "Restore Cloudflare edge compression after root rewrite" node "$ROOT/.github/scripts/patch-pages-text-compression.mjs" dist
+# Derive exact inline style hashes only after the hostname-root rewrite. The CSP
+# hashes are over final response bytes; pre-rewrite hashes are not valid after URL rewrites.
+node --check ../../.github/scripts/export-edge-security-policy.mjs
+run_logged "Export rewritten Pages headers before exact style hash derivation" node ../../.github/scripts/export-edge-security-policy.mjs dist
+node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
+run_logged "Derive exact CSP style hashes from final Pages HTML" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
 node --check ../../.github/scripts/patch-inline-script-csp.mjs
 run_logged "Allow only browser-observed inline script hashes in CSP" node ../../.github/scripts/patch-inline-script-csp.mjs dist
 # Refresh the exported policy from the final root-based _headers file before
