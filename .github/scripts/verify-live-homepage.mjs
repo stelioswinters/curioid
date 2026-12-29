@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const [htmlPath, markerPath, expectedCommit] = process.argv.slice(2);
-if (!htmlPath || !markerPath || !expectedCommit) {
-  throw new Error('Usage: verify-live-homepage.mjs <homepage.html> <release-marker.json> <expected-commit>');
+const [htmlPath, markerPath, expectedCommit, verificationMode = 'build'] = process.argv.slice(2);
+if (!htmlPath || !markerPath || !expectedCommit || !['build', '--live'].includes(verificationMode)) {
+  throw new Error('Usage: verify-live-homepage.mjs <homepage.html> <release-marker.json> <expected-commit> [--live]');
 }
 const html = fs.readFileSync(htmlPath, 'utf8');
 const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
@@ -73,15 +73,17 @@ const broadWordmarkAnchor = [...html.matchAll(/<a\b[^>]*\bclass=["']([^"']*)["']
   .some(match => match[1].split(/\s+/).includes('topbar-identity'));
 checks.push(['only the CURIOID word is inside the homepage link', Boolean(wordmarkWrapper && wordmarkAnchor && wordmarkText === 'CURIOID' && !broadWordmarkAnchor)]);
 
-const outputDirectory = path.dirname(htmlPath);
-for (const asset of ['speculationrules.json', 'curioid/speculationrules.json']) {
-  const assetPath = path.join(outputDirectory, asset);
-  checks.push(['generated ' + asset, fs.existsSync(assetPath) && fs.statSync(assetPath).size > 0]);
+if (verificationMode === 'build') {
+  const outputDirectory = path.dirname(htmlPath);
+  for (const asset of ['speculationrules.json', 'curioid/speculationrules.json']) {
+    const assetPath = path.join(outputDirectory, asset);
+    checks.push(['generated ' + asset, fs.existsSync(assetPath) && fs.statSync(assetPath).size > 0]);
+  }
+  const cssHref = html.match(/<link\b[^>]*href=["']([^"']*homepage-refinement\.css(?:\?[^"']*)?)["'][^>]*>/i)?.[1] || '';
+  const cssFile = cssHref ? path.join(outputDirectory, cssHref.replace(/^\/+/, '').replace(/^curioid\//, '').split('?')[0]) : '';
+  const targetCss = cssFile && fs.existsSync(cssFile) ? fs.readFileSync(cssFile, 'utf8') : '';
+  checks.push(['content-sized CURIOID wordmark click target CSS', targetCss.includes('CURIOID_HEADER_WORDMARK_LINK_TARGET_V1') && targetCss.includes('flex:0 0 auto!important')]);
 }
-const cssHref = html.match(/<link\b[^>]*href=["']([^"']*homepage-refinement\.css(?:\?[^"']*)?)["'][^>]*>/i)?.[1] || '';
-const cssFile = cssHref ? path.join(outputDirectory, cssHref.replace(/^\/+/, '').replace(/^curioid\//, '').split('?')[0]) : '';
-const targetCss = cssFile && fs.existsSync(cssFile) ? fs.readFileSync(cssFile, 'utf8') : '';
-checks.push(['content-sized CURIOID wordmark click target CSS', targetCss.includes('CURIOID_HEADER_WORDMARK_LINK_TARGET_V1') && targetCss.includes('flex:0 0 auto!important')]);
 
 for (const [label, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + label);
 const failures = checks.filter(([, passed]) => !passed);
