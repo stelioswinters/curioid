@@ -161,7 +161,9 @@ function mergeDirectiveSources(policyText, sourcePolicy, directiveName, label) {
     .map(value => value.trim())
     .find(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
   if (!sourceDirective) return policyText;
-  const sourceTokens = sourceDirective.split(/\s+/).slice(1);
+  const sourceTokens = sourceDirective.split(/\s+/).slice(1).filter(token =>
+    !(directiveName === 'script-src' && (token === "'unsafe-inline'" || token === "'unsafe-eval'"))
+  );
   const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
   const index = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
   if (index < 0) {
@@ -231,6 +233,7 @@ if (previousPolicy?.version !== 1 || !Array.isArray(previousPolicy.rules)) {
 }
 const routeHashes = new Map();
 const routeInsights = new Map();
+const routeMetaPolicies = new Map();
 let totalMetaChanges = 0;
 let metaPoliciesUpdated = 0;
 let trustedMetaPolicies = 0;
@@ -281,6 +284,21 @@ for (const [file, hashes] of fileHashes) {
     });
   });
   if (after !== before) fs.writeFileSync(file, after, 'utf8');
+
+  const pageMetaPolicies = [...after.matchAll(/<meta\\b[^>]*>/gi)]
+    .map(match => match[0])
+    .filter(tag => /\\bhttp-equiv\\s*=\\s*(["'])content-security-policy\\1/i.test(tag))
+    .map(tag => tag.match(/\\bcontent\\s*=\\s*(["'])([\\s\\S]*?)\\1/i)?.[2] || '')
+    .filter(Boolean);
+  if (pageMetaPolicies.length) {
+    for (const pattern of routePatternsForHtml(relative)) {
+      if (!routeMetaPolicies.has(pattern)) routeMetaPolicies.set(pattern, []);
+      routeMetaPolicies.get(pattern).push(...pageMetaPolicies);
+      if (!routeHashes.has(pattern)) routeHashes.set(pattern, new Set());
+      if (includeInsights) routeInsights.set(pattern, true);
+      else if (!routeInsights.has(pattern)) routeInsights.set(pattern, false);
+    }
+  }
 
   const inlineStyleHashes = [...before.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)]
     .map(match => match[1] || '')
@@ -341,9 +359,24 @@ for (const [pattern, hashes] of routeHashes) {
   const routeTokens = [...tokens, ...[...hashes].map(hash => "'" + hash + "'")];
   const updated = ensureScriptHashes(currentCsp, [...new Set(routeTokens)], '_headers ' + pattern);
   let policy = updated.policy;
+  for (const pageMetaPolicy of routeMetaPolicies.get(pattern) || []) {
+    for (const directive of metaInheritedDirectives) {
+      policy = mergeDirectiveSources(policy, pageMetaPolicy, directive, '_headers ' + pattern);
+    }
+  }
   if (routeInsights.get(pattern) !== false) {
     policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, '_headers ' + pattern);
     policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, '_headers ' + pattern);
+  }
+  for (const pageMetaPolicy of routeMetaPolicies.get(pattern) || []) {
+    for (const directive of metaInheritedDirectives) {
+      const expected = directiveSources(pageMetaPolicy, directive)
+        .filter(token => !(directive === 'script-src' && (token === "'unsafe-inline'" || token === "'unsafe-eval'")));
+      const actual = directiveSources(policy, directive);
+      for (const token of expected) {
+        if (!actual.includes(token)) throw new Error('_headers ' + pattern + ' is missing page meta ' + directive + ' source ' + token);
+      }
+    }
   }
   routeHeaderAdditions += updated.added;
   upsertHeaderCsp(headerLines, pattern, policy);
