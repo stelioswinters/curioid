@@ -234,6 +234,51 @@ for (const file of htmlFiles) {
   if (!isSiteEntry) continue;
   const before = fs.readFileSync(file, 'utf8');
   let after = before;
+  if (relative === 'index.html') {
+    const staleUpdateCopy = 'Updates are never activated automatically from this section. Use the Diagnostics section to check for an offline update.';
+    const currentUpdateCopy = 'CURIOID checks for new releases automatically in the background. A page refreshes when it is safe; an open app or game is never interrupted.';
+    if (after.includes(staleUpdateCopy)) after = after.replace(staleUpdateCopy, currentUpdateCopy);
+
+    // Remove one repeated homepage trail. It duplicates all four cards and their
+    // descriptions from the earlier "A SHORT PATH THROUGH CURIOID" section.
+    const duplicateHeading = 'FOLLOW A THREAD';
+    const duplicateIndex = after.indexOf(duplicateHeading);
+    if (duplicateIndex >= 0) {
+      const sectionStart = after.lastIndexOf('<section', duplicateIndex);
+      if (sectionStart >= 0) {
+        const sectionTags = /<\/?section\b[^>]*>/gi;
+        sectionTags.lastIndex = sectionStart;
+        let depth = 0;
+        let sectionEnd = -1;
+        let tag;
+        while ((tag = sectionTags.exec(after))) {
+          if (/^<\//.test(tag[0])) depth -= 1;
+          else if (!/\/>$/.test(tag[0])) depth += 1;
+          if (depth === 0) {
+            sectionEnd = sectionTags.lastIndex;
+            break;
+          }
+        }
+        if (sectionEnd > sectionStart) {
+          const duplicateSection = after.slice(sectionStart, sectionEnd);
+          const repeatedTrailLinks = [
+            'One-Button Ritual', 'DUO', 'Spark Palace', 'Color Lab',
+            'UMBRA Studio', 'Chroma Loom', 'Sound Garden',
+            'Echonoise Studio', 'THROAT', 'Dream Index',
+            'Atlas of Unclaimed Names', 'Unbuilt Tomorrow',
+          ];
+          if (repeatedTrailLinks.every(label => duplicateSection.includes(label))) {
+            after = after.slice(0, sectionStart) + after.slice(sectionEnd);
+            console.log('Removed the duplicate FOLLOW A THREAD homepage section.');
+          } else {
+            throw new Error('The FOLLOW A THREAD section no longer matches the known duplicate trail; refusing an unsafe cleanup.');
+          }
+        } else {
+          throw new Error('Could not safely find the end of the duplicate homepage trail section.');
+        }
+      }
+    }
+  }
   const existing = /<script\b(?=[^>]*\bdata-curioid-auto-update=["']v1["'])[^>]*>\s*<\/script\s*>/i;
   if (existing.test(after)) {
     after = after.replace(existing, updaterTag);
