@@ -156,6 +156,21 @@ function sectionCsp(lines, section) {
   return null;
 }
 
+function decodeHtmlAttribute(value) {
+  return String(value)
+    .replace(/&(?:#0*39|#x0*27|apos);/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&');
+}
+
+function encodeHtmlAttribute(value, quote) {
+  let output = String(value).replace(/&/g, '&amp;');
+  if (quote === "'") return output.replace(/'/g, '&#x27;');
+  return output.replace(/"/g, '&quot;');
+}
+
 function mergeDirectiveSources(policyText, sourcePolicy, directiveName, label) {
   const sourceDirective = sourcePolicy.split(';')
     .map(value => value.trim())
@@ -264,8 +279,9 @@ for (const [file, hashes] of fileHashes) {
   const after = before.replace(/<meta\b[^>]*>/gi, tag => {
     if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) return tag;
     return tag.replace(/(\bcontent\s*=\s*)(["'])([\s\S]*?)\2/i, (whole, prefix, quote, value) => {
-      if (!/(?:^|;)\s*(?:script-src(?:-elem)?|default-src)\s+/i.test(value)) return whole;
-      const updated = ensureScriptHashes(value, metaTokens, relative + ' meta CSP');
+      const decodedValue = decodeHtmlAttribute(value);
+      if (!/(?:^|;)\s*(?:script-src(?:-elem)?|default-src)\s+/i.test(decodedValue)) return whole;
+      const updated = ensureScriptHashes(decodedValue, metaTokens, relative + ' meta CSP');
       let policy = updated.policy;
       totalMetaChanges += updated.added;
       metaPoliciesUpdated += 1;
@@ -291,7 +307,7 @@ for (const [file, hashes] of fileHashes) {
         policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, relative + ' meta CSP');
         trustedMetaPolicies += 1;
       }
-      return prefix + quote + policy + quote;
+      return prefix + quote + encodeHtmlAttribute(policy, quote) + quote;
     });
   });
   if (after !== before) fs.writeFileSync(file, after, 'utf8');
@@ -299,7 +315,7 @@ for (const [file, hashes] of fileHashes) {
   const pageMetaPolicies = [...after.matchAll(/<meta\b[^>]*>/gi)]
     .map(match => match[0])
     .filter(tag => /\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag))
-    .map(tag => tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] || '')
+    .map(tag => decodeHtmlAttribute(tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] || ''))
     .filter(Boolean);
   if (pageMetaPolicies.length) {
     for (const pattern of routePatternsForHtml(relative)) {
