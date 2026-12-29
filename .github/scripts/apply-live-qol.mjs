@@ -95,6 +95,15 @@ const wordmarkTargetCss = [
   '.topbar-identity-link:hover{color:var(--acid)!important}',
 ].join('\n') + '\n';
 if (!css.includes('CURIOID_HEADER_WORDMARK_LINK_TARGET_V1')) css += '\n' + wordmarkTargetCss;
+const sidebarWordmarkTargetCss = [
+  '/* CURIOID_SIDEBAR_BRAND_WORD_ONLY_V1 */',
+  '.sidebar-brand{min-width:0!important}',
+  '.sidebar-brand-link{display:inline-flex!important;align-items:center;flex:0 0 auto!important;width:max-content!important;max-width:max-content!important;min-width:0!important;color:inherit!important;text-decoration:none!important;white-space:nowrap;cursor:pointer}',
+  '.sidebar-brand-link:hover{color:inherit!important}',
+  '.sidebar-brand-link:hover .brand-period{color:var(--acid)!important}',
+  '.sidebar-brand-link:focus-visible{outline:2px solid var(--acid);outline-offset:3px;border-radius:3px}',
+].join('\\n') + '\\n';
+if (!css.includes('CURIOID_SIDEBAR_BRAND_WORD_ONLY_V1')) css += '\\n' + sidebarWordmarkTargetCss;
 fs.writeFileSync(cssPath, css, 'utf8');
 
 // Version the stylesheet after every output mutation so browsers and the
@@ -174,6 +183,44 @@ if (!homepageHtml.includes('data-curioid-wordmark-link-target="v1"')) {
   homepageHtml = homepageHtml.slice(0, match.index) + next +
     homepageHtml.slice(match.index + match[0].length);
 }
+// Narrow the prominent sidebar logo as well: the eye stays decorative,
+// while only the actual CURIOID. wordmark is a link to the homepage.
+if (!homepageHtml.includes('data-curioid-sidebar-brand-target="v1"')) {
+  const sidebarPattern = /<a\b([^>]*\bclass=["'][^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi;
+  const sidebarMatches = [...homepageHtml.matchAll(sidebarPattern)]
+    .filter(match => (match[1].match(/\bclass=["']([^"']*)["']/i)?.[1] || '')
+      .split(/\s+/).includes('sidebar-brand'));
+  if (sidebarMatches.length !== 1) {
+    throw new Error('Expected exactly one sidebar brand anchor to narrow, found ' + sidebarMatches.length + '.');
+  }
+  const match = sidebarMatches[0];
+  const opening = '<a' + match[1] + '>';
+  const href = opening.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
+  let destinationPath = '';
+  try { destinationPath = new URL(href || '', 'https://stelioswinters.com').pathname.replace(/\/+$/, ''); } catch {}
+  if (!href || !['', '/curioid'].includes(destinationPath)) {
+    throw new Error('Sidebar brand does not point to the CURIOID homepage: ' + String(href));
+  }
+  const inner = match[2];
+  const logo = inner.match(/<img\b[^>]*>/i)?.[0] || '';
+  const wordMarkup = inner.replace(logo, '').trim();
+  const wordText = wordMarkup
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;|&#160;|&#xA0;/gi, '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;|&#x27;/gi, "'")
+    .replace(/\s+/g, '')
+    .trim();
+  if (!logo || wordText !== 'CURIOID.') {
+    throw new Error('Sidebar brand did not contain the expected decorative logo and CURIOID. wordmark: ' + wordText);
+  }
+  const next = '<div class="sidebar-brand" data-curioid-sidebar-brand-target="v1">' +
+    logo + '<a class="sidebar-brand-link" href="' + href +
+    '" aria-label="CURIOID home">' + wordMarkup + '</a></div>';
+  homepageHtml = homepageHtml.slice(0, match.index) + next +
+    homepageHtml.slice(match.index + match[0].length);
+}
 const broadWordmarkAnchor = [...homepageHtml.matchAll(/<a\b[^>]*\bclass=["']([^"']*)["'][^>]*>/gi)]
   .some(match => match[1].split(/\s+/).includes('topbar-identity'));
 if (broadWordmarkAnchor) {
@@ -181,8 +228,14 @@ if (broadWordmarkAnchor) {
 }
 if (!homepageHtml.includes('class="topbar-identity-link"') ||
     !homepageHtml.includes('data-curioid-wordmark-link-target="v1"') ||
+    !homepageHtml.includes('class="sidebar-brand-link"') ||
+    !homepageHtml.includes('data-curioid-sidebar-brand-target="v1"') ||
     !homepageHtml.includes('Visit the Creator.')) {
   throw new Error('Homepage click-target or creator-label repair did not persist.');
+}
+const sidebarAnchorTags = [...homepageHtml.matchAll(/<a\\b[^>]*\\bclass=["']([^"']*)["'][^>]*>/gi)];
+if (sidebarAnchorTags.some(match => match[1].split(/\\s+/).includes('sidebar-brand'))) {
+  throw new Error('Sidebar logo wrapper remains clickable outside the word-only link.');
 }
 fs.writeFileSync(homepageIndexPath, homepageHtml, 'utf8');
 
