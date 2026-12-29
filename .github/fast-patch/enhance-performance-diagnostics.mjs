@@ -379,6 +379,8 @@ async function main() {
     'CURIOID_DIAGNOSTICS_BATCHING_V1',
     'CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1',
     'CURIOID_DEEP_DIAGNOSTICS_V1',
+    'CURIOID_VISIBILITY_AND_REACHABILITY_V1',
+    'CURIOID_APP_DEPENDENCY_AUDIT_V1',
   ];
   const missingMarkers = requiredMarkers.filter(value => !health.includes(value));
   if (missingMarkers.length) throw new Error('Performance diagnostics patch is missing required Health Check markers: ' + missingMarkers.join(', '));
@@ -387,6 +389,7 @@ async function main() {
 
   // The Health Check is lazy-loaded from the Control Panel with a pinned digest
   // and a content-addressed URL version. Refresh both for the new module bytes.
+  if (!panel.includes('CURIOID_HEALTH_MODULE_SINGLE_FLIGHT_V1')) throw new Error('Lazy Health Check loader is missing its single-flight request guard.');
   const healthBytes = await fs.readFile(healthPath);
   let panel = await fs.readFile(panelPath, 'utf8');
   const panelIntegrity = /script\.integrity\s*=\s*(['"])sha384-[A-Za-z0-9+/=]+\1/g;
