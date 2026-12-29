@@ -139,7 +139,10 @@ if (!homepageHtml.includes('data-curioid-wordmark-link-target="v1"')) {
   const href = opening.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
   let destinationPath = '';
   try { destinationPath = new URL(href || '', 'https://stelioswinters.com').pathname.replace(/\/+$/, ''); } catch {}
-  if (!href || destinationPath !== '/curioid') {
+  // The primary host mounts CURIOID under /curioid/, while the Pages alias
+  // publishes the same site at /. Both are valid build targets; the browser
+  // acceptance test verifies the link matches the active deployment base URL.
+  if (!href || !['', '/curioid'].includes(destinationPath)) {
     throw new Error('Topbar wordmark does not point to the CURIOID homepage: ' + String(href));
   }
 
