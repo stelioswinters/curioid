@@ -96,6 +96,7 @@ const requiredHealthMarkers = [
   'CURIOID_DEEP_DIAGNOSTICS_V1',
   'CURIOID_VISIBILITY_AND_REACHABILITY_V1',
   'CURIOID_APP_DEPENDENCY_AUDIT_V1',
+  'CURIOID_RESPONSE_PREFIX_READER_V1',
 ];
 const missingHealthMarkers = requiredHealthMarkers.filter(marker => !healthSource.includes(marker));
 if (missingHealthMarkers.length) {
@@ -115,6 +116,7 @@ for (const requiredEvidence of [
   'Per-app script and stylesheet dependency delivery',
   'Health Check single-load and duplicate asset evidence',
   'safe-area CSS variables:',
+  'const html = await readResponsePrefix(response, 262144)',
 ]) {
   if (!healthSource.includes(requiredEvidence)) {
     throw new Error('Built Health Check module is missing performance evidence: ' + requiredEvidence);
