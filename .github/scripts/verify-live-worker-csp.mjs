@@ -53,12 +53,18 @@ function matchesPattern(pattern, pathname) {
   return pattern.endsWith('*') || cursor === pathname.length;
 }
 
-// Cloudflare applies matching _headers rules in order. A route-specific
-// /curioid/* rule can override the global /* CSP, so compare the live response
-// with the effective policy for the actual homepage path, not the global rule.
+// The edge Worker evaluates both the public /curioid/... path and the
+// root-mounted Pages alias path. Mirror its toStaticPolicyPath() mapping
+// exactly; checking only one view can miss a later matching CSP override.
+const sitePrefix = '/curioid';
+const staticPolicyPath = policyPath === sitePrefix || policyPath === sitePrefix + '/'
+  ? '/'
+  : policyPath.startsWith(sitePrefix + '/')
+    ? policyPath.slice(sitePrefix.length)
+    : policyPath;
 const effectiveHeaders = new Map(Object.entries(globalRule.headers || {}).map(([name, value]) => [name.toLowerCase(), value]));
 for (const rule of policy.rules) {
-  if (!matchesPattern(rule.pattern, policyPath)) continue;
+  if (!matchesPattern(rule.pattern, policyPath) && !matchesPattern(rule.pattern, staticPolicyPath)) continue;
   for (const name of rule.removals || []) effectiveHeaders.delete(String(name).toLowerCase());
   for (const [name, value] of Object.entries(rule.headers || {})) effectiveHeaders.set(name.toLowerCase(), value);
 }
