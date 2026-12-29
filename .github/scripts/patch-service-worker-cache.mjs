@@ -250,7 +250,7 @@ for (const file of htmlFiles) {
     // Remove one repeated homepage trail. It duplicates all four cards and their
     // descriptions from the earlier "A SHORT PATH THROUGH CURIOID" section.
     const duplicateHeading = 'FOLLOW A THREAD';
-    const duplicateIndex = after.indexOf(duplicateHeading);
+    const duplicateIndex = after.toLowerCase().lastIndexOf(duplicateHeading.toLowerCase());
     if (duplicateIndex >= 0) {
       const sectionStart = after.lastIndexOf('<section', duplicateIndex);
       if (sectionStart >= 0) {
@@ -278,6 +278,7 @@ for (const file of htmlFiles) {
           if (repeatedTrailLinks.every(label => duplicateSection.includes(label))) {
             after = after.slice(0, sectionStart) + after.slice(sectionEnd);
             console.log('Removed the duplicate FOLLOW A THREAD homepage section.');
+            if (/FOLLOW A THREAD/i.test(after)) throw new Error('Duplicate FOLLOW A THREAD content remains after homepage cleanup.');
           } else {
             throw new Error('The FOLLOW A THREAD section no longer matches the known duplicate trail; refusing an unsafe cleanup.');
           }
@@ -286,6 +287,7 @@ for (const file of htmlFiles) {
         }
       }
     }
+    if (/FOLLOW A THREAD/i.test(after)) throw new Error('Duplicate FOLLOW A THREAD section remains in generated homepage HTML.');
   }
   const existing = /<script\b(?=[^>]*\bdata-curioid-auto-update=["']v1["'])[^>]*>\s*<\/script\s*>/i;
   if (existing.test(after)) {
