@@ -97,101 +97,201 @@ if (retiredFixedObservedHashes.length) {
   console.log('Retired ' + retiredFixedObservedHashes.length + ' stale browser-observed inline-script hash(es): their exact executable script bytes are no longer present in the final build.');
 }
 console.log('Derived exact final service-worker bootstrap CSP hash ' + dynamicWorkerScriptHash + ' across ' + dynamicWorkerPages.length + ' pages; active historical hashes=' + activeFixedObservedHashes.length + '.');
-const pageHashes = new Map();
+function extendSourceDirective(policyText, directiveName, origins, label) {
+  const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
+  let index = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
+  if (index < 0) {
+    const defaultIndex = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === 'default-src');
+    if (defaultIndex < 0) throw new Error(label + ' has no ' + directiveName + ' or default-src directive.');
+    directives.splice(defaultIndex + 1, 0,
+      [directiveName, ...directives[defaultIndex].split(/\s+/).slice(1), ...origins].join(' '));
+    return directives.join('; ');
+  }
+  const sources = directives[index].split(/\s+/).slice(1);
+  for (const origin of origins) if (!sources.includes(origin)) sources.push(origin);
+  directives[index] = [directiveName, ...sources].join(' ');
+  return directives.join('; ');
+}
+
+function ensureScriptHashes(policyText, hashTokens, label) {
+  const hasScriptDirective = /(?:^|;)\s*script-src(?:-elem)?\s+/i.test(policyText);
+  if (hasScriptDirective) return extendScriptPolicy(policyText, hashTokens, label);
+  const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
+  const defaultDirective = directives.find(value => value.split(/\s+/, 1)[0].toLowerCase() === 'default-src');
+  if (!defaultDirective) throw new Error(label + ' has no script-src or default-src directive.');
+  const sources = defaultDirective.split(/\s+/).slice(1);
+  directives.push(['script-src', ...sources, ...hashTokens].join(' '));
+  return { policy: directives.join('; '), added: hashTokens.length, created: true };
+}
+
+function routePatternsForHtml(relativePath) {
+  const relative = relativePath.split(path.sep).join('/');
+  let route;
+  if (relative === 'index.html') route = '/';
+  else if (relative.endsWith('/index.html')) route = '/' + relative.slice(0, -'index.html'.length) + '*';
+  else route = '/' + relative;
+  return route === '/' ? ['/', '/curioid/'] : [route, '/curioid' + route];
+}
+
+function parseHeaderSections(lines) {
+  const sections = [];
+  let active = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!line.trim() || line.trimStart().startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      if (active) active.end = index;
+      active = { pattern: line.trim(), start: index, end: lines.length };
+      sections.push(active);
+    }
+  }
+  return sections;
+}
+
+function sectionCsp(lines, section) {
+  for (let index = section.end - 1; index > section.start; index -= 1) {
+    const match = lines[index].match(/^(\s*)Content-Security-Policy\s*:\s*(.*)$/i);
+    if (match) return { index, prefix: match[1] + 'Content-Security-Policy: ', value: match[2] };
+  }
+  return null;
+}
+
+function upsertHeaderCsp(lines, pattern, value) {
+  const matches = parseHeaderSections(lines).filter(section => section.pattern === pattern);
+  if (matches.length) {
+    const section = matches[matches.length - 1];
+    const entry = sectionCsp(lines, section);
+    if (entry) lines[entry.index] = entry.prefix + value;
+    else lines.splice(section.end, 0, '  Content-Security-Policy: ' + value);
+    return;
+  }
+  if (lines.length && lines[lines.length - 1].trim()) lines.push('');
+  lines.push(pattern, '  Content-Security-Policy: ' + value);
+}
+
+function effectiveHeaderCsp(lines, pathname, fallback) {
+  let effective = fallback;
+  for (const section of parseHeaderSections(lines)) {
+    if (!isPatternMatch(pathname, section.pattern)) continue;
+    const entry = sectionCsp(lines, section);
+    if (entry) effective = entry.value;
+  }
+  return effective;
+}
+
+const fileHashes = new Map();
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
-  const found = new Set();
+  const hashes = new Set();
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-    if (!isExecutableInlineScript(match[1])) continue;
-    const hash = 'sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64');
-    if (observedHashes.includes(hash)) found.add(hash);
+    if (!isExecutableInlineScript(match[1]) || !(match[2] || '').trim()) continue;
+    hashes.add('sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64'));
   }
-  if (found.size) {
-    pageHashes.set(file, found);
-  }
-}
-for (const hash of observedHashes) {
-  const pages = [...pageHashes.entries()].filter(([, values]) => values.has(hash)).map(([file]) => path.relative(dist, file));
-  if (!pages.length) throw new Error('Browser-observed inline script hash does not match final executable script bytes: ' + hash);
-  console.log('Verified exact inline script ' + hash + ' in ' + pages.length + ' page(s): ' + pages.slice(0, 8).join(', '));
+  fileHashes.set(file, hashes);
 }
 
+const routeHashes = new Map();
 let totalMetaChanges = 0;
-for (const [file, hashes] of pageHashes) {
+let metaPoliciesUpdated = 0;
+let trustedMetaPolicies = 0;
+const trustedScriptOrigins = ['https://static.cloudflareinsights.com'];
+const trustedConnectOrigins = ['https://cloudflareinsights.com'];
+
+for (const [file, hashes] of fileHashes) {
+  const relative = path.relative(dist, file).split(path.sep).join('/');
+  const localHashes = [...hashes].filter(hash => !observedHashes.includes(hash));
+  const metaTokens = [...new Set([...tokens, ...[...hashes].map(hash => "'" + hash + "'")])];
+  const includeInsights = relative !== 'doors98-v86-frame.html';
   const before = fs.readFileSync(file, 'utf8');
-  const html = before.replace(/<meta\b[^>]*>/gi, tag => {
+  const after = before.replace(/<meta\b[^>]*>/gi, tag => {
     if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) return tag;
     return tag.replace(/(\bcontent\s*=\s*)(["'])([\s\S]*?)\2/i, (whole, prefix, quote, value) => {
-      if (!/(?:^|;)\s*script-src(?:-elem)?\s+/i.test(value)) return whole;
-      const result = extendScriptPolicy(value, [...hashes].map(hash => "'" + hash + "'"), path.relative(dist, file) + ' meta CSP');
-      totalMetaChanges += result.added;
-      return prefix + quote + result.policy + quote;
+      if (!/(?:^|;)\s*(?:script-src(?:-elem)?|default-src)\s+/i.test(value)) return whole;
+      const updated = ensureScriptHashes(value, metaTokens, relative + ' meta CSP');
+      let policy = updated.policy;
+      totalMetaChanges += updated.added;
+      metaPoliciesUpdated += 1;
+      if (includeInsights) {
+        policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, relative + ' meta CSP');
+        policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, relative + ' meta CSP');
+        trustedMetaPolicies += 1;
+      }
+      return prefix + quote + policy + quote;
     });
   });
-  if (html !== before) fs.writeFileSync(file, html, 'utf8');
+  if (after !== before) fs.writeFileSync(file, after, 'utf8');
+
+  if (localHashes.length) {
+    for (const pattern of routePatternsForHtml(relative)) {
+      if (!routeHashes.has(pattern)) routeHashes.set(pattern, new Set());
+      for (const hash of localHashes) routeHashes.get(pattern).add(hash);
+    }
+  }
 }
 
-const affectedPaths = new Set();
-for (const [file] of pageHashes) {
-  const relative = path.relative(dist, file).split(path.sep).join('/');
-  const route = relative === 'index.html' ? '/' : '/' + relative.replace(/\/index\.html$/i, '/').replace(/\.html$/i, '/');
-  affectedPaths.add(route);
-  affectedPaths.add('/curioid' + route);
+let headerLines = fs.readFileSync(headersPath, 'utf8').split(/\r?\n/);
+let sections = parseHeaderSections(headerLines);
+const globalSection = sections.find(section => section.pattern === '/*');
+if (!globalSection) throw new Error('Global /* security header rule is missing.');
+const globalEntry = sectionCsp(headerLines, globalSection);
+if (!globalEntry) throw new Error('Global /* Content-Security-Policy header is missing.');
+
+const updatedGlobal = extendScriptPolicy(globalEntry.value, tokens, 'global _headers CSP');
+let globalCsp = extendSourceDirective(updatedGlobal.policy, 'script-src', trustedScriptOrigins, 'global _headers CSP');
+globalCsp = extendSourceDirective(globalCsp, 'connect-src', trustedConnectOrigins, 'global _headers CSP');
+headerLines[globalEntry.index] = globalEntry.prefix + globalCsp;
+
+let routeHeaderAdditions = 0;
+for (const [pattern, hashes] of routeHashes) {
+  const samplePath = pattern.endsWith('/*')
+    ? pattern.slice(0, -1) + '__curioid-inline-script-check__.html'
+    : pattern;
+  const currentCsp = effectiveHeaderCsp(headerLines, samplePath, globalCsp);
+  const routeTokens = [...tokens, ...[...hashes].map(hash => "'" + hash + "'")];
+  const updated = ensureScriptHashes(currentCsp, [...new Set(routeTokens)], '_headers ' + pattern);
+  let policy = updated.policy;
+  policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, '_headers ' + pattern);
+  policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, '_headers ' + pattern);
+  routeHeaderAdditions += updated.added;
+  upsertHeaderCsp(headerLines, pattern, policy);
 }
 
-// Update only the global response policy and more-specific policies that actually match
-// a page containing one of the browser-observed inline scripts.
-const headerPath = headersPath;
-const headerLines = fs.readFileSync(headerPath, 'utf8').split(/\r?\n/);
-let currentPattern = null;
-let headerAdditions = 0;
-let rootPolicyUpdated = false;
-const updatedHeaderLines = headerLines.map(line => {
-  if (!line.trim() || line.trimStart().startsWith('#')) return line;
-  if (!/^\s/.test(line)) { currentPattern = line.trim(); return line; }
-  const match = line.match(/^(\s*)([^:]+):(\s*)(.*)$/);
-  if (!match || match[2].trim().toLowerCase() !== 'content-security-policy') return line;
-  const relevant = currentPattern === '/*' || [...affectedPaths].some(route => isPatternMatch(route, currentPattern));
-  if (!relevant) return line;
-  const result = extendScriptPolicy(match[4], tokens, '_headers ' + currentPattern);
-  if (currentPattern === '/*') rootPolicyUpdated = true;
-  headerAdditions += result.added;
-  return match[1] + match[2] + ':' + match[3] + result.policy;
-});
-if (!rootPolicyUpdated) throw new Error('Global /* _headers CSP was not updated with the exact script hashes.');
-fs.writeFileSync(headerPath, updatedHeaderLines.join('\n'), 'utf8');
-
-const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
-if (policy?.version !== 1 || !Array.isArray(policy.rules)) throw new Error('Unsupported edge-security-policy.json schema.');
-let edgeAdditions = 0;
-let edgeGlobalUpdated = false;
-for (const rule of policy.rules) {
-  if (typeof rule.headers?.['Content-Security-Policy'] !== 'string') continue;
-  const relevant = rule.pattern === '/*' || [...affectedPaths].some(route => isPatternMatch(route, rule.pattern));
-  if (!relevant) continue;
-  const result = extendScriptPolicy(rule.headers['Content-Security-Policy'], tokens, 'edge policy ' + rule.pattern);
-  rule.headers['Content-Security-Policy'] = result.policy;
-  edgeAdditions += result.added;
-  if (rule.pattern === '/*') edgeGlobalUpdated = true;
+const previousPolicy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+if (previousPolicy?.version !== 1 || !Array.isArray(previousPolicy.rules)) {
+  throw new Error('Unsupported edge-security-policy.json schema.');
 }
-if (!edgeGlobalUpdated) throw new Error('Global /* edge CSP was not updated with the exact script hashes.');
+fs.writeFileSync(headersPath, headerLines.join('\n'), 'utf8');
+
+sections = parseHeaderSections(headerLines);
+for (const [pattern, hashes] of routeHashes) {
+  const section = sections.filter(item => item.pattern === pattern).slice(-1)[0];
+  if (!section) throw new Error('Missing generated route CSP rule: ' + pattern);
+  const csp = sectionCsp(headerLines, section)?.value || '';
+  if (!csp) throw new Error('Generated route CSP rule has no Content-Security-Policy: ' + pattern);
+  for (const hash of hashes) {
+    if (!csp.includes("'" + hash + "'")) throw new Error(pattern + ' is missing exact inline script hash ' + hash);
+  }
+  if (/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp)) {
+    throw new Error('Generated route script CSP contains unsafe-inline: ' + pattern);
+  }
+}
+
+const finalGlobalSection = parseHeaderSections(headerLines).find(section => section.pattern === '/*');
+const finalGlobalCsp = sectionCsp(headerLines, finalGlobalSection)?.value || '';
 for (const token of tokens) {
-  if (!policy.rules.find(rule => rule.pattern === '/*')?.headers?.['Content-Security-Policy']?.includes(token)) {
-    throw new Error('Global edge CSP is missing browser-observed hash ' + token);
-  }
+  if (!finalGlobalCsp.includes(token)) throw new Error('Global CSP is missing exact shared script hash ' + token);
 }
-for (const rule of policy.rules) {
-  const csp = rule.headers?.['Content-Security-Policy'];
-  if (typeof csp === 'string' && /script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp)) {
-    throw new Error('Script CSP must remain free of unsafe-inline: ' + rule.pattern);
-  }
+if (!finalGlobalCsp.includes('https://static.cloudflareinsights.com') ||
+    !finalGlobalCsp.includes('https://cloudflareinsights.com')) {
+  throw new Error('Global CSP does not include the exact Cloudflare Insights script and connect origins.');
 }
-policy.source = String(policy.source || '_headers') + ' plus exact browser-observed inline script hashes';
-policy.fingerprint = createHash('sha256')
-  .update(JSON.stringify({ version: policy.version, source: policy.source, rules: policy.rules }))
-  .digest('hex');
-fs.writeFileSync(policyPath, JSON.stringify(policy) + '\n', 'utf8');
+if (/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(finalGlobalCsp) ||
+    /script-src(?:-elem)?[^;]*'unsafe-eval'/i.test(finalGlobalCsp)) {
+  throw new Error('Global script CSP must remain free of unsafe-inline and unsafe-eval.');
+}
 
-console.log('Exact inline-script CSP repaired: ' + observedHashes.length + ' browser-observed SHA-256 hashes; page meta additions=' +
-  totalMetaChanges + '; _headers additions=' + headerAdditions + '; edge policy additions=' + edgeAdditions +
-  '. No unsafe-inline or unsafe-eval was added.');
+console.log('Exact inline-script CSP repaired: ' + globalHashes.length + ' shared hashes; ' +
+  routeHashes.size + ' route-scoped CSP rules; ' + routeHeaderAdditions +
+  ' response-header additions; ' + metaPoliciesUpdated + ' page meta policies updated (' +
+  totalMetaChanges + ' exact hash additions).');
+console.log('Trusted Cloudflare Insights origins authorized explicitly; no unsafe-inline or unsafe-eval was added.');
