@@ -330,9 +330,13 @@ for (const [file, hashes] of fileHashes) {
               !(directive === 'script-src' && token === "'unsafe-eval'") &&
               token !== "'none'");
           const actual = directiveSources(policy, directive);
-          for (const token of expected) {
-            if (!actual.includes(token)) {
-              throw new Error(relative + ' page meta CSP is missing route ' + directive + ' source ' + token);
+          // A target-side 'none' is intentionally stricter than the shared
+          // response policy. Keep it as-is; the browser enforces both policies.
+          if (!actual.includes("'none'")) {
+            for (const token of expected) {
+              if (!actual.includes(token)) {
+                throw new Error(relative + ' page meta CSP is missing route ' + directive + ' source ' + token);
+              }
             }
           }
         }
@@ -443,8 +447,12 @@ for (const [pattern, hashes] of routeHashes) {
           token !== "'unsafe-inline'" &&
           !(directive === 'script-src' && token === "'unsafe-eval'"));
       const actual = directiveSources(policy, directive);
-      for (const token of expected) {
-        if (!actual.includes(token)) throw new Error('_headers ' + pattern + ' is missing page meta ' + directive + ' source ' + token);
+      // Do not loosen a deliberately closed response directive just because
+      // an embedded document's own meta CSP permits more sources.
+      if (!actual.includes("'none'")) {
+        for (const token of expected) {
+          if (!actual.includes(token)) throw new Error('_headers ' + pattern + ' is missing page meta ' + directive + ' source ' + token);
+        }
       }
     }
   }
