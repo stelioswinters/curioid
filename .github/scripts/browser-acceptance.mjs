@@ -620,9 +620,11 @@ try {
     const changed = await control.isChecked();
     if (changed === original) recordFailure(preference.label + ' preference did not change when activated.');
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#' + preference.id, { state: 'visible', timeout: 10000 });
     const settingsAfterReload = page.locator('#homepage-settings');
-    if (await settingsAfterReload.getAttribute('open') === null) await settingsAfterReload.locator('summary').click();
+    if (await settingsAfterReload.getAttribute('open') === null) {
+      await settingsAfterReload.locator('summary').click();
+    }
+    await page.waitForSelector('#' + preference.id, { state: 'visible', timeout: 10000 });
     const restoredFromStorage = await control.isChecked();
     if (restoredFromStorage !== changed) recordFailure(preference.label + ' preference did not persist across a page reload.');
     if (restoredFromStorage !== original) await control.setChecked(original);
