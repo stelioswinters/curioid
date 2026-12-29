@@ -108,7 +108,7 @@ if (selectedUrl.protocol !== 'https:' || selectedPath === '/curioid' || selected
 const record = {
   schemaVersion: 1,
   href: best.href,
-  label: 'Visit the Creator.',
+  label: 'Visit the Creator',
   source: best.source,
   score: best.score,
   extractedFrom: path.basename(root),
