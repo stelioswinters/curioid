@@ -88,22 +88,27 @@ if (!source.includes(cleanupMarker)) {
     'const names = await caches.keys();',
     '    await Promise.all(names.filter(name => OBSOLETE_CACHE_NAMES.has(name)).map(name => caches.delete(name)));',
   ].join('\n');
-  if (source.split(oldCleanup).length !== 2) {
-    throw new Error('Expected exactly one safe service-worker obsolete-cache cleanup block.');
+  if (source.split(oldCleanup).length === 2) {
+    const newCleanup = [
+      'const names = await caches.keys();',
+      '    // ' + cleanupMarker + ': remove only obsolete CURIOID runtime-shell caches.',
+      "    await Promise.all(names.filter(name => name !== CACHE_NAME &&",
+      "      (OBSOLETE_CACHE_NAMES.has(name) || name.startsWith('curioid-v2-runtime-shell-release-'))",
+      '    ).map(name => caches.delete(name)));',
+    ].join('\n');
+    source = source.replace(oldCleanup, newCleanup);
+  } else {
+    const existingCleanup = "    await Promise.all(names.filter(name => name.startsWith('curioid-v2-runtime-shell-') && name !== CACHE_NAME).map(name => caches.delete(name)));";
+    if (source.split(existingCleanup).length !== 2) {
+      throw new Error('Expected a safe CURIOID runtime-shell cache cleanup block.');
+    }
+    source = source.replace(existingCleanup, '    // ' + cleanupMarker + ': retire old CURIOID runtime-shell caches only.\n' + existingCleanup);
   }
-  const newCleanup = [
-    'const names = await caches.keys();',
-    '    // ' + cleanupMarker + ': remove only obsolete CURIOID runtime-shell caches.',
-    "    await Promise.all(names.filter(name => name !== CACHE_NAME &&",
-    "      (OBSOLETE_CACHE_NAMES.has(name) || name.startsWith('curioid-v2-runtime-shell-release-'))",
-    '    ).map(name => caches.delete(name)));',
-  ].join('\n');
-  source = source.replace(oldCleanup, newCleanup);
 }
 
 // Cache the updater as part of the small offline shell. It contains no app or
 // user data, and it is replaced atomically with the release-specific worker.
-const shellMarker = "SCOPE_PATH + 'release-update.js'";
+const shellMarker = "SCOPE_PATH + 'release-update.js?v=" + version + "'";
 const shellMatch = source.match(/const SHELL_ASSETS\s*=\s*\[([\s\S]*?)\];/);
 if (!shellMatch) throw new Error('The service-worker shell asset list is missing.');
 if (!shellMatch[1].includes(shellMarker)) {
