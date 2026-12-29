@@ -98,19 +98,17 @@ function effectiveScriptDirective(policy) {
   return { directive, sources: match[1].trim().split(/\s+/).filter(Boolean) };
 }
 
-function isCspHashableInlineScript(typeValue) {
-  const type = String(typeValue || '').trim().toLowerCase().split(';', 1)[0].trim();
-  return !type || type === 'module' || type === 'importmap' ||
-    type === 'speculationrules' || /(?:java|ecma)script/i.test(type);
-}
-
 async function verifyStillwaterCsp(page, response, loadType) {
   const errors = [];
   const responsePolicy = response?.headers()?.['content-security-policy'] || '';
   const responseStyle = effectiveStyleDirective(responsePolicy);
   const inlineScripts = await page.locator('script:not([src])').evaluateAll(nodes =>
-    nodes.filter(node => isCspHashableInlineScript(node.getAttribute('type')) && (node.textContent || '').trim())
-      .map(node => ({ type:node.getAttribute('type') || 'classic', content:node.textContent || '' })),
+    nodes.filter(node => {
+      const type = (node.getAttribute('type') || '').trim().toLowerCase().split(';', 1)[0].trim();
+      const hashable = !type || type === 'module' || type === 'importmap' ||
+        type === 'speculationrules' || /(?:java|ecma)script/i.test(type);
+      return hashable && Boolean((node.textContent || '').trim());
+    }).map(node => ({ type:node.getAttribute('type') || 'classic', content:node.textContent || '' })),
   );
   const inlineScriptHashes = [...new Set(inlineScripts.map(script =>
     "'sha256-" + createHash('sha256').update(script.content, 'utf8').digest('base64') + "'",
