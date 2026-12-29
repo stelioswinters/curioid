@@ -68,6 +68,38 @@ if (!health.includes(safeFetchMarker)) {
 } else if (!health.includes('async function curioidSafeFetch(')) {
   throw new Error('Retry helper marker exists but its hoisted function is missing.');
 }
+const prefixReaderMarker = 'CURIOID_RESPONSE_PREFIX_READER_V1';
+const prefixReaderPatch = `/* ${prefixReaderMarker}: read a bounded HTML prefix, then cancel the stream. */
+async function readResponsePrefix(response, maximumBytes = 262144) {
+  const limit = Math.max(16384, Math.min(524288, Number(maximumBytes) || 262144));
+  const reader = response?.body?.getReader?.();
+  if (!reader) return (await response.text()).slice(0, limit);
+  const chunks = [];
+  let total = 0;
+  try {
+    while (total < limit) {
+      const result = await reader.read();
+      if (result.done || !result.value) break;
+      const available = Math.min(result.value.byteLength, limit - total);
+      chunks.push(result.value.subarray(0, available));
+      total += available;
+      if (available < result.value.byteLength) break;
+    }
+  } finally {
+    try { await reader.cancel(); } catch { }
+    try { reader.releaseLock(); } catch { }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes);
+}`;
+if (!health.includes(prefixReaderMarker)) {
+  health = prefixReaderPatch + String.fromCharCode(10) + health;
+} else if (!health.includes('async function readResponsePrefix(')) {
+  throw new Error('Bounded response-prefix reader marker exists without its implementation.');
+}
+
 const headerStart = health.indexOf("await run('Homepage response headers'");
 const headerEndToken = "}, 'Security');";
 const headerEnd = health.indexOf(headerEndToken, headerStart);
@@ -354,6 +386,17 @@ health = health.replace(
   "const fetched = await curioidSafeFetch(task.url.href, 2, 5500);",
   "const fetched = await curioidSafeFetch(task.url.href, 3, 9000);",
 );
+const extendedRouteRead = [
+  "              const body = new Uint8Array(await response.arrayBuffer());",
+  "              const html = new TextDecoder().decode(body);",
+].join(String.fromCharCode(10));
+const boundedExtendedRouteRead = "              const html = await readResponsePrefix(response, 262144);";
+if (health.split(extendedRouteRead).length === 2) {
+  health = health.replace(extendedRouteRead, boundedExtendedRouteRead);
+} else if (!health.includes(boundedExtendedRouteRead)) {
+  throw new Error('The extended 58-app catalogue audit could not switch to bounded HTML reads.');
+}
+
 const oldCatalogueBody = [
   "            if (task.kind === 'route') {",
   "              if (!mime.includes('text/html')) { hardFailures.push(task.id + ' route: expected text/html, got ' + (mime || 'unknown MIME')); continue; }",
@@ -372,7 +415,7 @@ const newCatalogueBody = [
   "            if (task.kind === 'route') {",
   "              if (!mime.includes('text/html')) { hardFailures.push(task.id + ' route: expected text/html, got ' + (mime || 'unknown MIME')); continue; }",
   "              try {",
-  "                const html = await readResponsePrefix(response, 65536);",
+  "                const html = await readResponsePrefix(response, 262144);",
   "                if (!/<html(?:\\s|>)/i.test(html) || !/<title(?:\\s|>)/i.test(html)) hardFailures.push(task.id + ' route: HTML shell/title not found');",
   "                else routePassed += 1;",
   "              } catch (error) { transportFailures += 1; }",
@@ -386,7 +429,7 @@ const newCatalogueBody = [
   "            }",
 ].join(String.fromCharCode(10));
 if (health.split(oldCatalogueBody).length === 2) health = health.replace(oldCatalogueBody, newCatalogueBody);
-else if (!health.includes('const html = await readResponsePrefix(response, 65536)')) throw new Error('Catalogue response-body handling could not be made transport-safe.');
+else if (!health.includes('const html = await readResponsePrefix(response, 262144)') || !health.includes('CURIOID_APP_DEPENDENCY_AUDIT_V1')) throw new Error('Catalogue response-body handling or per-app dependency diagnostics could not be made transport-safe.');
 await fs.writeFile(healthPath, health, 'utf8');
 
 const healthBytes = await fs.readFile(healthPath);
