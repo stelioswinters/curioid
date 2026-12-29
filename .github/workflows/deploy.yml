@@ -599,13 +599,13 @@ jobs:
           css_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" --output "$tmp_file" --write-out '%{http_code}' "${site_base}homepage-refinement.css" || true)"
           echo "Homepage wordmark stylesheet probe: /homepage-refinement.css -> HTTP ${css_status:-request-failed}"
           [[ "$css_status" == "200" ]] || { echo "::error::The live homepage refinement stylesheet could not be retrieved."; exit 1; }
-          grep -Fq 'CURIOID_HEADER_WORDMARK_LINK_TARGET_V1' "$tmp_file" &&
-            grep -Fq 'CURIOID_SIDEBAR_BRAND_WORD_ONLY_V1' "$tmp_file" &&
-            grep -Fq '.topbar-identity-link' "$tmp_file" &&
-            grep -Fq '.sidebar-brand-link' "$tmp_file" || {
+          if ! grep -Fq 'CURIOID_HEADER_WORDMARK_LINK_TARGET_V1' "$tmp_file" ||
+             ! grep -Fq 'CURIOID_SIDEBAR_BRAND_WORD_ONLY_V1' "$tmp_file" ||
+             ! grep -Fq '.topbar-identity-link' "$tmp_file" ||
+             ! grep -Fq '.sidebar-brand-link' "$tmp_file"; then
             echo "::error::The live homepage stylesheet is missing one or more content-sized wordmark click-target rules."
             exit 1
-          }
+          fi
           echo "Verified live content-sized CURIOID wordmark click-target stylesheet."
 
           for spec in "curioid-icon.svg|image/svg+xml" "curioid-icon-192.png|image/png" "curioid-icon-512.png|image/png"; do
