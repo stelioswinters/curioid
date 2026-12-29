@@ -979,7 +979,8 @@ console.log('Editor integrity refreshed from final assets: Espen Pro and UMBRA S
     ':where(button,[role="button"]){min-inline-size:24px!important}',
     ':where(input[type="checkbox"],input[type="radio"]){inline-size:24px!important;block-size:24px!important;min-inline-size:24px!important;min-block-size:28px!important}',
     ':where(input[type="range"]){touch-action:pan-y}',
-    ':where(header a[href="/curioid/"],footer a[href="/curioid/"],header a[href="/"],footer a[href="/"],.companion-quick-links a,.curioid-audio-guide a){display:inline-flex;align-items:center;min-block-size:28px;min-inline-size:24px;box-sizing:border-box}'
+    ':where(header a[href="/curioid/"],footer a[href="/curioid/"],header a[href="/"],footer a[href="/"],.companion-quick-links a,.curioid-audio-guide a){display:inline-flex;align-items:center;min-block-size:28px;min-inline-size:24px;box-sizing:border-box}',
+    ':where(a[target="_blank"],a[rel~="external"]){display:inline-flex;align-items:center;min-block-size:28px;box-sizing:border-box;vertical-align:middle}'
   ].join('\n') + '\n';
   const shortHash = createHash('sha256').update(targetCss, 'utf8').digest('hex').slice(0, 12);
   const targetCssName = 'curioid-interaction-targets.' + shortHash + '.css';
