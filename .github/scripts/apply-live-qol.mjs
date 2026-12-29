@@ -86,7 +86,140 @@ const cssPatch = [
   ''
 ].join('\n');
 let css = fs.readFileSync(cssPath, 'utf8');
-if (!css.includes('CURIOID live usability pass')) fs.writeFileSync(cssPath, css + '\n' + cssPatch);
+if (!css.includes('CURIOID live usability pass')) css += '\n' + cssPatch;
+const wordmarkTargetCss = [
+  '/* CURIOID_HEADER_WORDMARK_LINK_TARGET_V1 */',
+  '.topbar-identity{flex:0 0 auto!important;flex-basis:auto!important;width:max-content!important;max-width:max-content!important;min-width:0!important;color:var(--ink-muted)!important}',
+  '.topbar-identity:hover{color:inherit!important}',
+  '.topbar-identity-link{display:inline-flex!important;align-items:center;flex:0 0 auto!important;width:max-content!important;max-width:max-content!important;min-width:0!important;color:inherit!important;text-decoration:none!important;white-space:nowrap;cursor:pointer}',
+  '.topbar-identity-link:hover{color:var(--acid)!important}',
+].join('\n') + '\n';
+if (!css.includes('CURIOID_HEADER_WORDMARK_LINK_TARGET_V1')) css += '\n' + wordmarkTargetCss;
+fs.writeFileSync(cssPath, css, 'utf8');
+
+// Version the stylesheet after every output mutation so browsers and the
+// service worker cannot keep an earlier homepage click-target rule.
+const homepageIndexPath = path.join(dist, 'index.html');
+let homepageHtml = fs.readFileSync(homepageIndexPath, 'utf8');
+const cssVersion = createHash('sha256').update(css, 'utf8').digest('hex').slice(0, 16);
+const cssHrefPattern = /(href=["'])([^"']*\/homepage-refinement\.css)(?:\?v=[^"']*)?(["'])/i;
+if (!cssHrefPattern.test(homepageHtml)) throw new Error('Homepage refinement stylesheet URL is missing from index.html.');
+homepageHtml = homepageHtml.replace(cssHrefPattern, (whole, prefix, asset, suffix) =>
+  prefix + asset + '?v=' + cssVersion + suffix);
+
+// The sidebar creator destination remains exactly as recovered from the
+// legacy source. Only its visible and accessible label changes.
+const personalLinkPattern = /<a\b[^>]*class=["'][^"']*\bsidebar-personal-link\b[^"']*["'][^>]*>[\s\S]*?<\/a>/gi;
+let personalLinkCount = 0;
+homepageHtml = homepageHtml.replace(personalLinkPattern, anchor => {
+  personalLinkCount += 1;
+  const opening = anchor.match(/^<a\b[^>]*>/i)?.[0];
+  const href = opening?.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
+  if (!href || !/^https:\/\//i.test(href) || /\/curioid(?:\/|$)/i.test(href)) {
+    throw new Error('The original sidebar creator destination is not a valid external HTTPS URL.');
+  }
+  const closingIndex = anchor.toLowerCase().lastIndexOf('</a>');
+  const inner = anchor.slice(opening.length, closingIndex);
+  const externalIcon = inner.match(/<span\b(?=[^>]*\baria-hidden=["']true["'])[^>]*>[\s\S]*?<\/span>/i)?.[0] || '';
+  const nextOpening = opening.replace(/\baria-label\s*=\s*(["']).*?\1/i, 'aria-label="Visit the Creator."');
+  return nextOpening + 'Visit the Creator.' + (externalIcon ? ' ' + externalIcon : '') + '</a>';
+});
+if (personalLinkCount !== 1) throw new Error('Expected exactly one sidebar creator link on the homepage, found ' + personalLinkCount + '.');
+
+// The brand mark stays visually in the same position, but only the word
+// itself remains inside the anchor. The indicator dot and surrounding space
+// are ordinary, non-clickable header content.
+if (!homepageHtml.includes('data-curioid-wordmark-link-target="v1"')) {
+  const topbarPattern = /<a\b([^>]*\bclass=["'][^"']*\btopbar-identity\b[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi;
+  const topbarMatches = [...homepageHtml.matchAll(topbarPattern)];
+  if (topbarMatches.length !== 1) {
+    throw new Error('Expected one topbar wordmark anchor to narrow, found ' + topbarMatches.length + '.');
+  }
+  const match = topbarMatches[0];
+  const opening = '<a' + match[1] + '>';
+  const href = opening.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
+  const indicator = match[2].match(/<span\b[^>]*class=["'][^"']*\btopbar-indicator\b[^"']*["'][^>]*>[\s\S]*?<\/span>/i)?.[0];
+  const word = match[2].match(/<span\b[^>]*>\s*CURIOID\s*<\/span>/i)?.[0];
+  if (!href || !/\/curioid\/?$/i.test(href) || !indicator || !word) {
+    throw new Error('Topbar wordmark structure is not the expected CURIOID link.');
+  }
+  const indicatorTag = indicator.replace(/^<span\b([^>]*)>/i, (tag, attrs) =>
+    /\baria-hidden\s*=/.test(attrs) ? tag : '<span' + attrs + ' aria-hidden="true">');
+  const next = '<div class="topbar-identity" data-curioid-wordmark-link-target="v1">' +
+    indicatorTag + '<a class="topbar-identity-link" href="' + href +
+    '" aria-label="CURIOID home">' + word + '</a></div>';
+  homepageHtml = homepageHtml.slice(0, match.index) + next +
+    homepageHtml.slice(match.index + match[0].length);
+}
+if (/<a\b[^>]*class=["'][^"']*\btopbar-identity\b/i.test(homepageHtml)) {
+  throw new Error('Topbar still has a broad wordmark anchor after click-target repair.');
+}
+if (!homepageHtml.includes('class="topbar-identity-link"') ||
+    !homepageHtml.includes('data-curioid-wordmark-link-target="v1"') ||
+    !homepageHtml.includes('Visit the Creator.')) {
+  throw new Error('Homepage click-target or creator-label repair did not persist.');
+}
+fs.writeFileSync(homepageIndexPath, homepageHtml, 'utf8');
+
+// Supply the speculation-rules resource requested by the published response
+// header. Heavy standalone apps are excluded from speculative prefetching.
+const speculationRules = {
+  prefetch: [{
+    source: 'document',
+    where: {
+      and: [
+        { href_matches: '/curioid/*' },
+        { not: { href_matches: '/curioid/apps/*' } },
+        { not: { href_matches: '/curioid/games/*' } },
+      ],
+    },
+    eagerness: 'conservative',
+  }],
+};
+const speculationJson = JSON.stringify(speculationRules, null, 2) + '\n';
+for (const relativePath of ['speculationrules.json', 'curioid/speculationrules.json']) {
+  const output = path.join(dist, relativePath);
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  fs.writeFileSync(output, speculationJson, 'utf8');
+}
+const headersPath = path.join(dist, '_headers');
+let headersText = fs.readFileSync(headersPath, 'utf8');
+function addSpeculationHeaderRule(pattern) {
+  const lines = headersText.split(/\r?\n/);
+  const sections = [];
+  let active = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    if (!lines[index].trim() || lines[index].trimStart().startsWith('#')) continue;
+    if (!/^\s/.test(lines[index])) {
+      if (active) active.end = index;
+      active = { pattern: lines[index].trim(), start: index, end: lines.length };
+      sections.push(active);
+    }
+  }
+  const section = sections.filter(item => item.pattern === pattern).slice(-1)[0];
+  if (section) {
+    const required = {
+      'Content-Type': 'application/speculationrules+json',
+      'Cache-Control': 'public, max-age=300',
+    };
+    for (const [name, value] of Object.entries(required)) {
+      const currentIndex = lines.findIndex((line, index) =>
+        index > section.start && index < section.end && new RegExp('^\\s*' + name + '\\s*:', 'i').test(line));
+      if (currentIndex >= 0) lines[currentIndex] = '  ' + name + ': ' + value;
+      else lines.splice(section.end++, 0, '  ' + name + ': ' + value);
+    }
+  } else {
+    if (lines.length && lines[lines.length - 1].trim()) lines.push('');
+    lines.push(pattern, '  Content-Type: application/speculationrules+json', '  Cache-Control: public, max-age=300');
+  }
+  headersText = lines.join('\n');
+}
+addSpeculationHeaderRule('/speculationrules.json');
+addSpeculationHeaderRule('/curioid/speculationrules.json');
+fs.writeFileSync(headersPath, headersText, 'utf8');
+for (const relativePath of ['speculationrules.json', 'curioid/speculationrules.json']) {
+  if (!fs.statSync(path.join(dist, relativePath)).size) throw new Error('Speculation rules asset is empty: ' + relativePath);
+}
 
 // Cache versioned static assets first, while keeping HTML navigations
 // network-first. The cache key is derived from all shipped JS/CSS/fonts so a
