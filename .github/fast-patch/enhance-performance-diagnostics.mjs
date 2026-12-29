@@ -389,9 +389,9 @@ async function main() {
 
   // The Health Check is lazy-loaded from the Control Panel with a pinned digest
   // and a content-addressed URL version. Refresh both for the new module bytes.
-  if (!panel.includes('CURIOID_HEALTH_MODULE_SINGLE_FLIGHT_V1')) throw new Error('Lazy Health Check loader is missing its single-flight request guard.');
   const healthBytes = await fs.readFile(healthPath);
   let panel = await fs.readFile(panelPath, 'utf8');
+  if (!panel.includes('CURIOID_HEALTH_MODULE_SINGLE_FLIGHT_V1')) throw new Error('Lazy Health Check loader is missing its single-flight request guard.');
   const panelIntegrity = /script\.integrity\s*=\s*(['"])sha384-[A-Za-z0-9+/=]+\1/g;
   const panelVersion = /url\.searchParams\.set\(\s*(['"])v\1\s*,\s*(['"])[a-f0-9]{16}\2\s*\)/g;
   if ([...panel.matchAll(panelIntegrity)].length !== 1) throw new Error('Expected exactly one Health Check SRI pin in the lazy loader.');
