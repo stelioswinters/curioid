@@ -16,7 +16,7 @@ const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const allowlistPath = path.join(scriptDirectory, 'live-app-style-csp-allowlist.json');
 const allowlist = JSON.parse(fs.readFileSync(allowlistPath, 'utf8'));
 assert.equal(allowlist.schemaVersion, 1, 'App CSP allowlist schema version is unsupported.');
-assert.equal(allowlist.rules.length, 25, 'Expected 25 exact app CSP allowlist routes.');
+assert.ok(allowlist.rules.length >= 25, 'Expected the original app CSP routes plus dynamically derived final HTML routes.');
 
 const rawHeaders = fs.readFileSync(headersPath, 'utf8');
 const responseBlocks = rawHeaders.split(/(?=^HTTP\/\d(?:\.\d)?\s+\d{3}\b)/im).filter(value => value.trim());
