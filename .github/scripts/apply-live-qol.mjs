@@ -493,8 +493,10 @@ editOutput('apps/espen-pro/index.html', html => {
   return next;
 }, 'Espen Pro accessibility');
 
-injectAppStyle('apps/doors98/index.html',
-  '.sandbox-preview-toolbar>span,.sandbox-safety-note{color:#35473b!important}');
+injectAppStyle('apps/doors98/index.html', [
+  '.sandbox-preview-toolbar>span,.sandbox-safety-note{color:#35473b!important}',
+  '.d98-taskbar-status,.d98-clock{color:#35473b!important}'
+].join('\\n'));
 
 // Threshold uses a shadow root, so a page-level selector cannot reach its text.
 editOutput('generated/threshold.js', source =>
