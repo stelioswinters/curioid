@@ -94,6 +94,8 @@ const requiredHealthMarkers = [
   'CURIOID_DIAGNOSTICS_BATCHING_V1',
   'CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1',
   'CURIOID_DEEP_DIAGNOSTICS_V1',
+  'CURIOID_VISIBILITY_AND_REACHABILITY_V1',
+  'CURIOID_APP_DEPENDENCY_AUDIT_V1',
 ];
 const missingHealthMarkers = requiredHealthMarkers.filter(marker => !healthSource.includes(marker));
 if (missingHealthMarkers.length) {
@@ -108,12 +110,22 @@ for (const requiredEvidence of [
   'completed image loads are broken',
   'with >=50 ms main-thread blocking',
   'forced layout)',
+  'Unexpected hidden or unreachable controls',
+  'Visible interactive target occlusion',
+  'Per-app script and stylesheet dependency delivery',
+  'Health Check single-load and duplicate asset evidence',
+  'safe-area CSS variables:',
 ]) {
   if (!healthSource.includes(requiredEvidence)) {
     throw new Error('Built Health Check module is missing performance evidence: ' + requiredEvidence);
   }
 }
 
+if (!panelSource.includes('CURIOID_HEALTH_MODULE_SINGLE_FLIGHT_V1')) throw new Error('Lazy Health Check loader is missing its single-flight request guard.');
+if (!panelSource.includes('Download health report') || panelSource.includes('Download failure report')) throw new Error('Site Control Panel does not use the requested Download health report label.');
+if (!pageSource.includes('Download health report') || pageSource.includes('Download TXT report')) throw new Error('Control Panel dialog report link does not use the Download health report label.');
+if (!healthSource.includes('curioid-health-report-') || healthSource.includes('curioid-health-check-')) throw new Error('Health report download filename was not normalized.');
+if (!healthSource.includes('visibilityAudit: window.__CURIOID_HEALTH_V2_VISIBILITY_AUDIT || null') || !healthSource.includes('appAssetAudit: window.__CURIOID_HEALTH_V2_APP_ASSET_SUMMARY || null')) throw new Error('Downloaded Health Report omits visibility or app asset evidence.');
 const panelHealthSri = mustMatch(
   panelSource,
   /script\.integrity\s*=\s*['"](sha(?:256|384)-[A-Za-z0-9+/]+={0,2})['"]/i,
