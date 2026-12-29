@@ -935,18 +935,11 @@ const metricRows = report.samples.map(sample => {
     (m.sameOriginTransferBytes ?? 'n/a') + ' | ' + (m.longTaskCount ?? 'n/a') + ' |';
 });
 const health = report.health;
-const expectedCspViolations = diagnostics.cspViolations.filter(item =>
-  item.page === 'health-check' &&
-  item.disposition !== 'report' &&
-  item.effectiveDirective === 'script-src' &&
-  item.blockedURI === 'wasm-eval',
-);
 const reportOnlyCspViolations = diagnostics.cspViolations.filter(item =>
   item.disposition === 'report',
 );
 const unexpectedCspViolations = diagnostics.cspViolations.filter(item =>
-  item.disposition !== 'report' &&
-  !expectedCspViolations.includes(item),
+  item.disposition !== 'report',
 );
 const warningRows = health?.summary
   ? health.warnings.map(item =>
@@ -1064,7 +1057,7 @@ const lines = [
   '',
   '- Console errors: ' + diagnostics.consoleErrors.length,
   '- Stillwater CSP violation events: ' + diagnostics.cspViolations.filter(item => item.page === 'stillwater-desktop').length,
-  '- Expected strict-CSP WebAssembly canary events: ' + expectedCspViolations.length,
+  '- Enforced CSP violations: ' + unexpectedCspViolations.length,
   '- Report-only CSP events (reported, not enforced): ' + reportOnlyCspViolations.length,
   '- Unexpected enforced CSP violations: ' + unexpectedCspViolations.length,
   '- All CSP events: ' + diagnostics.cspViolations.length,
