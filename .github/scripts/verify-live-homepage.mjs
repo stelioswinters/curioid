@@ -71,7 +71,8 @@ checks.push(['creator sidebar label is exactly Visit the Creator.', personalLink
 const wordmarkWrapper = html.match(/<div\b(?=[^>]*class=["'][^"']*\btopbar-identity\b[^"']*["'])[^>]*>[\s\S]*?<\/div>/i)?.[0] || '';
 const wordmarkAnchor = wordmarkWrapper.match(/<a\b(?=[^>]*class=["'][^"']*\btopbar-identity-link\b[^"']*["'])[^>]*>[\s\S]*?<\/a>/i)?.[0] || '';
 const wordmarkText = wordmarkAnchor.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-const broadWordmarkAnchor = /<a\b[^>]*class=["'][^"']*\btopbar-identity\b/i.test(html);
+const broadWordmarkAnchor = [...html.matchAll(/<a\b[^>]*\bclass=["']([^"']*)["'][^>]*>/gi)]
+  .some(match => match[1].split(/\s+/).includes('topbar-identity'));
 checks.push(['only the CURIOID word is inside the homepage link', Boolean(wordmarkWrapper && wordmarkAnchor && wordmarkText === 'CURIOID' && !broadWordmarkAnchor)]);
 
 const outputDirectory = path.dirname(htmlPath);
