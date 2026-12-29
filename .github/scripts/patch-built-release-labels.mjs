@@ -10,28 +10,19 @@ if (!fs.existsSync(packagePath)) throw new Error('Production package.json is mis
 const pkg = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
 const version = String(pkg.version || '');
 assert.match(version, /^\d+\.\d+\.\d+$/, 'Production package version must be semantic.');
+const releaseMarkerValue = 'v' + version;
 const currentPageLabel = 'CURIOID v' + version;
 const currentControlLabel = 'CURIOID / WEBSITE CONTROL v' + version;
-
-// Match the version token across any markup or whitespace between the brand and version.
-const releaseLabelPattern = /CURIOID[\s\S]{0,4096}?v(\d+\.\d+\.\d+)/gi;
+const releaseLabelPattern = /CURIOID[\s\S]{0,4096}?v\d+\.\d+\.\d+/gi;
 const visibleLabelPattern = /CURIOID\s*\/\s*WEBSITE CONTROL\s+v\d+\.\d+\.\d+|CURIOID v\d+\.\d+\.\d+/gi;
-const currentVisibleLabelPattern = new RegExp(
-  'CURIOID\\s*(?:/\\s*WEBSITE\\s+CONTROL)?\\s+v' +
-    version.replace(/[.*+?^\${}()|[\\]\\\\]/g, '\\\\$&'),
-  'i',
-);
 
 function collectHtml(directory, files = []) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) {
-      // HYPNOGRAFT is a separate offline app whose worker pins its exact index bytes.
-      // Keep its application-owned release marker and hash-protected shell untouched.
       if (path.resolve(directory) === dist && entry.name === 'hypnograft') continue;
       collectHtml(absolute, files);
-    }
-    else if (entry.isFile() && /\.html?$/i.test(entry.name)) {
+    } else if (entry.isFile() && /\.html?$/i.test(entry.name)) {
       if (path.relative(dist, absolute).split(path.sep).join('/') === 'duo.html') continue;
       files.push(absolute);
     }
@@ -53,16 +44,9 @@ const files = collectHtml(dist);
 let updatedFiles = 0;
 let updatedLabels = 0;
 const stale = [];
-
-// Some legacy page footers are injected independently of the Astro layout.
-// Stamp the visible homepage footer when it is genuinely absent, but do not
-// duplicate a label merely because its text is split across nested spans.
 const homepagePath = path.join(dist, 'index.html');
 let homepage = fs.readFileSync(homepagePath, 'utf8');
-visibleLabelPattern.lastIndex = 0;
-const homepageHasAnyReleaseLabel = visibleLabelPattern.test(visibleText(homepage));
-visibleLabelPattern.lastIndex = 0;
-if (!homepageHasAnyReleaseLabel) {
+if (!visibleLabelPattern.test(visibleText(homepage))) {
   const footerClose = homepage.lastIndexOf('</footer>');
   assert.ok(footerClose >= 0, 'Homepage footer is missing; cannot stamp the current visible release label.');
   const labelMarkup = '<small class="site-footer-version">' + currentControlLabel + '</small>';
@@ -71,24 +55,18 @@ if (!homepageHasAnyReleaseLabel) {
   updatedFiles += 1;
   updatedLabels += 1;
 }
+visibleLabelPattern.lastIndex = 0;
 
 for (const file of files) {
   const original = fs.readFileSync(file, 'utf8');
   let localUpdates = 0;
-  const updated = original.replace(releaseLabelPattern, (whole, oldVersion) => {
-    if (oldVersion === version) return whole;
+  const updated = original.replace(releaseLabelPattern, whole => {
+    const match = whole.match(/v\d+\.\d+\.\d+/i);
+    if (!match || match[0] === 'v' + version) return whole;
     const normalized = whole.replace(/v\d+\.\d+\.\d+/i, 'v' + version);
-    if (normalized === whole) {
-      throw new Error('Matched stale release label but could not replace its version token in ' +
-        path.relative(dist, file).split(path.sep).join('/') + ': ' + whole);
-    }
     localUpdates += 1;
     return normalized;
   });
-  if (localUpdates > 0 && updated === original) {
-    throw new Error('Release-label scan counted stale labels but did not change file contents: ' +
-      path.relative(dist, file).split(path.sep).join('/'));
-  }
   if (updated !== original) {
     fs.writeFileSync(file, updated, 'utf8');
     updatedFiles += 1;
@@ -102,12 +80,12 @@ for (const file of files) {
   }
 }
 
-
 const appManifestPath = path.join(dist, 'app-thumbnails', 'manifest.json');
 if (fs.existsSync(appManifestPath)) {
   const appManifest = JSON.parse(fs.readFileSync(appManifestPath, 'utf8'));
   assert.ok(Array.isArray(appManifest) && appManifest.length === 58,
     'The final app manifest must contain exactly 58 catalogue entries before app release markers are stamped.');
+
   const appPages = new Map();
   for (const app of appManifest) {
     assert.ok(app && typeof app.id === 'string' && typeof app.route === 'string',
@@ -126,20 +104,16 @@ if (fs.existsSync(appManifestPath)) {
   }
 
   let appMarkerUpdates = 0;
-  for (const [page] of appPages) {
+  for (const page of appPages.keys()) {
     const original = fs.readFileSync(page, 'utf8');
     const markerMatch = original.match(/<meta\b(?=[^>]*\bname\s*=\s*(["'])curioid-release\1)[^>]*>/i);
-    let updated = original;
-    const releaseMarkerValue = 'v' + version;
     const canonicalMarker = '<meta name="curioid-release" content="' + releaseMarkerValue + '">';
+    let updated = original;
     if (markerMatch) {
-      let nextTag = markerMatch[0];
       const contentAttribute = /\bcontent\s*=\s*(["'])[^"']*\1/i;
-      if (contentAttribute.test(nextTag)) {
-        nextTag = nextTag.replace(contentAttribute, (_match, quote) => 'content=' + quote + releaseMarkerValue + quote);
-      } else {
-        nextTag = nextTag.replace(/\/?>$/, ' content="' + releaseMarkerValue + '">');
-      }
+      const nextTag = contentAttribute.test(markerMatch[0])
+        ? markerMatch[0].replace(contentAttribute, (_match, quote) => 'content=' + quote + releaseMarkerValue + quote)
+        : markerMatch[0].replace(/\/?>$/, ' content="' + releaseMarkerValue + '">');
       updated = original.replace(markerMatch[0], nextTag);
     } else {
       const head = original.match(/<head\b[^>]*>/i);
@@ -159,32 +133,78 @@ if (fs.existsSync(appManifestPath)) {
   }
   console.log('App release metadata verified: ' + appManifest.length + ' catalogue routes mapped to ' +
     appPages.size + ' compiled app HTML shells; ' + appMarkerUpdates + ' marker(s) inserted or refreshed for ' + version + '.');
-const appAccessibilityCss = "/* CURIOID_APP_ACCESSIBILITY_OVERRIDES_V1: app accessibility repairs verified by the 58-app live audit. */\nhtml body footer > span { color: #b7c2ba !important; }\nhtml body .sandbox-document-picker,\nhtml body .sandbox-document-picker *,\nhtml body .sandbox-title-field,\nhtml body .sandbox-title-field *,\nhtml body .sandbox-editor,\nhtml body .sandbox-editor * { color: #354a38 !important; }\nhtml body .dream-map-heading > small { color: #bcb9c9 !important; }\nhtml body .ritual-hint { color: #b5bdb3 !important; }\nhtml body button[aria-label*=\", step \"] {\n  box-sizing: border-box !important;\n  min-height: 28px !important;\n  padding-block: 5px !important;\n  margin-block: 3px !important;\n  touch-action: manipulation;\n}\n";
+}
+
+const appAccessibilityCss = [
+  '/* CURIOID_APP_ACCESSIBILITY_OVERRIDES_V1: app accessibility repairs verified by the 58-app live audit. */',
+  'html body footer > span { color: #b7c2ba !important; }',
+  'html body .sandbox-document-picker,',
+  'html body .sandbox-document-picker *,',
+  'html body .sandbox-title-field,',
+  'html body .sandbox-title-field *,',
+  'html body .sandbox-editor,',
+  'html body .sandbox-editor * { color: #354a38 !important; }',
+  'html body .dream-map-heading > small { color: #bcb9c9 !important; }',
+  'html body .ritual-hint { color: #b5bdb3 !important; }',
+  'html body button[aria-label*=", step "] {',
+  '  box-sizing: border-box !important;',
+  '  min-height: 28px !important;',
+  '  padding-block: 5px !important;',
+  '  margin-block: 3px !important;',
+  '  touch-action: manipulation;',
+  '}',
+  '',
+].join('\n');
+
 const appAccessibilityCssPath = path.join(dist, 'curioid-accessibility-overrides.css');
 fs.writeFileSync(appAccessibilityCssPath, appAccessibilityCss, 'utf8');
 const appAccessibilitySri = 'sha384-' + createHash('sha384').update(appAccessibilityCss, 'utf8').digest('base64');
 const appAccessibilityVersion = createHash('sha256').update(appAccessibilityCss, 'utf8').digest('hex').slice(0, 16);
-const appAccessibilityLink = '<link rel="stylesheet" data-curioid-accessibility-overrides="v1" href="/curioid/curioid-accessibility-overrides.css?v=' + appAccessibilityVersion + '" integrity="' + appAccessibilitySri + '" crossorigin="anonymous">';
+const appAccessibilityLink = '<link rel="stylesheet" data-curioid-accessibility-overrides="v1" href="/curioid/curioid-accessibility-overrides.css?v=' +
+  appAccessibilityVersion + '" integrity="' + appAccessibilitySri + '" crossorigin="anonymous">';
 let appAccessibilityPages = 0;
+
 for (const file of files) {
   const relative = path.relative(dist, file).split(path.sep).join('/');
   if (!relative.startsWith('apps/') || !relative.endsWith('/index.html')) continue;
   const original = fs.readFileSync(file, 'utf8');
   const existing = original.match(/<link\b(?=[^>]*\bdata-curioid-accessibility-overrides\s*=\s*(["'])v1\1)[^>]*>/i);
   let updated = original;
-  if (existing) updated = original.replace(existing[0], appAccessibilityLink);
-  else {
+  if (existing) {
+    updated = original.replace(existing[0], appAccessibilityLink);
+  } else {
     const head = original.match(/<head\b[^>]*>/i);
     assert.ok(head, 'App HTML page has no head element for accessibility stylesheet: ' + relative);
     updated = original.replace(head[0], head[0] + appAccessibilityLink);
   }
   assert.ok(updated.includes(appAccessibilityLink), 'Accessibility stylesheet was not linked into ' + relative);
   if (updated !== original) fs.writeFileSync(file, updated, 'utf8');
-  appAccessibilityPages++;
+  appAccessibilityPages += 1;
 }
-assert.ok(appAccessibilityPages >= 57, 'Expected the shared accessibility stylesheet on all compiled app pages; found ' + appAccessibilityPages + '.');
-console.log('App accessibility overrides installed with SRI on ' + appAccessibilityPages + ' HTML shells; asset=' + appAccessibilityVersion + '.');
+if (fs.existsSync(appManifestPath)) {
+  assert.ok(appAccessibilityPages >= 57,
+    'Expected the shared accessibility stylesheet on all compiled app pages; found ' + appAccessibilityPages + '.');
+}
+console.log('App accessibility overrides installed with SRI on ' + appAccessibilityPages +
+  ' HTML shells; asset=' + appAccessibilityVersion + '.');
 
+assert.deepEqual(stale, [], 'Stale release labels remain in compiled HTML: ' + stale.join('; '));
+
+const required = [
+  'index.html',
+  'apps/dark-looper/index.html',
+  'apps/sound-garden/index.html',
+  'games/stratum-v.html',
+];
+for (const relative of required) {
+  const absolute = path.join(dist, relative);
+  assert.ok(fs.existsSync(absolute), 'Required versioned production page is missing: ' + relative);
+  const html = fs.readFileSync(absolute, 'utf8');
+  const text = visibleText(html);
+  assert.ok(
+    text.includes(currentPageLabel) || text.includes(currentControlLabel),
+    'Required production page does not visibly display the current release label: ' + relative,
+  );
 }
 
 console.log('Compiled release labels normalized: ' + updatedLabels + ' stale labels updated in ' +
