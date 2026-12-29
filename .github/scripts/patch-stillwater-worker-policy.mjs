@@ -179,6 +179,36 @@ for (let index = 0; index < headerLines.length; index += 1) {
 }
 if (!rootStyleHeaderUpdated) throw new Error('Global /* _headers CSP has no Content-Security-Policy directive.');
 fs.writeFileSync(headersPath, headerLines.join('\n'), 'utf8');
+
+// The edge policy was exported before this route-specific style pass. Re-read
+// the final global CSP from _headers now, so the Worker policy cannot discard
+// exact inline-script hashes added by patch-inline-script-csp.mjs.
+const finalRootHeaderCsp = (() => {
+  let activePattern = '';
+  for (const rawLine of headerLines) {
+    if (!rawLine.trim() || rawLine.trimStart().startsWith('#')) continue;
+    if (!/^\\s/.test(rawLine)) {
+      activePattern = rawLine.trim();
+      continue;
+    }
+    if (activePattern !== '/*') continue;
+    const match = rawLine.match(/^\\s*Content-Security-Policy\\s*:\\s*(.*)$/i);
+    if (match) return match[1].trim();
+  }
+  return '';
+})();
+if (!finalRootHeaderCsp) throw new Error('Final global _headers CSP could not be re-read after Stillwater policy sealing.');
+const finalScriptDirective = finalRootHeaderCsp.split(';').map(value => value.trim()).find(value => value.split(/\\s+/, 1)[0].toLowerCase() === 'script-src');
+if (!finalScriptDirective) throw new Error('Final global _headers CSP has no script-src directive.');
+if (/script-src(?:-elem)?[^;]*'unsafe-inline'|script-src(?:-elem)?[^;]*'unsafe-eval'/i.test(finalRootHeaderCsp)) {
+  throw new Error('Final global _headers CSP must remain free of unsafe-inline and unsafe-eval.');
+}
+const finalScriptSourceTokens = finalScriptDirective.split(/\\s+/).slice(1);
+if (!finalScriptSourceTokens.length) throw new Error('Final global _headers script-src directive is empty.');
+globalCsp = finalRootHeaderCsp;
+globalRule.headers['Content-Security-Policy'] = finalRootHeaderCsp;
+console.log('Synchronized edge-policy global CSP with the final _headers script-src (' +
+  finalScriptSourceTokens.filter(token => token.startsWith("'sha256-")).length + ' exact script hashes).');
 console.log('Added ' + rootStyleHeaderAdditions + ' exact Stillwater style hash(es) to the global _headers CSP.');
 
 const htmlTargets = [
