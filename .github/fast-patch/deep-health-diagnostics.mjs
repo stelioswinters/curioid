@@ -96,7 +96,7 @@ export function applyDeepDiagnosticCoverage(source) {
     "",
     "      /* CURIOID_APP_DEPENDENCY_AUDIT_V1 */",
     "      /* CURIOID_APP_DEPENDENCY_AUDIT_V2_FULL_SAMPLE */",
-    "      await run('Deep catalogue delivery cross-check', () => {",
+    "      await run('Full catalogue route and thumbnail delivery', () => {",
     "        const summary = window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY;",
     "        if (!Array.isArray(curioidDeepCatalogue) || curioidDeepCatalogue.length !== 58 || !summary || !Array.isArray(summary.entries) || summary.expected !== 58) return { ok:false, warning:true, detail:'The primary 58-app catalogue matrix did not provide complete evidence. No duplicate route, thumbnail or dependency requests were issued.' };",
     "        const entries = summary.entries;",
