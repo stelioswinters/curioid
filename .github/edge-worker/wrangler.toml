@@ -7,3 +7,19 @@ routes = [
   { pattern = "stelioswinters.com/curioid", zone_name = "stelioswinters.com" },
   { pattern = "stelioswinters.com/curioid/*", zone_name = "stelioswinters.com" },
 ]
+
+# Sample a small fraction of requests while preserving enough edge
+# evidence to diagnose release-marker and security-policy failures.
+# Query strings are removed from stored URLs for privacy.
+[observability]
+enabled = true
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+head_sampling_rate = 0.1
+persist = true
+
+[observability.issues]
+enabled = true
