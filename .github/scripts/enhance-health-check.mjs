@@ -982,66 +982,46 @@ if (!panel.includes(panelSingleFlightMarker)) {
 }
 
 function applyDiagnosticWarningPrecisionPatch() {
-  const bt = String.fromCharCode(96);
-  const crossOriginBefore = [
+  function replaceNamedRunCheck(label, replacementLines, reason) {
+    const pattern = new RegExp(
+      "^[\\t ]*await run\\('" + label + "',[\\s\\S]*?^[\\t ]*\\}, '[^']+'\\);",
+      'gm',
+    );
+    const matches = [...health.matchAll(pattern)];
+    if (matches.length !== 1) {
+      throw new Error(reason + ': expected exactly one run check named "' + label + '", found ' + matches.length);
+    }
+    health = health.replace(pattern, replacementLines.join(String.fromCharCode(10)));
+  }
+
+  replaceNamedRunCheck('Cross-origin script policy', [
     "      await run('Cross-origin script policy', () => {",
     "        const origins = new Set([...document.scripts].filter(item => item.src).map(item => { try { const url = new URL(item.src); return /^https?:$/.test(url.protocol) ? url.origin : null; } catch { return null; } }).filter(origin => origin && origin !== location.origin));",
-    "        return { ok: origins.size === 0, warning: origins.size > 0, detail: " + bt + "${origins.size} third-party script origin(s) are loaded: ${[...origins].slice(0, 5).join(', ')}." + bt + " : 'All external script URLs are same-origin.' };",
-    "      }, 'Security');",
-  ].join('\n');
-  const crossOriginAfter = [
-    "      await run('Cross-origin script policy', () => {",
-    "        const origins = new Set([...document.scripts].filter(item => item.src).map(item => { try { const url = new URL(item.src); return /^https?:$/.test(url.protocol) ? url.origin : null; } catch { return null; } }).filter(origin => origin && origin !== location.origin));",
-    "        const expectedInfrastructure = new Set(['https://static.cloudflareinsights.com']);",
-    "        const approved = [...origins].filter(origin => expectedInfrastructure.has(origin));",
-    "        const unapproved = [...origins].filter(origin => !expectedInfrastructure.has(origin));",
-    "        const policyText = String(headerValue('content-security-policy') || '') + ';' + (document.querySelector('meta[http-equiv]')?.content || '');",
-    "        const policyAllowsCloudflare = /(?:^|;)\s*(?:script-src|script-src-elem)\s+[^;]*https:\/\/static\.cloudflareinsights\.com(?:\s|;|$)/i.test(policyText);",
+    "        const approvedInfrastructure = new Set(['https://static.cloudflareinsights.com']);",
+    "        const approved = [...origins].filter(origin => approvedInfrastructure.has(origin));",
+    "        const unapproved = [...origins].filter(origin => !approvedInfrastructure.has(origin));",
+    "        const policyText = String(headerValue('content-security-policy') || '') + ';' + [...document.querySelectorAll('meta[http-equiv]')].filter(meta => (meta.httpEquiv || '').toLowerCase() === 'content-security-policy').map(meta => meta.content).join(';');",
+    "        const policyAllowsCloudflare = /(?:^|;)\\s*(?:script-src|script-src-elem)\\s+[^;]*https:\\/\\/static\\.cloudflareinsights\\.com(?:\\s|;|$)/i.test(policyText);",
     "        const policyMismatch = approved.length > 0 && !policyAllowsCloudflare;",
     "        const ok = unapproved.length === 0 && !policyMismatch;",
-    "        const detail = origins.size + ' third-party script origin(s) observed; ' + approved.length + ' expected Cloudflare RUM origin(s) explicitly authorised by CSP; ' + unapproved.length + ' unapproved origin(s).' + (policyMismatch ? ' Cloudflare RUM is not listed in the active CSP.' : '') + (unapproved.length ? ' Unapproved: ' + unapproved.join(', ') + '.' : '');",
+    "        const detail = origins.size + ' third-party script origin(s) observed; ' + approved.length + ' approved Cloudflare telemetry origin(s) authorised by CSP; ' + unapproved.length + ' unapproved origin(s).' + (policyMismatch ? ' Cloudflare telemetry is not listed in the active CSP.' : '') + (unapproved.length ? ' Unapproved: ' + unapproved.join(', ') + '.' : '');",
     "        return { ok, warning: !ok, detail };",
     "      }, 'Security');",
-  ].join('\n');
-  health = one(health, crossOriginBefore, crossOriginAfter, 'classify approved Cloudflare telemetry and flag only unapproved script origins');
+  ], 'classify approved Cloudflare telemetry and flag only unapproved script origins');
 
-  const webGpuBefore = [
+  replaceNamedRunCheck('WebGPU adapter discovery', [
     "      await run('WebGPU adapter discovery', async () => {",
-    "        if (!navigator.gpu?.requestAdapter) return { ok: false, warning: true, detail: 'WebGPU is not exposed. WebGL and CPU fallbacks remain available.' };",
+    "        if (!navigator.gpu?.requestAdapter) return { ok: true, warning: false, detail: 'WebGPU is optional and is not exposed in this browser; no active CURIOID route requires it. WebGL and CPU fallbacks remain available.' };",
     "        const adapter = await navigator.gpu.requestAdapter();",
-    "        return { ok: Boolean(adapter), warning: !adapter, detail: adapter ? 'WebGPU returned a usable adapter; no device was created and no compute job was submitted.' : 'WebGPU is exposed, but the browser returned no usable adapter. This does not disable WebGL or CPU rendering.' };",
-    "      }, 'Graphics');",
-  ].join('\n');
-  const webGpuAfter = [
-    "      await run('WebGPU adapter discovery', async () => {",
-    "        if (!navigator.gpu?.requestAdapter) return { ok: true, warning: false, detail: 'WebGPU is optional and is not exposed in this browser; no active CURIOID route declares it as a requirement. WebGL and CPU fallbacks remain available.' };",
-    "        let adapter = null, adapterError = '';",
-    "        try { adapter = await navigator.gpu.requestAdapter(); } catch (error) { adapterError = safeError(error); }",
     "        return adapter",
     "          ? { ok: true, warning: false, detail: 'WebGPU returned a usable adapter; no device was created and no compute job was submitted.' }",
-    "          : { ok: true, warning: false, detail: 'The browser exposed WebGPU but did not provide a usable adapter; no active CURIOID route declares WebGPU as a requirement, and WebGL/CPU fallbacks remain available.' + (adapterError ? ' Adapter request: ' + adapterError : '') };",
+    "          : { ok: true, warning: false, detail: 'The browser exposed WebGPU but returned no usable adapter; no active CURIOID route requires WebGPU, and WebGL/CPU fallbacks remain available.' };",
     "      }, 'Graphics');",
-  ].join('\n');
-  health = one(health, webGpuBefore, webGpuAfter, 'treat optional WebGPU absence as a supported fallback');
+  ], 'treat optional WebGPU absence as a supported fallback');
 
-  const wasmBefore = [
+  replaceNamedRunCheck('WebAssembly compile canary', [
     "      await run('WebAssembly compile canary', async () => {",
-    "        if (!WebAssembly?.compile) return { ok: false, warning: true, detail: 'WebAssembly is not exposed.' };",
-    "        try {",
-    "          const module = await WebAssembly.compile(new Uint8Array([0,97,115,109,1,0,0,0]));",
-    "          return { ok: module instanceof WebAssembly.Module, warning: false, detail: 'A minimal empty WebAssembly module compiled successfully.' };",
-    "        } catch (error) {",
-    "          const detail = safeError(error);",
-    "          const policyBlocked = /content security policy|unsafe-eval|wasm-unsafe-eval|violates the following/i.test(detail);",
-    "          return { ok: false, warning: policyBlocked, detail: policyBlocked",
-    "            ? " + bt + "WebAssembly compilation is blocked by the page's security policy. This is a deliberate capability restriction; JavaScript, WebGL and CPU fallbacks remain available. ${detail}" + bt,
-    "            : " + bt + "WebAssembly compilation failed: ${detail}" + bt + " };",
-    "        }",
-    "      }, 'Browser APIs');",
-  ].join('\n');
-  const wasmAfter = [
-    "      await run('WebAssembly compile canary', async () => {",
-    "        if (!WebAssembly?.compile) return { ok: true, warning: false, detail: 'WebAssembly is unavailable in this browser; it is an optional runtime capability and the site retains JavaScript, WebGL and CPU fallbacks.' };",
+    "        if (!WebAssembly?.compile) return { ok: true, warning: false, detail: 'WebAssembly is unavailable in this browser; it is optional and JavaScript, WebGL and CPU fallbacks remain available.' };",
     "        try {",
     "          const module = await WebAssembly.compile(new Uint8Array([0,97,115,109,1,0,0,0]));",
     "          return { ok: module instanceof WebAssembly.Module, warning: false, detail: 'A minimal empty WebAssembly module compiled successfully.' };",
@@ -1053,34 +1033,35 @@ function applyDiagnosticWarningPrecisionPatch() {
     "            : 'WebAssembly compilation failed outside the expected CSP restriction: ' + detail };",
     "        }",
     "      }, 'Browser APIs');",
-  ].join('\n');
-  health = one(health, wasmBefore, wasmAfter, 'classify intentional strict-CSP WebAssembly restriction and retain genuine failures');
+  ], 'classify intentional strict-CSP WebAssembly restriction and retain genuine failures');
 
-  const duplicateBefore = [
+  replaceNamedRunCheck('Observed Content Security Policy violations', [
+    "      await run('Observed Content Security Policy violations', () => {",
+    "        /* CURIOID_CSP_REPORT_ONLY_CLASSIFICATION_V1 */",
+    "        const enforced = CSP_VIOLATIONS.filter(item => item.disposition !== 'report');",
+    "        const reportOnly = CSP_VIOLATIONS.length - enforced.length;",
+    "        const examples = enforced.slice(0, 8).map(item => item.directive + ' (' + item.disposition + ', ' + (item.blocked || 'blocked source hidden') + ')').join('; ');",
+    "        return {",
+    "          ok: enforced.length === 0,",
+    "          warning: enforced.length > 0,",
+    "          detail: enforced.length ? enforced.length + ' enforced CSP violation event(s): ' + examples + '. ' + reportOnly + ' report-only event(s) were recorded separately and did not block execution.' : 'No enforced CSP blocks observed in this session. ' + reportOnly + ' report-only CSP event(s) were recorded (reported but not blocked).',",
+    "        };",
+    "      }, 'Security');",
+  ], 'classify report-only CSP telemetry separately from enforced violations');
+
+  replaceNamedRunCheck('Health Check single-load and duplicate asset evidence', [
     "      await run('Health Check single-load and duplicate asset evidence', () => {",
+    "        /* CURIOID_HEALTH_RESOURCE_INITIATOR_AUDIT_V1 */",
     "        const entries = performance.getEntriesByType('resource').filter(item => { try { return new URL(item.name,location.href).pathname.endsWith('/runtime/diagnostics/health-check.js'); } catch { return false; } });",
+    "        const scriptEntries = entries.filter(item => item.initiatorType === 'script');",
+    "        const integrityFetchEntries = entries.filter(item => item.initiatorType === 'fetch');",
     "        const loaderCount = Number(window.__CURIOID_HEALTH_MODULE_LOADS || 0);",
-    "        const duplicate = entries.length>1 || loaderCount>1;",
-    "        return {ok:!duplicate,warning:duplicate,detail:entries.length+' Health Check resource timing entry/entries observed; lazy loader executions='+loaderCount+'. '+(duplicate?'Duplicate module requests were observed; inspect the Control Panel single-flight loader and resource initiators.':'No duplicate Health Check module request was observed in this page-load sample.')};",
-    "      }, 'Assets');",
-  ].join('\n');
-  const duplicateAfter = [
-    "      await run('Health Check single-load and duplicate asset evidence', () => {",
-    "        const entries = performance.getEntriesByType('resource').filter(item => { try { return new URL(item.name,location.href).pathname.endsWith('/runtime/diagnostics/health-check.js'); } catch { return false; } });",
-    "        const transferred = entries.filter(item => Number(item.transferSize) > 0);",
-    "        const loaderCount = Number(window.__CURIOID_HEALTH_MODULE_LOADS || 0);",
-    "        const duplicate = loaderCount > 1 || transferred.length > 1;",
-    "        const cacheOnly = Math.max(0, entries.length - transferred.length);",
-    "        const detail = entries.length + ' resource timing entry/entries; ' + transferred.length + ' transferred response(s); lazy module executions=' + loaderCount + '; cache-only/reused entries=' + cacheOnly + '. Integrity verification may inspect existing cached bytes and is not a second script execution or network download.';",
+    "        const duplicate = loaderCount > 1 || scriptEntries.length > 1;",
+    "        window.__CURIOID_HEALTH_MODULE_RESOURCE_AUDIT = {total:entries.length,scriptLoads:scriptEntries.length,integrityFetches:integrityFetchEntries.length,loaderExecutions:loaderCount,initiators:entries.map(item => item.initiatorType || 'unknown')};",
+    "        const detail = entries.length + ' resource timing entry/entries: ' + scriptEntries.length + ' script load(s), ' + integrityFetchEntries.length + ' explicit integrity fetch(es); lazy module executions=' + loaderCount + '. The explicit integrity fetch verifies bytes and is not a second script execution. ' + (duplicate ? 'Multiple script loads or loader executions were observed.' : 'No duplicate script execution was observed.');",
     "        return {ok:!duplicate,warning:duplicate,detail};",
     "      }, 'Assets');",
-  ].join('\n');
-  health = one(health, duplicateBefore, duplicateAfter, 'distinguish module execution/network duplication from cached integrity inspection');
-
-  // The full 58-app catalogue currently exposes more than 64 unique local
-  // script/stylesheet dependencies. Keep a bounded ceiling well above the
-  // observed 520 references so the report validates every discovered asset.
-  health = one(health, 'if (appDependencyUrls.size >= 64)', 'if (appDependencyUrls.size >= 1024)', 'audit the complete per-app dependency inventory');
+  ], 'distinguish module execution duplication from the intentional integrity fetch');
 }
 applyDiagnosticWarningPrecisionPatch();
 
