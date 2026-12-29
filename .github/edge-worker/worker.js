@@ -99,6 +99,25 @@ function encodeHtmlAttribute(value, quote) {
 }
 
 
+function hasClosedScriptPolicy(policyText) {
+  const directives = String(policyText || "").split(";").map(value => value.trim()).filter(Boolean);
+  const effective = directives.find(value => value.split(/\s+/, 1)[0].toLowerCase() === "script-src-elem") ||
+    directives.find(value => value.split(/\s+/, 1)[0].toLowerCase() === "script-src") ||
+    directives.find(value => value.split(/\s+/, 1)[0].toLowerCase() === "default-src");
+  if (!effective) return false;
+  const sources = effective.split(/\s+/).slice(1);
+  return sources.length === 1 && sources[0] === "'none'";
+}
+
+function hasClosedMetaScriptPolicy(html) {
+  for (const tag of String(html || "").match(/<meta\b[^>]*>/gi) || []) {
+    if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) continue;
+    const match = tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i);
+    if (match && hasClosedScriptPolicy(decodeHtmlAttribute(match[2]))) return true;
+  }
+  return false;
+}
+
 function addNonceToMetaPolicies(html, nonce) {
   return html.replace(/<meta\b[^>]*>/gi, tag => {
     if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) return tag;
@@ -121,6 +140,22 @@ async function applyBrowserDocumentNonce(response, request) {
   const headers = new Headers(response.headers);
   const originalCsp = headers.get("Content-Security-Policy");
   if (!originalCsp) return response;
+
+  // Inspect a clone so a deliberately closed isolated document can pass
+  // through byte-for-byte, with its original strict CSP and validators intact.
+  const html = await response.clone().text();
+  if (hasClosedScriptPolicy(originalCsp) || hasClosedMetaScriptPolicy(html)) {
+    // Cloudflare JavaScript Detections honours no-transform. Keep intentionally
+    // scriptless frames closed rather than converting 'none' into a nonce grant.
+    headers.set("Cache-Control", "private, no-store, no-transform");
+    headers.set("X-CURIOID-CSP-Nonce-Mode", "skipped-closed-policy");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+
   const nonce = createCspNonce();
   headers.set("Content-Security-Policy", addCspNonce(originalCsp, nonce));
   headers.set("Cache-Control", "private, no-store");
@@ -130,10 +165,9 @@ async function applyBrowserDocumentNonce(response, request) {
     "Content-MD5", "Content-Range", "Accept-Ranges",
   ]) headers.delete(name);
 
-  const html = await response.text();
   // First-party scripts retain their exact SHA-256 allowlist. Only the
-  // response header and existing meta policies receive the fresh nonce;
-  // Cloudflare adds that nonce to the JSD script it injects after this Worker.
+  // response header and existing page-level meta policies receive the nonce;
+  // Cloudflare adds it to its own injected JSD script after this Worker.
   const withMetaNonces = addNonceToMetaPolicies(html, nonce);
   return new Response(withMetaNonces, {
     status: response.status,
