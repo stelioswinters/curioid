@@ -273,8 +273,18 @@ for (const [file, hashes] of fileHashes) {
         policy = mergeDirectiveSources(policy, sourceGlobalCsp, directive, relative + ' meta CSP');
       }
       for (const responsePolicy of responsePoliciesForPage) {
-        policy = mergeDirectiveSources(policy, responsePolicy, 'style-src-elem', relative + ' route meta CSP');
-        policy = mergeDirectiveSources(policy, responsePolicy, 'style-src-attr', relative + ' route meta CSP');
+        for (const directive of metaInheritedDirectives) {
+          policy = mergeDirectiveSources(policy, responsePolicy, directive, relative + ' route meta CSP');
+          const expected = directiveSources(responsePolicy, directive)
+            .filter(token => token !== "'unsafe-inline'" &&
+              !(directive === 'script-src' && token === "'unsafe-eval'"));
+          const actual = directiveSources(policy, directive);
+          for (const token of expected) {
+            if (!actual.includes(token)) {
+              throw new Error(relative + ' page meta CSP is missing route ' + directive + ' source ' + token);
+            }
+          }
+        }
       }
       if (includeInsights) {
         policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, relative + ' meta CSP');
