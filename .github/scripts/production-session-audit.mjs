@@ -721,6 +721,36 @@ async function collectMetrics(page, response, label, route, viewport, loadType) 
       viewportWidth: document.documentElement.clientWidth,
     };
   });
+  const inlineScriptEvidence = await page.locator('script:not([src])').evaluateAll(nodes =>
+    nodes.map((node, index) => {
+      const type = (node.getAttribute('type') || '').trim().toLowerCase().split(';', 1)[0].trim();
+      const executable = !type || type === 'module' || type === 'importmap' ||
+        type === 'speculationrules' || /(?:java|ecma)script/i.test(type);
+      const source = executable ? (node.textContent || '') : '';
+      return {
+        index: index + 1,
+        type: type || 'classic',
+        executable,
+        id: node.id || null,
+        characters: (node.textContent || '').length,
+        source: source.slice(0, 360),
+        sourceEnd: source.length > 360 ? source.slice(-120) : null,
+        parent: node.parentElement?.tagName?.toLowerCase() || null,
+        attributes: [...node.attributes].map(attribute => [attribute.name, attribute.value]),
+      };
+    })
+  );
+  metrics.inlineScriptEvidence = inlineScriptEvidence.map(item => {
+    const { source, sourceEnd, ...details } = item;
+    return {
+      ...details,
+      hash: item.executable
+        ? 'sha256-' + createHash('sha256').update(source || '', 'utf8').digest('base64')
+        : null,
+      source,
+      sourceEnd,
+    };
+  });
   return {
     label, route, viewport, loadType,
     status: response?.status() ?? null,
