@@ -197,6 +197,23 @@ function effectiveHeaderCsp(lines, pathname, fallback) {
   return effective;
 }
 
+function effectiveEdgePolicyCsp(rules, pathname, fallback) {
+  let effective = fallback;
+  for (const rule of rules) {
+    if (!isPatternMatch(pathname, rule.pattern)) continue;
+    const csp = rule.headers?.['Content-Security-Policy'];
+    if (typeof csp === 'string') effective = csp;
+  }
+  return effective;
+}
+
+function directiveSources(policyText, directiveName) {
+  const match = policyText.split(';').map(value => value.trim()).find(value =>
+    value.split(/\s+/, 1)[0].toLowerCase() === directiveName,
+  );
+  return match ? match.split(/\s+/).slice(1) : [];
+}
+
 const fileHashes = new Map();
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
@@ -208,6 +225,10 @@ for (const file of htmlFiles) {
   fileHashes.set(file, hashes);
 }
 
+const previousPolicy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+if (previousPolicy?.version !== 1 || !Array.isArray(previousPolicy.rules)) {
+  throw new Error('Unsupported edge-security-policy.json schema.');
+}
 const routeHashes = new Map();
 const routeInsights = new Map();
 let totalMetaChanges = 0;
@@ -234,7 +255,7 @@ for (const [file, hashes] of fileHashes) {
   const metaTokens = [...new Set([...tokens, ...[...hashes].map(hash => "'" + hash + "'")])];
   const includeInsights = relative !== 'doors98-v86-frame.html';
   const responsePoliciesForPage = routePatternsForHtml(relative)
-    .map(route => effectiveHeaderCsp(sourceHeaderLines, route, sourceGlobalCsp));
+    .map(route => effectiveEdgePolicyCsp(previousPolicy.rules, route, sourceGlobalCsp));
   const before = fs.readFileSync(file, 'utf8');
   const after = before.replace(/<meta\b[^>]*>/gi, tag => {
     if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) return tag;
@@ -260,6 +281,33 @@ for (const [file, hashes] of fileHashes) {
     });
   });
   if (after !== before) fs.writeFileSync(file, after, 'utf8');
+
+  const inlineStyleHashes = [...before.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)]
+    .map(match => (match[1] || '').trim())
+    .filter(Boolean)
+    .map(content => 'sha256-' + createHash('sha256').update(content, 'utf8').digest('base64'));
+  if (inlineStyleHashes.length) {
+    for (const responsePolicy of responsePoliciesForPage) {
+      const allowed = directiveSources(responsePolicy, 'style-src-elem');
+      for (const hash of inlineStyleHashes) {
+        if (!allowed.includes("'" + hash + "'")) {
+          throw new Error(relative + ' response CSP is missing exact inline style hash ' + hash);
+        }
+      }
+    }
+    const metaPolicies = [...after.matchAll(/<meta\b[^>]*>/gi)].map(match => match[0])
+      .filter(tag => /\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag))
+      .map(tag => tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] || '')
+      .filter(Boolean);
+    for (const metaPolicy of metaPolicies) {
+      const allowed = directiveSources(metaPolicy, 'style-src-elem');
+      for (const hash of inlineStyleHashes) {
+        if (!allowed.includes("'" + hash + "'")) {
+          throw new Error(relative + ' page meta CSP is missing exact inline style hash ' + hash);
+        }
+      }
+    }
+  }
 
   if (localHashes.length) {
     for (const pattern of routePatternsForHtml(relative)) {
@@ -301,10 +349,6 @@ for (const [pattern, hashes] of routeHashes) {
   upsertHeaderCsp(headerLines, pattern, policy);
 }
 
-const previousPolicy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
-if (previousPolicy?.version !== 1 || !Array.isArray(previousPolicy.rules)) {
-  throw new Error('Unsupported edge-security-policy.json schema.');
-}
 fs.writeFileSync(headersPath, headerLines.join('\n'), 'utf8');
 
 sections = parseHeaderSections(headerLines);
