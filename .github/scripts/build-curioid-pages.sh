@@ -159,10 +159,8 @@ node --check ../../.github/scripts/verify-curioid-release.mjs
 run_logged "Verify all final release labels including standalone STRATUM V" node ../../.github/scripts/verify-curioid-release.mjs .
 run_logged "Check production release marker script syntax" node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
 run_logged "Stamp exact production release marker" node "$ROOT/.github/scripts/write-production-release-marker.mjs" dist
-run_logged "Check Pages security middleware generator syntax" node --check "$ROOT/.github/scripts/write-pages-security-middleware.mjs"
-run_logged "Generate and test Pages security middleware" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
-test -s "$ROOT/functions/_middleware.js" || { echo "Generated Pages middleware is missing: $ROOT/functions/_middleware.js" >&2; exit 1; }
-run_logged "Check generated Pages middleware syntax" node --check "$ROOT/functions/_middleware.js"
+# Pages middleware is generated only after the final root rewrite, CSP hashes,
+# cache policy and immutable policy have been exported below.
 run_logged "Final production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
 node --check ../../.github/scripts/patch-live-health-check-report.mjs
 run_logged "Connect ALL shortcut and repair Health Check header probe" node ../../.github/scripts/patch-live-health-check-report.mjs dist
