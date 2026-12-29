@@ -180,6 +180,35 @@ function assertEffectiveScriptOrigins(policyText, origins, label) {
   }
 }
 
+// CURIOID_CSP_SCRIPT_SRC_ELEM_PRECEDENCE_SELFTEST_V1
+function runScriptElementOriginSelfTests() {
+  const trusted = 'https://static.cloudflareinsights.com';
+  const explicitPolicy = "default-src 'self'; script-src 'self' 'nonce-test'; script-src-elem 'self'";
+  const explicitResult = extendEffectiveScriptElementOrigins(explicitPolicy, [trusted], 'script-src-elem self-test');
+  const getSources = (policy, name) => {
+    const directive = policy.split(';').map(value => value.trim()).find(value => value.split(/\s+/, 1)[0].toLowerCase() === name);
+    return directive ? directive.split(/\s+/).slice(1) : [];
+  };
+  if (!getSources(explicitResult, 'script-src-elem').includes(trusted)) {
+    throw new Error('Effective script-src-elem did not receive the explicitly trusted telemetry origin.');
+  }
+  if (getSources(explicitResult, 'script-src').includes(trusted)) {
+    throw new Error('Trusted telemetry origin was unnecessarily added to script-src when script-src-elem overrides it.');
+  }
+  const fallbackPolicy = "default-src 'self'; script-src 'self'";
+  const fallbackResult = extendEffectiveScriptElementOrigins(fallbackPolicy, [trusted], 'script-src fallback self-test');
+  if (!getSources(fallbackResult, 'script-src').includes(trusted)) {
+    throw new Error('Trusted telemetry origin was not added to script-src when script-src-elem is absent.');
+  }
+  const closedPolicy = "default-src 'self'; script-src 'self'; script-src-elem 'none'";
+  const closedResult = extendEffectiveScriptElementOrigins(closedPolicy, [trusted], 'closed script-src-elem self-test');
+  const closedSources = getSources(closedResult, 'script-src-elem');
+  if (closedSources.includes("'none'") || !closedSources.includes(trusted) || closedSources.some(token => token !== trusted)) {
+    throw new Error('Explicitly trusted script-src-elem origin did not replace the closed directive with only the trusted origin.');
+  }
+}
+runScriptElementOriginSelfTests();
+
 function ensureScriptHashes(policyText, hashTokens, label) {
   const hasScriptDirective = /(?:^|;)\s*script-src(?:-elem)?\s+/i.test(policyText);
   if (hasScriptDirective) return extendScriptPolicy(policyText, hashTokens, label);
