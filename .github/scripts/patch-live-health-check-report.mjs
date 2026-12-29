@@ -341,14 +341,24 @@ const newVisibleImageAudit = [
   "        return { ok: broken.length === 0, warning: broken.length > 0, detail: requested.length + ' requested same-origin image(s) inspected; ' + broken.length + ' completed broken image(s); ' + deferredLazy.length + ' visible lazy image(s) deferred and not treated as broken.' + (examples.length ? ' Examples: ' + examples.join(', ') + '.' : ' No requested local image has a broken response.') };",
   "      }, 'Assets');",
 ].join(String.fromCharCode(10));
-if (health.split(oldVisibleImageAudit).length === 2) health = health.replace(oldVisibleImageAudit, newVisibleImageAudit);
-else if (!health.includes('CURIOID_HEALTH_LAZY_IMAGE_PROBE_V1') || !health.includes('window.__CURIOID_HEALTH_V2_LAZY_IMAGE_AUDIT')) throw new Error('Visible broken-image diagnostic could not be updated.');
+const visibleImagePattern = /await run\('Visible broken local images',[\s\S]*?\},\s*'Assets'\);/g;
+const visibleImageMatches = [...health.matchAll(visibleImagePattern)];
+if (visibleImageMatches.length === 1) {
+  health = health.replace(visibleImagePattern, newVisibleImageAudit);
+} else if (visibleImageMatches.length !== 0 ||
+  !health.includes('CURIOID_HEALTH_LAZY_IMAGE_PROBE_V1') ||
+  !health.includes('window.__CURIOID_HEALTH_V2_LAZY_IMAGE_AUDIT')) {
+  throw new Error('Expected exactly one final Visible broken local images check or a previously patched check; found ' + visibleImageMatches.length + '.');
+}
 
 // Apply the same confirmed-image definition to the image decode/layout summary.
-const oldDecodeBroken = "const loadedBroken = images.filter(image => image.currentSrc && image.complete && image.naturalWidth === 0);";
 const newDecodeBroken = "const loadedBroken = images.filter(image => isRendered(image) && image.currentSrc && image.complete && image.naturalWidth === 0 && isSameSite(image.currentSrc));";
-if (health.split(oldDecodeBroken).length === 2) health = health.replace(oldDecodeBroken, newDecodeBroken);
-else if (!health.includes(newDecodeBroken)) throw new Error('Image decode broken-load classification could not be updated.');
+const oldDecodePattern = /const loadedBroken = images\.filter\([^;]+\);/g;
+const oldDecodeMatches = [...health.matchAll(oldDecodePattern)];
+if (oldDecodeMatches.length === 1) health = health.replace(oldDecodePattern, newDecodeBroken);
+else if (oldDecodeMatches.length !== 0 || !health.includes(newDecodeBroken)) {
+  throw new Error('Expected exactly one image decode broken-load filter or a previously patched filter; found ' + oldDecodeMatches.length + '.');
+}
 
 // Retry robots/sitemap reads. A transport exception is inconclusive; actual
 // HTTP errors and invalid content remain actionable failures.
