@@ -125,7 +125,13 @@ for (const requiredEvidence of [
 
 if (!panelSource.includes('CURIOID_HEALTH_MODULE_SINGLE_FLIGHT_V1')) throw new Error('Lazy Health Check loader is missing its single-flight request guard.');
 if (!panelSource.includes('Download health report') || panelSource.includes('Download failure report')) throw new Error('Site Control Panel does not use the requested Download health report label.');
-if (!pageSource.includes('Download health report') || pageSource.includes('Download TXT report')) throw new Error('Control Panel dialog report link does not use the Download health report label.');
+const healthDownloadAnchor = pageSource.match(/<a\\b(?=[^>]*\\bdata-health-download\\b)[^>]*>([\\s\\S]*?)<\\/a>/i);
+if (!healthDownloadAnchor || healthDownloadAnchor[1].trim() !== 'Download health report') {
+  throw new Error('The rendered Control Panel Health Report link must read exactly Download health report.');
+}
+if (healthDownloadAnchor[1].includes('Download TXT report')) {
+  throw new Error('The obsolete Download TXT report label remains on the rendered Health Check link.');
+}
 if (!healthSource.includes('downloadButton.download = filename') || !healthSource.includes('CURIOID-Health-Report-')) throw new Error('Health Report download filename construction is missing.');
 if (!healthSource.includes('visibilityAudit: window.__CURIOID_HEALTH_V2_VISIBILITY_AUDIT || null') || !healthSource.includes('appAssetAudit: window.__CURIOID_HEALTH_V2_APP_ASSET_SUMMARY || null')) throw new Error('Downloaded Health Report omits visibility or app asset evidence.');
 const panelHealthSri = mustMatch(
