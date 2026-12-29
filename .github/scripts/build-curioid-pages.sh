@@ -94,6 +94,7 @@ for file in \
   dist/index.html \
   dist/_headers \
   dist/edge-security-policy.json \
+  "dist/edge-security-policy-${CF_PAGES_COMMIT_SHA}.json" \
   dist/service-worker-current.js \
   dist/manifest.webmanifest \
   dist/homepage-refinement.js \
@@ -179,6 +180,7 @@ run_logged "Publish immutable edge policy from final CSP headers" node ../../.gi
 node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
 run_logged "Restore exact Stillwater and app style hashes after final export" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
 run_logged "Regenerate final Pages middleware with complete edge policy" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
+node -e 'const fs=require("node:fs"); const commit=process.env.CF_PAGES_COMMIT_SHA||""; if(!/^[a-f0-9]{40,64}$/i.test(commit)) throw new Error("Cloudflare Pages commit SHA is unavailable for immutable security-policy verification."); const stable=JSON.parse(fs.readFileSync("dist/edge-security-policy.json","utf8")); const immutablePath="dist/edge-security-policy-"+commit.toLowerCase()+".json"; if(!fs.existsSync(immutablePath)) throw new Error("Exact immutable release security policy is missing: "+immutablePath); const immutable=JSON.parse(fs.readFileSync(immutablePath,"utf8")); if(stable.version!==1||immutable.version!==1||stable.fingerprint!==immutable.fingerprint||JSON.stringify(stable.rules)!==JSON.stringify(immutable.rules)) throw new Error("Immutable release policy does not exactly match the final stable security policy."); console.log("Verified immutable edge policy for "+commit+" with fingerprint "+stable.fingerprint+".");'
 run_logged "Verify final Pages middleware syntax" node --check "$ROOT/functions/_middleware.js"
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
