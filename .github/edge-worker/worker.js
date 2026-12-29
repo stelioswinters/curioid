@@ -23,7 +23,44 @@ let releasePromise = null;
 let cachedPolicy = null;
 let cachedPolicyRevision = null;
 let cachedPolicyExpires = 0;
+let cachedPolicyStaleExpires = 0;
 const policyPromises = new Map();
+
+function sleep(milliseconds) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+// The Pages origin already emits its own _headers policy. During a transient
+// policy-metadata lookup failure, serve that origin response only when its
+// actual headers independently satisfy the same strict security baseline.
+// Never infer protection from the mere fact that the origin returned HTTP 200.
+function hasStrictOriginPolicy(response) {
+  if (!(response instanceof Response)) return false;
+  const headers = response.headers;
+  if (REQUIRED_HEADERS.some(name => !headers.get(name))) return false;
+  if (!/^max-age=31536000(?:;|$)/i.test(headers.get("Strict-Transport-Security") || "")) return false;
+  if ((headers.get("X-Content-Type-Options") || "").toLowerCase() !== "nosniff") return false;
+  if ((headers.get("X-Frame-Options") || "").toLowerCase() !== "sameorigin") return false;
+  if ((headers.get("Referrer-Policy") || "").toLowerCase() !== "strict-origin-when-cross-origin") return false;
+  const csp = headers.get("Content-Security-Policy") || "";
+  return csp.includes("default-src 'self'") &&
+    csp.includes("base-uri 'self'") &&
+    csp.includes("object-src 'none'") &&
+    csp.includes("frame-ancestors 'self'") &&
+    !/(?:script-src(?:-elem)?|style-src(?:-elem)?)[^;]*'unsafe-inline'/i.test(csp);
+}
+
+function applyOriginPolicyFallback(response, failureCode) {
+  const headers = new Headers(response.headers);
+  headers.set("X-CURIOID-Edge-Policy", "origin-verified-fallback");
+  headers.set("X-CURIOID-Edge-Policy-Mode", "origin-headers");
+  headers.set("X-CURIOID-Edge-Failure", failureCode);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 function edgeFailureCode(error) {
   const code = error && typeof error.code === "string" ? error.code : "";
@@ -75,23 +112,41 @@ async function loadReleaseRevision(requestUrl) {
     // not required here and can be rejected by some edge cache configurations.
     // The marker is revalidated at most once per second per isolate.
     releaseUrl.searchParams.set("edgeRevisionProbe", String(Math.floor(Date.now() / 1_000)));
-    let response;
-    try {
-      response = await fetch(new Request(releaseUrl.toString(), {
-        method: "GET",
-        headers: {
-          "Cache-Control": "no-cache",
-          "Pragma": "no-cache",
-        },
-      }));
-    } catch {
-      const error = new Error("Production release marker fetch failed.");
-      error.code = "release-marker-fetch";
-      throw error;
+    let response = null;
+    let lastFetchError = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        response = await fetch(new Request(releaseUrl.toString(), {
+          method: "GET",
+          headers: {
+            "Cache-Control": "no-cache",
+            "Pragma": "no-cache",
+          },
+        }));
+        if (response.status !== 429 && response.status < 500) break;
+        if (attempt < 2) {
+          try { await response.body?.cancel(); } catch { }
+          response = null;
+        }
+      } catch (cause) {
+        lastFetchError = cause;
+        response = null;
+      }
+      if (attempt < 2) await sleep(100 * (attempt + 1));
     }
 
+    if (!response) {
+      const error = new Error("Production release marker fetch failed after retries.");
+      error.code = "release-marker-fetch";
+      error.retryable = true;
+      if (lastFetchError) error.cause = lastFetchError;
+      throw error;
+    }
     if (!response.ok) {
-      throw new Error("Published production release marker returned HTTP " + response.status);
+      const error = new Error("Published production release marker returned HTTP " + response.status);
+      error.code = "release-marker-http";
+      error.retryable = response.status === 429 || response.status >= 500;
+      throw error;
     }
     let release;
     try {
@@ -163,23 +218,41 @@ async function loadPolicy(requestUrl, knownRevision) {
     // receives a distinct immutable cache key even when query strings are
     // normalised by a CDN rule.
     const policyUrl = new URL(POLICY_PATH_PREFIX + revision + ".json", STATIC_POLICY_ORIGIN);
-    let policyResponse;
-    try {
-      policyResponse = await fetch(new Request(policyUrl.toString(), {
-        method: "GET",
-        headers: {
-          "Cache-Control": "no-cache",
-          "Pragma": "no-cache",
-        },
-      }), { cf: { cacheTtl: 300, cacheEverything: true } });
-    } catch {
-      const error = new Error("Published edge policy fetch failed.");
-      error.code = "edge-policy-fetch";
-      throw error;
+    let policyResponse = null;
+    let lastFetchError = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        policyResponse = await fetch(new Request(policyUrl.toString(), {
+          method: "GET",
+          headers: {
+            "Cache-Control": "no-cache",
+            "Pragma": "no-cache",
+          },
+        }), { cf: { cacheTtl: 300, cacheEverything: true } });
+        if (policyResponse.status !== 429 && policyResponse.status < 500) break;
+        if (attempt < 2) {
+          try { await policyResponse.body?.cancel(); } catch { }
+          policyResponse = null;
+        }
+      } catch (cause) {
+        lastFetchError = cause;
+        policyResponse = null;
+      }
+      if (attempt < 2) await sleep(100 * (attempt + 1));
     }
 
+    if (!policyResponse) {
+      const error = new Error("Published edge policy fetch failed after retries.");
+      error.code = "edge-policy-fetch";
+      error.retryable = true;
+      if (lastFetchError) error.cause = lastFetchError;
+      throw error;
+    }
     if (!policyResponse.ok) {
-      throw new Error("Published edge policy returned HTTP " + policyResponse.status);
+      const error = new Error("Published edge policy returned HTTP " + policyResponse.status);
+      error.code = "edge-policy-http";
+      error.retryable = policyResponse.status === 429 || policyResponse.status >= 500;
+      throw error;
     }
     const policy = await policyResponse.json();
     if (policy?.version !== 1 || !Array.isArray(policy.rules) || !policy.rules.length) {
@@ -206,6 +279,7 @@ async function loadPolicy(requestUrl, knownRevision) {
     cachedPolicy = policy;
     cachedPolicyRevision = revision;
     cachedPolicyExpires = Date.now() + 60_000;
+    cachedPolicyStaleExpires = Date.now() + 300_000;
     return policy;
   })();
 
@@ -240,6 +314,7 @@ function applyPolicy(response, pathname, policy, revision, originalPathname = pa
   headers.set("X-CURIOID-Edge-Policy", "v1");
   headers.set("X-CURIOID-Edge-Policy-Revision", revision);
   headers.set("X-CURIOID-Edge-Policy-Fingerprint", String(policy.fingerprint || ""));
+  headers.set("X-CURIOID-Edge-Policy-Mode", "release-policy");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -257,10 +332,11 @@ export default {
       return Response.redirect(incoming.toString(), 308);
     }
 
+    let originResponse = null;
+    let policyRevision = null;
     try {
       // For a Worker Route, fetch(request) reaches the configured origin server
       // directly. It does not recursively invoke this same-zone Route Worker.
-      let originResponse;
       try {
         originResponse = await fetch(request);
       } catch {
@@ -268,18 +344,51 @@ export default {
         error.code = "origin-fetch";
         throw error;
       }
-      const policyRevision = await loadReleaseRevision(request.url);
-      const policy = await loadPolicy(request.url, policyRevision);
+      policyRevision = await loadReleaseRevision(request.url);
+      let policy;
+      try {
+        policy = await loadPolicy(request.url, policyRevision);
+      } catch (error) {
+        // A stale policy is reusable only when the freshly validated release
+        // marker names the exact same commit as the cached policy. Never apply
+        // an older release policy after a newer marker has been observed.
+        if (
+          error?.retryable === true &&
+          cachedPolicy &&
+          cachedPolicyRevision === policyRevision &&
+          Date.now() < cachedPolicyStaleExpires
+        ) {
+          const staleResponse = applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), cachedPolicy, policyRevision, incoming.pathname);
+          const headers = new Headers(staleResponse.headers);
+          headers.set("X-CURIOID-Edge-Policy-Mode", "verified-stale-policy");
+          headers.set("X-CURIOID-Edge-Failure", edgeFailureCode(error));
+          return new Response(staleResponse.body, {
+            status: staleResponse.status,
+            statusText: staleResponse.statusText,
+            headers,
+          });
+        }
+        throw error;
+      }
       return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyRevision, incoming.pathname);
     } catch (error) {
       const failureCode = edgeFailureCode(error);
-      return new Response("CURIOID edge security policy unavailable. The request was not served without the required policy.", {
+      // The Pages origin also serves the release's _headers policy. If the
+      // metadata subrequest is temporarily unavailable, keep the site online
+      // only when this exact origin response already carries every required
+      // header and independently passes the strict CSP baseline. If it does
+      // not, preserve the original fail-closed behavior.
+      if (hasStrictOriginPolicy(originResponse)) {
+        return applyOriginPolicyFallback(originResponse, failureCode);
+      }
+      return new Response("CURIOID edge security policy unavailable. The request was not served without the required policy. Code: " + failureCode, {
         status: 503,
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
           "Cache-Control": "no-store",
           "Retry-After": "10",
           "X-CURIOID-Edge-Policy": "unavailable",
+          "X-CURIOID-Edge-Policy-Mode": "unavailable",
           "X-CURIOID-Edge-Failure": failureCode,
         },
       });
