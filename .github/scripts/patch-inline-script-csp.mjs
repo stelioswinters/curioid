@@ -171,6 +171,17 @@ function encodeHtmlAttribute(value, quote) {
   return output.replace(/"/g, '&quot;');
 }
 
+function removeUnsafeInlineStyleSources(policyText) {
+  const styleDirectives = new Set(['style-src', 'style-src-elem', 'style-src-attr']);
+  const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
+  return directives.map(value => {
+    const parts = value.split(/\s+/);
+    const name = parts[0].toLowerCase();
+    if (!styleDirectives.has(name)) return value;
+    return [parts[0], ...parts.slice(1).filter(token => token !== "'unsafe-inline'")].join(' ');
+  }).join('; ');
+}
+
 function mergeDirectiveSources(policyText, sourcePolicy, directiveName, label) {
   const sourceDirective = sourcePolicy.split(';')
     .map(value => value.trim())
@@ -307,6 +318,7 @@ for (const [file, hashes] of fileHashes) {
         policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, relative + ' meta CSP');
         trustedMetaPolicies += 1;
       }
+      policy = removeUnsafeInlineStyleSources(policy);
       return prefix + quote + encodeHtmlAttribute(policy, quote) + quote;
     });
   });
@@ -343,7 +355,10 @@ for (const [file, hashes] of fileHashes) {
     for (const metaPolicy of pageMetaPolicies) {
       const allowed = directiveSources(metaPolicy, 'style-src-elem');
       const allowedAttributes = directiveSources(metaPolicy, 'style-src-attr');
-      if (allowed.includes("'unsafe-inline'") || allowedAttributes.includes("'unsafe-inline'")) {
+      const baseAllowed = directiveSources(metaPolicy, 'style-src');
+      if (baseAllowed.includes("'unsafe-inline'") ||
+          allowed.includes("'unsafe-inline'") ||
+          allowedAttributes.includes("'unsafe-inline'")) {
         throw new Error(relative + ' page meta CSP must not use unsafe-inline for inline styles');
       }
       for (const hash of inlineStyleHashes) {
@@ -395,6 +410,7 @@ for (const [pattern, hashes] of routeHashes) {
     policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, '_headers ' + pattern);
     policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, '_headers ' + pattern);
   }
+  policy = removeUnsafeInlineStyleSources(policy);
   for (const pageMetaPolicy of routeMetaPolicies.get(pattern) || []) {
     for (const directive of metaInheritedDirectives) {
       const expected = directiveSources(pageMetaPolicy, directive)
@@ -422,6 +438,9 @@ for (const [pattern, hashes] of routeHashes) {
   }
   if (/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp)) {
     throw new Error('Generated route script CSP contains unsafe-inline: ' + pattern);
+  }
+  if (/style-src(?:-elem|-attr)?[^;]*'unsafe-inline'/i.test(csp)) {
+    throw new Error('Generated route style CSP contains unsafe-inline: ' + pattern);
   }
 }
 
