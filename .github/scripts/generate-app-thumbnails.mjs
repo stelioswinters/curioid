@@ -76,19 +76,19 @@ try {
       };
       return ![...document.querySelectorAll('[aria-busy="true"],[data-loading="true"],.loading-screen,.loading-overlay')].some(visible);
     }, null, { timeout: 1800 }).catch(() => {});
-    await page.addStyleTag({ content: `
-      /* Thumbnail-only cleanup: omit transient hints and overlays, not app UI. */
-      #toast, #zt-toast, [id*="toast" i], [class*="toast" i],
-      [role="tooltip"], .tooltip, .snackbar, .notification-toast,
-      .coachmark, [data-coachmark], [data-onboarding-popover],
-      .welcome-modal, .welcome-backdrop, .onboarding-modal, .onboarding-backdrop,
-      .modal-backdrop, .dialog-backdrop, [data-thumbnail-transient],
-      [data-transient-notice], [aria-modal="true"], dialog[open] {
-        visibility: hidden !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-      }
-    ` });
+    // Remove only transient UI from this screenshot page. Do not inject inline
+    // CSS: strict production CSP must remain enforced during thumbnail capture.
+    await page.evaluate(() => {
+      const transientSelectors = [
+        '#toast', '#zt-toast', '[id*="toast" i]', '[class*="toast" i]',
+        '[role="tooltip"]', '.tooltip', '.snackbar', '.notification-toast',
+        '.coachmark', '[data-coachmark]', '[data-onboarding-popover]',
+        '.welcome-modal', '.welcome-backdrop', '.onboarding-modal', '.onboarding-backdrop',
+        '.modal-backdrop', '.dialog-backdrop', '[data-thumbnail-transient]',
+        '[data-transient-notice]', '[aria-modal="true"]', 'dialog[open]',
+      ].join(',');
+      document.querySelectorAll(transientSelectors).forEach(element => element.remove());
+    });
     await page.mouse.move(0, 0);
     await page.evaluate(() => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
