@@ -257,6 +257,46 @@ for (let index = 0; index < lines.length; index += 1) {
 }
 if (!updatedScriptPolicies) throw new Error('No response CSP script-src directive received the nested-site worker hash.');
 await writeFile(headersPath, lines.join('\n'), 'utf8');
+
+// The root-mounted Pages alias uses /speculationrules.json, but the primary
+// custom domain is mounted below /curioid/. Preserve a prefix-specific
+// response-header override so the edge Worker can select the right file when
+// applying policy to the original (unmapped) request path.
+const prefixHeaderPattern = '/curioid/*';
+const prefixHeaderIndexes = [];
+for (let index = 0; index < lines.length; index += 1) {
+  if (lines[index].trim() === prefixHeaderPattern && !/^\s/.test(lines[index])) {
+    prefixHeaderIndexes.push(index);
+  }
+}
+let prefixHeaderIndex = prefixHeaderIndexes.at(-1);
+if (prefixHeaderIndex < 0) {
+  if (lines.length && lines.at(-1).trim()) lines.push('');
+  lines.push(prefixHeaderPattern);
+  prefixHeaderIndex = lines.length - 1;
+}
+let prefixHeaderEnd = prefixHeaderIndex + 1;
+while (prefixHeaderEnd < lines.length && /^\s/.test(lines[prefixHeaderEnd])) prefixHeaderEnd += 1;
+const existingSpeculationIndex = lines.findIndex((line, index) =>
+  index > prefixHeaderIndex && index < prefixHeaderEnd && /^\s*Speculation-Rules\s*:/i.test(line),
+);
+const speculationHeader = '  Speculation-Rules: "/curioid/speculationrules.json"';
+if (existingSpeculationIndex >= 0) {
+  lines[existingSpeculationIndex] = speculationHeader;
+} else {
+  lines.splice(prefixHeaderEnd, 0, speculationHeader);
+}
+await writeFile(headersPath, lines.join('\n'), 'utf8');
+
+// Assert that the custom-domain prefix override survives every later transform.
+const prefixSection = lines.findIndex((line, index) =>
+  index === prefixHeaderIndex && line.trim() === prefixHeaderPattern && !/^\s/.test(line),
+);
+if (prefixSection < 0 ||
+    !lines.slice(prefixSection + 1).some(line =>
+      /^\s*Speculation-Rules\s*:\s*["']\/curioid\/speculationrules\.json["']\s*$/i.test(line))) {
+  throw new Error('The custom-domain /curioid/* Speculation-Rules override was not preserved.');
+}
 console.log('Preserved the nested-site service-worker bootstrap hash across ' + updatedScriptPolicies + ' Pages response policies: ' + preRewriteWorkerBootstrapHash + '.');
 
 // Redirect bookmarks from the former nested route to the new root-based route tree.
@@ -273,7 +313,12 @@ await writeFile(redirectsPath, rules.join('\n') + '\n', 'utf8');
 const stale = [];
 for (const file of textFiles) {
   const content = await readFile(file.absolute, 'utf8');
-  if (file.relative !== '_redirects' && rootPrefix.test(content)) stale.push(file.relative);
+  const staleCheckContent = file.relative === '_headers'
+    ? content
+      .replace(/^\/curioid\/\*\s*$/m, '')
+      .replace(/^\s*Speculation-Rules:\s*["']\/curioid\/speculationrules\.json["']\s*$/gim, '')
+    : content;
+  if (file.relative !== '_redirects' && rootPrefix.test(staleCheckContent)) stale.push(file.relative);
   rootPrefix.lastIndex = 0;
 }
 if (stale.length) throw new Error('Old root-relative /curioid paths remain in: ' + stale.slice(0, 12).join(', '));
