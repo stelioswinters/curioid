@@ -99,6 +99,8 @@ const requiredHealthMarkers = [
   'CURIOID_RESPONSE_PREFIX_READER_V1',
   'CURIOID_CSP_REPORT_ONLY_CLASSIFICATION_V1',
   'CURIOID_HEALTH_RESOURCE_INITIATOR_AUDIT_V1',
+  'CURIOID_HEALTH_LAZY_IMAGE_PROBE_V1',
+  'CURIOID_HEALTH_IMAGE_ALT_EVIDENCE_V1',
   'CURIOID_APP_DEPENDENCY_AUDIT_V2_FULL_SAMPLE',
 ];
 const missingHealthMarkers = requiredHealthMarkers.filter(marker => !healthSource.includes(marker));
@@ -121,6 +123,7 @@ for (const requiredEvidence of [
   'safe-area CSS variables:',
   'const html = await readResponsePrefix(response, 262144)',
   'const scriptEntries = entries.filter(item => item.initiatorType === \'script\')',
+  'CURIOID_HEALTH_RESOURCE_DUPLICATE_EXEMPTIONS_V1',
 ]) {
   if (!healthSource.includes(requiredEvidence)) {
     throw new Error('Built Health Check module is missing performance evidence: ' + requiredEvidence);
