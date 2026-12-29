@@ -575,6 +575,7 @@ jobs:
           done
           assets=(
             "service-worker-current.js"
+            "speculationrules.json"
             "manifest.webmanifest"
             "curioid-icon.svg"
             "curioid-icon-192.png"
