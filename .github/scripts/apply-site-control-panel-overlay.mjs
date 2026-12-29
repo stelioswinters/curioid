@@ -199,12 +199,12 @@ if (!patchedPanelSource.includes(healthLoadFallbackMarker)) {
         if (previousUrl.startsWith('blob:')) URL.revokeObjectURL(previousUrl);
       } catch { }
       download.href = URL.createObjectURL(new Blob([technicalDetails], { type: 'text/plain;charset=utf-8' }));
-      download.download = 'curioid-health-check-failure.txt';
+      download.download = 'curioid-health-report.txt';
       download.hidden = false;
       download.style.display = 'inline-flex';
       download.removeAttribute('aria-hidden');
-      download.setAttribute('aria-label', 'Download Health Check failure report');
-      download.textContent = 'Download failure report';
+      download.setAttribute('aria-label', 'Download health report');
+      download.textContent = 'Download health report';
       download.dataset.fallback = marker;
     });
   }, true);
@@ -240,7 +240,13 @@ const buttonMarkup = decodeAsset('control-panel-button.astro.gz.b64').toString('
 homepage = replaceOnce(homepage, settingsAnchor, buttonMarkup + settingsAnchor, 'Expert-only Settings entry');
 
 const dialogMarker = '      <div hidden aria-hidden="true" id="random-app-targets">';
-const dialogMarkup = decodeAsset('control-panel-dialog.astro.gz.b64').toString('utf8');
+let dialogMarkup = decodeAsset('control-panel-dialog.astro.gz.b64').toString('utf8');
+const oldHealthReportLabel = 'Download TXT report';
+if (dialogMarkup.split(oldHealthReportLabel).length === 2) {
+  dialogMarkup = dialogMarkup.replace(oldHealthReportLabel, 'Download health report');
+} else if (!dialogMarkup.includes('Download health report')) {
+  throw new Error('The diagnostics report download label could not be updated in the Control Panel dialog.');
+}
 homepage = replaceOnce(homepage, dialogMarker, dialogMarkup + String.fromCharCode(10) + dialogMarker, '11-section Site Control Panel dialog');
 
 const panelBytes = rawAssets.get('public/site-control-panel.js');
