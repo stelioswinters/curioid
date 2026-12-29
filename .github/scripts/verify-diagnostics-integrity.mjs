@@ -97,6 +97,7 @@ const requiredHealthMarkers = [
   'CURIOID_VISIBILITY_AND_REACHABILITY_V1',
   'CURIOID_APP_DEPENDENCY_AUDIT_V1',
   'CURIOID_RESPONSE_PREFIX_READER_V1',
+  'CURIOID_APP_DEPENDENCY_AUDIT_V2_FULL_SAMPLE',
 ];
 const missingHealthMarkers = requiredHealthMarkers.filter(marker => !healthSource.includes(marker));
 if (missingHealthMarkers.length) {
