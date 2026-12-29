@@ -126,9 +126,8 @@ homepageHtml = homepageHtml.replace(personalLinkPattern, anchor => {
 });
 if (personalLinkCount !== 1) throw new Error('Expected exactly one sidebar creator link on the homepage, found ' + personalLinkCount + '.');
 
-// The brand mark stays visually in the same position, but only the word
-// itself remains inside the anchor. The indicator dot and surrounding space
-// are ordinary, non-clickable header content.
+// Keep the brand text clickable, but move every other part of the old
+// wide anchor (indicator, spacer and other decorative content) outside it.
 if (!homepageHtml.includes('data-curioid-wordmark-link-target="v1"')) {
   const topbarPattern = /<a\b([^>]*\bclass=["'][^"']*\btopbar-identity\b[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi;
   const topbarMatches = [...homepageHtml.matchAll(topbarPattern)];
@@ -138,15 +137,36 @@ if (!homepageHtml.includes('data-curioid-wordmark-link-target="v1"')) {
   const match = topbarMatches[0];
   const opening = '<a' + match[1] + '>';
   const href = opening.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
-  const indicator = match[2].match(/<span\b[^>]*class=["'][^"']*\btopbar-indicator\b[^"']*["'][^>]*>[\s\S]*?<\/span>/i)?.[0];
-  const word = match[2].match(/<span\b[^>]*>\s*CURIOID\s*<\/span>/i)?.[0];
-  if (!href || !/\/curioid\/?$/i.test(href) || !indicator || !word) {
-    throw new Error('Topbar wordmark structure is not the expected CURIOID link.');
+  let destinationPath = '';
+  try { destinationPath = new URL(href || '', 'https://stelioswinters.com').pathname.replace(/\/+$/, ''); } catch {}
+  if (!href || destinationPath !== '/curioid') {
+    throw new Error('Topbar wordmark does not point to the CURIOID homepage: ' + String(href));
   }
+
+  const inner = match[2];
+  const indicator = inner.match(/<span\b[^>]*class=["'][^"']*\btopbar-indicator\b[^"']*["'][^>]*>[\s\S]*?<\/span>/i)?.[0] || '';
+  const decodeText = value => value
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;|&#xA0;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;|&#x27;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+  const word = [...inner.matchAll(/<span\b[^>]*>[\s\S]*?<\/span>/gi)]
+    .map(item => item[0])
+    .find(item => decodeText(item).toUpperCase() === 'CURIOID') || '<span>CURIOID</span>';
+  if (!decodeText(inner).toUpperCase().includes('CURIOID')) {
+    throw new Error('Topbar wordmark does not contain the visible CURIOID word.');
+  }
+
   const indicatorTag = indicator.replace(/^<span\b([^>]*)>/i, (tag, attrs) =>
     /\baria-hidden\s*=/.test(attrs) ? tag : '<span' + attrs + ' aria-hidden="true">');
   const next = '<div class="topbar-identity" data-curioid-wordmark-link-target="v1">' +
-    indicatorTag + '<a class="topbar-identity-link" href="' + href +
+    (indicatorTag ? indicatorTag : '') +
+    '<a class="topbar-identity-link" href="' + href +
     '" aria-label="CURIOID home">' + word + '</a></div>';
   homepageHtml = homepageHtml.slice(0, match.index) + next +
     homepageHtml.slice(match.index + match[0].length);
