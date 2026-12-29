@@ -160,7 +160,7 @@ const appAccessibilityCssPath = path.join(dist, 'curioid-accessibility-overrides
 fs.writeFileSync(appAccessibilityCssPath, appAccessibilityCss, 'utf8');
 const appAccessibilitySri = 'sha384-' + createHash('sha384').update(appAccessibilityCss, 'utf8').digest('base64');
 const appAccessibilityVersion = createHash('sha256').update(appAccessibilityCss, 'utf8').digest('hex').slice(0, 16);
-const appAccessibilityLink = '<link rel="stylesheet" data-curioid-accessibility-overrides="v1" href="/curioid/curioid-accessibility-overrides.css?v=' +
+const appAccessibilityLink = '<link rel="stylesheet" data-curioid-accessibility-overrides="v1" href="../../curioid-accessibility-overrides.css?v=' +
   appAccessibilityVersion + '" integrity="' + appAccessibilitySri + '" crossorigin="anonymous">';
 let appAccessibilityPages = 0;
 
