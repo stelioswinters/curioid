@@ -102,7 +102,10 @@ if (verificationMode === 'build') {
   const cssHref = html.match(/<link\b[^>]*href=["']([^"']*homepage-refinement\.css(?:\?[^"']*)?)["'][^>]*>/i)?.[1] || '';
   const cssFile = cssHref ? path.join(outputDirectory, cssHref.replace(/^\/+/, '').replace(/^curioid\//, '').split('?')[0]) : '';
   const targetCss = cssFile && fs.existsSync(cssFile) ? fs.readFileSync(cssFile, 'utf8') : '';
-  checks.push(['content-sized CURIOID wordmark click target CSS', targetCss.includes('CURIOID_HEADER_WORDMARK_LINK_TARGET_V1') && targetCss.includes('flex:0 0 auto!important')]);
+  checks.push(['content-sized CURIOID wordmark click target CSS', targetCss.includes('CURIOID_HEADER_WORDMARK_LINK_TARGET_V1') &&
+    targetCss.includes('CURIOID_SIDEBAR_BRAND_WORD_ONLY_V1') &&
+    targetCss.includes('.topbar-identity-link') && targetCss.includes('.sidebar-brand-link') &&
+    targetCss.includes('flex:0 0 auto!important')]);
 }
 }
 
