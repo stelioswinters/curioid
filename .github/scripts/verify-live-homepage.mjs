@@ -74,7 +74,8 @@ const broadWordmarkAnchor = [...html.matchAll(/<a\b[^>]*\bclass=["']([^"']*)["']
 checks.push(['only the CURIOID word is inside the homepage link', Boolean(wordmarkWrapper && wordmarkAnchor && wordmarkText === 'CURIOID' && !broadWordmarkAnchor)]);
 
 if (verificationMode === 'build') {
-  const outputDirectory = path.dirname(htmlPath);
+  if (verificationMode === 'build') {
+const outputDirectory = path.dirname(htmlPath);
   for (const asset of ['speculationrules.json', 'curioid/speculationrules.json']) {
     const assetPath = path.join(outputDirectory, asset);
     checks.push(['generated ' + asset, fs.existsSync(assetPath) && fs.statSync(assetPath).size > 0]);
@@ -83,6 +84,7 @@ if (verificationMode === 'build') {
   const cssFile = cssHref ? path.join(outputDirectory, cssHref.replace(/^\/+/, '').replace(/^curioid\//, '').split('?')[0]) : '';
   const targetCss = cssFile && fs.existsSync(cssFile) ? fs.readFileSync(cssFile, 'utf8') : '';
   checks.push(['content-sized CURIOID wordmark click target CSS', targetCss.includes('CURIOID_HEADER_WORDMARK_LINK_TARGET_V1') && targetCss.includes('flex:0 0 auto!important')]);
+}
 }
 
 for (const [label, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + label);
