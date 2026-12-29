@@ -475,7 +475,7 @@ jobs:
             exit 1
           }
 
-          node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA"
+          node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA" --live
 
           # Verify the exact release-versioned service worker that browsers register.
           sw_version="$(jq -r '.version' "$release_marker_file")"
@@ -597,6 +597,15 @@ jobs:
             [[ "$status" == "200" ]] || { echo "::error::Live asset failed: /${asset}"; exit 1; }
           done
 
+          css_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" --output "$tmp_file" --write-out '%{http_code}' "${site_base}homepage-refinement.css" || true)"
+          echo "Homepage wordmark stylesheet probe: /homepage-refinement.css -> HTTP ${css_status:-request-failed}"
+          [[ "$css_status" == "200" ]] || { echo "::error::The live homepage refinement stylesheet could not be retrieved."; exit 1; }
+          grep -Fq 'CURIOID_HEADER_WORDMARK_LINK_TARGET_V1' "$tmp_file" || {
+            echo "::error::The live homepage stylesheet is missing the content-sized wordmark click-target rule."
+            exit 1
+          }
+          echo "Verified live content-sized CURIOID wordmark click-target stylesheet."
+
           for spec in "curioid-icon.svg|image/svg+xml" "curioid-icon-192.png|image/png" "curioid-icon-512.png|image/png"; do
             asset="${spec%%|*}"
             expected_type="${spec#*|}"
@@ -670,6 +679,6 @@ jobs:
           grep -q 'Latest Updates' "$tmp_file" || { echo "::error::Latest Updates heading is missing from the live homepage."; exit 1; }
           grep -Fq 'homepage-refinement.js?v=' "$tmp_file" || { echo "::error::Homepage interactions are not using a versioned script URL."; exit 1; }
           grep -Fq 'sidebar-personal-link' "$tmp_file" || { echo "::error::The personal website shortcut is missing from the sidebar."; exit 1; }
-          node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA"
+          node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA" --live
           echo "Verified cache-busted live top-bar order: RANDOM -> ALL -> Settings."
           echo "Live website smoke tests passed at ${site_base}"
