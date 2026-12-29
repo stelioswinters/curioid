@@ -177,6 +177,11 @@ node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
 run_logged "Restore Cloudflare edge compression after root rewrite" node "$ROOT/.github/scripts/patch-pages-text-compression.mjs" dist
 node --check ../../.github/scripts/patch-inline-script-csp.mjs
 run_logged "Allow only browser-observed inline script hashes in CSP" node ../../.github/scripts/patch-inline-script-csp.mjs dist
+# Refresh the exported policy from the final root-based _headers file before
+# validating Cache-Control and generating the Pages middleware. The earlier
+# pre-rewrite policy still describes /curioid/* and is intentionally stale.
+node --check ../../.github/scripts/export-edge-security-policy.mjs
+run_logged "Export final root-based CSP and cache headers before middleware generation" node ../../.github/scripts/export-edge-security-policy.mjs dist
 run_logged "Regenerate and test Pages security middleware with final CSP" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
 node --check ../../.github/scripts/export-edge-security-policy.mjs
 run_logged "Publish immutable edge policy from final CSP headers" node ../../.github/scripts/export-edge-security-policy.mjs dist
