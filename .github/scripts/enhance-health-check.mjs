@@ -1056,7 +1056,7 @@ function applyDiagnosticWarningPrecisionPatch() {
   replaceNamedRunCheck('Visible broken local images', 'Assets', [
     "      await run('Visible broken local images', () => {",
     "        /* CURIOID_HEALTH_LAZY_IMAGE_PROBE_V1 */",
-    "        const allImages = [...document.images].filter(image => !image.closest('[aria-hidden=\\"true\\"]'));",
+    "        const allImages = [...document.images].filter(image => !image.closest('[aria-hidden=\"true\"]'));",
     "        const localImages = allImages.filter(image => { try { return new URL(image.currentSrc || image.src, location.href).origin === location.origin; } catch { return false; } });",
     "        const requestedNames = new Set(performance.getEntriesByType('resource').map(entry => entry.name));",
     "        const requested = localImages.filter(image => { const url = image.currentSrc || image.src; return Boolean(url && requestedNames.has(url)); });",
@@ -1070,9 +1070,9 @@ function applyDiagnosticWarningPrecisionPatch() {
   replaceNamedRunCheck('Image alternative text', 'Accessibility', [
     "      await run('Image alternative text', () => {",
     "        /* CURIOID_HEALTH_IMAGE_ALT_EVIDENCE_V1 */",
-    "        const images = [...document.images].filter(image => !image.closest('[aria-hidden=\\"true\\"]'));",
+    "        const images = [...document.images].filter(image => !image.closest('[aria-hidden=\"true\"]'));",
     "        const missing = images.filter(image => !image.hasAttribute('alt'));",
-    "        const emptyAlt = images.filter(image => image.hasAttribute('alt') && !image.alt.trim() && !image.closest('[aria-hidden=\\"true\\"]'));",
+    "        const emptyAlt = images.filter(image => image.hasAttribute('alt') && !image.alt.trim() && !image.closest('[aria-hidden=\"true\"]'));",
     "        const likelyMeaningful = emptyAlt.filter(image => {",
     "          const source = (image.currentSrc || image.src || '').toLowerCase();",
     "          const context = ((image.className && typeof image.className === 'string') ? image.className : '') + ' ' + (image.parentElement?.className && typeof image.parentElement.className === 'string' ? image.parentElement.className : '');",
