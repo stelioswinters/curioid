@@ -1,7 +1,15 @@
 {
   "schemaVersion": 1,
-  "source": "Exact SHA-256 CSP hashes mapped from the 58-app live browser interaction capture, including all embedded frames. Rules target only the actual document URL which emitted each blocked inline style. No unsafe-inline permissions.",
+  "source": "Exact SHA-256 CSP hashes mapped from the 58-app live browser interaction capture, including all embedded frames. Rules target only the actual document URL which emitted each blocked inline style. No unsafe-inline permissions. Includes the static 404 fallback's exact inline style hash.",
   "rules": [
+    {
+      "path": "/404.html",
+      "appIds": [],
+      "styleElementHashes": [
+        "QS2vH42UbxA/G5drYUyaeCpHPibY9j4746e7vdKRYVA="
+      ],
+      "styleAttributeHashes": []
+    },
     {
       "path": "/apps/chroma-loom/*",
       "appIds": [
