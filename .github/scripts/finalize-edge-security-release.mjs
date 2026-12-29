@@ -21,7 +21,9 @@ marker.edgePolicyFingerprint = fingerprint;
 const serializedPolicy = JSON.stringify(policy) + '\n';
 const immutablePath = path.join(dist, 'edge-security-policy-' + commit.toLowerCase() + '-' + fingerprint + '.json');
 fs.writeFileSync(immutablePath, serializedPolicy, 'utf8');
-fs.rmSync(path.join(dist, 'edge-security-policy-' + commit.toLowerCase() + '.json'), {force:true});
+// Keep the legacy commit-only filename current for existing read-only verifiers.
+// The Worker itself uses only the fingerprint-addressed immutable path.
+fs.writeFileSync(path.join(dist, 'edge-security-policy-' + commit.toLowerCase() + '.json'), serializedPolicy, 'utf8');
 const serializedMarker = JSON.stringify(marker, null, 2) + '\n';
 fs.writeFileSync(markerPath, serializedMarker, 'utf8');
 fs.mkdirSync(path.dirname(wellKnownMarkerPath), {recursive:true});

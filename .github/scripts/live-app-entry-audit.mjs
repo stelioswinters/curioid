@@ -413,13 +413,20 @@ try {
         });
       }
       document.addEventListener('securitypolicyviolation', function (event) {
-        if (!String(event.violatedDirective || '').includes('style-src')) return;
-        snapshotStyles();
+        if (capture.events.length >= 100) return;
+        const effectiveDirective = String(event.effectiveDirective || event.violatedDirective || '');
+        if (/^style-src(?:-elem|-attr)?$/i.test(effectiveDirective)) snapshotStyles();
         capture.events.push({
-          violatedDirective: event.violatedDirective || '', effectiveDirective: event.effectiveDirective || '',
-          blockedURI: event.blockedURI || '', sample: event.sample || '', sourceFile: event.sourceFile || '',
-          lineNumber: event.lineNumber || 0, columnNumber: event.columnNumber || 0,
-          disposition: event.disposition || ''
+          violatedDirective: event.violatedDirective || '',
+          effectiveDirective: effectiveDirective,
+          blockedURI: event.blockedURI || '',
+          sample: String(event.sample || '').slice(0, 500),
+          sourceFile: event.sourceFile || '',
+          lineNumber: event.lineNumber || 0,
+          columnNumber: event.columnNumber || 0,
+          disposition: event.disposition || 'enforce',
+          originalPolicy: String(event.originalPolicy || '').slice(0, 3000),
+          statusCode: Number(event.statusCode || 0)
         });
       }, true);
       Object.defineProperty(window, '__curioidCspCapture', { value: capture, configurable: true });
@@ -676,10 +683,11 @@ try {
         });
       }));
       if (!item.interaction.ok) throw new Error('First safe interaction failed: ' + (item.interaction.error || item.interaction.label || item.interaction.method));
-      const blockedStyleEvents = item.cspEvidence.flatMap(function (frame) {
+      const blockedPolicyEvents = item.cspEvidence.flatMap(function (frame) {
         return (frame.events || [])
           .filter(function (event) {
-            return /^(style-src|style-src-elem|style-src-attr)$/i.test(event.effectiveDirective || event.violatedDirective || '');
+            const directive = String(event.effectiveDirective || event.violatedDirective || '');
+            return event.disposition !== 'report' && /^(?:script-src(?:-elem|-attr)?|worker-src|style-src(?:-elem|-attr)?)$/i.test(directive);
           })
           .map(function (event) {
             return {
@@ -687,12 +695,15 @@ try {
               directive: event.effectiveDirective || event.violatedDirective,
               blockedUri: event.blockedURI || '',
               sourceFile: event.sourceFile || '',
-              sample: event.sample || ''
+              lineNumber: event.lineNumber || 0,
+              columnNumber: event.columnNumber || 0,
+              sample: event.sample || '',
+              policy: event.originalPolicy || ''
             };
           });
       });
-      if (blockedStyleEvents.length) {
-        throw new Error('Blocked inline styles remain in app frame(s): ' + JSON.stringify(blockedStyleEvents.slice(0, 6)));
+      if (blockedPolicyEvents.length) {
+        throw new Error('Enforced CSP blocked script, worker or style execution in app frame(s): ' + JSON.stringify(blockedPolicyEvents.slice(0, 8)));
       }
       const missingFrameCapture = item.cspEvidence.filter(function (frame) {
         return frame.missingCapture && frame.url && new URL(frame.url).origin === new URL(baseUrl).origin;

@@ -263,6 +263,8 @@ jobs:
         run: |
           node --check ../../.github/scripts/write-production-release-marker.mjs
           node ../../.github/scripts/write-production-release-marker.mjs dist
+          node --check ../../.github/scripts/finalize-edge-security-release.mjs
+          node ../../.github/scripts/finalize-edge-security-release.mjs dist
           node -e "const fs=require('node:fs'); for (const file of ['dist/curioid-release.json','dist/.well-known/curioid-release.json']) { const r=JSON.parse(fs.readFileSync(file,'utf8')); if (r.commit!==process.env.CF_PAGES_COMMIT_SHA || r.branch!=='main' || r.environment!=='production') throw new Error('Production release marker does not identify this exact commit: '+file); }"
           node --check ../../.github/scripts/verify-live-homepage.mjs
           node --check ../../.github/scripts/verify-live-app-style-csp.mjs
@@ -375,7 +377,7 @@ jobs:
           grep -Fq 'curioid-release.json' .github/edge-worker/worker.js
           grep -Fq 'edgeRevisionProbe' .github/edge-worker/worker.js
           grep -Fq 'const POLICY_PATH_PREFIX = "/edge-security-policy-"' .github/edge-worker/worker.js
-          grep -Fq 'new URL(POLICY_PATH_PREFIX + revision + ".json", STATIC_POLICY_ORIGIN)' .github/edge-worker/worker.js
+          grep -Fq 'new URL(POLICY_PATH_PREFIX + revision + "-" + fingerprint + ".json", STATIC_POLICY_ORIGIN)' .github/edge-worker/worker.js
           if grep -Fq 'searchParams.set("revision", revision)' .github/edge-worker/worker.js; then
             echo "::error::Cloudflare edge proxy still relies on a query-string-only policy cache key."
             exit 1
