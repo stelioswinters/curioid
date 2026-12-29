@@ -429,7 +429,7 @@ const newCatalogueBody = [
   "            }",
 ].join(String.fromCharCode(10));
 if (health.split(oldCatalogueBody).length === 2) health = health.replace(oldCatalogueBody, newCatalogueBody);
-else if (!health.includes('const html = await readResponsePrefix(response, 262144)') || !health.includes('CURIOID_APP_DEPENDENCY_AUDIT_V1')) throw new Error('Catalogue response-body handling or per-app dependency diagnostics could not be made transport-safe.');
+else if (!health.includes('const html = await readResponsePrefix(response, 262144)') || !health.includes('CURIOID_APP_DEPENDENCY_AUDIT_V1') || !health.includes('CURIOID_APP_DEPENDENCY_AUDIT_V2_FULL_SAMPLE')) throw new Error('Catalogue response-body handling or per-app dependency diagnostics could not be made transport-safe.');
 await fs.writeFile(healthPath, health, 'utf8');
 
 const healthBytes = await fs.readFile(healthPath);
