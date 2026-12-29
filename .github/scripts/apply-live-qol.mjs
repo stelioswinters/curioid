@@ -414,7 +414,7 @@ editOutput('runtime/diagnostics/health-check.js', source => {
   let next = replaceExact(source, marker, helper, 'install bounded diagnostic asset fetch');
   const replacements = [
     {
-      pattern: /await fetch\(url\.href, \{ cache:'(?:no-store|force-cache)', credentials:'same-origin', redirect:'follow', signal:AbortSignal\.timeout\(ROUTE_TIMEOUT_MS\) \}\)/g,
+      pattern: /await fetch\(\s*url\.href\s*,\s*\{\s*cache\s*:\s*['"](?:no-store|force-cache)['"]\s*,\s*credentials\s*:\s*['"]same-origin['"]\s*,\s*redirect\s*:\s*['"]follow['"]\s*,\s*signal\s*:\s*AbortSignal\.timeout\(\s*ROUTE_TIMEOUT_MS\s*\)\s*\}\s*\)/g,
       after: "await fetchDiagnosticAsset(url.href)",
       count: 1,
       label: 'Control Panel and Health Check loader fetch'
