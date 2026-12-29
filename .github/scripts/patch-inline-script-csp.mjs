@@ -225,6 +225,7 @@ const sourceGlobalCsp = sourceGlobalEntry.value;
 const metaInheritedDirectives = [
   'script-src', 'connect-src', 'worker-src', 'frame-src',
   'font-src', 'img-src', 'media-src', 'manifest-src',
+  'style-src-elem', 'style-src-attr',
 ];
 
 for (const [file, hashes] of fileHashes) {
@@ -232,6 +233,8 @@ for (const [file, hashes] of fileHashes) {
   const localHashes = [...hashes].filter(hash => !observedHashes.includes(hash));
   const metaTokens = [...new Set([...tokens, ...[...hashes].map(hash => "'" + hash + "'")])];
   const includeInsights = relative !== 'doors98-v86-frame.html';
+  const responsePoliciesForPage = routePatternsForHtml(relative)
+    .map(route => effectiveHeaderCsp(sourceHeaderLines, route, sourceGlobalCsp));
   const before = fs.readFileSync(file, 'utf8');
   const after = before.replace(/<meta\b[^>]*>/gi, tag => {
     if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) return tag;
@@ -243,6 +246,10 @@ for (const [file, hashes] of fileHashes) {
       metaPoliciesUpdated += 1;
       for (const directive of metaInheritedDirectives) {
         policy = mergeDirectiveSources(policy, sourceGlobalCsp, directive, relative + ' meta CSP');
+      }
+      for (const responsePolicy of responsePoliciesForPage) {
+        policy = mergeDirectiveSources(policy, responsePolicy, 'style-src-elem', relative + ' route meta CSP');
+        policy = mergeDirectiveSources(policy, responsePolicy, 'style-src-attr', relative + ' route meta CSP');
       }
       if (includeInsights) {
         policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, relative + ' meta CSP');
