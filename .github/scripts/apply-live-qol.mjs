@@ -115,8 +115,8 @@ homepageHtml = homepageHtml.replace(personalLinkPattern, anchor => {
   personalLinkCount += 1;
   const opening = anchor.match(/^<a\b[^>]*>/i)?.[0];
   const href = opening?.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
-  if (!href || !/^https:\/\//i.test(href) || /\/curioid(?:\/|$)/i.test(href)) {
-    throw new Error('The original sidebar creator destination is not a valid external HTTPS URL.');
+  if (href !== 'https://swinters.pages.dev/') {
+    throw new Error('The original creator destination changed unexpectedly: ' + String(href));
   }
   const closingIndex = anchor.toLowerCase().lastIndexOf('</a>');
   const inner = anchor.slice(opening.length, closingIndex);
