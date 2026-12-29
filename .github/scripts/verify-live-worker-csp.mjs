@@ -66,6 +66,12 @@ const expectedCsp = effectiveHeaders.get('content-security-policy');
 assert.ok(typeof expectedCsp === 'string' && expectedCsp.length > 0,
   'Published effective edge policy is missing Content-Security-Policy for ' + policyPath + '.');
 
+const expectedSpeculationRules = effectiveHeaders.get('speculation-rules');
+if (expectedSpeculationRules) {
+  assert.equal(headers.get('speculation-rules'), expectedSpeculationRules,
+    'Live Worker Speculation-Rules does not match the effective policy for ' + policyPath + '.');
+}
+
 const liveCsp = headers.get('content-security-policy') || '';
 assert.ok(liveCsp, 'Live Worker response is missing Content-Security-Policy.');
 if (liveCsp !== expectedCsp) {
