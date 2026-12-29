@@ -468,6 +468,28 @@ async function walk(directory) {
   }
 }
 await walk(dist);
+
+// Final visible copy pass: the Control Panel dialog is embedded in homepage
+// HTML, not in the lazy JavaScript bundle. Patch the actual rendered download
+// anchor after all other output rewrites so no later source overlay can restore
+// the older label.
+homepage = await fs.readFile(homepagePath, 'utf8');
+const healthDownloadPattern = /<a\b(?=[^>]*\bdata-health-download\b)[^>]*>[\s\S]*?<\/a>/gi;
+const healthDownloadMatches = [...homepage.matchAll(healthDownloadPattern)];
+if (healthDownloadMatches.length !== 1) {
+  throw new Error('Expected exactly one rendered Health Report download link in the final homepage; found ' + healthDownloadMatches.length + '.');
+}
+const oldHealthDownloadAnchor = healthDownloadMatches[0][0];
+const newHealthDownloadAnchor = oldHealthDownloadAnchor.replace(/>[\s\S]*?<\/a>$/i, '>Download health report</a>');
+homepage = homepage.replace(oldHealthDownloadAnchor, newHealthDownloadAnchor);
+if (!homepage.includes('data-health-download') || !newHealthDownloadAnchor.endsWith('>Download health report</a>')) {
+  throw new Error('The rendered Health Report download link could not be normalized.');
+}
+if (/data-health-download\b[^>]*>[\s\S]*?Download TXT report/i.test(homepage)) {
+  throw new Error('The old Download TXT report label remains on the rendered Health Check link.');
+}
+await fs.writeFile(homepagePath, homepage, 'utf8');
+console.log('Final rendered Control Panel download link label: Download health report.');
 if (panelPinCount < 1) throw new Error('No HTML page declared the lazy Control Panel SRI pin.');
 const finalPanel = await fs.readFile(panelPath, 'utf8');
 if (!finalPanel.includes("script.integrity = '" + healthSri + "'")
