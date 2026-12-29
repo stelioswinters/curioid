@@ -414,7 +414,7 @@ editOutput('runtime/diagnostics/health-check.js', source => {
   let next = replaceExact(source, marker, helper, 'install bounded diagnostic asset fetch');
   const replacements = [
     {
-      before: "await fetch(url.href, { cache:'no-store', credentials:'same-origin', redirect:'follow', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) })",
+      pattern: /await fetch\\(url\\.href, \\{ cache:'(?:no-store|force-cache)', credentials:'same-origin', redirect:'follow', signal:AbortSignal\\.timeout\\(ROUTE_TIMEOUT_MS\\) \\}\\)/g,
       after: "await fetchDiagnosticAsset(url.href)",
       count: 1,
       label: 'Control Panel and Health Check loader fetch'
@@ -439,9 +439,13 @@ editOutput('runtime/diagnostics/health-check.js', source => {
     }
   ];
   for (const item of replacements) {
-    const found = next.split(item.before).length - 1;
+    const found = item.pattern
+      ? [...next.matchAll(item.pattern)].length
+      : next.split(item.before).length - 1;
     if (found !== item.count) throw new Error(item.label + ': expected ' + item.count + ' exact fetch call(s), found ' + found);
-    next = next.split(item.before).join(item.after);
+    next = item.pattern
+      ? next.replace(item.pattern, item.after)
+      : next.split(item.before).join(item.after);
   }
   console.log('Health Check static asset probes now use browser-cache-first bounded retries; persistent errors remain visible.');
   return next;
