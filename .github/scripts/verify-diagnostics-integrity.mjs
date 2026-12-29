@@ -125,7 +125,7 @@ for (const requiredEvidence of [
 
 if (!panelSource.includes('CURIOID_HEALTH_MODULE_SINGLE_FLIGHT_V1')) throw new Error('Lazy Health Check loader is missing its single-flight request guard.');
 if (!panelSource.includes('Download health report') || panelSource.includes('Download failure report')) throw new Error('Site Control Panel does not use the requested Download health report label.');
-const healthDownloadAnchor = pageSource.match(/<a\\b(?=[^>]*\\bdata-health-download\\b)[^>]*>([\\s\\S]*?)<\\/a>/i);
+const healthDownloadAnchor = pageSource.match(/<a\b(?=[^>]*\bdata-health-download\b)[^>]*>([\s\S]*?)<\/a>/i);
 if (!healthDownloadAnchor || healthDownloadAnchor[1].trim() !== 'Download health report') {
   throw new Error('The rendered Control Panel Health Report link must read exactly Download health report.');
 }
