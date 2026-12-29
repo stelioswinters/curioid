@@ -324,6 +324,27 @@ try {
       headerHomeLabel !== 'CURIOID' || broadWordmarkAnchorCount !== 0 || wrapperTag !== 'div') {
     recordFailure('Only the CURIOID word must be the topbar homepage link; the indicator and wrapper must remain outside it.');
   }
+  const sidebarHome = page.locator('.sidebar-brand-link');
+  const sidebarWrapper = page.locator('.sidebar-brand');
+  const sidebarHomeCount = await sidebarHome.count();
+  const sidebarHomeTarget = sidebarHomeCount
+    ? new URL(await sidebarHome.getAttribute('href') || '', baseUrl).pathname
+    : '';
+  const sidebarHomeLabel = sidebarHomeCount
+    ? (await sidebarHome.innerText()).replace(/\s+/g, ' ').trim()
+    : '';
+  const sidebarWrapperTag = await sidebarWrapper.count()
+    ? await sidebarWrapper.evaluate(element => element.tagName.toLowerCase())
+    : '';
+  const broadSidebarBrandAnchorCount = await page.locator('a.sidebar-brand').count();
+  const logoOutsideWordLink = await sidebarWrapper.count() === 1 &&
+    await sidebarWrapper.locator(':scope > img').count() === 1 &&
+    await sidebarHome.locator('img').count() === 0;
+  if (sidebarHomeCount !== 1 || sidebarHomeTarget !== expectedHomepagePath ||
+      sidebarHomeLabel !== 'CURIOID.' || sidebarWrapperTag !== 'div' ||
+      broadSidebarBrandAnchorCount !== 0 || !logoOutsideWordLink) {
+    recordFailure('Only the CURIOID. wordmark must be clickable in the sidebar; its icon and wrapper must remain outside the link.');
+  }
   if (await page.locator('.top-nav').count() !== 0 ||
       await page.locator('#random-experience').count() !== 1 ||
       await page.locator('#all-experiences').count() !== 1 ||
