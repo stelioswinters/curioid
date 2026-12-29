@@ -595,8 +595,8 @@ editOutput('generated/strange-archives.js', source => {
     '  return element;',
     '}',
     ''
-  ].join('\\n');
-  next = next.replace(anchor, marker + '\\n' + helper + anchor);
+  ].join('\n');
+  next = next.replace(anchor, marker + '\n' + helper + anchor);
   if (!next.includes('element.setAttribute("data-astro-cid-dblup5io", "")') || !next.includes('const result = scopedElement(tag);')) {
     throw new Error('Strange Archives Astro scope repair was not applied to all dynamic nodes.');
   }
