@@ -982,19 +982,19 @@ if (!panel.includes(panelSingleFlightMarker)) {
 }
 
 function applyDiagnosticWarningPrecisionPatch() {
-  function replaceNamedRunCheck(label, replacementLines, reason) {
+  function replaceNamedRunCheck(label, group, replacementLines, reason) {
     const pattern = new RegExp(
-      "^[\\t ]*await run\\('" + label + "',[\\s\\S]*?^[\\t ]*\\}, '[^']+'\\);",
-      'gm',
+      "await run\\('" + label + "',[\\s\\S]*?\\}, '" + group + "'\\);",
+      'g',
     );
     const matches = [...health.matchAll(pattern)];
     if (matches.length !== 1) {
-      throw new Error(reason + ': expected exactly one run check named "' + label + '", found ' + matches.length);
+      throw new Error(reason + ': expected exactly one run check named "' + label + '" in group "' + group + '", found ' + matches.length);
     }
     health = health.replace(pattern, replacementLines.join(String.fromCharCode(10)));
   }
 
-  replaceNamedRunCheck('Cross-origin script policy', [
+  replaceNamedRunCheck('Cross-origin script policy', 'Security', [
     "      await run('Cross-origin script policy', () => {",
     "        const origins = new Set([...document.scripts].filter(item => item.src).map(item => { try { const url = new URL(item.src); return /^https?:$/.test(url.protocol) ? url.origin : null; } catch { return null; } }).filter(origin => origin && origin !== location.origin));",
     "        const approvedInfrastructure = new Set(['https://static.cloudflareinsights.com']);",
@@ -1009,7 +1009,7 @@ function applyDiagnosticWarningPrecisionPatch() {
     "      }, 'Security');",
   ], 'classify approved Cloudflare telemetry and flag only unapproved script origins');
 
-  replaceNamedRunCheck('WebGPU adapter discovery', [
+  replaceNamedRunCheck('WebGPU adapter discovery', 'Graphics', [
     "      await run('WebGPU adapter discovery', async () => {",
     "        if (!navigator.gpu?.requestAdapter) return { ok: true, warning: false, detail: 'WebGPU is optional and is not exposed in this browser; no active CURIOID route requires it. WebGL and CPU fallbacks remain available.' };",
     "        const adapter = await navigator.gpu.requestAdapter();",
@@ -1019,7 +1019,7 @@ function applyDiagnosticWarningPrecisionPatch() {
     "      }, 'Graphics');",
   ], 'treat optional WebGPU absence as a supported fallback');
 
-  replaceNamedRunCheck('WebAssembly compile canary', [
+  replaceNamedRunCheck('WebAssembly compile canary', 'Browser APIs', [
     "      await run('WebAssembly compile canary', async () => {",
     "        if (!WebAssembly?.compile) return { ok: true, warning: false, detail: 'WebAssembly is unavailable in this browser; it is optional and JavaScript, WebGL and CPU fallbacks remain available.' };",
     "        try {",
@@ -1035,7 +1035,7 @@ function applyDiagnosticWarningPrecisionPatch() {
     "      }, 'Browser APIs');",
   ], 'classify intentional strict-CSP WebAssembly restriction and retain genuine failures');
 
-  replaceNamedRunCheck('Observed Content Security Policy violations', [
+  replaceNamedRunCheck('Observed Content Security Policy violations', 'Security', [
     "      await run('Observed Content Security Policy violations', () => {",
     "        /* CURIOID_CSP_REPORT_ONLY_CLASSIFICATION_V1 */",
     "        const enforced = CSP_VIOLATIONS.filter(item => item.disposition !== 'report');",
@@ -1049,7 +1049,7 @@ function applyDiagnosticWarningPrecisionPatch() {
     "      }, 'Security');",
   ], 'classify report-only CSP telemetry separately from enforced violations');
 
-  replaceNamedRunCheck('Health Check single-load and duplicate asset evidence', [
+  replaceNamedRunCheck('Health Check single-load and duplicate asset evidence', 'Assets', [
     "      await run('Health Check single-load and duplicate asset evidence', () => {",
     "        /* CURIOID_HEALTH_RESOURCE_INITIATOR_AUDIT_V1 */",
     "        const entries = performance.getEntriesByType('resource').filter(item => { try { return new URL(item.name,location.href).pathname.endsWith('/runtime/diagnostics/health-check.js'); } catch { return false; } });",
