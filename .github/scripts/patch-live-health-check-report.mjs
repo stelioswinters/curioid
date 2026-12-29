@@ -387,60 +387,16 @@ const newRobotsFetch = [
 if (health.split(oldRobotsFetch).length === 2) health = health.replace(oldRobotsFetch, newRobotsFetch);
 else if (!health.includes('curioidSafeFetch(robotsUrl.href, 3, ROUTE_TIMEOUT_MS)')) throw new Error('Robots/sitemap checks could not be converted to retry-backed fetches.');
 
-// Bound the 116-request catalogue audit and prevent a body-stream interruption
-// from escaping the check as a generic thrown "Failed to fetch" issue.
-health = health.replace(
-  "const workers = Array.from({ length: 8 }, async () => {",
-  "const workers = Array.from({ length: 5 }, async () => {",
-);
-health = health.replace(
-  "const fetched = await curioidSafeFetch(task.url.href, 2, 5500);",
-  "const fetched = await curioidSafeFetch(task.url.href, 3, 9000);",
-);
-const extendedRouteRead = [
-  "              const body = new Uint8Array(await response.arrayBuffer());",
-  "              const html = new TextDecoder().decode(body);",
-].join(String.fromCharCode(10));
-const boundedExtendedRouteRead = "              const html = await readResponsePrefix(response, 262144);";
-if (health.split(extendedRouteRead).length === 2) {
-  health = health.replace(extendedRouteRead, boundedExtendedRouteRead);
-} else if (!health.includes(boundedExtendedRouteRead)) {
-  throw new Error('The extended 58-app catalogue audit could not switch to bounded HTML reads.');
+// The primary Health Check owns the bounded catalogue route/thumbnail matrix.
+// The deep diagnostics layer reuses that evidence and must not re-fetch 116 assets.
+const hasSingleCatalogueMatrix =
+  health.includes('CURIOID_APP_DEPENDENCY_AUDIT_V1') &&
+  health.includes('CURIOID_APP_DEPENDENCY_AUDIT_V2_FULL_SAMPLE') &&
+  health.includes('primary-catalogue-matrix') &&
+  health.includes('window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY');
+if (!hasSingleCatalogueMatrix) {
+  throw new Error('The single-source 58-app catalogue matrix and its bounded evidence markers are incomplete.');
 }
-
-const oldCatalogueBody = [
-  "            if (task.kind === 'route') {",
-  "              if (!mime.includes('text/html')) { hardFailures.push(task.id + ' route: expected text/html, got ' + (mime || 'unknown MIME')); continue; }",
-  "              const body = new Uint8Array(await response.arrayBuffer());",
-  "              const html = new TextDecoder().decode(body);",
-  "              if (!/<html(?:\\s|>)/i.test(html) || !/<title(?:\\s|>)/i.test(html)) hardFailures.push(task.id + ' route: HTML shell/title not found');",
-  "              else routePassed += 1;",
-  "            } else {",
-  "              if (!mime.includes('image/webp')) { hardFailures.push(task.id + ' thumbnail: expected image/webp, got ' + (mime || 'unknown MIME')); continue; }",
-  "              const body = new Uint8Array(await response.arrayBuffer());",
-  "              const webp = body.length >= 12 && body[0] === 0x52 && body[1] === 0x49 && body[2] === 0x46 && body[3] === 0x46 && body[8] === 0x57 && body[9] === 0x45 && body[10] === 0x42 && body[11] === 0x50;",
-  "              if (webp) thumbnailPassed += 1; else hardFailures.push(task.id + ' thumbnail: WebP RIFF signature is missing');",
-  "            }",
-].join(String.fromCharCode(10));
-const newCatalogueBody = [
-  "            if (task.kind === 'route') {",
-  "              if (!mime.includes('text/html')) { hardFailures.push(task.id + ' route: expected text/html, got ' + (mime || 'unknown MIME')); continue; }",
-  "              try {",
-  "                const html = await readResponsePrefix(response, 262144);",
-  "                if (!/<html(?:\\s|>)/i.test(html) || !/<title(?:\\s|>)/i.test(html)) hardFailures.push(task.id + ' route: HTML shell/title not found');",
-  "                else routePassed += 1;",
-  "              } catch (error) { transportFailures += 1; }",
-  "            } else {",
-  "              if (!mime.includes('image/webp')) { hardFailures.push(task.id + ' thumbnail: expected image/webp, got ' + (mime || 'unknown MIME')); continue; }",
-  "              try {",
-  "                const body = new Uint8Array(await response.arrayBuffer());",
-  "                const webp = body.length >= 12 && body[0] === 0x52 && body[1] === 0x49 && body[2] === 0x46 && body[3] === 0x46 && body[8] === 0x57 && body[9] === 0x45 && body[10] === 0x42 && body[11] === 0x50;",
-  "                if (webp) thumbnailPassed += 1; else hardFailures.push(task.id + ' thumbnail: WebP RIFF signature is missing');",
-  "              } catch (error) { transportFailures += 1; }",
-  "            }",
-].join(String.fromCharCode(10));
-if (health.split(oldCatalogueBody).length === 2) health = health.replace(oldCatalogueBody, newCatalogueBody);
-else if (!health.includes('const html = await readResponsePrefix(response, 262144)') || !health.includes('CURIOID_APP_DEPENDENCY_AUDIT_V1') || !health.includes('CURIOID_APP_DEPENDENCY_AUDIT_V2_FULL_SAMPLE')) throw new Error('Catalogue response-body handling or per-app dependency diagnostics could not be made transport-safe.');
 await fs.writeFile(healthPath, health, 'utf8');
 
 const healthBytes = await fs.readFile(healthPath);
