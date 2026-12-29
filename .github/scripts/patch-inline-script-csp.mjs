@@ -283,8 +283,8 @@ for (const [file, hashes] of fileHashes) {
   if (after !== before) fs.writeFileSync(file, after, 'utf8');
 
   const inlineStyleHashes = [...before.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)]
-    .map(match => (match[1] || '').trim())
-    .filter(Boolean)
+    .map(match => match[1] || '')
+    .filter(content => content.trim())
     .map(content => 'sha256-' + createHash('sha256').update(content, 'utf8').digest('base64'));
   if (inlineStyleHashes.length) {
     for (const responsePolicy of responsePoliciesForPage) {
