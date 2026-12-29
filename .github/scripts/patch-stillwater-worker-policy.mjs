@@ -99,7 +99,7 @@ function scanHtmlFiles(directory, relativeDirectory = '') {
     }
     if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.html')) continue;
     const html = fs.readFileSync(absolute, 'utf8');
-    const styles = [...html.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style\\s*>/gi)]
+    const styles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)]
       .map(match => match[1])
       .filter(content => content.trim());
     if (!styles.length) continue;
@@ -123,7 +123,7 @@ function scanHtmlFiles(directory, relativeDirectory = '') {
 }
 scanHtmlFiles(dist);
 appAllowlist.rules.sort((a, b) => a.path.localeCompare(b.path));
-fs.writeFileSync(appAllowlistPath, JSON.stringify(appAllowlist, null, 2) + '\\n', 'utf8');
+fs.writeFileSync(appAllowlistPath, JSON.stringify(appAllowlist, null, 2) + '\n', 'utf8');
 if (!derivedRoutes.size) throw new Error('No final inline style blocks were found while deriving route-specific CSP hashes.');
 console.log('Derived exact inline-style CSP hashes for ' + derivedRoutes.size + ' route rule(s): ' + derivedHashes.size + ' new hash(es).');
 
