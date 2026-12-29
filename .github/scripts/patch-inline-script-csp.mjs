@@ -285,10 +285,10 @@ for (const [file, hashes] of fileHashes) {
   });
   if (after !== before) fs.writeFileSync(file, after, 'utf8');
 
-  const pageMetaPolicies = [...after.matchAll(/<meta\\b[^>]*>/gi)]
+  const pageMetaPolicies = [...after.matchAll(/<meta\b[^>]*>/gi)]
     .map(match => match[0])
-    .filter(tag => /\\bhttp-equiv\\s*=\\s*(["'])content-security-policy\\1/i.test(tag))
-    .map(tag => tag.match(/\\bcontent\\s*=\\s*(["'])([\\s\\S]*?)\\1/i)?.[2] || '')
+    .filter(tag => /\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag))
+    .map(tag => tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] || '')
     .filter(Boolean);
   if (pageMetaPolicies.length) {
     for (const pattern of routePatternsForHtml(relative)) {
@@ -313,12 +313,11 @@ for (const [file, hashes] of fileHashes) {
         }
       }
     }
-    const metaPolicies = [...after.matchAll(/<meta\b[^>]*>/gi)].map(match => match[0])
-      .filter(tag => /\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag))
-      .map(tag => tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] || '')
-      .filter(Boolean);
-    for (const metaPolicy of metaPolicies) {
+    for (const metaPolicy of pageMetaPolicies) {
       const allowed = directiveSources(metaPolicy, 'style-src-elem');
+      if (allowed.includes("'unsafe-inline'")) {
+        throw new Error(relative + ' page meta CSP must not use unsafe-inline for style-src-elem');
+      }
       for (const hash of inlineStyleHashes) {
         if (!allowed.includes("'" + hash + "'")) {
           throw new Error(relative + ' page meta CSP is missing exact inline style hash ' + hash);
