@@ -56,7 +56,7 @@ if (!source.includes(cacheAssetMarker)) {
     "    throw new Error('Shell asset response is not a same-origin success: ' + url.pathname + ' (' + (response?.status || 'no response') + ').');",
     '  }',
     "  const policy = String(response.headers.get('Cache-Control') || '').toLowerCase();",
-    "  if (/(?:^|,)\\\\s*(?:private|no-store)\\\\b/.test(policy) || String(response.headers.get('Vary') || '').trim() === '*') {",
+    "  if (/(?:^|,)\\s*(?:private|no-store)\\b/.test(policy) || String(response.headers.get('Vary') || '').trim() === '*') {",
     "    throw new Error('Shell asset response is prohibited from safe caching: ' + url.pathname);",
     '  }',
     '  const bodyBytes = await response.clone().arrayBuffer();',
