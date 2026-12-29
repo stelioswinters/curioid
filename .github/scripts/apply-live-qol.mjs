@@ -119,10 +119,10 @@ fs.writeFileSync(cssPath, css, 'utf8');
         '',
         '/* ' + marker + ' */',
         '.topbar{flex-wrap:nowrap!important;align-items:center;min-height:54px;gap:10px;}',
-        '.brand{flex:1 1 auto;min-width:0;width:auto;white-space:nowrap;overflow:hidden;}',
-        '.actions{flex:0 1 auto;width:auto;min-width:0;max-width:min(66vw,calc(100% - 220px));min-height:36px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;}',
-        '.actions>:is(button,select){flex:0 0 auto;white-space:nowrap;}',
-        '@media(max-width:1000px){.topbar{flex-wrap:wrap!important;align-items:flex-start;}.brand{flex:1 1 100%;width:100%;overflow:visible;flex-wrap:wrap;}.actions{flex:1 1 100%;width:100%;max-width:100%;justify-content:flex-start;}}',
+        '.topbar .brand{flex:1 1 auto;min-width:0;width:auto;white-space:nowrap;overflow:hidden;}',
+        '.topbar .actions{flex:0 1 auto;width:auto;min-width:0;max-width:min(66vw,calc(100% - 220px));min-height:36px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;}',
+        '.topbar .actions>:is(button,select){flex:0 0 auto;white-space:nowrap;}',
+        '@media(max-width:1000px){.topbar{flex-wrap:wrap!important;align-items:flex-start;}.topbar .brand{flex:1 1 100%;width:100%;overflow:visible;flex-wrap:wrap;}.topbar .actions{flex:1 1 100%;width:100%;max-width:100%;justify-content:flex-start;}}',
         '',
       ].join('\n');
       fs.writeFileSync(espenCssPath, espenCss, 'utf8');
