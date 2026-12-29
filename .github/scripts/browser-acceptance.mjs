@@ -306,12 +306,23 @@ try {
   if (await page.locator('.hero-strange-word .strange-letter').count() !== 7) {
     recordFailure('The hero STRANGE word must keep its uneven letter treatment.');
   }
-  const headerHome = page.locator('.topbar-identity');
+  const headerHome = page.locator('.topbar-identity-link');
+  const headerWrapper = page.locator('.topbar-identity');
   const expectedHomepagePath = new URL(baseUrl).pathname;
-  const headerHomeTarget = new URL(await headerHome.getAttribute('href') || '', baseUrl).pathname;
-  if (await headerHome.evaluate((element) => element.tagName.toLowerCase()) !== 'a'
-    || headerHomeTarget !== expectedHomepagePath) {
-    recordFailure('The CURIOID name in the top bar must link to the current deployment homepage.');
+  const headerHomeCount = await headerHome.count();
+  const headerHomeTarget = headerHomeCount
+    ? new URL(await headerHome.getAttribute('href') || '', baseUrl).pathname
+    : '';
+  const headerHomeLabel = headerHomeCount
+    ? (await headerHome.innerText()).replace(/\s+/g, ' ').trim()
+    : '';
+  const broadWordmarkAnchorCount = await page.locator('a.topbar-identity').count();
+  const wrapperTag = await headerWrapper.count()
+    ? await headerWrapper.evaluate(element => element.tagName.toLowerCase())
+    : '';
+  if (headerHomeCount !== 1 || headerHomeTarget !== expectedHomepagePath ||
+      headerHomeLabel !== 'CURIOID' || broadWordmarkAnchorCount !== 0 || wrapperTag !== 'div') {
+    recordFailure('Only the CURIOID word must be the topbar homepage link; the indicator and wrapper must remain outside it.');
   }
   if (await page.locator('.top-nav').count() !== 0 ||
       await page.locator('#random-experience').count() !== 1 ||
