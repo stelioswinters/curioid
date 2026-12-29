@@ -1012,25 +1012,28 @@ function applyDiagnosticWarningPrecisionPatch() {
   replaceNamedRunCheck('WebGPU adapter discovery', 'Graphics', [
     "      await run('WebGPU adapter discovery', async () => {",
     "        if (!navigator.gpu?.requestAdapter) return { ok: true, warning: false, detail: 'WebGPU is optional and is not exposed in this browser; no active CURIOID route requires it. WebGL and CPU fallbacks remain available.' };",
-    "        const adapter = await navigator.gpu.requestAdapter();",
+    "        let adapter = null;",
+    "        try { adapter = await Promise.race([navigator.gpu.requestAdapter(), new Promise(resolve => window.setTimeout(() => resolve(null), 3000))]); } catch { }",
     "        return adapter",
     "          ? { ok: true, warning: false, detail: 'WebGPU returned a usable adapter; no device was created and no compute job was submitted.' }",
-    "          : { ok: true, warning: false, detail: 'The browser exposed WebGPU but returned no usable adapter; no active CURIOID route requires WebGPU, and WebGL/CPU fallbacks remain available.' };",
+    "          : { ok: true, warning: false, detail: 'WebGPU adapter discovery returned no usable adapter within the bounded probe; no active CURIOID route requires WebGPU, and WebGL/CPU fallbacks remain available.' };",
     "      }, 'Graphics');",
   ], 'treat optional WebGPU absence as a supported fallback');
 
   replaceNamedRunCheck('WebAssembly compile canary', 'Browser APIs', [
     "      await run('WebAssembly compile canary', async () => {",
     "        if (!WebAssembly?.compile) return { ok: true, warning: false, detail: 'WebAssembly is unavailable in this browser; it is optional and JavaScript, WebGL and CPU fallbacks remain available.' };",
+    "        const activePolicy = String(headerValue('content-security-policy') || '') + ';' + [...document.querySelectorAll('meta[http-equiv]')].filter(meta => (meta.httpEquiv || '').toLowerCase() === 'content-security-policy').map(meta => meta.content).join(';');",
+    "        const scriptPolicy = activePolicy.match(/(?:^|;)\\s*script-src(?:-elem)?\\s+([^;]*)/i);",
+    "        const permitsWasmEval = Boolean(scriptPolicy && /(?:'wasm-unsafe-eval'|'unsafe-eval')/i.test(scriptPolicy[1]));",
+    "        if (!permitsWasmEval) return { ok: true, warning: false, detail: 'The minimal WebAssembly compile canary was not executed because the enforced CSP intentionally disallows wasm-eval; no blocked operation was attempted. JavaScript, WebGL and CPU fallbacks remain available.' };",
     "        try {",
     "          const module = await WebAssembly.compile(new Uint8Array([0,97,115,109,1,0,0,0]));",
     "          return { ok: module instanceof WebAssembly.Module, warning: false, detail: 'A minimal empty WebAssembly module compiled successfully.' };",
     "        } catch (error) {",
     "          const detail = safeError(error);",
     "          const policyBlocked = /content security policy|unsafe-eval|wasm-unsafe-eval|violates the following/i.test(detail);",
-    "          return { ok: policyBlocked, warning: false, detail: policyBlocked",
-    "            ? 'Expected strict-CSP behaviour: generic WebAssembly compilation is blocked; no application-specific WebAssembly requirement was declared, and JavaScript/WebGL/CPU fallbacks remain available. ' + detail",
-    "            : 'WebAssembly compilation failed outside the expected CSP restriction: ' + detail };",
+    "          return { ok: false, warning: true, detail: 'WebAssembly compilation failed even though the active CSP appears to permit the optional canary: ' + detail };",
     "        }",
     "      }, 'Browser APIs');",
   ], 'classify intentional strict-CSP WebAssembly restriction and retain genuine failures');
