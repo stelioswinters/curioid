@@ -74,7 +74,7 @@ await writeFile(primaryWorkerHashManifestPath, JSON.stringify({
   version: 1,
   hash: preRewriteWorkerBootstrapHash,
   sourcePages: preRewriteWorkerPages.length,
-}, null, 2) + '\\n', 'utf8');
+}, null, 2) + '\n', 'utf8');
 if (preRewriteWorkerPages.length < 50) {
   throw new Error('The nested-build service-worker bootstrap was found on only ' + preRewriteWorkerPages.length + ' pages.');
 }
