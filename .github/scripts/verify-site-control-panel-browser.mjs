@@ -11,6 +11,7 @@ const errors = [];
 let homepageLoaded = false;
 let diagnosticsStarted = false;
 let mainDocumentNavigationPending = false;
+let mainDocumentNavigationGraceUntil = 0;
 function assert(condition, message) { if (!condition) throw new Error(message); }
 async function openExpertPanel(page) {
   console.log('PANEL TEST: navigate homepage');
@@ -99,11 +100,19 @@ try {
   page.on('request', request => {
     if (!request.isNavigationRequest()) return;
     try {
-      if (request.frame() === page.mainFrame()) mainDocumentNavigationPending = true;
+      if (request.frame() === page.mainFrame()) {
+        mainDocumentNavigationPending = true;
+        mainDocumentNavigationGraceUntil = Date.now() + 10000;
+      }
     } catch { }
   });
   page.on('framenavigated', frame => {
-    if (frame === page.mainFrame()) mainDocumentNavigationPending = false;
+    if (frame === page.mainFrame()) {
+      mainDocumentNavigationPending = false;
+      // Subresource cancellations can arrive just after the new document
+      // commits, so keep a short grace window for ERR_ABORTED cleanup events.
+      mainDocumentNavigationGraceUntil = Date.now() + 5000;
+    }
   });
   page.on('requestfailed', request => {
     try {
@@ -120,7 +129,7 @@ try {
       // not failed asset deliveries. Keep failed document navigations and
       // every non-aborted resource error visible.
       const cancelledByMainNavigation = failure.includes('net::ERR_ABORTED') &&
-        mainDocumentNavigationPending &&
+        (mainDocumentNavigationPending || Date.now() <= mainDocumentNavigationGraceUntil) &&
         !request.isNavigationRequest();
       if (cancelledByMainNavigation) {
         console.log('PANEL TEST: ignored resource cancelled by main-document navigation (' +
