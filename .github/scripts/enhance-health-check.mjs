@@ -1063,6 +1063,7 @@ function applyDiagnosticWarningPrecisionPatch() {
     "        const broken = requested.filter(image => image.complete && image.naturalWidth === 0);",
     "        const deferredLazy = localImages.filter(image => image.loading === 'lazy' && !requestedNames.has(image.currentSrc || image.src));",
     "        const examples = broken.slice(0, 8).map(image => safePath(image.currentSrc || image.src) || image.currentSrc || image.src);",
+    "        window.__CURIOID_HEALTH_V2_LAZY_IMAGE_AUDIT = {visible:localImages.length,requested:requested.length,broken:broken.length,deferredLazy:deferredLazy.length};",
     "        return { ok: broken.length === 0, warning: broken.length > 0, detail: requested.length + ' requested same-origin image(s) inspected; ' + broken.length + ' completed broken image(s); ' + deferredLazy.length + ' intentionally lazy image(s) not yet requested and therefore not treated as failures. ' + (examples.length ? 'Broken: ' + examples.join('; ') : 'No requested local image has a broken response.') };",
     "      }, 'Assets');",
   ], 'do not classify deferred lazy images as broken assets');
