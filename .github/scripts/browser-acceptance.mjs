@@ -600,6 +600,35 @@ try {
     if (await modeToggle.getAttribute('aria-checked') !== 'false') recordFailure('Basic mode did not switch back on via keyboard.');
   }
 
+  // Quick accessibility preferences must change, survive a reload, and remain reversible.
+  for (const preference of [
+    { id: 'homepage-reduced-motion', label: 'Reduce motion' },
+    { id: 'homepage-quiet-visuals', label: 'Softer visuals' },
+  ]) {
+    const control = page.locator('#' + preference.id);
+    if (await control.count() !== 1) {
+      recordFailure(preference.label + ' preference is missing or duplicated.');
+      continue;
+    }
+    const inputType = await control.getAttribute('type');
+    if (inputType !== 'checkbox' || !(await control.isVisible())) {
+      recordFailure(preference.label + ' preference is not a visible checkbox.');
+      continue;
+    }
+    const original = await control.isChecked();
+    await control.setChecked(!original);
+    const changed = await control.isChecked();
+    if (changed === original) recordFailure(preference.label + ' preference did not change when activated.');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#' + preference.id, { state: 'visible', timeout: 10000 });
+    const settingsAfterReload = page.locator('#homepage-settings');
+    if (await settingsAfterReload.getAttribute('open') === null) await settingsAfterReload.locator('summary').click();
+    const restoredFromStorage = await control.isChecked();
+    if (restoredFromStorage !== changed) recordFailure(preference.label + ' preference did not persist across a page reload.');
+    if (restoredFromStorage !== original) await control.setChecked(original);
+    if (await control.isChecked() !== original) recordFailure(preference.label + ' preference could not be restored after its interaction test.');
+  }
+
   // ALL, LISTEN and sidebar navigation are critical discovery paths, not decorative controls.
   const allButton = page.locator('#all-experiences');
   const randomButton = page.locator('#random-experience');
