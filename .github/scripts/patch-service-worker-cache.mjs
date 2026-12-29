@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const packagePath = path.resolve(dist, '..', 'package.json');
