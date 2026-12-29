@@ -523,8 +523,8 @@ jobs:
             node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$policy_file" /curioid/
             versioned_policy_file="$(mktemp)"
             versioned_policy_url="${policy_origin}/edge-security-policy-${GITHUB_SHA}.json"
-            versioned_policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' --output "$versioned_policy_file" --write-out '%{http_code}' "$versioned_policy_url?policyProbe=$GITHUB_SHA" || true)"
-            echo "Immutable Worker policy probe: $versioned_policy_url -> HTTP ${versioned_policy_status:-request-failed}"
+            versioned_policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$versioned_policy_file" --write-out '%{http_code}' "$versioned_policy_url" || true)"
+            echo "Immutable Worker policy probe (same queryless path used by the edge Worker): $versioned_policy_url -> HTTP ${versioned_policy_status:-request-failed}"
             [[ "$versioned_policy_status" == "200" ]] || { rm -f "$versioned_policy_file"; echo "::error::The exact immutable Worker policy for this release is not reachable on the Pages policy origin."; exit 1; }
             jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$versioned_policy_file" > /dev/null || { rm -f "$versioned_policy_file"; echo "::error::The immutable release policy has no valid global CSP rule."; exit 1; }
             current_fingerprint="$(jq -r '.fingerprint' "$policy_file")"
