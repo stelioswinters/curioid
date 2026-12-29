@@ -72,5 +72,191 @@ if (!source.includes(cacheAssetMarker)) {
 if (!source.includes(cacheAssetMarker) || !source.includes(cacheName) || source.includes(oldBranch)) {
   throw new Error('Service worker release and offline-cache verification failed.');
 }
+
+const scopeMatch = source.match(/^const SCOPE_PATH = (["'])([^"']+)\1;$/m);
+if (!scopeMatch) throw new Error('The service worker has no unique SCOPE_PATH declaration.');
+const scopePath = scopeMatch[2];
+if (!scopePath.startsWith('/') || !scopePath.endsWith('/')) {
+  throw new Error('The service-worker scope must be an absolute path ending in a slash: ' + scopePath);
+}
+
+// The release-scoped cache is disposable runtime data only. Retire only old
+// CURIOID shell caches after the new worker has installed and activated.
+const cleanupMarker = 'CURIOID_RELEASE_CACHE_CLEANUP_V1';
+if (!source.includes(cleanupMarker)) {
+  const oldCleanup = [
+    'const names = await caches.keys();',
+    '    await Promise.all(names.filter(name => OBSOLETE_CACHE_NAMES.has(name)).map(name => caches.delete(name)));',
+  ].join('\n');
+  if (source.split(oldCleanup).length !== 2) {
+    throw new Error('Expected exactly one safe service-worker obsolete-cache cleanup block.');
+  }
+  const newCleanup = [
+    'const names = await caches.keys();',
+    '    // ' + cleanupMarker + ': remove only obsolete CURIOID runtime-shell caches.',
+    "    await Promise.all(names.filter(name => name !== CACHE_NAME &&",
+    "      (OBSOLETE_CACHE_NAMES.has(name) || name.startsWith('curioid-v2-runtime-shell-release-'))",
+    '    ).map(name => caches.delete(name)));',
+  ].join('\n');
+  source = source.replace(oldCleanup, newCleanup);
+}
+
+// Cache the updater as part of the small offline shell. It contains no app or
+// user data, and it is replaced atomically with the release-specific worker.
+const shellMarker = "SCOPE_PATH + 'release-update.js'";
+const shellMatch = source.match(/const SHELL_ASSETS\s*=\s*\[([\s\S]*?)\];/);
+if (!shellMatch) throw new Error('The service-worker shell asset list is missing.');
+if (!shellMatch[1].includes(shellMarker)) {
+  const nextShell = shellMatch[0].replace(/\s*\];$/, "\n  " + shellMarker + ",\n];");
+  if (nextShell === shellMatch[0]) throw new Error('Could not add the release updater to the offline shell.');
+  source = source.replace(shellMatch[0], nextShell);
+}
+
+// The browser checks for a new worker on launch, on tab focus/return, when the
+// network comes back, and periodically while visible. updateViaCache:none
+// prevents a stale HTTP-cached worker script from masking a deployed release.
+const updaterSource = [
+  '/* CURIOID_AUTOMATIC_RELEASE_UPDATES_V1 */',
+  '(() => {',
+  "  'use strict';",
+  '  const RELEASE = ' + JSON.stringify(version) + ';',
+  '  const SCOPE_PATH = ' + JSON.stringify(scopePath) + ';',
+  "  if (!('serviceWorker' in navigator)) return;",
+  "  const marker = '__curioidAutomaticReleaseUpdatesV1';",
+  '  if (window[marker]) return;',
+  '  window[marker] = true;',
+  '  const scopeUrl = new URL(SCOPE_PATH, location.origin);',
+  "  const workerUrl = new URL('service-worker-current.js', scopeUrl);",
+  "  workerUrl.searchParams.set('release', 'curioid-v' + RELEASE);",
+  '  let registration = null;',
+  '  let hadController = Boolean(navigator.serviceWorker.controller);',
+  '  let controllerChangePending = false;',
+  '  let refreshed = false;',
+  '  let lastCheck = 0;',
+  '  function isEditingOrPlaying() {',
+  '    const active = document.activeElement;',
+  "    if (active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))) return true;",
+  "    if (document.querySelector('[data-curioid-unsaved=\"true\"],[data-curioid-dirty=\"true\"],form[data-dirty=\"true\"]')) return true;",
+  "    return Array.from(document.querySelectorAll('audio,video')).some(media => !media.paused && !media.ended);",
+  '  }',
+  '  function canRefreshThisPage() {',
+  "    if (document.visibilityState !== 'visible' || isEditingOrPlaying()) return false;",
+  '    const relativePath = location.pathname.startsWith(SCOPE_PATH)',
+  '      ? \'/\' + location.pathname.slice(SCOPE_PATH.length)',
+  '      : location.pathname;',
+  '    // Never interrupt an open app, game, or Workbench session. The new worker',
+  '    // takes control immediately; those routes load the new release next time',
+  '    // the visitor navigates to them.',
+  '    if (/^\\/(?:apps|games|workbench)(?:\\/|$)/i.test(relativePath)) return false;',
+  '    return true;',
+  '  }',
+  '  function refreshWhenSafe() {',
+  '    if (!controllerChangePending || refreshed || !canRefreshThisPage()) return;',
+  '    window.setTimeout(() => {',
+  '      if (!controllerChangePending || refreshed || !canRefreshThisPage()) return;',
+  '      refreshed = true;',
+  '      location.reload();',
+  '    }, 1400);',
+  '  }',
+  '  navigator.serviceWorker.addEventListener(\'controllerchange\', () => {',
+  '    if (!hadController) {',
+  '      hadController = Boolean(navigator.serviceWorker.controller);',
+  '      return;',
+  '    }',
+  '    controllerChangePending = true;',
+  '    refreshWhenSafe();',
+  '  });',
+  '  async function registerAndCheck() {',
+  '    try {',
+  '      registration = await navigator.serviceWorker.register(workerUrl.href, {',
+  '        scope: scopeUrl.pathname,',
+  "        updateViaCache: 'none',",
+  '      });',
+  '      if (registration && typeof registration.update === \'function\') {',
+  '        await registration.update().catch(() => {});',
+  '      }',
+  '      return registration;',
+  '    } catch {',
+  '      return null;',
+  '    }',
+  '  }',
+  '  async function checkForRelease() {',
+  "    if (document.visibilityState !== 'visible' || !navigator.onLine) return;",
+  '    if (Date.now() - lastCheck < 60000) return;',
+  '    lastCheck = Date.now();',
+  '    try {',
+  '      if (registration) await registration.update();',
+  '      else await registerAndCheck();',
+  '    } catch { /* Retry on the next focus, network or interval event. */ }',
+  '  }',
+  '  registerAndCheck();',
+  '  const interval = window.setInterval(checkForRelease, 5 * 60 * 1000);',
+  '  window.addEventListener(\'focus\', checkForRelease, { passive: true });',
+  '  window.addEventListener(\'online\', checkForRelease, { passive: true });',
+  '  window.addEventListener(\'focus\', refreshWhenSafe, { passive: true });',
+  '  document.addEventListener(\'visibilitychange\', () => {',
+  "    if (document.visibilityState === 'visible') {",
+  '      checkForRelease();',
+  '      refreshWhenSafe();',
+  '    }',
+  '  });',
+  '  window.addEventListener(\'pagehide\', () => window.clearInterval(interval), { once: true });',
+  '})();',
+].join('\n') + '\n';
+
+const updaterPath = path.join(dist, 'release-update.js');
+fs.writeFileSync(updaterPath, updaterSource, 'utf8');
+const updaterIntegrity = 'sha384-' + createHash('sha384').update(updaterSource, 'utf8').digest('base64');
+const updaterTag = '<script src="' + scopePath + 'release-update.js?v=' + version +
+  '" defer integrity="' + updaterIntegrity + '" crossorigin="anonymous" data-curioid-auto-update="v1"></script>';
+
+function collectHtml(directory, output = []) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (['node_modules', '.git', 'hypnograft'].includes(entry.name)) continue;
+      collectHtml(file, output);
+    } else if (entry.isFile() && /\.html?$/i.test(entry.name)) {
+      output.push(file);
+    }
+  }
+  return output;
+}
+const htmlFiles = collectHtml(dist);
+let updaterPages = 0;
+for (const file of htmlFiles) {
+  const relative = path.relative(dist, file).split(path.sep).join('/');
+  const isSiteEntry = relative === 'index.html' ||
+    relative === 'workbench/index.html' ||
+    /^apps\/[^/]+\/index\.html$/.test(relative) ||
+    /^games\/[^/]+\.html$/.test(relative) ||
+    /<meta\b[^>]*\bname=["']curioid-release["']/i.test(fs.readFileSync(file, 'utf8'));
+  if (!isSiteEntry) continue;
+  const before = fs.readFileSync(file, 'utf8');
+  let after = before;
+  const existing = /<script\b(?=[^>]*\bdata-curioid-auto-update=["']v1["'])[^>]*>\s*<\/script\s*>/i;
+  if (existing.test(after)) {
+    after = after.replace(existing, updaterTag);
+  } else {
+    const headClose = after.match(/<\/head\s*>/i);
+    if (!headClose) throw new Error('Cannot add automatic release updater; missing </head> in ' + relative);
+    after = after.replace(headClose[0], updaterTag + headClose[0]);
+  }
+  if (!after.includes(updaterTag)) throw new Error('Automatic release updater was not installed in ' + relative);
+  if (after !== before) fs.writeFileSync(file, after, 'utf8');
+  updaterPages += 1;
+}
+if (updaterPages < 58) {
+  throw new Error('Expected the automatic release updater on the homepage and all 58 app routes; found ' + updaterPages + ' eligible page(s).');
+}
+
+const activationMarker = 'CURIOID_RELEASE_CACHE_CLEANUP_V1';
+if (!source.includes(activationMarker) || !source.includes(shellMarker)) {
+  throw new Error('Automatic release activation and versioned offline-shell checks did not pass.');
+}
+if (!updaterSource.includes('updateViaCache:') || !updaterSource.includes("updateViaCache: 'none'") ||
+    !updaterSource.includes('registration.update()') || !updaterSource.includes('navigator.serviceWorker')) {
+  throw new Error('Automatic release polling is missing a required update-check safeguard.');
+}
 fs.writeFileSync(workerPath, source, 'utf8');
-console.log('Service worker repaired for ' + version + ': unique release cache ' + cacheName + '; unversioned scripts use network-first fallback and the offline shell pre-cache validates measured body bytes when Content-Length is absent.');
+console.log('Service worker release ' + version + ' verified: network-first unversioned scripts, complete shell cache, automatic skipWaiting activation, old CURIOID-only cache cleanup, and update checks on ' + updaterPages + ' site/app pages.');
