@@ -10,6 +10,7 @@ const failures = [];
 const errors = [];
 let homepageLoaded = false;
 let diagnosticsStarted = false;
+let mainDocumentNavigationPending = false;
 function assert(condition, message) { if (!condition) throw new Error(message); }
 async function openExpertPanel(page) {
   console.log('PANEL TEST: navigate homepage');
@@ -95,6 +96,15 @@ try {
       errors.push('CSP script execution was blocked: ' + value.slice(0, 700));
     }
   });
+  page.on('request', request => {
+    if (!request.isNavigationRequest()) return;
+    try {
+      if (request.frame() === page.mainFrame()) mainDocumentNavigationPending = true;
+    } catch { }
+  });
+  page.on('framenavigated', frame => {
+    if (frame === page.mainFrame()) mainDocumentNavigationPending = false;
+  });
   page.on('requestfailed', request => {
     try {
       const url = new URL(request.url());
@@ -104,6 +114,19 @@ try {
       // probe budget, so recognize same-origin app-prefix checks generically.
       const headers = request.headers();
       const failure = request.failure()?.errorText || 'unknown';
+      // When the acceptance suite intentionally leaves one app page for
+      // another, Chromium cancels outstanding scripts/styles/images from the
+      // old document. Those ERR_ABORTED events are lifecycle cancellations,
+      // not failed asset deliveries. Keep failed document navigations and
+      // every non-aborted resource error visible.
+      const cancelledByMainNavigation = failure.includes('net::ERR_ABORTED') &&
+        mainDocumentNavigationPending &&
+        !request.isNavigationRequest();
+      if (cancelledByMainNavigation) {
+        console.log('PANEL TEST: ignored resource cancelled by main-document navigation (' +
+          request.resourceType() + '): ' + request.url());
+        return;
+      }
       const boundedAppProbe = /^bytes=0-\d+$/.test(headers.range || '') && url.pathname.includes('/apps/');
       // A duplicate homepage GET can be cancelled by browser navigation
       // speculation or a superseding document navigation. The real homepage
