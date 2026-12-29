@@ -95,18 +95,21 @@ for (const file of htmlFiles) {
 const activeFixedObservedHashes = fixedObservedHashes.filter(hash => executableScriptHashes.has(hash));
 const retiredFixedObservedHashes = fixedObservedHashes.filter(hash => !executableScriptHashes.has(hash));
 const primaryWorkerHashManifestPath = path.resolve(dist, '..', '.curioid-primary-worker-bootstrap-hash.json');
-if (!fs.existsSync(primaryWorkerHashManifestPath)) {
-  throw new Error('The nested custom-domain service-worker CSP hash manifest is missing after the Pages root rewrite.');
+let primaryWorkerScriptHash = dynamicWorkerScriptHash;
+if (fs.existsSync(primaryWorkerHashManifestPath)) {
+  const primaryWorkerHashManifest = JSON.parse(fs.readFileSync(primaryWorkerHashManifestPath, 'utf8'));
+  if (primaryWorkerHashManifest?.version !== 1 ||
+      typeof primaryWorkerHashManifest.hash !== 'string' ||
+      !/^sha256-[A-Za-z0-9+/]{43}=$/.test(primaryWorkerHashManifest.hash) ||
+      !Number.isInteger(primaryWorkerHashManifest.sourcePages) ||
+      primaryWorkerHashManifest.sourcePages < 50) {
+    throw new Error('The nested custom-domain service-worker CSP hash manifest is invalid.');
+  }
+  primaryWorkerScriptHash = primaryWorkerHashManifest.hash;
 }
-const primaryWorkerHashManifest = JSON.parse(fs.readFileSync(primaryWorkerHashManifestPath, 'utf8'));
-const primaryWorkerScriptHash = primaryWorkerHashManifest?.version === 1 &&
-  typeof primaryWorkerHashManifest.hash === 'string' &&
-  /^sha256-[A-Za-z0-9+/]{43}=$/.test(primaryWorkerHashManifest.hash)
-  ? primaryWorkerHashManifest.hash
-  : '';
-if (!primaryWorkerScriptHash) {
-  throw new Error('The nested custom-domain service-worker CSP hash manifest is invalid.');
-}
+// GitHub Pages builds retain the original /curioid/ URL tree, so their current
+// dynamic bootstrap hash is already the primary-site hash. Cloudflare Pages
+// root builds rewrite that bootstrap and provide the original hash manifest.
 const observedHashes = [...new Set([...activeFixedObservedHashes, dynamicWorkerScriptHash, primaryWorkerScriptHash])];
 const tokens = observedHashes.map(value => "'" + value + "'");
 if (retiredFixedObservedHashes.length) {
