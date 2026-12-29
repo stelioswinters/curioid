@@ -151,7 +151,9 @@ if (!homepageHtml.includes('data-curioid-wordmark-link-target="v1"')) {
   homepageHtml = homepageHtml.slice(0, match.index) + next +
     homepageHtml.slice(match.index + match[0].length);
 }
-if (/<a\b[^>]*class=["'][^"']*\btopbar-identity\b/i.test(homepageHtml)) {
+const broadWordmarkAnchor = [...homepageHtml.matchAll(/<a\b[^>]*\bclass=["']([^"']*)["'][^>]*>/gi)]
+  .some(match => match[1].split(/\s+/).includes('topbar-identity'));
+if (broadWordmarkAnchor) {
   throw new Error('Topbar still has a broad wordmark anchor after click-target repair.');
 }
 if (!homepageHtml.includes('class="topbar-identity-link"') ||
