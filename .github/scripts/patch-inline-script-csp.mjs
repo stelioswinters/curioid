@@ -35,10 +35,13 @@ function extendScriptPolicy(policyText, hashes, label) {
     const name = directives[index].split(/\s+/, 1)[0].toLowerCase();
     if (name !== 'script-src' && name !== 'script-src-elem') continue;
     found = true;
-    const sources = directives[index].split(/\s+/).slice(1);
+    let sources = directives[index].split(/\s+/).slice(1);
     if (sources.includes("'unsafe-inline'")) throw new Error(label + ' already contains unsafe-inline; refusing to preserve a weakened policy.');
-    for (const token of hashes) {
-      if (!sources.includes(token)) { sources.push(token); added += 1; }
+    const additions = hashes.filter(token => !sources.includes(token));
+    if (additions.length) sources = sources.filter(token => token !== "'none'");
+    for (const token of additions) {
+      sources.push(token);
+      added += 1;
     }
     directives[index] = [name, ...sources].join(' ');
   }
@@ -103,11 +106,14 @@ function extendSourceDirective(policyText, directiveName, origins, label) {
   if (index < 0) {
     const defaultIndex = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === 'default-src');
     if (defaultIndex < 0) throw new Error(label + ' has no ' + directiveName + ' or default-src directive.');
+    let fallbackSources = directives[defaultIndex].split(/\s+/).slice(1);
+    if (origins.length) fallbackSources = fallbackSources.filter(token => token !== "'none'");
     directives.splice(defaultIndex + 1, 0,
-      [directiveName, ...directives[defaultIndex].split(/\s+/).slice(1), ...origins].join(' '));
+      [directiveName, ...fallbackSources, ...origins].join(' '));
     return directives.join('; ');
   }
-  const sources = directives[index].split(/\s+/).slice(1);
+  let sources = directives[index].split(/\s+/).slice(1);
+  if (origins.length) sources = sources.filter(token => token !== "'none'");
   for (const origin of origins) if (!sources.includes(origin)) sources.push(origin);
   directives[index] = [directiveName, ...sources].join(' ');
   return directives.join('; ');
@@ -119,7 +125,8 @@ function ensureScriptHashes(policyText, hashTokens, label) {
   const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
   const defaultDirective = directives.find(value => value.split(/\s+/, 1)[0].toLowerCase() === 'default-src');
   if (!defaultDirective) throw new Error(label + ' has no script-src or default-src directive.');
-  const sources = defaultDirective.split(/\s+/).slice(1);
+  let sources = defaultDirective.split(/\s+/).slice(1);
+  if (hashTokens.length) sources = sources.filter(token => token !== "'none'");
   directives.push(['script-src', ...sources, ...hashTokens].join(' '));
   return { policy: directives.join('; '), added: hashTokens.length, created: true };
 }
@@ -187,16 +194,23 @@ function mergeDirectiveSources(policyText, sourcePolicy, directiveName, label) {
     .map(value => value.trim())
     .find(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
   if (!sourceDirective) return policyText;
-  const sourceTokens = sourceDirective.split(/\s+/).slice(1).filter(token =>
+  let sourceTokens = sourceDirective.split(/\s+/).slice(1).filter(token =>
     token !== "'unsafe-inline'" &&
     !(directiveName === 'script-src' && token === "'unsafe-eval'")
   );
   const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
   const index = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
   if (index < 0) {
+    if (sourceTokens.some(token => token !== "'none'")) sourceTokens = sourceTokens.filter(token => token !== "'none'");
     directives.push([directiveName, ...sourceTokens].join(' '));
   } else {
-    const currentTokens = directives[index].split(/\s+/).slice(1);
+    let currentTokens = directives[index].split(/\s+/).slice(1);
+    if (sourceTokens.some(token => token !== "'none'")) {
+      currentTokens = currentTokens.filter(token => token !== "'none'");
+      sourceTokens = sourceTokens.filter(token => token !== "'none'");
+    } else if (currentTokens.some(token => token !== "'none'")) {
+      sourceTokens = sourceTokens.filter(token => token !== "'none'");
+    }
     for (const token of sourceTokens) if (!currentTokens.includes(token)) currentTokens.push(token);
     directives[index] = [directiveName, ...currentTokens].join(' ');
   }
