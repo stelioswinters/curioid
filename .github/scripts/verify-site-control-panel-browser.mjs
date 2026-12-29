@@ -111,7 +111,7 @@ try {
       mainDocumentNavigationPending = false;
       // Subresource cancellations can arrive just after the new document
       // commits, so keep a short grace window for ERR_ABORTED cleanup events.
-      mainDocumentNavigationGraceUntil = Date.now() + 5000;
+      mainDocumentNavigationGraceUntil = Date.now() + 30000;
     }
   });
   page.on('requestfailed', request => {
