@@ -328,7 +328,7 @@ if (/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(finalGlobalCsp) ||
   throw new Error('Global script CSP must remain free of unsafe-inline and unsafe-eval.');
 }
 
-console.log('Exact inline-script CSP repaired: ' + globalHashes.length + ' shared hashes; ' +
+console.log('Exact inline-script CSP repaired: ' + tokens.length + ' shared hashes; ' +
   routeHashes.size + ' route-scoped CSP rules; ' + routeHeaderAdditions +
   ' response-header additions; ' + metaPoliciesUpdated + ' page meta policies updated (' +
   totalMetaChanges + ' exact hash additions).');
