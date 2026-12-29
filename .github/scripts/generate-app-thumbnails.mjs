@@ -39,7 +39,7 @@ const browser = await chromium.launch({ headless: true });
 const failures = [];
 try {
   const context = await browser.newContext({
-    viewport: { width: 1440, height: 810 },
+    viewport: { width: 1024, height: 576 },
     deviceScaleFactor: 1,
     reducedMotion: 'reduce',
     serviceWorkers: 'block',
@@ -106,7 +106,7 @@ try {
     const screenshot = await page.screenshot({
       path: destination,
       type: 'webp',
-      quality: 86,
+      quality: 80,
       animations: 'disabled',
       caret: 'hide',
       fullPage: false,

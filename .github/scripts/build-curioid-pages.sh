@@ -112,8 +112,6 @@ cp node_modules/axe-core/axe.min.js dist/axe.min.js
 
 # Delay the Pages root rewrite until the release HTML and service-worker registration
 # have reached their final bytes. This preserves the exact primary-site bootstrap hash.
-node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
-run_logged "Restore Cloudflare edge compression for text assets" node "$ROOT/.github/scripts/patch-pages-text-compression.mjs" dist
 node --check ../../.github/scripts/export-edge-security-policy.mjs
 run_logged "Re-export final root-based Pages edge policy after header transforms" node ../../.github/scripts/export-edge-security-policy.mjs dist
 node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
@@ -175,6 +173,8 @@ run_logged "Repair service-worker caches and unversioned script revalidation" no
 # on every nested route before the alias can deploy.
 node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite final Pages HTML to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
+node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
+run_logged "Restore Cloudflare edge compression after root rewrite" node "$ROOT/.github/scripts/patch-pages-text-compression.mjs" dist
 node --check ../../.github/scripts/patch-inline-script-csp.mjs
 run_logged "Allow only browser-observed inline script hashes in CSP" node ../../.github/scripts/patch-inline-script-csp.mjs dist
 run_logged "Regenerate and test Pages security middleware with final CSP" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
