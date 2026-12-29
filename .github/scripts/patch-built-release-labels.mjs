@@ -138,7 +138,7 @@ if (fs.existsSync(appManifestPath)) {
       if (contentAttribute.test(nextTag)) {
         nextTag = nextTag.replace(contentAttribute, (_match, quote) => 'content=' + quote + releaseMarkerValue + quote);
       } else {
-        nextTag = nextTag.replace(/\/?>$/, ' content="' + version + '">');
+        nextTag = nextTag.replace(/\/?>$/, ' content="' + releaseMarkerValue + '">');
       }
       updated = original.replace(markerMatch[0], nextTag);
     } else {
@@ -184,6 +184,8 @@ for (const file of files) {
 }
 assert.ok(appAccessibilityPages >= 57, 'Expected the shared accessibility stylesheet on all compiled app pages; found ' + appAccessibilityPages + '.');
 console.log('App accessibility overrides installed with SRI on ' + appAccessibilityPages + ' HTML shells; asset=' + appAccessibilityVersion + '.');
+
+}
 
 console.log('Compiled release labels normalized: ' + updatedLabels + ' stale labels updated in ' +
   updatedFiles + '/' + files.length + ' HTML pages to ' + version +
