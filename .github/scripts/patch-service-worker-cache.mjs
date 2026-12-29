@@ -15,30 +15,61 @@ const cacheNamePattern = /^const CACHE_NAME = ['"]curioid-v2-runtime-shell-[^'"]
 const oldBranch = 'if (CACHE_FIRST_DESTINATIONS.has(request.destination)) {';
 const newBranch = 'if (isCacheFirstRequest(request, url)) {';
 if (source.split(marker).length - 1 > 1) throw new Error('Network-first service-worker marker is duplicated.');
+if (!source.includes(marker)) {
+  if (source.split(oldBranch).length - 1 !== 1) throw new Error('Expected exactly one cache-first fetch branch; refusing an ambiguous patch.');
+  const helper = [
+    '// ' + marker + ': versioned scripts may use cache-first; unversioned application scripts must revalidate online.',
+    "const VERSIONED_STATIC_CACHE_KEY = /(?:^|[?&])(?:v|version|release|rev|hash)=/i;",
+    'function isCacheFirstRequest(request, url) {',
+    '  if (!CACHE_FIRST_DESTINATIONS.has(request.destination)) return false;',
+    "  if (request.destination === 'script') return VERSIONED_STATIC_CACHE_KEY.test(url.search);",
+    '  return true;',
+    '}',
+    ''
+  ].join('\n');
+  const helperAnchor = 'function isCacheableRequest(request, url) {';
+  if (source.split(helperAnchor).length - 1 !== 1) throw new Error('Expected one isCacheableRequest helper anchor.');
+  source = source.replace(helperAnchor, helper + helperAnchor);
+  source = source.replace(oldBranch, newBranch);
+}
 const cacheMatches = source.match(cacheNamePattern) || [];
 if (cacheMatches.length !== 1) throw new Error('Expected exactly one generated service-worker cache name; found ' + cacheMatches.length + '.');
-if (source.includes(marker)) {
-  if (!source.includes(cacheName) || !source.includes(newBranch)) throw new Error('Existing network-first patch does not match the current release.');
-  console.log('Service worker cache policy already matches release ' + version + '.');
-  process.exit(0);
-}
-if (source.split(oldBranch).length - 1 !== 1) throw new Error('Expected exactly one cache-first fetch branch; refusing an ambiguous patch.');
-const helper = [
-  '// ' + marker + ': versioned scripts may use cache-first; unversioned application scripts must revalidate online.',
-  "const VERSIONED_STATIC_CACHE_KEY = /(?:^|[?&])(?:v|version|release|rev|hash)=/i;",
-  'function isCacheFirstRequest(request, url) {',
-  '  if (!CACHE_FIRST_DESTINATIONS.has(request.destination)) return false;',
-  "  if (request.destination === 'script') return VERSIONED_STATIC_CACHE_KEY.test(url.search);",
-  '  return true;',
-  '}',
-  ''
-].join('\n');
-const helperAnchor = 'function isCacheableRequest(request, url) {';
-if (source.split(helperAnchor).length - 1 !== 1) throw new Error('Expected one isCacheableRequest helper anchor.');
-source = source.replace(helperAnchor, helper + helperAnchor);
-source = source.replace(oldBranch, newBranch);
+if (source.includes(marker) && !source.includes(newBranch)) throw new Error('Versioned-script cache policy is incomplete.');
 source = source.replace(cacheNamePattern, "const CACHE_NAME = '" + cacheName + "';");
-if (!source.includes(marker) || !source.includes(newBranch) || !source.includes(cacheName)) throw new Error('Service-worker cache repair failed its post-write assertions.');
-if (source.includes(oldBranch)) throw new Error('Legacy unversioned cache-first branch remains.');
+
+const cacheAssetMarker = 'CURIOID_PRECACHE_UNKNOWN_LENGTH_SAFE_V1';
+if (!source.includes(cacheAssetMarker)) {
+  const startToken = 'async function cacheSafeAsset(cache, asset) {';
+  const endToken = 'function isProtectedCacheEntry(request) {';
+  const start = source.indexOf(startToken);
+  const end = source.indexOf(endToken, start);
+  if (start < 0 || end < 0 || source.indexOf(startToken, start + 1) >= 0) {
+    throw new Error('Could not isolate the unique shell asset cache helper.');
+  }
+  const safeHelper = String.raw\`async function cacheSafeAsset(cache, asset) {
+  // \${cacheAssetMarker}: validate decoded bytes instead of trusting an optional Content-Length header.
+  const url = new URL(asset, self.location.origin);
+  const request = new Request(url.href, { cache: 'no-store' });
+  const response = await fetch(request);
+  if (!response || !response.ok || response.type !== 'basic') {
+    throw new Error('Shell asset response is not a same-origin success: ' + url.pathname + ' (' + (response?.status || 'no response') + ').');
+  }
+  const policy = String(response.headers.get('Cache-Control') || '').toLowerCase();
+  if (/(?:^|,)\\s*(?:private|no-store)\\b/.test(policy) || String(response.headers.get('Vary') || '').trim() === '*') {
+    throw new Error('Shell asset response is prohibited from safe caching: ' + url.pathname);
+  }
+  const bodyBytes = await response.clone().arrayBuffer();
+  if (!bodyBytes.byteLength || bodyBytes.byteLength > MAX_CACHE_RESPONSE_BYTES) {
+    throw new Error('Shell asset body is empty or exceeds the cache size limit: ' + url.pathname + ' (' + bodyBytes.byteLength + ' bytes).');
+  }
+  await cache.put(request, response.clone());
+}
+
+\`;
+  source = source.slice(0, start) + safeHelper + source.slice(end);
+}
+if (!source.includes(cacheAssetMarker) || !source.includes(cacheName) || source.includes(oldBranch)) {
+  throw new Error('Service worker release and offline-cache verification failed.');
+}
 fs.writeFileSync(workerPath, source, 'utf8');
-console.log('Service worker repaired for ' + version + ': unique release cache ' + cacheName + '; unversioned scripts use network-first with offline cache fallback.');
+console.log('Service worker repaired for ' + version + ': unique release cache ' + cacheName + '; unversioned scripts use network-first fallback and the offline shell pre-cache validates measured body bytes when Content-Length is absent.');

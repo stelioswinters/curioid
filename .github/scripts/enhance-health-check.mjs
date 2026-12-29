@@ -101,7 +101,7 @@ health = rx(health,
 // Fix route probes: retry transient failures, GET thumbnails, validate actual WebP bytes.
 health = one(health,
 "              result.response = await fetch(routeUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin', redirect: 'follow', signal: controller.signal, headers: { Range: 'bytes=0-65535' } });\n              result.prefix = await readResponsePrefix(result.response, 65536);",
-"              for (let attempt = 0; attempt < 3; attempt++) {\n                try {\n                  result.response = await fetch(routeUrl, { method: 'GET', cache: attempt ? 'reload' : 'no-store', credentials: 'same-origin', redirect: 'follow', signal: controller.signal, headers: { Range: 'bytes=0-65535' } });\n                  if (result.response.ok || result.response.status < 500 || attempt === 2) break;\n                } catch (error) { if (attempt === 2) throw error; await sleep(180 * (attempt + 1)); }\n              }\n              result.prefix = await readResponsePrefix(result.response, 65536);",
+"              for (let attempt = 0; attempt < 3; attempt++) {\n                try {\n                  result.response = await fetch(routeUrl, { method: 'GET', cache: attempt ? 'reload' : 'no-store', credentials: 'same-origin', redirect: 'follow', signal: controller.signal,  });\n                  if (result.response.ok || result.response.status < 500 || attempt === 2) break;\n                } catch (error) { if (attempt === 2) throw error; await sleep(180 * (attempt + 1)); }\n              }\n              result.prefix = await readResponsePrefix(result.response, 65536);",
   'retry app route fetch');
 health = one(health,
 "            result.thumbResponse = await fetch(thumbUrl, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin', redirect: 'follow', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });",
@@ -299,7 +299,7 @@ function applyDiagnosticReliabilityPatch() {
             try {
               for (let attempt = 0; attempt < 3; attempt++) {
                 try {
-                  result.response = await fetch(routeUrl, { method: 'GET', cache: attempt ? 'reload' : 'no-store', credentials: 'same-origin', redirect: 'follow', signal: controller.signal, headers: { Range: 'bytes=0-65535' } });
+                  result.response = await fetch(routeUrl, { method: 'GET', cache: attempt ? 'reload' : 'no-store', credentials: 'same-origin', redirect: 'follow', signal: controller.signal,  });
                   if (result.response.ok || result.response.status < 500 || attempt === 2) break;
                 } catch (error) { if (attempt === 2) throw error; await sleep(180 * (attempt + 1)); }
               }
@@ -311,7 +311,7 @@ function applyDiagnosticReliabilityPatch() {
               const controller = new AbortController();
               const timer = setTimeout(() => controller.abort(), ROUTE_TIMEOUT_MS);
               try {
-                const response = await fetch(routeUrl, { method: 'GET', cache: attempt ? 'reload' : 'no-store', credentials: 'same-origin', redirect: 'follow', signal: controller.signal, headers: { Range: 'bytes=0-32767' } });
+                const response = await fetch(routeUrl, { method: 'GET', cache: attempt ? 'reload' : 'no-store', credentials: 'same-origin', redirect: 'follow', signal: controller.signal,  });
                 result.response = response;
                 const retryableStatus = response.status === 429 || response.status >= 500;
                 if (retryableStatus && attempt < 2) { try { await response.body?.cancel(); } catch { } result.response = null; }

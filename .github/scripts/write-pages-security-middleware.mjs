@@ -115,7 +115,8 @@ const middleware = [
   '  let responseCsp = updated.headers.get("Content-Security-Policy");',
   '  if (responseCsp) {',
   '    for (const appRule of appStyleCspAllowlist) {',
-  '      if (!matchesPath(url.pathname, appRule.path)) continue;',
+  '      const appStylePathname = url.pathname === "/curioid" ? "/" : url.pathname.startsWith("/curioid/") ? url.pathname.slice("/curioid".length) : url.pathname;',
+  '      if (!matchesPath(appStylePathname, appRule.path)) continue;',
   '      if (appRule.styleElementHashes?.length) responseCsp = extendStyleDirective(responseCsp, "style-src-elem", appRule.styleElementHashes, false);',
   '      if (appRule.styleAttributeHashes?.length) responseCsp = extendStyleDirective(responseCsp, "style-src-attr", appRule.styleAttributeHashes, true);',
   '    }',
@@ -159,6 +160,8 @@ const homepage = await testPath('/');
 assert.ok(!/\bno-transform\b/i.test(homepage.headers.get('Cache-Control') || ''),
   'Homepage response Cache-Control must not disable Cloudflare edge compression.');
 const application = await testPath('/apps/stillwater/');
+const mountedApp = await testPath('/curioid/apps/espen-pro/');
+assert.ok((mountedApp.headers.get('Content-Security-Policy') || '').includes("'sha256-Ih/ULCVcLhQcqqONO9akc+BruWSUz/TtjPPrzz9uHxM='"), 'Mounted custom-domain app path did not receive its exact Espen Pro style hash allowlist.');
 const nested = await testPath('/_astro/site.js');
 const serviceWorker = await testPath('/service-worker-current.js');
 const isolatedFrame = await testPath('/doors98-v86-frame.html');

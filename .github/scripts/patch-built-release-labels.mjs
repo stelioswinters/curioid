@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const packagePath = path.resolve(dist, '..', 'package.json');
@@ -129,12 +130,13 @@ if (fs.existsSync(appManifestPath)) {
     const original = fs.readFileSync(page, 'utf8');
     const markerMatch = original.match(/<meta\b(?=[^>]*\bname\s*=\s*(["'])curioid-release\1)[^>]*>/i);
     let updated = original;
-    const canonicalMarker = '<meta name="curioid-release" content="' + version + '">';
+    const releaseMarkerValue = 'v' + version;
+    const canonicalMarker = '<meta name="curioid-release" content="' + releaseMarkerValue + '">';
     if (markerMatch) {
       let nextTag = markerMatch[0];
       const contentAttribute = /\bcontent\s*=\s*(["'])[^"']*\1/i;
       if (contentAttribute.test(nextTag)) {
-        nextTag = nextTag.replace(contentAttribute, (_match, quote) => 'content=' + quote + version + quote);
+        nextTag = nextTag.replace(contentAttribute, (_match, quote) => 'content=' + quote + releaseMarkerValue + quote);
       } else {
         nextTag = nextTag.replace(/\/?>$/, ' content="' + version + '">');
       }
@@ -147,7 +149,7 @@ if (fs.existsSync(appManifestPath)) {
     const prefix = updated.slice(0, 2048);
     assert.ok(
       /<meta\b(?=[^>]*\bname=["']curioid-release["'])[^>]*>/i.test(prefix)
-        && prefix.includes('content="' + version + '"'),
+        && prefix.includes('content="' + releaseMarkerValue + '"'),
       'Current release metadata was not stamped near the head of ' + path.relative(dist, page),
     );
     if (updated !== original) {
@@ -157,6 +159,32 @@ if (fs.existsSync(appManifestPath)) {
   }
   console.log('App release metadata verified: ' + appManifest.length + ' catalogue routes mapped to ' +
     appPages.size + ' compiled app HTML shells; ' + appMarkerUpdates + ' marker(s) inserted or refreshed for ' + version + '.');
+const appAccessibilityCss = "/* CURIOID_APP_ACCESSIBILITY_OVERRIDES_V1: app accessibility repairs verified by the 58-app live audit. */\nhtml body footer > span { color: #b7c2ba !important; }\nhtml body .sandbox-document-picker,\nhtml body .sandbox-document-picker *,\nhtml body .sandbox-title-field,\nhtml body .sandbox-title-field *,\nhtml body .sandbox-editor,\nhtml body .sandbox-editor * { color: #354a38 !important; }\nhtml body .dream-map-heading > small { color: #bcb9c9 !important; }\nhtml body .ritual-hint { color: #b5bdb3 !important; }\nhtml body button[aria-label*=\", step \"] {\n  box-sizing: border-box !important;\n  min-height: 28px !important;\n  padding-block: 5px !important;\n  margin-block: 3px !important;\n  touch-action: manipulation;\n}\n";
+const appAccessibilityCssPath = path.join(dist, 'curioid-accessibility-overrides.css');
+fs.writeFileSync(appAccessibilityCssPath, appAccessibilityCss, 'utf8');
+const appAccessibilitySri = 'sha384-' + createHash('sha384').update(appAccessibilityCss, 'utf8').digest('base64');
+const appAccessibilityVersion = createHash('sha256').update(appAccessibilityCss, 'utf8').digest('hex').slice(0, 16);
+const appAccessibilityLink = '<link rel="stylesheet" data-curioid-accessibility-overrides="v1" href="/curioid/curioid-accessibility-overrides.css?v=' + appAccessibilityVersion + '" integrity="' + appAccessibilitySri + '" crossorigin="anonymous">';
+let appAccessibilityPages = 0;
+for (const file of files) {
+  const relative = path.relative(dist, file).split(path.sep).join('/');
+  if (!relative.startsWith('apps/') || !relative.endsWith('/index.html')) continue;
+  const original = fs.readFileSync(file, 'utf8');
+  const existing = original.match(/<link\b(?=[^>]*\bdata-curioid-accessibility-overrides\s*=\s*(["'])v1\1)[^>]*>/i);
+  let updated = original;
+  if (existing) updated = original.replace(existing[0], appAccessibilityLink);
+  else {
+    const head = original.match(/<head\b[^>]*>/i);
+    assert.ok(head, 'App HTML page has no head element for accessibility stylesheet: ' + relative);
+    updated = original.replace(head[0], head[0] + appAccessibilityLink);
+  }
+  assert.ok(updated.includes(appAccessibilityLink), 'Accessibility stylesheet was not linked into ' + relative);
+  if (updated !== original) fs.writeFileSync(file, updated, 'utf8');
+  appAccessibilityPages++;
+}
+assert.ok(appAccessibilityPages >= 57, 'Expected the shared accessibility stylesheet on all compiled app pages; found ' + appAccessibilityPages + '.');
+console.log('App accessibility overrides installed with SRI on ' + appAccessibilityPages + ' HTML shells; asset=' + appAccessibilityVersion + '.');
+
 console.log('Compiled release labels normalized: ' + updatedLabels + ' stale labels updated in ' +
   updatedFiles + '/' + files.length + ' HTML pages to ' + version +
   '; homepage, D4RK L00P3R, Sound Garden and standalone STRATUM V are mandatory.');

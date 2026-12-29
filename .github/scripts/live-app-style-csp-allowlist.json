@@ -164,7 +164,7 @@
       ]
     },
     {
-      "path": "/games/curioids",
+      "path": "/games/curioids.html",
       "appIds": [
         "curioids"
       ],
@@ -208,7 +208,7 @@
       "styleAttributeHashes": []
     },
     {
-      "path": "/games/liminal-vault",
+      "path": "/games/liminal-vault.html",
       "appIds": [
         "liminal-vault"
       ],
@@ -218,7 +218,7 @@
       "styleAttributeHashes": []
     },
     {
-      "path": "/games/pale-canopy",
+      "path": "/games/pale-canopy.html",
       "appIds": [
         "pale-canopy"
       ],
@@ -228,7 +228,7 @@
       "styleAttributeHashes": []
     },
     {
-      "path": "/games/quiet-wing",
+      "path": "/games/quiet-wing.html",
       "appIds": [
         "quiet-wing"
       ],
@@ -238,7 +238,7 @@
       "styleAttributeHashes": []
     },
     {
-      "path": "/games/resonance",
+      "path": "/games/resonance.html",
       "appIds": [
         "resonance"
       ],
@@ -248,7 +248,7 @@
       "styleAttributeHashes": []
     },
     {
-      "path": "/games/spark-palace",
+      "path": "/games/spark-palace.html",
       "appIds": [
         "spark-palace"
       ],
@@ -261,7 +261,7 @@
       "styleAttributeHashes": []
     },
     {
-      "path": "/games/stratum-v",
+      "path": "/games/stratum-v.html",
       "appIds": [
         "stratum-v"
       ],
@@ -271,7 +271,7 @@
       "styleAttributeHashes": []
     },
     {
-      "path": "/games/tethered-void",
+      "path": "/games/tethered-void.html",
       "appIds": [
         "tethered-void"
       ],
@@ -293,7 +293,7 @@
       "styleAttributeHashes": []
     },
     {
-      "path": "/games/until-0559",
+      "path": "/games/until-0559.html",
       "appIds": [
         "until-0559"
       ],
