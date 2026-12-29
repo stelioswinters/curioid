@@ -133,6 +133,9 @@ const server = http.createServer((request, response) => {
     if (path.basename(target) === 'service-worker-current.js') {
       headers['Service-Worker-Allowed'] = rootBase ? '/' : basePath + '/';
     }
+    // Apply the same _headers policy used by the deployed static host before headers are sent.
+    // Strip the configured mount prefix so /curioid/apps/x/ matches the /apps/x/* rule.
+    applyDeploymentHeaders(response, pathname.slice(basePath.length) || '/');
     response.writeHead(200, headers);
     if (request.method === 'HEAD') {
       response.end();
