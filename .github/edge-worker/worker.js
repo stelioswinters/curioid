@@ -51,16 +51,116 @@ function hasStrictOriginPolicy(response) {
     !/(?:script-src(?:-elem)?|style-src(?:-elem)?)[^;]*'unsafe-inline'/i.test(csp);
 }
 
-function applyOriginPolicyFallback(response, failureCode) {
+function createCspNonce() {
+  const bytes = new Uint8Array(18);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function addCspNonce(policyText, nonce) {
+  const directives = String(policyText || "").split(";").map(value => value.trim()).filter(Boolean);
+  const nonceToken = "'nonce-" + nonce + "'";
+  let updated = false;
+  for (let index = 0; index < directives.length; index += 1) {
+    const parts = directives[index].split(/\s+/);
+    const name = parts[0].toLowerCase();
+    if (name !== "script-src" && name !== "script-src-elem") continue;
+    const sources = parts.slice(1).filter(token => token !== "'none'");
+    if (!sources.includes(nonceToken)) sources.push(nonceToken);
+    directives[index] = [parts[0], ...sources].join(" ");
+    updated = true;
+  }
+  if (!updated) {
+    const fallbackIndex = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === "default-src");
+    const fallbackSources = fallbackIndex >= 0
+      ? directives[fallbackIndex].split(/\s+/).slice(1).filter(token => token !== "'none'")
+      : ["'self'"];
+    directives.push(["script-src", ...fallbackSources, nonceToken].join(" "));
+  }
+  return directives.join("; ");
+}
+
+function decodeHtmlAttribute(value) {
+  return String(value)
+    .replace(/&(?:#0*39|#x0*27|apos);/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&");
+}
+
+function encodeHtmlAttribute(value, quote) {
+  let output = String(value).replace(/&/g, "&amp;");
+  return quote === "'"
+    ? output.replace(/'/g, "&#x27;")
+    : output.replace(/"/g, "&quot;");
+}
+
+function addNonceToInlineScripts(html, nonce) {
+  return html.replace(/<script\b([^>]*)>/gi, (tag, attributes) => {
+    if (/\bsrc\s*=/i.test(attributes) || /\bnonce\s*=/i.test(attributes)) return tag;
+    const type = (attributes.match(/\btype\s*=\s*(["'])(.*?)\1/i)?.[2] || "")
+      .trim().toLowerCase().split(";", 1)[0].trim();
+    if (type && type !== "module" && type !== "importmap" && type !== "speculationrules" &&
+        !/(?:java|ecma)script/i.test(type)) return tag;
+    return "<script" + attributes + ' nonce="' + nonce + '">';
+  });
+}
+
+function addNonceToMetaPolicies(html, nonce) {
+  return html.replace(/<meta\b[^>]*>/gi, tag => {
+    if (!/\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag)) return tag;
+    return tag.replace(/(\bcontent\s*=\s*)(["'])([\s\S]*?)\2/i, (whole, prefix, quote, value) => {
+      const policy = addCspNonce(decodeHtmlAttribute(value), nonce);
+      return prefix + quote + encodeHtmlAttribute(policy, quote) + quote;
+    });
+  });
+}
+
+async function applyBrowserDocumentNonce(response, request) {
+  if (!(response instanceof Response) || response.status !== 200 || !request ||
+      request.method !== "GET" || !response.body) return response;
+  const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
+  const destination = (request.headers.get("Sec-Fetch-Dest") || "").toLowerCase();
+  const isDocument = request.mode === "navigate" ||
+    destination === "document" || destination === "iframe" || destination === "frame";
+  if (!isDocument || !contentType.includes("text/html")) return response;
+
   const headers = new Headers(response.headers);
-  headers.set("X-CURIOID-Edge-Policy", "origin-verified-fallback");
-  headers.set("X-CURIOID-Edge-Policy-Mode", "origin-headers");
-  headers.set("X-CURIOID-Edge-Failure", failureCode);
-  return new Response(response.body, {
+  const originalCsp = headers.get("Content-Security-Policy");
+  if (!originalCsp) return response;
+  const nonce = createCspNonce();
+  headers.set("Content-Security-Policy", addCspNonce(originalCsp, nonce));
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("X-CURIOID-CSP-Nonce-Mode", "per-response");
+  for (const name of [
+    "Content-Length", "Content-Encoding", "ETag", "Last-Modified",
+    "Content-MD5", "Content-Range", "Accept-Ranges",
+  ]) headers.delete(name);
+
+  const html = await response.text();
+  const withScriptNonces = addNonceToInlineScripts(html, nonce);
+  const withMetaNonces = addNonceToMetaPolicies(withScriptNonces, nonce);
+  return new Response(withMetaNonces, {
     status: response.status,
     statusText: response.statusText,
     headers,
   });
+}
+
+async function applyOriginPolicyFallback(response, failureCode, request) {
+  const headers = new Headers(response.headers);
+  headers.set("X-CURIOID-Edge-Policy", "origin-verified-fallback");
+  headers.set("X-CURIOID-Edge-Policy-Mode", "origin-headers");
+  headers.set("X-CURIOID-Edge-Failure", failureCode);
+  const fallback = new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+  return applyBrowserDocumentNonce(fallback, request);
 }
 
 function edgeFailureCode(error) {
@@ -216,7 +316,7 @@ async function loadPolicy(requestUrl, knownIdentity) {
   finally { policyPromises.delete(policyKey); }
 }
 
-function applyPolicy(response, pathname, policy, revision, originalPathname = pathname) {
+async function applyPolicy(response, pathname, policy, revision, request, originalPathname = pathname) {
   const headers = new Headers(response.headers);
   headers.delete("X-CURIOID-Edge-Failure");
   for (const rule of policy.rules) {
@@ -240,11 +340,12 @@ function applyPolicy(response, pathname, policy, revision, originalPathname = pa
   headers.set("X-CURIOID-Edge-Policy-Revision", revision);
   headers.set("X-CURIOID-Edge-Policy-Fingerprint", String(policy.fingerprint || ""));
   headers.set("X-CURIOID-Edge-Policy-Mode", "release-policy");
-  return new Response(response.body, {
+  const applied = new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
   });
+  return applyBrowserDocumentNonce(applied, request);
 }
 
 export default {
@@ -284,7 +385,7 @@ export default {
           cachedPolicyFingerprint === policyIdentity.fingerprint &&
           Date.now() < cachedPolicyStaleExpires
         ) {
-          const staleResponse = applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), cachedPolicy, policyIdentity.revision, incoming.pathname);
+          const staleResponse = await applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), cachedPolicy, policyIdentity.revision, request, incoming.pathname);
           const headers = new Headers(staleResponse.headers);
           headers.set("X-CURIOID-Edge-Policy-Mode", "verified-stale-policy");
           headers.set("X-CURIOID-Edge-Failure", edgeFailureCode(error));
@@ -296,7 +397,7 @@ export default {
         }
         throw error;
       }
-      return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyIdentity.revision, incoming.pathname);
+      return await applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyIdentity.revision, request, incoming.pathname);
     } catch (error) {
       const failureCode = edgeFailureCode(error);
       // The Pages origin also serves the release's _headers policy. If the
@@ -305,7 +406,7 @@ export default {
       // header and independently passes the strict CSP baseline. If it does
       // not, preserve the original fail-closed behavior.
       if (hasStrictOriginPolicy(originResponse)) {
-        return applyOriginPolicyFallback(originResponse, failureCode);
+        return await applyOriginPolicyFallback(originResponse, failureCode, request);
       }
       return new Response("CURIOID edge security policy unavailable. The request was not served without the required policy. Code: " + failureCode, {
         status: 503,

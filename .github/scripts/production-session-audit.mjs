@@ -108,9 +108,16 @@ async function verifyStillwaterCsp(page, response, loadType) {
       const hashable = !type || type === 'module' || type === 'importmap' ||
         type === 'speculationrules' || /(?:java|ecma)script/i.test(type);
       return hashable && Boolean((node.textContent || '').trim());
-    }).map(node => ({ type:node.getAttribute('type') || 'classic', content:node.textContent || '' })),
+    }).map(node => ({
+      type:node.getAttribute('type') || 'classic',
+      content:node.textContent || '',
+      nonce:node.nonce || node.getAttribute('nonce') || '',
+      cloudflareInjected:/window\.__CF\$cv\$params|\/cdn-cgi\/challenge-platform\//i.test(node.textContent || ''),
+    })),
   );
-  const inlineScriptHashes = [...new Set(inlineScripts.map(script =>
+  const cloudflareNonceScripts = inlineScripts.filter(script => script.cloudflareInjected);
+  const firstPartyInlineScripts = inlineScripts.filter(script => !script.cloudflareInjected);
+  const inlineScriptHashes = [...new Set(firstPartyInlineScripts.map(script =>
     "'sha256-" + createHash('sha256').update(script.content, 'utf8').digest('base64') + "'",
   ))];
   const responseScript = effectiveScriptDirective(responsePolicy);
@@ -142,6 +149,12 @@ async function verifyStillwaterCsp(page, response, loadType) {
         errors.push('The Stillwater response CSP is missing exact inline script hash ' + hash + '.');
       }
     }
+    for (const script of cloudflareNonceScripts) {
+      const nonceToken = script.nonce ? "'nonce-" + script.nonce + "'" : "";
+      if (!nonceToken || !responseScript.sources.includes(nonceToken)) {
+        errors.push('The Cloudflare JavaScript Detection inline script is missing a nonce authorized by the response CSP.');
+      }
+    }
   }
 
   const metaPolicies = await page.locator('meta[http-equiv]').evaluateAll(nodes =>
@@ -165,6 +178,12 @@ async function verifyStillwaterCsp(page, response, loadType) {
       for (const hash of inlineScriptHashes) {
         if (!script.sources.includes(hash)) metaErrors.push('Missing exact inline script hash ' + hash + '.');
       }
+      for (const inline of cloudflareNonceScripts) {
+        const nonceToken = inline.nonce ? "'nonce-" + inline.nonce + "'" : "";
+        if (!nonceToken || !script.sources.includes(nonceToken)) {
+          metaErrors.push('Cloudflare JavaScript Detection nonce is missing from this enforced meta policy.');
+        }
+      }
     }
     if (!style) {
       metaErrors.push('No effective style-src-elem or style-src directive.');
@@ -187,7 +206,8 @@ async function verifyStillwaterCsp(page, response, loadType) {
     responseHashesPresent: responseStyle
       ? stillwaterStyleHashes.filter(hash => responseStyle.sources.includes(hash)).length
       : 0,
-    inlineScriptCount: inlineScripts.length,
+    inlineScriptCount: firstPartyInlineScripts.length,
+    cloudflareNonceScriptCount: cloudflareNonceScripts.length,
     responseScriptDirective: responseScript?.directive || null,
     responseScriptHashesPresent: responseScript
       ? inlineScriptHashes.filter(hash => responseScript.sources.includes(hash)).length
