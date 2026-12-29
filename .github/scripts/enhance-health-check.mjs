@@ -1075,6 +1075,11 @@ function applyDiagnosticWarningPrecisionPatch() {
     "      }, 'Assets');",
   ].join('\n');
   health = one(health, duplicateBefore, duplicateAfter, 'distinguish module execution/network duplication from cached integrity inspection');
+
+  // The full 58-app catalogue currently exposes more than 64 unique local
+  // script/stylesheet dependencies. Keep a bounded ceiling well above the
+  // observed 520 references so the report validates every discovered asset.
+  health = one(health, 'if (appDependencyUrls.size >= 64)', 'if (appDependencyUrls.size >= 1024)', 'audit the complete per-app dependency inventory');
 }
 applyDiagnosticWarningPrecisionPatch();
 
