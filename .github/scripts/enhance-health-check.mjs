@@ -225,7 +225,7 @@ health = one(health,
 // intentionally bypasses the service worker cache and stale CDN/browser copies.
 
 function applyDiagnosticReliabilityPatch() {
-  health = one(health, '  const MAX_ROUTE_CONCURRENCY = 6;', '  const MAX_ROUTE_CONCURRENCY = 4;', 'bounded route probe concurrency');
+  health = one(health, '  const MAX_ROUTE_CONCURRENCY = 6;', '  const MAX_ROUTE_CONCURRENCY = 2;', 'low-concurrency route probe budget');
   health = one(health, '  const ROUTE_TIMEOUT_MS = 9000;', '  const ROUTE_TIMEOUT_MS = 12000;', 'independent route timeout budget');
   const oldHeader = `      await run('Homepage response headers', () => {
         headerResponse = await fetch(deployment.href, { method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { Range: 'bytes=0-0' } });
@@ -311,7 +311,7 @@ function applyDiagnosticReliabilityPatch() {
               const controller = new AbortController();
               const timer = setTimeout(() => controller.abort(), ROUTE_TIMEOUT_MS);
               try {
-                const response = await fetch(routeUrl, { method: 'GET', cache: attempt ? 'reload' : 'no-store', credentials: 'same-origin', redirect: 'follow', signal: controller.signal,  });
+                const response = await fetch(routeUrl, { method: 'GET', cache: attempt ? 'reload' : 'default', credentials: 'same-origin', redirect: 'follow', signal: controller.signal,  });
                 result.response = response;
                 const retryableStatus = response.status === 429 || response.status >= 500;
                 if (retryableStatus && attempt < 2) { try { await response.body?.cancel(); } catch { } result.response = null; }
@@ -329,7 +329,7 @@ function applyDiagnosticReliabilityPatch() {
     "manifest-defined thumbnail path");
   health = one(health,
     "              try {\n                result.thumbResponse = await fetch(thumbUrl, { method: 'GET', cache: attempt ? 'reload' : 'no-store', credentials: 'same-origin', redirect: 'follow', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });",
-    "              try {\n                result.thumbResponse = null;\n                result.thumbBytes = null;\n                result.thumbSignatureOk = false;\n                result.thumbResponse = await fetch(thumbUrl, { method: 'GET', cache: attempt ? 'reload' : 'no-store', credentials: 'same-origin', redirect: 'follow', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });",
+    "              try {\n                result.thumbResponse = null;\n                result.thumbBytes = null;\n                result.thumbSignatureOk = false;\n                result.thumbResponse = await fetch(thumbUrl, { method: 'GET', cache: attempt ? 'reload' : 'default', credentials: 'same-origin', redirect: 'follow', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });",
     "reset thumbnail state on retry");
   health = one(health,
     '                  result.thumbSignatureOk = bytes.byteLength > 16 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;\n                  break;',
