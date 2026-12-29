@@ -269,7 +269,7 @@ for (let index = 0; index < lines.length; index += 1) {
     prefixHeaderIndexes.push(index);
   }
 }
-let prefixHeaderIndex = prefixHeaderIndexes.at(-1);
+let prefixHeaderIndex = prefixHeaderIndexes.length ? prefixHeaderIndexes.at(-1) : -1;
 if (prefixHeaderIndex < 0) {
   if (lines.length && lines.at(-1).trim()) lines.push('');
   lines.push(prefixHeaderPattern);
