@@ -72,7 +72,7 @@ const preRewriteWorkerPages = preRewriteWorkerBootstrapHashes.get(preRewriteWork
 const primaryWorkerHashManifestPath = path.resolve(dist, '..', '.curioid-primary-worker-bootstrap-hash.json');
 await writeFile(primaryWorkerHashManifestPath, JSON.stringify({
   version: 1,
-  hash: preRewriteWorkerBootstrapHash,
+  hash: preRewriteWorkerBootstrapHash.slice(1, -1),
   sourcePages: preRewriteWorkerPages.length,
 }, null, 2) + '\n', 'utf8');
 if (preRewriteWorkerPages.length < 50) {
