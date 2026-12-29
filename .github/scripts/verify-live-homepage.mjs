@@ -73,7 +73,7 @@ const broadWordmarkAnchor = [...html.matchAll(/<a\b[^>]*\bclass=["']([^"']*)["']
   .some(match => match[1].split(/\s+/).includes('topbar-identity'));
 checks.push(['only the CURIOID word is inside the homepage link', Boolean(wordmarkWrapper && wordmarkAnchor && wordmarkText === 'CURIOID' && !broadWordmarkAnchor)]);
 
-const sidebarBrandWrapper = html.match(/<div\b(?=[^>]*class=["'][^"']*\bs idebar-brand\b[^"']*["'])[^>]*>[\s\S]*?<\/div>/i)?.[0] || '';
+const sidebarBrandWrapper = html.match(/<div\b(?=[^>]*class=["'][^"']*\bsidebar-brand\b[^"']*["'])[^>]*>[\s\S]*?<\/div>/i)?.[0] || '';
 const sidebarBrandAnchor = sidebarBrandWrapper.match(/<a\b(?=[^>]*class=["'][^"']*\bsidebar-brand-link\b[^"']*["'])[^>]*>[\s\S]*?<\/a>/i)?.[0] || '';
 const sidebarBrandText = sidebarBrandAnchor
   .replace(/<[^>]*>/g, '')
