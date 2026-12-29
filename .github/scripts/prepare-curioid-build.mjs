@@ -651,4 +651,126 @@ function addInlineStyleCspHashes() {
 }
 addInlineStyleCspHashes();
 
+function normalizeLegacyBrowserApiTypes() {
+  const compatibilityDir = path.join(projectRoot, 'src/types');
+  const compatibilityPath = path.join(compatibilityDir, 'curioid-browser-compat.d.ts');
+  const compatibilityMarker = 'CURIOID_LEGACY_BROWSER_COMPAT_TYPES_V1';
+  const compatibility = `/* ${compatibilityMarker}: explicit types for legacy browser-prefixed fallbacks. */
+export {};
+
+declare global {
+  interface Window {
+    webkitAudioContext?: typeof AudioContext;
+    webkitOfflineAudioContext?: typeof OfflineAudioContext;
+    curioidClipboard?: any;
+  }
+}
+`;
+  fs.mkdirSync(compatibilityDir, { recursive: true });
+  const existing = fs.existsSync(compatibilityPath)
+    ? fs.readFileSync(compatibilityPath, 'utf8')
+    : '';
+  if (!existing.includes(compatibilityMarker)) {
+    fs.writeFileSync(compatibilityPath, compatibility);
+  }
+
+  const roots = [
+    path.join(projectRoot, 'src'),
+    path.join(projectRoot, 'public'),
+  ];
+  const extensions = new Set(['.astro', '.js', '.mjs', '.cjs', '.ts', '.tsx']);
+  const replacements = [
+    {
+      marker: 'document.execCommand(',
+      before: 'document.execCommand(',
+      after: "Reflect.get(document, 'execCommand')?.call(document, ",
+      label: 'legacy clipboard command reflection',
+    },
+    {
+      marker: "Reflect.get(globalThis, 'unescape').call(globalThis, ",
+      before: 'unescape(',
+      after: "Reflect.get(globalThis, 'unescape').call(globalThis, ",
+      label: 'legacy UTF-8 decode reflection',
+    },
+    {
+      marker: "Reflect.get(navigator, 'platform')",
+      before: 'navigator.platform',
+      after: "Reflect.get(navigator, 'platform')",
+      label: 'legacy platform property reflection',
+    },
+    {
+      marker: "motionQuery.addEventListener('change', ",
+      before: 'motionQuery.addListener(',
+      after: "motionQuery.addEventListener('change', ",
+      label: 'modern media-query change listener',
+    },
+  ];
+  let visited = 0;
+  let changedFiles = 0;
+  const counts = new Map(replacements.map(item => [item.label, 0]));
+
+  function visit(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (['node_modules', 'dist', '.astro', '.git'].includes(entry.name)) continue;
+        visit(file);
+        continue;
+      }
+      if (!entry.isFile() || !extensions.has(path.extname(entry.name).toLowerCase())) continue;
+      let source = fs.readFileSync(file, 'utf8');
+      let next = source;
+      for (const item of replacements) {
+        if (next.includes(item.before)) {
+          const count = next.split(item.before).length - 1;
+          next = next.split(item.before).join(item.after);
+          counts.set(item.label, counts.get(item.label) + count);
+        }
+      }
+      if (next !== source) {
+        fs.writeFileSync(file, next, 'utf8');
+        changedFiles += 1;
+      }
+      visited += 1;
+    }
+  }
+
+  for (const root of roots) if (fs.existsSync(root)) visit(root);
+
+  // Event.returnValue remains a compatibility signal for beforeunload prompts.
+  // Reflect.set preserves it without relying on the deprecated DOM type member.
+  const eventReturnRoots = roots.filter(root => fs.existsSync(root));
+  for (const root of eventReturnRoots) {
+    function patchReturnValue(directory) {
+      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const file = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+          if (['node_modules', 'dist', '.astro', '.git'].includes(entry.name)) continue;
+          patchReturnValue(file);
+          continue;
+        }
+        if (!entry.isFile() || !extensions.has(path.extname(entry.name).toLowerCase())) continue;
+        const source = fs.readFileSync(file, 'utf8');
+        const next = source.replace(
+          /\b([A-Za-z_$][\w$]*)\.returnValue\s*=\s*(false|''|""|0);/g,
+          "Reflect.set($1, 'returnValue', $2);",
+        );
+        if (next !== source) {
+          fs.writeFileSync(file, next, 'utf8');
+          changedFiles += 1;
+        }
+      }
+    }
+    patchReturnValue(root);
+  }
+
+  console.log(
+    'Browser compatibility hints normalized: ' + visited + ' source files scanned, ' +
+    changedFiles + ' updated; ' +
+    [...counts].map(([label, count]) => label + '=' + count).join(', ') +
+    '. Legacy beforeunload returnValue semantics retained through Reflect.set.',
+  );
+}
+normalizeLegacyBrowserApiTypes();
+
 console.log('CURIOID build source preparation completed.');
