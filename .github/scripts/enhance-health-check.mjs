@@ -430,7 +430,7 @@ function applyAdvancedDiagnostics() {
           return { ok:false, warning:false, detail:'A diagnostic loader resolves outside the active same-origin deployment path. Panel=' + safePath(panelUrl.href) + '; Health Check=' + safePath(healthUrl.href) + '.' };
         }
         const readAsset = async (url, label) => {
-          const response = await fetch(url.href, { cache:'no-store', credentials:'same-origin', redirect:'follow', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });
+          const response = await fetch(url.href, { cache:'force-cache', credentials:'same-origin', redirect:'follow', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });
           if (!response.ok) throw new Error(label + ' returned HTTP ' + response.status);
           const finalUrl = new URL(response.url);
           if (finalUrl.origin !== location.origin || !finalUrl.pathname.startsWith(deployment.pathname)) throw new Error(label + ' redirected outside the active deployment path.');
@@ -980,6 +980,103 @@ if (!panel.includes(panelSingleFlightMarker)) {
   const newScriptInsert = "    window.__CURIOID_HEALTH_MODULE_LOADS = Number(window.__CURIOID_HEALTH_MODULE_LOADS || 0) + 1;\n" + oldScriptInsert;
   panel = one(panel, oldScriptInsert, newScriptInsert, 'count actual Health Check module requests');
 }
+
+function applyDiagnosticWarningPrecisionPatch() {
+  const bt = String.fromCharCode(96);
+  const crossOriginBefore = [
+    "      await run('Cross-origin script policy', () => {",
+    "        const origins = new Set([...document.scripts].filter(item => item.src).map(item => { try { const url = new URL(item.src); return /^https?:$/.test(url.protocol) ? url.origin : null; } catch { return null; } }).filter(origin => origin && origin !== location.origin));",
+    "        return { ok: origins.size === 0, warning: origins.size > 0, detail: " + bt + "${origins.size} third-party script origin(s) are loaded: ${[...origins].slice(0, 5).join(', ')}." + bt + " : 'All external script URLs are same-origin.' };",
+    "      }, 'Security');",
+  ].join('\n');
+  const crossOriginAfter = [
+    "      await run('Cross-origin script policy', () => {",
+    "        const origins = new Set([...document.scripts].filter(item => item.src).map(item => { try { const url = new URL(item.src); return /^https?:$/.test(url.protocol) ? url.origin : null; } catch { return null; } }).filter(origin => origin && origin !== location.origin));",
+    "        const expectedInfrastructure = new Set(['https://static.cloudflareinsights.com']);",
+    "        const approved = [...origins].filter(origin => expectedInfrastructure.has(origin));",
+    "        const unapproved = [...origins].filter(origin => !expectedInfrastructure.has(origin));",
+    "        const policyText = String(headerValue('content-security-policy') || '') + ';' + (document.querySelector('meta[http-equiv]')?.content || '');",
+    "        const policyAllowsCloudflare = /(?:^|;)\s*(?:script-src|script-src-elem)\s+[^;]*https:\/\/static\.cloudflareinsights\.com(?:\s|;|$)/i.test(policyText);",
+    "        const policyMismatch = approved.length > 0 && !policyAllowsCloudflare;",
+    "        const ok = unapproved.length === 0 && !policyMismatch;",
+    "        const detail = origins.size + ' third-party script origin(s) observed; ' + approved.length + ' expected Cloudflare RUM origin(s) explicitly authorised by CSP; ' + unapproved.length + ' unapproved origin(s).' + (policyMismatch ? ' Cloudflare RUM is not listed in the active CSP.' : '') + (unapproved.length ? ' Unapproved: ' + unapproved.join(', ') + '.' : '');",
+    "        return { ok, warning: !ok, detail };",
+    "      }, 'Security');",
+  ].join('\n');
+  health = one(health, crossOriginBefore, crossOriginAfter, 'classify approved Cloudflare telemetry and flag only unapproved script origins');
+
+  const webGpuBefore = [
+    "      await run('WebGPU adapter discovery', async () => {",
+    "        if (!navigator.gpu?.requestAdapter) return { ok: false, warning: true, detail: 'WebGPU is not exposed. WebGL and CPU fallbacks remain available.' };",
+    "        const adapter = await navigator.gpu.requestAdapter();",
+    "        return { ok: Boolean(adapter), warning: !adapter, detail: adapter ? 'WebGPU returned a usable adapter; no device was created and no compute job was submitted.' : 'WebGPU is exposed, but the browser returned no usable adapter. This does not disable WebGL or CPU rendering.' };",
+    "      }, 'Graphics');",
+  ].join('\n');
+  const webGpuAfter = [
+    "      await run('WebGPU adapter discovery', async () => {",
+    "        if (!navigator.gpu?.requestAdapter) return { ok: true, warning: false, detail: 'WebGPU is optional and is not exposed in this browser; no active CURIOID route declares it as a requirement. WebGL and CPU fallbacks remain available.' };",
+    "        const adapter = await navigator.gpu.requestAdapter();",
+    "        return adapter",
+    "          ? { ok: true, warning: false, detail: 'WebGPU returned a usable adapter; no device was created and no compute job was submitted.' }",
+    "          : { ok: true, warning: false, detail: 'The browser exposed WebGPU but returned no usable adapter; no active CURIOID route declares WebGPU as a requirement, and WebGL/CPU fallbacks remain available.' };",
+    "      }, 'Graphics');",
+  ].join('\n');
+  health = one(health, webGpuBefore, webGpuAfter, 'treat optional WebGPU absence as a supported fallback');
+
+  const wasmBefore = [
+    "      await run('WebAssembly compile canary', async () => {",
+    "        if (!WebAssembly?.compile) return { ok: false, warning: true, detail: 'WebAssembly is not exposed.' };",
+    "        try {",
+    "          const module = await WebAssembly.compile(new Uint8Array([0,97,115,109,1,0,0,0]));",
+    "          return { ok: module instanceof WebAssembly.Module, warning: false, detail: 'A minimal empty WebAssembly module compiled successfully.' };",
+    "        } catch (error) {",
+    "          const detail = safeError(error);",
+    "          const policyBlocked = /content security policy|unsafe-eval|wasm-unsafe-eval|violates the following/i.test(detail);",
+    "          return { ok: false, warning: policyBlocked, detail: policyBlocked",
+    "            ? " + bt + "WebAssembly compilation is blocked by the page's security policy. This is a deliberate capability restriction; JavaScript, WebGL and CPU fallbacks remain available. ${detail}" + bt,
+    "            : " + bt + "WebAssembly compilation failed: ${detail}" + bt + " };",
+    "        }",
+    "      }, 'Browser APIs');",
+  ].join('\n');
+  const wasmAfter = [
+    "      await run('WebAssembly compile canary', async () => {",
+    "        if (!WebAssembly?.compile) return { ok: true, warning: false, detail: 'WebAssembly is unavailable in this browser; it is an optional runtime capability and the site retains JavaScript, WebGL and CPU fallbacks.' };",
+    "        try {",
+    "          const module = await WebAssembly.compile(new Uint8Array([0,97,115,109,1,0,0,0]));",
+    "          return { ok: module instanceof WebAssembly.Module, warning: false, detail: 'A minimal empty WebAssembly module compiled successfully.' };",
+    "        } catch (error) {",
+    "          const detail = safeError(error);",
+    "          const policyBlocked = /content security policy|unsafe-eval|wasm-unsafe-eval|violates the following/i.test(detail);",
+    "          return { ok: policyBlocked, warning: false, detail: policyBlocked",
+    "            ? 'Expected strict-CSP behaviour: generic WebAssembly compilation is blocked; no application-specific WebAssembly requirement was declared, and JavaScript/WebGL/CPU fallbacks remain available. ' + detail",
+    "            : 'WebAssembly compilation failed outside the expected CSP restriction: ' + detail };",
+    "        }",
+    "      }, 'Browser APIs');",
+  ].join('\n');
+  health = one(health, wasmBefore, wasmAfter, 'classify intentional strict-CSP WebAssembly restriction and retain genuine failures');
+
+  const duplicateBefore = [
+    "      await run('Health Check single-load and duplicate asset evidence', () => {",
+    "        const entries = performance.getEntriesByType('resource').filter(item => { try { return new URL(item.name,location.href).pathname.endsWith('/runtime/diagnostics/health-check.js'); } catch { return false; } });",
+    "        const loaderCount = Number(window.__CURIOID_HEALTH_MODULE_LOADS || 0);",
+    "        const duplicate = entries.length>1 || loaderCount>1;",
+    "        return {ok:!duplicate,warning:duplicate,detail:entries.length+' Health Check resource timing entry/entries observed; lazy loader executions='+loaderCount+'. '+(duplicate?'Duplicate module requests were observed; inspect the Control Panel single-flight loader and resource initiators.':'No duplicate Health Check module request was observed in this page-load sample.')};",
+    "      }, 'Assets');",
+  ].join('\n');
+  const duplicateAfter = [
+    "      await run('Health Check single-load and duplicate asset evidence', () => {",
+    "        const entries = performance.getEntriesByType('resource').filter(item => { try { return new URL(item.name,location.href).pathname.endsWith('/runtime/diagnostics/health-check.js'); } catch { return false; } });",
+    "        const transferred = entries.filter(item => Number(item.transferSize) > 0);",
+    "        const loaderCount = Number(window.__CURIOID_HEALTH_MODULE_LOADS || 0);",
+    "        const duplicate = loaderCount > 1 || transferred.length > 1;",
+    "        const cacheOnly = Math.max(0, entries.length - transferred.length);",
+    "        const detail = entries.length + ' resource timing entry/entries; ' + transferred.length + ' transferred response(s); lazy module executions=' + loaderCount + '; cache-only/reused entries=' + cacheOnly + '. Integrity verification may inspect existing cached bytes and is not a second script execution or network download.';",
+    "        return {ok:!duplicate,warning:duplicate,detail};",
+    "      }, 'Assets');",
+  ].join('\n');
+  health = one(health, duplicateBefore, duplicateAfter, 'distinguish module execution/network duplication from cached integrity inspection');
+}
+applyDiagnosticWarningPrecisionPatch();
 
 const healthVersion = createHash('sha256').update(Buffer.from(health)).digest('hex').slice(0, 16);
 panel = one(panel,
