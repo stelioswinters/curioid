@@ -67,9 +67,65 @@ if (policy?.version !== 1 || !Array.isArray(policy.rules) || !policy.rules.lengt
   throw new Error('Generated edge security policy has an unsupported schema.');
 }
 const appAllowlist = JSON.parse(fs.readFileSync(appAllowlistPath, 'utf8'));
-if (appAllowlist?.schemaVersion !== 1 || !Array.isArray(appAllowlist.rules) || appAllowlist.rules.length !== 25) {
-  throw new Error('App style CSP allowlist has an unsupported schema or route count.');
+if (appAllowlist?.schemaVersion !== 1 || !Array.isArray(appAllowlist.rules) || appAllowlist.rules.length < 25) {
+  throw new Error('App style CSP allowlist has an unsupported schema or is missing its original route set.');
 }
+
+function routeMatches(route, pattern) {
+  if (pattern.endsWith('/*')) return route.startsWith(pattern.slice(0, -1));
+  return route === pattern;
+}
+
+function routePatternForHtml(relativePath) {
+  const relative = relativePath.split(path.sep).join('/');
+  if (relative === 'index.html') return '/';
+  if (relative.endsWith('/index.html')) return '/' + relative.slice(0, -'index.html'.length) + '*';
+  return '/' + relative;
+}
+
+// The homepage/QOL passes add route-specific inline style blocks after the
+// original hand-maintained allowlist was created. Derive their exact SHA-256
+// hashes from the final HTML so those blocks work under strict CSP without
+// adding unsafe-inline or sharing hashes across unrelated routes.
+const derivedRoutes = new Set();
+const derivedHashes = new Set();
+function scanHtmlFiles(directory, relativeDirectory = '') {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const absolute = path.join(directory, entry.name);
+    const relative = path.join(relativeDirectory, entry.name);
+    if (entry.isDirectory()) {
+      scanHtmlFiles(absolute, relative);
+      continue;
+    }
+    if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.html')) continue;
+    const html = fs.readFileSync(absolute, 'utf8');
+    const styles = [...html.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style\\s*>/gi)]
+      .map(match => match[1])
+      .filter(content => content.trim());
+    if (!styles.length) continue;
+    const route = routePatternForHtml(relative);
+    let rule = appAllowlist.rules.find(item => routeMatches(route, item.path));
+    if (!rule) {
+      rule = { path: route, styleElementHashes: [], styleAttributeHashes: [] };
+      appAllowlist.rules.push(rule);
+    }
+    const hashes = new Set(rule.styleElementHashes || []);
+    for (const content of styles) {
+      const hash = createHash('sha256').update(content, 'utf8').digest('base64');
+      if (!/^[A-Za-z0-9+/]{43}=$/.test(hash)) throw new Error('Could not derive a valid style CSP hash for ' + relative);
+      if (!hashes.has(hash)) derivedHashes.add(hash);
+      hashes.add(hash);
+    }
+    rule.styleElementHashes = [...hashes].sort();
+    rule.styleAttributeHashes = [...new Set(rule.styleAttributeHashes || [])].sort();
+    derivedRoutes.add(rule.path);
+  }
+}
+scanHtmlFiles(dist);
+appAllowlist.rules.sort((a, b) => a.path.localeCompare(b.path));
+fs.writeFileSync(appAllowlistPath, JSON.stringify(appAllowlist, null, 2) + '\\n', 'utf8');
+if (!derivedRoutes.size) throw new Error('No final inline style blocks were found while deriving route-specific CSP hashes.');
+console.log('Derived exact inline-style CSP hashes for ' + derivedRoutes.size + ' route rule(s): ' + derivedHashes.size + ' new hash(es).');
 
 const requiredHeaders = [
   'Strict-Transport-Security',
