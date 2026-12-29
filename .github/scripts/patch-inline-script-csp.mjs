@@ -156,6 +156,24 @@ function sectionCsp(lines, section) {
   return null;
 }
 
+function mergeDirectiveSources(policyText, sourcePolicy, directiveName, label) {
+  const sourceDirective = sourcePolicy.split(';')
+    .map(value => value.trim())
+    .find(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
+  if (!sourceDirective) return policyText;
+  const sourceTokens = sourceDirective.split(/\s+/).slice(1);
+  const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
+  const index = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
+  if (index < 0) {
+    directives.push([directiveName, ...sourceTokens].join(' '));
+  } else {
+    const currentTokens = directives[index].split(/\s+/).slice(1);
+    for (const token of sourceTokens) if (!currentTokens.includes(token)) currentTokens.push(token);
+    directives[index] = [directiveName, ...currentTokens].join(' ');
+  }
+  return directives.join('; ');
+}
+
 function upsertHeaderCsp(lines, pattern, value) {
   const matches = parseHeaderSections(lines).filter(section => section.pattern === pattern);
   if (matches.length) {
@@ -191,11 +209,23 @@ for (const file of htmlFiles) {
 }
 
 const routeHashes = new Map();
+const routeInsights = new Map();
 let totalMetaChanges = 0;
 let metaPoliciesUpdated = 0;
 let trustedMetaPolicies = 0;
 const trustedScriptOrigins = ['https://static.cloudflareinsights.com'];
 const trustedConnectOrigins = ['https://cloudflareinsights.com'];
+const sourceHeaderLines = fs.readFileSync(headersPath, 'utf8').split(/\r?\n/);
+const sourceHeaderSections = parseHeaderSections(sourceHeaderLines);
+const sourceGlobalSection = sourceHeaderSections.find(section => section.pattern === '/*');
+if (!sourceGlobalSection) throw new Error('Global /* security header rule is missing.');
+const sourceGlobalEntry = sectionCsp(sourceHeaderLines, sourceGlobalSection);
+if (!sourceGlobalEntry) throw new Error('Global /* Content-Security-Policy header is missing.');
+const sourceGlobalCsp = sourceGlobalEntry.value;
+const metaInheritedDirectives = [
+  'script-src', 'connect-src', 'worker-src', 'frame-src',
+  'font-src', 'img-src', 'media-src', 'manifest-src',
+];
 
 for (const [file, hashes] of fileHashes) {
   const relative = path.relative(dist, file).split(path.sep).join('/');
@@ -211,6 +241,9 @@ for (const [file, hashes] of fileHashes) {
       let policy = updated.policy;
       totalMetaChanges += updated.added;
       metaPoliciesUpdated += 1;
+      for (const directive of metaInheritedDirectives) {
+        policy = mergeDirectiveSources(policy, sourceGlobalCsp, directive, relative + ' meta CSP');
+      }
       if (includeInsights) {
         policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, relative + ' meta CSP');
         policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, relative + ' meta CSP');
@@ -225,6 +258,8 @@ for (const [file, hashes] of fileHashes) {
     for (const pattern of routePatternsForHtml(relative)) {
       if (!routeHashes.has(pattern)) routeHashes.set(pattern, new Set());
       for (const hash of localHashes) routeHashes.get(pattern).add(hash);
+      if (includeInsights) routeInsights.set(pattern, true);
+      else if (!routeInsights.has(pattern)) routeInsights.set(pattern, false);
     }
   }
 }
@@ -237,7 +272,8 @@ const globalEntry = sectionCsp(headerLines, globalSection);
 if (!globalEntry) throw new Error('Global /* Content-Security-Policy header is missing.');
 
 const updatedGlobal = extendScriptPolicy(globalEntry.value, tokens, 'global _headers CSP');
-let globalCsp = extendSourceDirective(updatedGlobal.policy, 'script-src', trustedScriptOrigins, 'global _headers CSP');
+let globalCsp = updatedGlobal.policy;
+globalCsp = extendSourceDirective(globalCsp, 'script-src', trustedScriptOrigins, 'global _headers CSP');
 globalCsp = extendSourceDirective(globalCsp, 'connect-src', trustedConnectOrigins, 'global _headers CSP');
 headerLines[globalEntry.index] = globalEntry.prefix + globalCsp;
 
@@ -250,8 +286,10 @@ for (const [pattern, hashes] of routeHashes) {
   const routeTokens = [...tokens, ...[...hashes].map(hash => "'" + hash + "'")];
   const updated = ensureScriptHashes(currentCsp, [...new Set(routeTokens)], '_headers ' + pattern);
   let policy = updated.policy;
-  policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, '_headers ' + pattern);
-  policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, '_headers ' + pattern);
+  if (routeInsights.get(pattern) !== false) {
+    policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, '_headers ' + pattern);
+    policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, '_headers ' + pattern);
+  }
   routeHeaderAdditions += updated.added;
   upsertHeaderCsp(headerLines, pattern, policy);
 }
