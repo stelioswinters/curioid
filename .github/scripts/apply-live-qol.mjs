@@ -546,7 +546,7 @@ editOutput('generated/glitchyard-app.js', source => {
 addHiddenHeading('apps/aether/index.html', 'Aether: Local Knowledge Workspace', 'aether-page');
 {
   const aetherModules = walk(dist).filter(file => {
-    if (!/\\.m?js$/i.test(file)) return false;
+    if (!/\.m?js$/i.test(file)) return false;
     const candidate = fs.readFileSync(file, 'utf8');
     return candidate.includes('function P(e){let t=e.querySelector(`[data-aether-host]`)') && candidate.includes('aether-vault-transfer');
   });
