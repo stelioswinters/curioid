@@ -38,8 +38,17 @@ function syncVisibleReleaseLabels() {
     throw new Error('The source archive has an invalid semantic package version: ' + packageJson.version);
   }
 
-  // Bump the patch version from the source archive baseline deterministically.
-  const releaseVersion = currentParts[0] + '.' + currentParts[1] + '.' + (currentParts[2] + 1);
+  // The release control file is the single exact version for the footer, metadata,
+  // service-worker cache, release marker and every deployment target.
+  const releaseVersion = currentParts.join('.');
+  const controlledVersionPath = path.resolve('.github/release-version.txt');
+  if (!fs.existsSync(controlledVersionPath)) {
+    throw new Error('The canonical .github/release-version.txt file is missing.');
+  }
+  const controlledVersion = fs.readFileSync(controlledVersionPath, 'utf8').trim();
+  if (!/^\d+\.\d+\.\d+$/.test(controlledVersion) || controlledVersion !== releaseVersion) {
+    throw new Error('The extracted package version ' + releaseVersion + ' does not exactly match the canonical release version ' + controlledVersion + '.');
+  }
   packageJson.version = releaseVersion;
   write('package.json', JSON.stringify(packageJson, null, 2) + '\n');
 
