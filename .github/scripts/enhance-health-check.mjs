@@ -1053,6 +1053,40 @@ function applyDiagnosticWarningPrecisionPatch() {
     "      }, 'Security');",
   ], 'classify report-only CSP telemetry separately from enforced violations');
 
+  replaceNamedRunCheck('Visible broken local images', 'Assets', [
+    "      await run('Visible broken local images', () => {",
+    "        /* CURIOID_HEALTH_LAZY_IMAGE_PROBE_V1 */",
+    "        const allImages = [...document.images].filter(image => !image.closest('[aria-hidden=\\"true\\"]'));",
+    "        const localImages = allImages.filter(image => { try { return new URL(image.currentSrc || image.src, location.href).origin === location.origin; } catch { return false; } });",
+    "        const requestedNames = new Set(performance.getEntriesByType('resource').map(entry => entry.name));",
+    "        const requested = localImages.filter(image => { const url = image.currentSrc || image.src; return Boolean(url && requestedNames.has(url)); });",
+    "        const broken = requested.filter(image => image.complete && image.naturalWidth === 0);",
+    "        const deferredLazy = localImages.filter(image => image.loading === 'lazy' && !requestedNames.has(image.currentSrc || image.src));",
+    "        const examples = broken.slice(0, 8).map(image => safePath(image.currentSrc || image.src) || image.currentSrc || image.src);",
+    "        return { ok: broken.length === 0, warning: broken.length > 0, detail: requested.length + ' requested same-origin image(s) inspected; ' + broken.length + ' completed broken image(s); ' + deferredLazy.length + ' intentionally lazy image(s) not yet requested and therefore not treated as failures. ' + (examples.length ? 'Broken: ' + examples.join('; ') : 'No requested local image has a broken response.') };",
+    "      }, 'Assets');",
+  ], 'do not classify deferred lazy images as broken assets');
+
+  replaceNamedRunCheck('Image alternative text', 'Accessibility', [
+    "      await run('Image alternative text', () => {",
+    "        /* CURIOID_HEALTH_IMAGE_ALT_EVIDENCE_V1 */",
+    "        const images = [...document.images].filter(image => !image.closest('[aria-hidden=\\"true\\"]'));",
+    "        const missing = images.filter(image => !image.hasAttribute('alt'));",
+    "        const emptyAlt = images.filter(image => image.hasAttribute('alt') && !image.alt.trim() && !image.closest('[aria-hidden=\\"true\\"]'));",
+    "        const likelyMeaningful = emptyAlt.filter(image => {",
+    "          const source = (image.currentSrc || image.src || '').toLowerCase();",
+    "          const context = ((image.className && typeof image.className === 'string') ? image.className : '') + ' ' + (image.parentElement?.className && typeof image.parentElement.className === 'string' ? image.parentElement.className : '');",
+    "          const hasCaption = Boolean(image.closest('figure')?.querySelector('figcaption'));",
+    "          const hasImageRole = image.getAttribute('role') === 'img' || Boolean(image.getAttribute('aria-label') || image.getAttribute('aria-labelledby'));",
+    "          const decorativeHint = /(?:decorative|decoration|ornament|texture|background|backdrop|separator|brand-mark|logo-mark|ambient|grain|noise|glow)/i.test(source + ' ' + context) || ['presentation','none'].includes(image.getAttribute('role'));",
+    "          return hasCaption || hasImageRole || (!decorativeHint && /(?:photo|photograph|portrait|screenshot|preview|diagram|chart|map|cover|poster|illustration|artwork|thumbnail)/i.test(source + ' ' + context));",
+    "        });",
+    "        const evidence = emptyAlt.slice(0, 8).map(image => ({src:safePath(image.currentSrc || image.src) || '[source unavailable]',className:String(image.className || '').slice(0,80),caption:Boolean(image.closest('figure')?.querySelector('figcaption')),role:image.getAttribute('role') || ''}));",
+    "        window.__CURIOID_HEALTH_V2_IMAGE_ALT_EVIDENCE = {images:images.length,missing:missing.length,emptyDecorative:emptyAlt.length-likelyMeaningful.length,likelyMeaningful};",
+    "        return { ok: missing.length === 0, warning: missing.length > 0 || likelyMeaningful.length > 0, detail: images.length + ' image element(s) inspected; ' + missing.length + ' missing alt attribute(s); ' + (emptyAlt.length-likelyMeaningful.length) + ' empty-alt decorative/non-semantic image(s); ' + likelyMeaningful.length + ' likely meaningful empty-alt candidate(s). ' + (missing.length ? 'Missing alt should be fixed.' : '') + (likelyMeaningful.length ? ' Review: ' + JSON.stringify(evidence) : ' Empty alt is accepted for decorative images.') };",
+    "      }, 'Accessibility');",
+  ], 'distinguish decorative empty-alt images from meaningful content images');
+
   replaceNamedRunCheck('Health Check single-load and duplicate asset evidence', 'Assets', [
     "      await run('Health Check single-load and duplicate asset evidence', () => {",
     "        /* CURIOID_HEALTH_RESOURCE_INITIATOR_AUDIT_V1 */",
