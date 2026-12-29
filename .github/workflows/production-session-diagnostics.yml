@@ -1,6 +1,13 @@
 name: CURIOID Production Session Diagnostics
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/scripts/production-session-audit.mjs'
+      - '.github/scripts/live-app-entry-audit.mjs'
+      - '.github/workflows/production-session-diagnostics.yml'
   workflow_run:
     workflows:
       - Deploy CURIOID
@@ -21,7 +28,7 @@ concurrency:
 
 jobs:
   production-session:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
     name: Measure live production and run Health Check
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -50,7 +57,7 @@ jobs:
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-production-browser/package.json
-          CURIOID_EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+          CURIOID_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || (github.event_name == 'workflow_dispatch' && github.sha || '') }}
           CURIOID_REPORT_DIR: production-session-report
           CURIOID_RELEASE_WAIT_MS: '1200000'
         run: |
@@ -102,7 +109,7 @@ jobs:
 
   live-app-entry:
     needs: production-session
-    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')) }}
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')) }}
     name: Audit every live CURIOID app independently
     runs-on: ubuntu-latest
     timeout-minutes: 35

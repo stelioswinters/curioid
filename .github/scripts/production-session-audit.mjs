@@ -10,7 +10,12 @@ import { createRequire } from 'node:module';
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.resolve('package.json'));
 const { chromium } = require('playwright');
 const baseUrl = new URL((process.argv[2] || 'https://curioid.pages.dev/').replace(/\/?$/, '/'));
-const expectedCommit = process.env.CURIOID_EXPECTED_COMMIT || process.env.GITHUB_SHA || '';
+// An explicitly empty CURIOID_EXPECTED_COMMIT means audit the currently published
+// production release (used by diagnostics-only pushes). Workflow-run and
+// manual-dispatch events pin the exact release commit.
+const expectedCommit = Object.prototype.hasOwnProperty.call(process.env, 'CURIOID_EXPECTED_COMMIT')
+  ? process.env.CURIOID_EXPECTED_COMMIT
+  : process.env.GITHUB_SHA || '';
 const reportDir = path.resolve(process.env.CURIOID_REPORT_DIR || 'production-session-report');
 const waitBudgetMs = Number(process.env.CURIOID_RELEASE_WAIT_MS || 1200000);
 const startedAt = new Date().toISOString();
