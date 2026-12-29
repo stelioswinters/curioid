@@ -65,6 +65,16 @@ if (preRewriteWorkerBootstrapHashes.size !== 1) {
 }
 const preRewriteWorkerBootstrapHash = [...preRewriteWorkerBootstrapHashes.keys()][0];
 const preRewriteWorkerPages = preRewriteWorkerBootstrapHashes.get(preRewriteWorkerBootstrapHash);
+
+// Preserve this exact pre-rewrite bootstrap hash for the nested custom-domain
+// alias. The Pages-root HTML uses a rewritten bootstrap with a different hash,
+// while the primary site remains mounted at /curioid/ behind the edge Worker.
+const primaryWorkerHashManifestPath = path.resolve(dist, '..', '.curioid-primary-worker-bootstrap-hash.json');
+await writeFile(primaryWorkerHashManifestPath, JSON.stringify({
+  version: 1,
+  hash: preRewriteWorkerBootstrapHash,
+  sourcePages: preRewriteWorkerPages.length,
+}, null, 2) + '\\n', 'utf8');
 if (preRewriteWorkerPages.length < 50) {
   throw new Error('The nested-build service-worker bootstrap was found on only ' + preRewriteWorkerPages.length + ' pages.');
 }
