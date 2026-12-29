@@ -194,25 +194,24 @@ function mergeDirectiveSources(policyText, sourcePolicy, directiveName, label) {
     .map(value => value.trim())
     .find(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
   if (!sourceDirective) return policyText;
-  let sourceTokens = sourceDirective.split(/\s+/).slice(1).filter(token =>
+  const sourceTokens = sourceDirective.split(/\s+/).slice(1).filter(token =>
     token !== "'unsafe-inline'" &&
     !(directiveName === 'script-src' && token === "'unsafe-eval'")
   );
   const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
   const index = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
   if (index < 0) {
-    if (sourceTokens.some(token => token !== "'none'")) sourceTokens = sourceTokens.filter(token => token !== "'none'");
     directives.push([directiveName, ...sourceTokens].join(' '));
   } else {
-    let currentTokens = directives[index].split(/\s+/).slice(1);
-    if (sourceTokens.some(token => token !== "'none'")) {
-      currentTokens = currentTokens.filter(token => token !== "'none'");
-      sourceTokens = sourceTokens.filter(token => token !== "'none'");
-    } else if (currentTokens.some(token => token !== "'none'")) {
-      sourceTokens = sourceTokens.filter(token => token !== "'none'");
+    const currentTokens = directives[index].split(/\s+/).slice(1);
+    // A directive containing 'none' is intentionally closed. Keep that
+    // restriction intact rather than combining 'none' with host expressions.
+    // Conversely, never import a source-side 'none' into an already-open
+    // target directive; the two policies are enforced together by the browser.
+    if (!currentTokens.includes("'none'") && !sourceTokens.includes("'none'")) {
+      for (const token of sourceTokens) if (!currentTokens.includes(token)) currentTokens.push(token);
+      directives[index] = [directiveName, ...currentTokens].join(' ');
     }
-    for (const token of sourceTokens) if (!currentTokens.includes(token)) currentTokens.push(token);
-    directives[index] = [directiveName, ...currentTokens].join(' ');
   }
   return directives.join('; ');
 }
@@ -328,7 +327,8 @@ for (const [file, hashes] of fileHashes) {
           policy = mergeDirectiveSources(policy, responsePolicy, directive, relative + ' route meta CSP');
           const expected = directiveSources(responsePolicy, directive)
             .filter(token => token !== "'unsafe-inline'" &&
-              !(directive === 'script-src' && token === "'unsafe-eval'"));
+              !(directive === 'script-src' && token === "'unsafe-eval'") &&
+              token !== "'none'");
           const actual = directiveSources(policy, directive);
           for (const token of expected) {
             if (!actual.includes(token)) {
@@ -439,7 +439,9 @@ for (const [pattern, hashes] of routeHashes) {
   for (const pageMetaPolicy of routeMetaPolicies.get(pattern) || []) {
     for (const directive of metaInheritedDirectives) {
       const expected = directiveSources(pageMetaPolicy, directive)
-        .filter(token => !(directive === 'script-src' && (token === "'unsafe-inline'" || token === "'unsafe-eval'")));
+        .filter(token => token !== "'none'" &&
+          token !== "'unsafe-inline'" &&
+          !(directive === 'script-src' && token === "'unsafe-eval'"));
       const actual = directiveSources(policy, directive);
       for (const token of expected) {
         if (!actual.includes(token)) throw new Error('_headers ' + pattern + ' is missing page meta ' + directive + ' source ' + token);
