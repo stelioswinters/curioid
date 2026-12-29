@@ -21,11 +21,28 @@ function walkHtml(directory, output = []) {
   }
   return output;
 }
-function isExecutableInlineScript(attributes) {
+// CSP script-element hashes also authorize inline import maps and
+// speculation rules. They are not JavaScript source files, so they must not be
+// passed to the syntax auditor, but browsers still gate them with script-src-elem.
+function isCspHashableInlineScript(attributes) {
   if (/\bsrc\s*=/i.test(attributes)) return false;
-  const type = attributes.match(/\btype\s*=\s*(["'])(.*?)\1/i)?.[2]?.trim().toLowerCase() || '';
+  const type = (attributes.match(/\btype\s*=\s*(["'])(.*?)\1/i)?.[2] || '')
+    .trim().toLowerCase().split(';', 1)[0].trim();
   if (!type) return true;
-  return type === 'module' || /(?:java|ecma)script/i.test(type);
+  return type === 'module' ||
+    type === 'importmap' ||
+    type === 'speculationrules' ||
+    /(?:java|ecma)script/i.test(type);
+}
+for (const type of ['module', 'importmap', 'speculationrules', 'text/javascript', 'application/javascript']) {
+  if (!isCspHashableInlineScript('type="' + type + '"')) {
+    throw new Error('CSP hash classifier missed supported inline script type: ' + type);
+  }
+}
+for (const type of ['application/json', 'text/plain', 'text/template']) {
+  if (isCspHashableInlineScript('type="' + type + '"')) {
+    throw new Error('CSP hash classifier incorrectly treated inert data script as executable: ' + type);
+  }
 }
 function extendScriptPolicy(policyText, hashes, label) {
   const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
@@ -58,7 +75,7 @@ const dynamicWorkerScriptHashes = new Map();
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-    if (!isExecutableInlineScript(match[1])) continue;
+    if (!isCspHashableInlineScript(match[1])) continue;
     const script = match[2];
     const isReleaseAwareWorkerBootstrap =
       script.includes("navigator.serviceWorker.register(worker.href") &&
@@ -88,7 +105,7 @@ const executableScriptHashes = new Set();
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-    if (!isExecutableInlineScript(match[1])) continue;
+    if (!isCspHashableInlineScript(match[1])) continue;
     executableScriptHashes.add('sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64'));
   }
 }
@@ -287,7 +304,7 @@ for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
   const hashes = new Set();
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-    if (!isExecutableInlineScript(match[1]) || !(match[2] || '').trim()) continue;
+    if (!isCspHashableInlineScript(match[1]) || !(match[2] || '').trim()) continue;
     hashes.add('sha256-' + createHash('sha256').update(match[2], 'utf8').digest('base64'));
   }
   fileHashes.set(file, hashes);
