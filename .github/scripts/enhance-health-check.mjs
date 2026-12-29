@@ -1015,10 +1015,11 @@ function applyDiagnosticWarningPrecisionPatch() {
   const webGpuAfter = [
     "      await run('WebGPU adapter discovery', async () => {",
     "        if (!navigator.gpu?.requestAdapter) return { ok: true, warning: false, detail: 'WebGPU is optional and is not exposed in this browser; no active CURIOID route declares it as a requirement. WebGL and CPU fallbacks remain available.' };",
-    "        const adapter = await navigator.gpu.requestAdapter();",
+    "        let adapter = null, adapterError = '';",
+    "        try { adapter = await navigator.gpu.requestAdapter(); } catch (error) { adapterError = safeError(error); }",
     "        return adapter",
     "          ? { ok: true, warning: false, detail: 'WebGPU returned a usable adapter; no device was created and no compute job was submitted.' }",
-    "          : { ok: true, warning: false, detail: 'The browser exposed WebGPU but returned no usable adapter; no active CURIOID route declares WebGPU as a requirement, and WebGL/CPU fallbacks remain available.' };",
+    "          : { ok: true, warning: false, detail: 'The browser exposed WebGPU but did not provide a usable adapter; no active CURIOID route declares WebGPU as a requirement, and WebGL/CPU fallbacks remain available.' + (adapterError ? ' Adapter request: ' + adapterError : '') };",
     "      }, 'Graphics');",
   ].join('\n');
   health = one(health, webGpuBefore, webGpuAfter, 'treat optional WebGPU absence as a supported fallback');
