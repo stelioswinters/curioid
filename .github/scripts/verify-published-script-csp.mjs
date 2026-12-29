@@ -21,7 +21,7 @@ function walk(directory, relative = '', out = []) {
     const absolute = path.join(directory, entry.name);
     const rel = path.posix.join(relative, entry.name);
     if (entry.isDirectory()) walk(absolute, rel, out);
-    else if (entry.isFile() && /\\.html?$/i.test(entry.name)) out.push(rel);
+    else if (entry.isFile() && /\.html?$/i.test(entry.name)) out.push(rel);
   }
   return out;
 }
