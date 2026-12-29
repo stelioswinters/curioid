@@ -93,58 +93,100 @@ const discoverySectionMatch = html.match(/<section\b(?=[^>]*\bid=["']discover["'
 if (!discoverySectionMatch) throw new Error('Final homepage discovery section #discover is missing.');
 let discoverySection = discoverySectionMatch[0];
 const intentCardPattern = /<(button|a)\b(?=[^>]*\bclass=["'][^"']*\bintent-card\b[^"']*["'])[^>]*>[\s\S]*?<\/\1>/gi;
-const expectedIntentCounts = {
-  play: { category: 'games', count: '21' },
-  make: { category: 'digital-art', count: '16' },
-  create: { category: 'digital-art', count: '16' },
-  listen: { category: 'audio-music', count: '06' },
-  read: { category: 'stories', count: '06' },
-  stories: { category: 'stories', count: '06' },
-  work: { category: 'creative-workspaces', count: '15' },
-  build: { category: 'creative-workspaces', count: '15' },
-  experiment: { category: 'web-experiments', count: '08' },
-  explore: { category: 'web-experiments', count: '08' },
+const membershipMatch = script.match(/\bconst\s+intentMembership\s*=\s*\{([\s\S]*?)\};/);
+if (!membershipMatch) throw new Error('Final homepage runtime intent membership map is missing.');
+const intentCategories = ['play', 'create', 'listen', 'read', 'work', 'experiment'];
+const membership = new Map();
+for (const category of intentCategories) {
+  const pattern = new RegExp('(?:^|[,\\n])\\s*' + category + '\\s*:\\s*new\\s+Set\\s*\\(\\s*\\[([^\\]]*)\\]', 'm');
+  const match = membershipMatch[1].match(pattern);
+  if (!match) throw new Error('Runtime intent membership set is missing: ' + category);
+  const ids = new Set([...match[1].matchAll(/['"]([^'"]+)['"]/g)].map(value => value[1]));
+  if (!ids.size) throw new Error('Runtime intent membership set is empty: ' + category);
+  membership.set(category, ids);
+}
+const fallbackCategory = {
+  games: 'play',
+  'digital-art': 'create',
+  stories: 'read',
+  'web-experiments': 'experiment',
+  'creative-workspaces': 'work',
+  'audio-music': 'listen',
+  listen: 'listen'
 };
+const experienceCardTags = html.match(/<[^>]*\bdata-experience-card\b[^>]*>/gi) || [];
+const cardById = new Map();
+for (const tag of experienceCardTags) {
+  const id = tag.match(/\bdata-experience-id\s*=\s*(["'])(.*?)\1/i)?.[2] || '';
+  if (id && !cardById.has(id)) cardById.set(id, tag);
+}
+const knownExperienceIds = new Set([
+  ...cardById.keys(),
+  ...[...html.matchAll(/\bdata-experience-id\s*=\s*(["'])(.*?)\1/gi)].map(value => value[2])
+]);
+const liveCounts = Object.fromEntries(intentCategories.map(category => [category, 0]));
+for (const id of knownExperienceIds) {
+  const included = intentCategories.filter(category => membership.get(category).has(id));
+  if (included.length) {
+    for (const category of included) liveCounts[category] += 1;
+    continue;
+  }
+  const tag = cardById.get(id) || '';
+  const legacyCategory = tag.match(/\bdata-category\s*=\s*(["'])(.*?)\1/i)?.[2]
+    ?.toLowerCase().replace(/[^a-z0-9]+/g, '-') || (id === 'sandbox-os' ? 'creative-workspaces' : '');
+  const fallback = fallbackCategory[legacyCategory];
+  if (fallback) liveCounts[fallback] += 1;
+}
+const expectedIntentTitles = ['play', 'create', 'listen', 'read', 'work', 'experiment'];
 const verifiedIntentCategories = new Set();
 const intentCountReport = [];
 const intentCardsBefore = discoverySection.match(intentCardPattern) || [];
-if (intentCardsBefore.length < 6) {
-  throw new Error('Expected at least six intent cards in the final homepage discovery section; found ' + intentCardsBefore.length + '.');
+if (intentCardsBefore.length !== 6) {
+  throw new Error('Expected exactly six intent cards in the final homepage discovery section; found ' + intentCardsBefore.length + '.');
 }
 discoverySection = discoverySection.replace(intentCardPattern, card => {
   const openingTag = card.match(/^<(?:button|a)\b[^>]*>/i)?.[0] || '';
-  const className = openingTag.match(/\bclass=["']([^"']*)["']/i)?.[1] || '';
-  const tone = openingTag.match(/\bdata-tone=["']([^"']+)["']/i)?.[1]?.toLowerCase() || '';
   const title = card.match(/<strong\b[^>]*>([\s\S]*?)<\/strong>/i)?.[1]
     ?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase() || '';
-  let expected;
-  if (/\bintent-work-card\b/i.test(className)) {
-    expected = { category: 'workbench', count: '10' };
+  const category = openingTag.match(/\bdata-intent-category\s*=\s*(["'])(.*?)\1/i)?.[2]?.toLowerCase()
+    || expectedIntentTitles.find(value => title === value) || '';
+  if (!intentCategories.includes(category)) {
+    throw new Error('Final intent card has no valid runtime category: ' + (title || openingTag.slice(0, 180)));
+  }
+  const count = liveCounts[category];
+  if (!Number.isInteger(count) || count < 1) {
+    throw new Error('Final intent category has no live unique-app count: ' + category + '=' + count);
+  }
+  const numberTag = card.match(/<b\b([^>]*)>\s*\d{1,3}\s*<\/b>/i);
+  if (!numberTag) throw new Error('Intent card is missing its visible catalogue count node: ' + title);
+  const attributes = numberTag[1] || '';
+  const classMatch = attributes.match(/\bclass\s*=\s*(["'])(.*?)\1/i);
+  let updatedAttributes = attributes;
+  if (classMatch) {
+    const classes = new Set(classMatch[2].split(/\s+/).filter(Boolean));
+    classes.add('intent-card-count');
+    updatedAttributes = attributes.replace(classMatch[0], 'class=' + classMatch[1] + [...classes].join(' ') + classMatch[1]);
   } else {
-    expected = expectedIntentCounts[tone] || expectedIntentCounts[title];
+    updatedAttributes += ' class="intent-card-count"';
   }
-  if (!expected) {
-    throw new Error('Unable to map final intent card to a catalogue category: ' + (title || tone || openingTag.slice(0, 180)));
+  const displayCount = String(count).padStart(2, '0');
+  const updated = card.replace(numberTag[0], '<b' + updatedAttributes + '>' + displayCount + '</b>');
+  const actualCount = updated.match(/<b\b[^>]*\bclass=["'][^"']*\bintent-card-count\b[^"']*["'][^>]*>\s*(\d{2})\s*<\/b>/i)?.[1] || '';
+  if (actualCount !== displayCount) {
+    throw new Error('Final intent card count mismatch for ' + category + ': expected ' + displayCount + ', got ' + actualCount);
   }
-  const numberTag = card.match(/<b\b[^>]*>\s*\d{1,3}\s*<\/b>/i);
-  if (!numberTag) throw new Error('Intent card is missing its visible catalogue count: ' + title);
-  const updated = card.replace(numberTag[0], '<b>' + expected.count + '</b>');
-  const actual = updated.match(/<b\b[^>]*>\s*(\d{2})\s*<\/b>/i)?.[1] || '';
-  if (actual !== expected.count) {
-    throw new Error('Final intent card count mismatch for ' + expected.category + ': expected ' + expected.count + ', got ' + actual);
-  }
-  if (expected.category !== 'workbench') verifiedIntentCategories.add(expected.category);
-  intentCountReport.push((title || tone || expected.category) + '=' + expected.count);
+  verifiedIntentCategories.add(category);
+  intentCountReport.push(category.toUpperCase() + '=' + displayCount);
   return updated;
 });
-const requiredIntentCategories = ['games', 'digital-art', 'audio-music', 'stories', 'creative-workspaces', 'web-experiments'];
-const missingIntentCategories = requiredIntentCategories.filter(category => !verifiedIntentCategories.has(category));
+const missingIntentCategories = intentCategories.filter(category => !verifiedIntentCategories.has(category));
 if (missingIntentCategories.length) {
-  throw new Error('Final intent grid is missing verified category counts for: ' + missingIntentCategories.join(', '));
+  throw new Error('Final intent grid is missing live category counts for: ' + missingIntentCategories.join(', '));
 }
-if (/<b\b[^>]*>\s*0{1,2}\s*<\/b>/i.test(discoverySection)) {
-  throw new Error('A zeroed intent category count remains in the final homepage output.');
+if ((discoverySection.match(/\bclass=["'][^"']*\bintent-card-count\b[^"']*["']/gi) || []).length !== 6) {
+  throw new Error('Final homepage output must contain exactly six .intent-card-count nodes.');
 }
+
 html = html.replace(discoverySectionMatch[0], discoverySection);
 console.log('Final homepage intent counters repaired and verified after all QOL transforms: ' + intentCountReport.join('; ') + '.');
 
