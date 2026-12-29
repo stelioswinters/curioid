@@ -968,9 +968,8 @@ const reportVisibilityAnchor = "        routeAudit: window.__CURIOID_HEALTH_V2_R
 if (!health.includes('visibilityAudit: window.__CURIOID_HEALTH_V2_VISIBILITY_AUDIT || null')) {
   health = one(health, reportVisibilityAnchor, reportVisibilityAnchor + "\n        visibilityAudit: window.__CURIOID_HEALTH_V2_VISIBILITY_AUDIT || null,\n        appAssetAudit: window.__CURIOID_HEALTH_V2_APP_ASSET_SUMMARY || null,", 'include expanded diagnostics in downloaded report');
 }
-if (health.includes('curioid-health-check-')) {
-  health = one(health, 'curioid-health-check-', 'curioid-health-report-', 'rename downloadable Health Check report');
-} else if (!health.includes('curioid-health-report-')) throw new Error('Health report filename marker missing.');
+// The base module already names files CURIOID-Health-Report-<timestamp>.txt.
+// Keep that readable convention; the user-facing action label is controlled in the Panel.
 const panelSingleFlightMarker = 'CURIOID_HEALTH_MODULE_SINGLE_FLIGHT_V1';
 if (!panel.includes(panelSingleFlightMarker)) {
   panel = one(panel, '  async function ensureHealthModule() {', '  async function loadHealthModuleOnce() {', 'rename lazy module loader for single-flight wrapper');
