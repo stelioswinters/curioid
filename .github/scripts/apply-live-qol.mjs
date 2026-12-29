@@ -544,34 +544,7 @@ editOutput('generated/glitchyard-app.js', source => {
 }, 'Glitchyard landmarks and heading hierarchy');
 
 addHiddenHeading('apps/aether/index.html', 'Aether: Local Knowledge Workspace', 'aether-page');
-{
-  const aetherModules = walk(dist).filter(file => {
-    if (!/\.m?js$/i.test(file)) return false;
-    const candidate = fs.readFileSync(file, 'utf8');
-    return candidate.includes('function P(e){let t=e.querySelector(`[data-aether-host]`)') && candidate.includes('aether-vault-transfer');
-  });
-  if (aetherModules.length !== 1) throw new Error('Expected one Aether full-vault transfer module, found ' + aetherModules.length + '.');
-  const file = aetherModules[0];
-  let moduleSource = fs.readFileSync(file, 'utf8');
-  const marker = 'CURIOID_AETHER_TOOLBAR_SCOPE_V1';
-  if (!moduleSource.includes(marker)) {
-    const fnAnchor = 'function P(e){let t=e.querySelector(`[data-aether-host]`)';
-    const start = moduleSource.indexOf(fnAnchor);
-    const end = moduleSource.indexOf('let f=n.querySelector(`[data-aether-vault-export]`)', start);
-    if (start < 0 || end < 0) throw new Error('Aether full-vault toolbar factory boundaries changed unexpectedly.');
-    const fnHeader = 'function P(e){';
-    const bodyStart = start + fnHeader.length;
-    const fnPrefix = moduleSource.slice(start, bodyStart);
-    let fnBody = moduleSource.slice(bodyStart, end);
-    const createCount = fnBody.split('document.createElement(').length - 1;
-    if (createCount < 7) throw new Error('Aether full-vault toolbar element set is unexpectedly small.');
-    fnBody = fnBody.replaceAll('document.createElement(', 'make(');
-    const helper = '/* ' + marker + ' */let make=t=>{let n=document.createElement(t);n.setAttribute("data-astro-cid-l7cn43gq","");return n};';
-    moduleSource = moduleSource.slice(0, start) + fnPrefix + helper + fnBody + moduleSource.slice(end);
-    if (!moduleSource.includes('n.setAttribute("data-astro-cid-l7cn43gq","")')) throw new Error('Aether toolbar Astro scope marker was not inserted.');
-    fs.writeFileSync(file, moduleSource, 'utf8');
-  }
-}
+
 addHiddenHeading('apps/espen-pro/index.html', 'Espen Pro: Video and Motion Studio', 'espen-page');
 addHiddenHeading('apps/umbra/index.html', 'Umbra Studio: Local Image Workspace', 'umbra-page');
 addHiddenHeading('apps/dark-looper/index.html', 'D4RK L00P3R: Generative Audio Studio', 'dark-looper-page');
@@ -1137,7 +1110,7 @@ console.log('Editor integrity refreshed from final assets: Espen Pro and UMBRA S
     '@media(max-width:850px){.archive-layout.atlas-layout{min-height:2460px;}.archive-layout.minutes-layout{min-height:1700px;}}',
     '@media(max-width:620px){.archive-layout.doors-layout{min-height:2460px;}}',
     '/* CURIOID_AETHER_BACKUP_SLOT_V1 */',
-    '.aether-page-mount[data-aether-host]{box-sizing:border-box!important;min-height:760px!important;padding-top:88px!important;}',
+    '.aether-page-mount[data-aether-host]{position:relative;box-sizing:border-box!important;min-height:760px!important;padding-top:88px!important;}',
     '.aether-page-mount[data-aether-host] .aether-vault-transfer{position:absolute!important;top:0;left:0;right:0;z-index:3;margin:0!important;}',
     '.aether-page-mount[data-aether-host]>[data-aether-mount]{min-height:672px!important;}',
     '@media(max-width:680px){.aether-page-mount[data-aether-host]{min-height:740px!important;padding-top:128px!important;}.aether-page-mount[data-aether-host]>[data-aether-mount]{min-height:612px!important;}}',
