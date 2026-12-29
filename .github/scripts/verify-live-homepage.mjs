@@ -107,7 +107,6 @@ if (verificationMode === 'build') {
     targetCss.includes('.topbar-identity-link') && targetCss.includes('.sidebar-brand-link') &&
     targetCss.includes('flex:0 0 auto!important')]);
 }
-}
 
 for (const [label, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + label);
 const failures = checks.filter(([, passed]) => !passed);
