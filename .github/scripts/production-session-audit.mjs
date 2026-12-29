@@ -68,6 +68,12 @@ const securityHeaderNames = [
   'content-security-policy',
   'x-content-type-options',
 ];
+const edgeMetadataHeaderNames = [
+  'x-curioid-edge-policy',
+  'x-curioid-edge-policy-revision',
+  'x-curioid-edge-policy-fingerprint',
+  'speculation-rules',
+];
 
 const stillwaterStyleHashes = [
   "'sha256-KvYH/VodB6ayGDmCQrwMMEpqZJnbZMkpxbn1nJAtLMQ='",
@@ -211,8 +217,10 @@ async function probeResponseHeaders(label, target, useRange = true) {
     }).filter(([name]) => name));
     for (const name of securityHeaderNames) headers[name] = headerMap.get(name.toLowerCase()) || null;
     const missing = securityHeaderNames.filter(name => !headers[name]);
-    const edge = Object.fromEntries(['server', 'cf-ray', 'cf-cache-status', 'cf-mitigated'].map(name =>
-      [name, headerMap.get(name) || null]));
+    const edge = Object.fromEntries([
+      'server', 'cf-ray', 'cf-cache-status', 'cf-mitigated',
+      ...edgeMetadataHeaderNames,
+    ].map(name => [name, headerMap.get(name) || null]));
     return {
       label,
       requestType: useRange ? 'GET with one-byte Range' : 'ordinary GET',
@@ -425,8 +433,8 @@ async function probeTextAssetCompression() {
   };
 }
 
-async function fetchEdgePolicy(base) {
-  const url = new URL('edge-security-policy.json', base);
+async function fetchEdgePolicy(target) {
+  const url = new URL(target);
   try {
     const response = curlGetText(url.href, {
       accept: 'application/json,text/plain,*/*',
@@ -786,15 +794,34 @@ try {
     { route: '/apps/stillwater/', viewport: { width: 1365, height: 900 }, label: 'stillwater-desktop' },
   ];
   for (const item of performanceRoutes) await measureRoute(item.route, item.viewport, item.label);
+  const pagesOrigin = 'https://curioid.pages.dev/';
   const securityHeaderProbes = await Promise.all([
-    probeResponseHeaders('Cloudflare Pages stable origin, Range GET', baseUrl.href, true),
-    probeResponseHeaders('Cloudflare Pages stable origin, ordinary GET', baseUrl.href, false),
-    ...(release.record?.deploymentUrl && release.record.deploymentUrl !== baseUrl.href
+    probeResponseHeaders('Cloudflare Pages stable origin, Range GET', pagesOrigin, true),
+    probeResponseHeaders('Cloudflare Pages stable origin, ordinary GET', pagesOrigin, false),
+    ...(release.record?.deploymentUrl
       ? [probeResponseHeaders('Cloudflare Pages deployment alias', release.record.deploymentUrl, true)]
       : []),
     probeResponseHeaders('Primary custom domain', 'https://stelioswinters.com/curioid/', true),
   ]);
-  const edgePolicy = await fetchEdgePolicy(baseUrl);
+  const edgePolicy = await fetchEdgePolicy(new URL('edge-security-policy.json', pagesOrigin));
+  const immutableEdgePolicy = await fetchEdgePolicy(
+    new URL('edge-security-policy-' + release.record.commit + '.json', pagesOrigin),
+  );
+  const primaryDomainProbe = securityHeaderProbes.find(item => item.label === 'Primary custom domain');
+  const expectedPolicyFingerprint = immutableEdgePolicy.policy?.fingerprint || null;
+  const edgePolicyAlignment = {
+    expectedRevision: release.record.commit,
+    expectedFingerprint: expectedPolicyFingerprint,
+    actualRevision: primaryDomainProbe?.edge?.['x-curioid-edge-policy-revision'] || null,
+    actualFingerprint: primaryDomainProbe?.edge?.['x-curioid-edge-policy-fingerprint'] || null,
+    actualPolicyVersion: primaryDomainProbe?.edge?.['x-curioid-edge-policy'] || null,
+    ok: Boolean(
+      primaryDomainProbe?.edge?.['x-curioid-edge-policy'] === 'v1' &&
+      expectedPolicyFingerprint &&
+      primaryDomainProbe.edge['x-curioid-edge-policy-revision'] === release.record.commit &&
+      primaryDomainProbe.edge['x-curioid-edge-policy-fingerprint'] === expectedPolicyFingerprint,
+    ),
+  };
   const health = await runHealthCheck();
   wireCompression = await probeTextAssetCompression();
   report = {
@@ -809,6 +836,8 @@ try {
     samples,
     securityHeaderProbes,
     edgePolicy,
+    immutableEdgePolicy,
+    edgePolicyAlignment,
     health,
     wireCompression,
     stillwaterCsp: {
@@ -893,6 +922,16 @@ const lines = [
   '',
   '- Result: ' + (report.stillwaterCsp?.passed ? 'PASS' : 'FAIL'),
   '- Cold/warm route audits: ' + (report.stillwaterCsp?.auditCount ?? 0) + '/2',
+  '',
+  '## Exact edge policy alignment',
+  '',
+  '- Result: ' + (report.edgePolicyAlignment?.ok ? 'PASS' : 'FAIL'),
+  '- Expected revision: ' + (report.edgePolicyAlignment?.expectedRevision || 'not available'),
+  '- Actual revision: ' + (report.edgePolicyAlignment?.actualRevision || 'missing'),
+  '- Expected fingerprint: ' + (report.edgePolicyAlignment?.expectedFingerprint || 'not available'),
+  '- Actual fingerprint: ' + (report.edgePolicyAlignment?.actualFingerprint || 'missing'),
+  '- Policy version header: ' + (report.edgePolicyAlignment?.actualPolicyVersion || 'missing'),
+  '- Speculation-Rules response header: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary custom domain')?.edge?.['speculation-rules'] || 'missing'),
   '- Exact approved style hashes: ' + stillwaterStyleHashes.length,
   ...((report.stillwaterCsp?.audits || []).flatMap(item => [
     '- **' + item.loadType + '**: ' + (item.ok ? 'pass' : 'fail') +
@@ -976,7 +1015,8 @@ await writeFile(markdownPath, lines.join('\n'), 'utf8');
 console.log(lines.join('\n'));
 const stillwaterCspViolationCount = diagnostics.cspViolations.filter(item => item.page === 'stillwater-desktop').length;
 if (report.fatalError || !health?.summary || health.summary.failures > 0 ||
-    !report.stillwaterCsp?.passed || stillwaterCspViolationCount > 0 ||
+    !report.stillwaterCsp?.passed || !report.edgePolicyAlignment?.ok ||
+    stillwaterCspViolationCount > 0 ||
     diagnostics.pageErrors.length || diagnostics.failedRequests.length || diagnostics.httpErrors.length) {
   process.exitCode = 1;
 }
