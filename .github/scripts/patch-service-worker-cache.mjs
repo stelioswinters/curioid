@@ -66,7 +66,7 @@ if (!source.includes(cacheAssetMarker)) {
     '  await cache.put(request, response.clone());',
     '}',
     '',
-  ].join('\\n');
+  ].join('\n');
   source = source.slice(0, start) + safeHelper + source.slice(end);
 }
 if (!source.includes(cacheAssetMarker) || !source.includes(cacheName) || source.includes(oldBranch)) {
