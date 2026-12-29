@@ -68,6 +68,52 @@ function routePatternMatches(pattern, pathname) {
   return pattern.endsWith('*') || offset === pathname.length;
 }
 const deploymentHeaderRules = parseDeploymentHeaderRules(path.join(root, '_headers'));
+const repositoryRoot = path.resolve(root, '../../..');
+const appStyleAllowlistPath = path.join(repositoryRoot, '.github/scripts/live-app-style-csp-allowlist.json');
+if (!fs.existsSync(appStyleAllowlistPath)) throw new Error('Production app style CSP allowlist is missing: ' + appStyleAllowlistPath);
+const appStyleAllowlist = JSON.parse(fs.readFileSync(appStyleAllowlistPath, 'utf8'));
+if (appStyleAllowlist.schemaVersion !== 1 || !Array.isArray(appStyleAllowlist.rules) || appStyleAllowlist.rules.length < 25) {
+  throw new Error('Production app style CSP allowlist has an unsupported schema or route count.');
+}
+function extendStyleDirective(policyText, directiveName, hashes, requireUnsafeHashes = false) {
+  const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
+  const matches = directives.map((value, index) => ({ value, index }))
+    .filter(item => item.value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
+  if (matches.length !== 1) throw new Error('Expected exactly one ' + directiveName + ' CSP directive, found ' + matches.length + '.');
+  const match = matches[0];
+  const sources = match.value.split(/\s+/).slice(1);
+  if (sources.includes("'unsafe-inline'")) throw new Error(directiveName + ' already contains unsafe-inline.');
+  if (requireUnsafeHashes && !sources.includes("'unsafe-hashes'")) sources.unshift("'unsafe-hashes'");
+  for (const hash of hashes || []) {
+    if (!/^[A-Za-z0-9+/]{43}=$/.test(hash)) throw new Error('Malformed CSP SHA-256 hash: ' + hash);
+    const token = "'sha256-" + hash + "'";
+    if (!sources.includes(token)) sources.push(token);
+  }
+  directives[match.index] = [directiveName, ...sources].join(' ');
+  return directives.join('; ');
+}
+function applyAppStyleCsp(response, pathname) {
+  let responseCsp = response.getHeader('Content-Security-Policy');
+  if (typeof responseCsp !== 'string' || !responseCsp) return;
+  const appStylePathname = pathname === '/curioid'
+    ? '/'
+    : pathname.startsWith('/curioid/')
+      ? pathname.slice('/curioid'.length)
+      : pathname;
+  for (const appRule of appStyleAllowlist.rules) {
+    if (!routePatternMatches(appRule.path, appStylePathname)) continue;
+    if (appRule.styleElementHashes?.length) {
+      responseCsp = extendStyleDirective(responseCsp, 'style-src-elem', appRule.styleElementHashes, false);
+    }
+    if (appRule.styleAttributeHashes?.length) {
+      responseCsp = extendStyleDirective(responseCsp, 'style-src-attr', appRule.styleAttributeHashes, true);
+    }
+  }
+  if (/style-src(?:-elem|-attr)?[^;]*'unsafe-inline'/i.test(responseCsp)) {
+    throw new Error('Preview CSP must not use unsafe-inline for styles on ' + pathname);
+  }
+  response.setHeader('Content-Security-Policy', responseCsp);
+}
 function applyDeploymentHeaders(response, pathname) {
   for (const rule of deploymentHeaderRules) {
     if (!routePatternMatches(rule.pattern, pathname)) continue;
@@ -135,7 +181,9 @@ const server = http.createServer((request, response) => {
     }
     // Enforce the production _headers policy during local browser acceptance.
     // Drop the mount prefix so /curioid/apps/x/ resolves the /apps/x/* rule.
-    applyDeploymentHeaders(response, pathname.slice(basePath.length) || '/');
+    const policyPathname = pathname.slice(basePath.length) || '/';
+    applyDeploymentHeaders(response, policyPathname);
+    applyAppStyleCsp(response, policyPathname);
     response.writeHead(200, headers);
     if (request.method === 'HEAD') {
       response.end();
