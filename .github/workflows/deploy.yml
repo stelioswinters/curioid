@@ -521,8 +521,8 @@ jobs:
             echo "Worker policy source probe: ${policy_origin}/edge-security-policy.json -> HTTP ${policy_status:-request-failed}"
             [[ "$policy_status" == "200" ]] || { echo "::error::The edge Worker's configured Pages policy source is not reachable."; exit 1; }
             jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null || { echo "::error::The Worker's Pages policy source has no valid global CSP rule."; exit 1; }
-            echo "Verifying canonical /curioid/ response against the exact Pages-origin policy path / (Worker path mapping)."
-            node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$policy_file" /
+            echo "Verifying canonical /curioid/ response against the original prefixed Worker policy path /curioid/."
+            node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$policy_file" /curioid/
             versioned_policy_file="$(mktemp)"
             versioned_policy_url="${policy_origin}/edge-security-policy-${GITHUB_SHA}.json"
             versioned_policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' --output "$versioned_policy_file" --write-out '%{http_code}' "$versioned_policy_url?policyProbe=$GITHUB_SHA" || true)"
