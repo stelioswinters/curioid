@@ -73,6 +73,26 @@ const broadWordmarkAnchor = [...html.matchAll(/<a\b[^>]*\bclass=["']([^"']*)["']
   .some(match => match[1].split(/\s+/).includes('topbar-identity'));
 checks.push(['only the CURIOID word is inside the homepage link', Boolean(wordmarkWrapper && wordmarkAnchor && wordmarkText === 'CURIOID' && !broadWordmarkAnchor)]);
 
+const sidebarBrandWrapper = html.match(/<div\b(?=[^>]*class=["'][^"']*\bs idebar-brand\b[^"']*["'])[^>]*>[\s\S]*?<\/div>/i)?.[0] || '';
+const sidebarBrandAnchor = sidebarBrandWrapper.match(/<a\b(?=[^>]*class=["'][^"']*\bsidebar-brand-link\b[^"']*["'])[^>]*>[\s\S]*?<\/a>/i)?.[0] || '';
+const sidebarBrandText = sidebarBrandAnchor
+  .replace(/<[^>]*>/g, '')
+  .replace(/&nbsp;|&#160;|&#xA0;/gi, '')
+  .replace(/&amp;/gi, '&')
+  .replace(/\s+/g, '')
+  .trim();
+const sidebarBrandHref = sidebarBrandAnchor.match(/\bhref=["']([^"']+)["']/i)?.[1] || '';
+let sidebarBrandPath = '';
+try { sidebarBrandPath = new URL(sidebarBrandHref, 'https://stelioswinters.com').pathname.replace(/\/+$/, ''); } catch {}
+const sidebarBroadAnchor = [...html.matchAll(/<a\b[^>]*\bclass=["']([^"']*)["'][^>]*>/gi)]
+  .some(match => match[1].split(/\s+/).includes('sidebar-brand'));
+const sidebarLogo = sidebarBrandWrapper.match(/<img\b[^>]*>/i)?.[0] || '';
+const sidebarImageOutsideLink = Boolean(sidebarLogo && sidebarBrandAnchor && !/<img\b/i.test(sidebarBrandAnchor));
+checks.push(['only the CURIOID. word is inside the sidebar homepage link', Boolean(
+  sidebarBrandWrapper && sidebarBrandAnchor && sidebarBrandText === 'CURIOID.' &&
+  ['', '/curioid'].includes(sidebarBrandPath) && !sidebarBroadAnchor && sidebarImageOutsideLink
+)]);
+
 if (verificationMode === 'build') {
   const outputDirectory = path.dirname(htmlPath);
   for (const asset of ['speculationrules.json', 'curioid/speculationrules.json']) {
