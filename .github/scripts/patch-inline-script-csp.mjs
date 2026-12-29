@@ -162,7 +162,8 @@ function mergeDirectiveSources(policyText, sourcePolicy, directiveName, label) {
     .find(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
   if (!sourceDirective) return policyText;
   const sourceTokens = sourceDirective.split(/\s+/).slice(1).filter(token =>
-    !(directiveName === 'script-src' && (token === "'unsafe-inline'" || token === "'unsafe-eval'"))
+    token !== "'unsafe-inline'" &&
+    !(directiveName === 'script-src' && token === "'unsafe-eval'")
   );
   const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
   const index = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
@@ -315,8 +316,9 @@ for (const [file, hashes] of fileHashes) {
     }
     for (const metaPolicy of pageMetaPolicies) {
       const allowed = directiveSources(metaPolicy, 'style-src-elem');
-      if (allowed.includes("'unsafe-inline'")) {
-        throw new Error(relative + ' page meta CSP must not use unsafe-inline for style-src-elem');
+      const allowedAttributes = directiveSources(metaPolicy, 'style-src-attr');
+      if (allowed.includes("'unsafe-inline'") || allowedAttributes.includes("'unsafe-inline'")) {
+        throw new Error(relative + ' page meta CSP must not use unsafe-inline for inline styles');
       }
       for (const hash of inlineStyleHashes) {
         if (!allowed.includes("'" + hash + "'")) {
