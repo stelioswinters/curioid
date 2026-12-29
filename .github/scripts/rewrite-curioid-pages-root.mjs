@@ -179,22 +179,27 @@ let doors98SandboxPolicyUpdated = false;
 for (const page of htmlFiles) {
   let html = await readFile(page.absolute, 'utf8');
   const currentPageHashes = new Set();
+  let hasWorkerBootstrap = false;
   if (page.relative === 'apps/doors98/index.html') {
     currentPageHashes.add(sandboxRuntimeScriptHash);
     doors98SandboxPolicyUpdated = true;
   }
   for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     const attributes = match[1] || '';
+    const script = match[2] || '';
     if (/\bsrc\s*=/i.test(attributes)) continue;
     const typeMatch = attributes.match(/\btype\s*=\s*(["'])(.*?)\1/i);
     const type = typeMatch ? typeMatch[2].trim().toLowerCase() : '';
     if (type && !['module', 'text/javascript', 'application/javascript', 'text/ecmascript', 'application/ecmascript'].includes(type)) continue;
-    const hash = "'sha256-" + createHash('sha256').update(match[2], 'utf8').digest('base64') + "'";
+    const hash = "'sha256-" + createHash('sha256').update(script, 'utf8').digest('base64') + "'";
     currentPageHashes.add(hash);
     hashes.add(hash);
+    if (isReleaseAwareWorkerBootstrap(script)) hasWorkerBootstrap = true;
   }
-  currentPageHashes.add(preRewriteWorkerBootstrapHash);
-  hashes.add(preRewriteWorkerBootstrapHash);
+  if (hasWorkerBootstrap) {
+    currentPageHashes.add(preRewriteWorkerBootstrapHash);
+    hashes.add(preRewriteWorkerBootstrapHash);
+  }
   pageHashes.set(page.relative, currentPageHashes);
 
   const updated = html.replace(/<meta\b[^>]*>/gi, (tag) => {
