@@ -94,6 +94,8 @@ export function applyDeepDiagnosticCoverage(source) {
     "        return { ok: failures.length === 0, warning: failures.length > 0, detail: checks.map(item => item.detail).join('; ') + '; ' + (failures.length ? failures.length + ' critical asset(s) failed after retry.' : 'All critical assets and release metadata passed. The catalogue manifest was independently parsed.') };",
     "      }, 'Network and release');",
     "",
+    "      /* CURIOID_APP_DEPENDENCY_AUDIT_V1 */",
+    "      /* CURIOID_APP_DEPENDENCY_AUDIT_V2_FULL_SAMPLE */",
     "      await run('Deep catalogue delivery cross-check', () => {",
     "        const summary = window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY;",
     "        if (!Array.isArray(curioidDeepCatalogue) || curioidDeepCatalogue.length !== 58 || !summary || !Array.isArray(summary.entries) || summary.expected !== 58) return { ok:false, warning:true, detail:'The primary 58-app catalogue matrix did not provide complete evidence. No duplicate route, thumbnail or dependency requests were issued.' };",
