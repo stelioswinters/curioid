@@ -384,7 +384,7 @@ jobs:
           fi
           grep -Fq '/^[a-f0-9]{40,64}$/i.test(release.commit)' .github/edge-worker/worker.js
           grep -Fq 'function toStaticPolicyPath(pathname)' .github/edge-worker/worker.js
-          grep -Fq 'return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyRevision, incoming.pathname);' .github/edge-worker/worker.js
+          grep -Fq 'return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyIdentity.revision, incoming.pathname);' .github/edge-worker/worker.js
           if grep -Fq 'new URL(RELEASE_PATH, requestUrl)' .github/edge-worker/worker.js || grep -Fq 'new URL(POLICY_PATH, requestUrl)' .github/edge-worker/worker.js; then
             echo "::error::Cloudflare edge proxy must fetch its release marker and policy from the separate Pages origin, not recursively from the protected custom domain."
             exit 1
