@@ -9,15 +9,19 @@ if (!/^[a-f0-9]{40,64}$/i.test(commit)) {
   throw new Error('CF_PAGES_COMMIT_SHA is required to verify the immutable edge policy.');
 }
 const policyPath = path.join(dist, 'edge-security-policy.json');
-const immutablePath = path.join(dist, 'edge-security-policy-' + commit.toLowerCase() + '.json');
+const markerPath = path.join(dist, 'curioid-release.json');
 const manifestPath = path.resolve(dist, '..', '.curioid-primary-worker-bootstrap-hash.json');
 const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
+const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 const hashPattern = /^sha256-[A-Za-z0-9+/]{43}=$/;
 if (policy.version !== 1 || !Array.isArray(policy.rules) ||
     !hashPattern.test(manifest.hash || '') || manifest.sourcePages < 50) {
   throw new Error('The published edge policy or primary worker CSP hash manifest is invalid.');
 }
+if (marker.commit !== commit || marker.edgePolicyFingerprint !== policy.fingerprint ||
+    !/^[a-f0-9]{64}$/.test(marker.edgePolicyFingerprint || '')) throw new Error('The release marker does not bind this commit to the final edge-policy fingerprint.');
+const immutablePath = path.join(dist, 'edge-security-policy-' + commit.toLowerCase() + '-' + policy.fingerprint + '.json');
 const immutable = JSON.parse(fs.readFileSync(immutablePath, 'utf8'));
 if (immutable.fingerprint !== policy.fingerprint ||
     JSON.stringify(immutable.rules) !== JSON.stringify(policy.rules)) {

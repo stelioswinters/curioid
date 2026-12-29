@@ -35,6 +35,8 @@ assert.ok(!/(?:^|,)\s*no-transform\s*(?:,|$)/i.test(cacheControl), 'Live Worker 
 const policy = JSON.parse(fs.readFileSync(policyFile, 'utf8'));
 assert.equal(policy?.version, 1, 'Published edge security policy has an unsupported version.');
 assert.ok(Array.isArray(policy.rules) && policy.rules.length > 0, 'Published edge security policy has no rules.');
+assert.equal(headers.get('x-curioid-edge-policy-fingerprint'), policy.fingerprint,
+  'Live Worker response does not use the exact fingerprint-addressed edge policy.');
 const globalRule = policy.rules.find(rule => rule.pattern === '/*');
 assert.ok(globalRule, 'Published edge security policy is missing its global /* rule.');
 

@@ -17,11 +17,12 @@ const REQUIRED_HEADERS = [
 // The release marker is checked once per isolate per second. Its commit SHA
 // becomes the immutable policy URL cache key, so a new Pages/GitHub release
 // automatically selects its own exact CSP policy without another Worker upload.
-let cachedReleaseRevision = null;
+let cachedReleaseIdentity = null;
 let cachedReleaseExpires = 0;
 let releasePromise = null;
 let cachedPolicy = null;
 let cachedPolicyRevision = null;
+let cachedPolicyFingerprint = null;
 let cachedPolicyExpires = 0;
 let cachedPolicyStaleExpires = 0;
 const policyPromises = new Map();
@@ -100,195 +101,119 @@ function toStaticPolicyPath(pathname) {
   return pathname;
 }
 
-async function loadReleaseRevision(requestUrl) {
-  if (cachedReleaseRevision && Date.now() < cachedReleaseExpires) {
-    return cachedReleaseRevision;
-  }
+async function loadReleaseIdentity(requestUrl) {
+  if (cachedReleaseIdentity && Date.now() < cachedReleaseExpires) return cachedReleaseIdentity;
   if (releasePromise) return releasePromise;
-
   const promise = (async () => {
     const releaseUrl = new URL(RELEASE_PATH, STATIC_POLICY_ORIGIN);
-    // Use a short-lived URL cache key rather than cf.cacheTtl=0. The latter is
-    // not required here and can be rejected by some edge cache configurations.
-    // The marker is revalidated at most once per second per isolate.
     releaseUrl.searchParams.set("edgeRevisionProbe", String(Math.floor(Date.now() / 1_000)));
     let response = null;
     let lastFetchError = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        response = await fetch(new Request(releaseUrl.toString(), {
-          method: "GET",
-          headers: {
-            "Cache-Control": "no-cache",
-            "Pragma": "no-cache",
-          },
-        }));
+        response = await fetch(new Request(releaseUrl.toString(), {method:"GET",headers:{"Cache-Control":"no-cache","Pragma":"no-cache"}}));
         if (response.status !== 429 && response.status < 500) break;
-        if (attempt < 2) {
-          try { await response.body?.cancel(); } catch { }
-          response = null;
-        }
-      } catch (cause) {
-        lastFetchError = cause;
-        response = null;
-      }
+        if (attempt < 2) { try { await response.body?.cancel(); } catch { } response = null; }
+      } catch (cause) { lastFetchError = cause; response = null; }
       if (attempt < 2) await sleep(100 * (attempt + 1));
     }
-
     if (!response) {
       const error = new Error("Production release marker fetch failed after retries.");
-      error.code = "release-marker-fetch";
-      error.retryable = true;
+      error.code = "release-marker-fetch"; error.retryable = true;
       if (lastFetchError) error.cause = lastFetchError;
       throw error;
     }
     if (!response.ok) {
       const error = new Error("Published production release marker returned HTTP " + response.status);
-      error.code = "release-marker-http";
-      error.retryable = response.status === 429 || response.status >= 500;
+      error.code = "release-marker-http"; error.retryable = response.status === 429 || response.status >= 500;
       throw error;
     }
     let release;
-    try {
-      release = await response.json();
-    } catch {
-      const error = new Error("Production release marker JSON could not be parsed.");
-      error.code = "release-marker-json-parse";
-      throw error;
-    }
+    try { release = await response.json(); }
+    catch { const error = new Error("Production release marker JSON could not be parsed."); error.code = "release-marker-json-parse"; throw error; }
     if (!release || typeof release !== "object" || Array.isArray(release)) {
-      const error = new Error("Production release marker is not a JSON object.");
-      error.code = "release-marker-json-shape";
+      const error = new Error("Production release marker is not a JSON object."); error.code = "release-marker-json-shape"; throw error;
+    }
+    if (release.site !== "CURIOID") { const error = new Error("Production release marker site field is invalid."); error.code = "release-marker-site"; throw error; }
+    if (release.branch !== "main") { const error = new Error("Production release marker branch field is invalid."); error.code = "release-marker-branch"; throw error; }
+    if (release.environment !== "production") { const error = new Error("Production release marker environment field is invalid."); error.code = "release-marker-environment"; throw error; }
+    if (typeof release.version !== "string" || !release.version.trim()) { const error = new Error("Production release marker version field is invalid."); error.code = "release-marker-version"; throw error; }
+    if (typeof release.commit !== "string" || !/^[a-f0-9]{40,64}$/i.test(release.commit)) { const error = new Error("Production release marker commit field is invalid."); error.code = "release-marker-commit"; throw error; }
+    if (typeof release.edgePolicyFingerprint !== "string" || !/^[a-f0-9]{64}$/i.test(release.edgePolicyFingerprint)) {
+      const error = new Error("Production release marker edge-policy fingerprint is missing or invalid.");
+      error.code = "release-policy-fingerprint";
       throw error;
     }
-    if (release.site !== "CURIOID") {
-      const error = new Error("Production release marker site field is invalid.");
-      error.code = "release-marker-site";
-      throw error;
-    }
-    if (release.branch !== "main") {
-      const error = new Error("Production release marker branch field is invalid.");
-      error.code = "release-marker-branch";
-      throw error;
-    }
-    if (release.environment !== "production") {
-      const error = new Error("Production release marker environment field is invalid.");
-      error.code = "release-marker-environment";
-      throw error;
-    }
-    if (typeof release.version !== "string" || !release.version.trim()) {
-      const error = new Error("Production release marker version field is invalid.");
-      error.code = "release-marker-version";
-      throw error;
-    }
-    if (typeof release.commit !== "string" || !/^[a-f0-9]{40,64}$/i.test(release.commit)) {
-      const error = new Error("Production release marker commit field is invalid.");
-      error.code = "release-marker-commit";
-      throw error;
-    }
-
-    cachedReleaseRevision = release.commit.toLowerCase();
+    const identity = Object.freeze({revision:release.commit.toLowerCase(),fingerprint:release.edgePolicyFingerprint.toLowerCase()});
+    cachedReleaseIdentity = identity;
     cachedReleaseExpires = Date.now() + 1_000;
-    return cachedReleaseRevision;
+    return identity;
   })();
-
   releasePromise = promise;
-  try {
-    return await promise;
-  } finally {
-    if (releasePromise === promise) releasePromise = null;
-  }
+  try { return await promise; }
+  finally { if (releasePromise === promise) releasePromise = null; }
 }
 
-async function loadPolicy(requestUrl, knownRevision) {
-  const revision = knownRevision || await loadReleaseRevision(requestUrl);
-  if (
-    cachedPolicy &&
-    cachedPolicyRevision === revision &&
-    Date.now() < cachedPolicyExpires
-  ) {
-    return cachedPolicy;
-  }
-
-  const existing = policyPromises.get(revision);
+async function loadPolicy(requestUrl, knownIdentity) {
+  const identity = knownIdentity || await loadReleaseIdentity(requestUrl);
+  const revision = identity.revision;
+  const fingerprint = identity.fingerprint;
+  const policyKey = revision + ":" + fingerprint;
+  if (cachedPolicy && cachedPolicyRevision === revision && cachedPolicyFingerprint === fingerprint && Date.now() < cachedPolicyExpires) return cachedPolicy;
+  const existing = policyPromises.get(policyKey);
   if (existing) return existing;
-
   const promise = (async () => {
-    // The full release commit is part of the URL path, so every deployment
-    // receives a distinct immutable cache key even when query strings are
-    // normalised by a CDN rule.
-    const policyUrl = new URL(POLICY_PATH_PREFIX + revision + ".json", STATIC_POLICY_ORIGIN);
+    // The full commit and exact final policy fingerprint form the immutable CDN key.
+    const policyUrl = new URL(POLICY_PATH_PREFIX + revision + "-" + fingerprint + ".json", STATIC_POLICY_ORIGIN);
     let policyResponse = null;
     let lastFetchError = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        policyResponse = await fetch(new Request(policyUrl.toString(), {
-          method: "GET",
-          headers: {
-            "Cache-Control": "no-cache",
-            "Pragma": "no-cache",
-          },
-        }), { cf: { cacheTtl: 300, cacheEverything: true } });
+        policyResponse = await fetch(new Request(policyUrl.toString(), {method:"GET",headers:{"Cache-Control":"no-cache","Pragma":"no-cache"}}), {cf:{cacheTtl:300,cacheEverything:true}});
         if (policyResponse.status !== 429 && policyResponse.status < 500) break;
-        if (attempt < 2) {
-          try { await policyResponse.body?.cancel(); } catch { }
-          policyResponse = null;
-        }
-      } catch (cause) {
-        lastFetchError = cause;
-        policyResponse = null;
-      }
+        if (attempt < 2) { try { await policyResponse.body?.cancel(); } catch { } policyResponse = null; }
+      } catch (cause) { lastFetchError = cause; policyResponse = null; }
       if (attempt < 2) await sleep(100 * (attempt + 1));
     }
-
     if (!policyResponse) {
       const error = new Error("Published edge policy fetch failed after retries.");
-      error.code = "edge-policy-fetch";
-      error.retryable = true;
+      error.code = "edge-policy-fetch"; error.retryable = true;
       if (lastFetchError) error.cause = lastFetchError;
       throw error;
     }
     if (!policyResponse.ok) {
       const error = new Error("Published edge policy returned HTTP " + policyResponse.status);
-      error.code = "edge-policy-http";
-      error.retryable = policyResponse.status === 429 || policyResponse.status >= 500;
+      error.code = "edge-policy-http"; error.retryable = policyResponse.status === 429 || policyResponse.status >= 500;
       throw error;
     }
     const policy = await policyResponse.json();
-    if (policy?.version !== 1 || !Array.isArray(policy.rules) || !policy.rules.length) {
-      throw new Error("Published edge policy has an unsupported schema.");
+    if (policy?.version !== 1 || !Array.isArray(policy.rules) || !policy.rules.length) throw new Error("Published edge policy has an unsupported schema.");
+    if (typeof policy.fingerprint !== "string" || policy.fingerprint.toLowerCase() !== fingerprint) {
+      const error = new Error("Published edge policy fingerprint does not match the release marker.");
+      error.code = "edge-policy-fingerprint";
+      throw error;
     }
     const globalRule = policy.rules.find(rule => rule.pattern === "/*");
     if (!globalRule) throw new Error("Published policy has no global /* rule.");
     const missing = REQUIRED_HEADERS.filter(name => !globalRule.headers?.[name]);
-    if (missing.length) {
-      throw new Error("Published policy is missing security headers: " + missing.join(", "));
-    }
+    if (missing.length) throw new Error("Published policy is missing security headers: " + missing.join(", "));
     const csp = globalRule.headers["Content-Security-Policy"] || "";
-    if (
-      !csp.includes("default-src 'self'") ||
-      !csp.includes("base-uri 'self'") ||
-      !csp.includes("object-src 'none'") ||
-      !csp.includes("frame-ancestors 'self'") ||
-      /script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp) ||
-      /style-src-elem[^;]*'unsafe-inline'/i.test(csp)
-    ) {
+    if (!csp.includes("default-src 'self'") || !csp.includes("base-uri 'self'") ||
+        !csp.includes("object-src 'none'") || !csp.includes("frame-ancestors 'self'") ||
+        /script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp) ||
+        /style-src-elem[^;]*'unsafe-inline'/i.test(csp)) {
       throw new Error("Published policy CSP is missing mandatory restrictions or contains unsafe-inline.");
     }
-
     cachedPolicy = policy;
     cachedPolicyRevision = revision;
+    cachedPolicyFingerprint = fingerprint;
     cachedPolicyExpires = Date.now() + 60_000;
     cachedPolicyStaleExpires = Date.now() + 300_000;
     return policy;
   })();
-
-  policyPromises.set(revision, promise);
-  try {
-    return await promise;
-  } finally {
-    policyPromises.delete(revision);
-  }
+  policyPromises.set(policyKey, promise);
+  try { return await promise; }
+  finally { policyPromises.delete(policyKey); }
 }
 
 function applyPolicy(response, pathname, policy, revision, originalPathname = pathname) {
@@ -333,7 +258,7 @@ export default {
     }
 
     let originResponse = null;
-    let policyRevision = null;
+    let policyIdentity = null;
     try {
       // For a Worker Route, fetch(request) reaches the configured origin server
       // directly. It does not recursively invoke this same-zone Route Worker.
@@ -344,10 +269,10 @@ export default {
         error.code = "origin-fetch";
         throw error;
       }
-      policyRevision = await loadReleaseRevision(request.url);
+      policyIdentity = await loadReleaseIdentity(request.url);
       let policy;
       try {
-        policy = await loadPolicy(request.url, policyRevision);
+        policy = await loadPolicy(request.url, policyIdentity);
       } catch (error) {
         // A stale policy is reusable only when the freshly validated release
         // marker names the exact same commit as the cached policy. Never apply
@@ -355,10 +280,11 @@ export default {
         if (
           error?.retryable === true &&
           cachedPolicy &&
-          cachedPolicyRevision === policyRevision &&
+          cachedPolicyRevision === policyIdentity.revision &&
+          cachedPolicyFingerprint === policyIdentity.fingerprint &&
           Date.now() < cachedPolicyStaleExpires
         ) {
-          const staleResponse = applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), cachedPolicy, policyRevision, incoming.pathname);
+          const staleResponse = applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), cachedPolicy, policyIdentity.revision, incoming.pathname);
           const headers = new Headers(staleResponse.headers);
           headers.set("X-CURIOID-Edge-Policy-Mode", "verified-stale-policy");
           headers.set("X-CURIOID-Edge-Failure", edgeFailureCode(error));
@@ -370,7 +296,7 @@ export default {
         }
         throw error;
       }
-      return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyRevision, incoming.pathname);
+      return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyIdentity.revision, incoming.pathname);
     } catch (error) {
       const failureCode = edgeFailureCode(error);
       // The Pages origin also serves the release's _headers policy. If the
