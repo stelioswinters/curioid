@@ -294,6 +294,17 @@ jobs:
             exit 1
           fi
           node --check ../../.github/scripts/static-preview-server.mjs
+          for route in aether stillwater; do
+            preview_headers="$(mktemp)"
+            curl --fail --silent --show-error --head --dump-header "$preview_headers" --output /dev/null "http://127.0.0.1:4321/curioid/apps/$route/"
+            if ! grep -qi '^content-security-policy:' "$preview_headers"; then
+              cat "$preview_headers"
+              rm -f "$preview_headers"
+              echo "::error::Production CSP was not applied to the $route local preview route."
+              exit 1
+            fi
+            rm -f "$preview_headers"
+          done
           set +e
           node ../../.github/scripts/audit-built-inline-scripts.mjs dist
           inline_syntax_status=$?

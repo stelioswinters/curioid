@@ -110,10 +110,8 @@ done
 
 cp node_modules/axe-core/axe.min.js dist/axe.min.js
 
-# The source archive deliberately keeps /curioid as the primary site's base.
-# Publish a Pages-specific root URL tree without changing the source or primary site.
-node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
-run_logged "Rewrite Pages URLs to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
+# Delay the Pages root rewrite until the release HTML and service-worker registration
+# have reached their final bytes. This preserves the exact primary-site bootstrap hash.
 node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
 run_logged "Restore Cloudflare edge compression for text assets" node "$ROOT/.github/scripts/patch-pages-text-compression.mjs" dist
 node --check ../../.github/scripts/export-edge-security-policy.mjs
@@ -172,6 +170,11 @@ node --check ../../.github/scripts/patch-live-health-check-report.mjs
 run_logged "Connect ALL shortcut and repair Health Check header probe" node ../../.github/scripts/patch-live-health-check-report.mjs dist
 node --check ../../.github/scripts/patch-service-worker-cache.mjs
 run_logged "Repair service-worker caches and unversioned script revalidation" node ../../.github/scripts/patch-service-worker-cache.mjs dist
+# Capture the nested custom-domain bootstrap only after every HTML mutation and
+# release-version alignment. The generated verifier then requires this exact hash
+# on every nested route before the alias can deploy.
+node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
+run_logged "Rewrite final Pages HTML to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
 node --check ../../.github/scripts/patch-inline-script-csp.mjs
 run_logged "Allow only browser-observed inline script hashes in CSP" node ../../.github/scripts/patch-inline-script-csp.mjs dist
 run_logged "Regenerate and test Pages security middleware with final CSP" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist

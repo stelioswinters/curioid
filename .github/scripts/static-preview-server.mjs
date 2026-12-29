@@ -133,6 +133,9 @@ const server = http.createServer((request, response) => {
     if (path.basename(target) === 'service-worker-current.js') {
       headers['Service-Worker-Allowed'] = rootBase ? '/' : basePath + '/';
     }
+    // Enforce the production _headers policy during local browser acceptance.
+    // Drop the mount prefix so /curioid/apps/x/ resolves the /apps/x/* rule.
+    applyDeploymentHeaders(response, pathname.slice(basePath.length) || '/');
     response.writeHead(200, headers);
     if (request.method === 'HEAD') {
       response.end();
