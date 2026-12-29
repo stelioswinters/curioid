@@ -217,11 +217,15 @@ async function loadPolicy(requestUrl, knownRevision) {
   }
 }
 
-function applyPolicy(response, pathname, policy, revision) {
+function applyPolicy(response, pathname, policy, revision, originalPathname = pathname) {
   const headers = new Headers(response.headers);
   headers.delete("X-CURIOID-Edge-Failure");
   for (const rule of policy.rules) {
-    if (!matchesPattern(rule.pattern, pathname)) continue;
+    // The static Pages origin is mounted at /, but the custom hostname is
+    // mounted at /curioid/. Apply both path views so prefix-specific headers
+    // (notably Speculation-Rules and scoped cache/CSP rules) are not skipped.
+    if (!matchesPattern(rule.pattern, pathname) &&
+        !matchesPattern(rule.pattern, originalPathname)) continue;
     for (const name of rule.removals || []) headers.delete(name);
     for (const [name, value] of Object.entries(rule.headers || {})) headers.set(name, value);
   }
@@ -266,7 +270,7 @@ export default {
       }
       const policyRevision = await loadReleaseRevision(request.url);
       const policy = await loadPolicy(request.url, policyRevision);
-      return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyRevision);
+      return applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyRevision, incoming.pathname);
     } catch (error) {
       const failureCode = edgeFailureCode(error);
       return new Response("CURIOID edge security policy unavailable. The request was not served without the required policy.", {
