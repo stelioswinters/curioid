@@ -101,7 +101,8 @@ jobs:
 
 
   live-app-entry:
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    needs: production-session
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')) }}
     name: Audit every live CURIOID app independently
     runs-on: ubuntu-latest
     timeout-minutes: 35
