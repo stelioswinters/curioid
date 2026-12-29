@@ -108,7 +108,7 @@ export function applyDeepDiagnosticCoverage(source) {
     "        const detail = 'Reused the primary 58-app route/thumbnail matrix without re-fetching assets: HTML routes=' + routePassed + '/58; valid WebP thumbnails=' + thumbnailPassed + '/58; confirmed failures=' + failures + '; inconclusive probes=' + inconclusive + '. The separate production browser audit verifies each app interaction and dependency chain.';",
     "        return {ok:failures===0 && inconclusive===0,warning:failures===0 && inconclusive>0,detail};",
     "      }, 'Catalogue integrity');",
-    "      await run('App dependency request load', () => {",
+    "      await run('Per-app script and stylesheet dependency delivery', () => {",
     "        const appResources = resources.filter(item => { try { const url = new URL(item.name, location.href); return url.origin === location.origin && url.pathname.startsWith(deployment.pathname) && /\\.(?:m?js|css)(?:$|\\?)/i.test(url.pathname); } catch { return false; } });",
     "        const unique = new Set(appResources.map(item => item.name));",
     "        return {ok:true,detail:appResources.length + ' same-origin script/stylesheet resource timing entries were observed on this page; ' + unique.size + ' unique URLs and ' + (appResources.length-unique.size) + ' repeat loads. This passive inventory does not perform new network requests.'};",

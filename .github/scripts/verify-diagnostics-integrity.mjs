@@ -122,7 +122,7 @@ for (const requiredEvidence of [
   'Per-app script and stylesheet dependency delivery',
   'Health Check single-load and duplicate asset evidence',
   'safe-area CSS variables:',
-  'const html = await readResponsePrefix(response, 262144)',
+  "source:'primary-catalogue-matrix'",
   'const scriptEntries = entries.filter(item => item.initiatorType === \'script\')',
   'CURIOID_HEALTH_RESOURCE_DUPLICATE_EXEMPTIONS_V1',
 ]) {
