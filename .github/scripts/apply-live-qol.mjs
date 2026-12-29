@@ -106,6 +106,31 @@ const sidebarWordmarkTargetCss = [
 if (!css.includes('CURIOID_SIDEBAR_BRAND_WORD_ONLY_V1')) css += '\n' + sidebarWordmarkTargetCss;
 fs.writeFileSync(cssPath, css, 'utf8');
 
+// Espen Pro: prevent the desktop action bar from wrapping before fonts and
+// responsive measurements settle. One fixed row with horizontal overflow keeps
+// the workspace below it at a stable Y position; tablet/mobile keep two rows.
+{
+  const espenCssPath = path.join(dist, 'espen-pro', 'espen-pro.css');
+  if (fs.existsSync(espenCssPath)) {
+    const marker = 'CURIOID_ESPEN_PRO_DESKTOP_HEADER_STABILITY_V1';
+    let espenCss = fs.readFileSync(espenCssPath, 'utf8');
+    if (!espenCss.includes(marker)) {
+      espenCss += [
+        '',
+        '/* ' + marker + ' */',
+        '.topbar{flex-wrap:nowrap!important;align-items:center;min-height:54px;gap:10px;}',
+        '.brand{flex:1 1 auto;min-width:0;width:auto;white-space:nowrap;overflow:hidden;}',
+        '.actions{flex:0 1 auto;width:auto;min-width:0;max-width:min(66vw,calc(100% - 220px));min-height:36px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;overscroll-behavior-x:contain;scrollbar-width:thin;-webkit-overflow-scrolling:touch;}',
+        '.actions>:is(button,select){flex:0 0 auto;white-space:nowrap;}',
+        '@media(max-width:1000px){.topbar{flex-wrap:wrap!important;align-items:flex-start;}.brand{flex:1 1 100%;width:100%;overflow:visible;flex-wrap:wrap;}.actions{flex:1 1 100%;width:100%;max-width:100%;justify-content:flex-start;}}',
+        '',
+      ].join('\n');
+      fs.writeFileSync(espenCssPath, espenCss, 'utf8');
+    }
+  }
+}
+
+
 // Version the stylesheet after every output mutation so browsers and the
 // service worker cannot keep an earlier homepage click-target rule.
 const homepageIndexPath = path.join(dist, 'index.html');
