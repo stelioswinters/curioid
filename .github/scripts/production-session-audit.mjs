@@ -885,10 +885,15 @@ const metricRows = report.samples.map(sample => {
 const health = report.health;
 const expectedCspViolations = diagnostics.cspViolations.filter(item =>
   item.page === 'health-check' &&
+  item.disposition !== 'report' &&
   item.effectiveDirective === 'script-src' &&
   item.blockedURI === 'wasm-eval',
 );
+const reportOnlyCspViolations = diagnostics.cspViolations.filter(item =>
+  item.disposition === 'report',
+);
 const unexpectedCspViolations = diagnostics.cspViolations.filter(item =>
+  item.disposition !== 'report' &&
   !expectedCspViolations.includes(item),
 );
 const warningRows = health?.summary
@@ -1008,6 +1013,7 @@ const lines = [
   '- Console errors: ' + diagnostics.consoleErrors.length,
   '- Stillwater CSP violation events: ' + diagnostics.cspViolations.filter(item => item.page === 'stillwater-desktop').length,
   '- Expected strict-CSP WebAssembly canary events: ' + expectedCspViolations.length,
+  '- Report-only CSP events (reported, not enforced): ' + reportOnlyCspViolations.length,
   '- Unexpected enforced CSP violations: ' + unexpectedCspViolations.length,
   '- All CSP events: ' + diagnostics.cspViolations.length,
   ...diagnostics.cspViolations.map(item =>
@@ -1023,7 +1029,7 @@ const lines = [
 ];
 await writeFile(markdownPath, lines.join('\n'), 'utf8');
 console.log(lines.join('\n'));
-const stillwaterCspViolationCount = diagnostics.cspViolations.filter(item => item.page === 'stillwater-desktop').length;
+const stillwaterCspViolationCount = diagnostics.cspViolations.filter(item => item.page === 'stillwater-desktop' && item.disposition !== 'report').length;
 if (report.fatalError || !health?.summary || health.summary.failures > 0 ||
     !report.stillwaterCsp?.passed || !report.edgePolicyAlignment?.ok ||
     stillwaterCspViolationCount > 0 || unexpectedCspViolations.length > 0 ||
