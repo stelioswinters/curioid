@@ -163,19 +163,9 @@ fs.writeFileSync(homepageIndexPath, homepageHtml, 'utf8');
 
 // Supply the speculation-rules resource requested by the published response
 // header. Heavy standalone apps are excluded from speculative prefetching.
-const speculationRules = {
-  prefetch: [{
-    source: 'document',
-    where: {
-      and: [
-        { href_matches: '/curioid/*' },
-        { not: { href_matches: '/curioid/apps/*' } },
-        { not: { href_matches: '/curioid/games/*' } },
-      ],
-    },
-    eagerness: 'conservative',
-  }],
-};
+// This valid empty ruleset removes the missing-resource error without
+// risking broad prefetches across the two different production URL prefixes.
+const speculationRules = { prefetch: [] };
 const speculationJson = JSON.stringify(speculationRules, null, 2) + '\n';
 for (const relativePath of ['speculationrules.json', 'curioid/speculationrules.json']) {
   const output = path.join(dist, relativePath);
