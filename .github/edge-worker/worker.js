@@ -98,16 +98,6 @@ function encodeHtmlAttribute(value, quote) {
     : output.replace(/"/g, "&quot;");
 }
 
-function addNonceToInlineScripts(html, nonce) {
-  return html.replace(/<script\b([^>]*)>/gi, (tag, attributes) => {
-    if (/\bsrc\s*=/i.test(attributes) || /\bnonce\s*=/i.test(attributes)) return tag;
-    const type = (attributes.match(/\btype\s*=\s*(["'])(.*?)\1/i)?.[2] || "")
-      .trim().toLowerCase().split(";", 1)[0].trim();
-    if (type && type !== "module" && type !== "importmap" && type !== "speculationrules" &&
-        !/(?:java|ecma)script/i.test(type)) return tag;
-    return "<script" + attributes + ' nonce="' + nonce + '">';
-  });
-}
 
 function addNonceToMetaPolicies(html, nonce) {
   return html.replace(/<meta\b[^>]*>/gi, tag => {
@@ -141,8 +131,10 @@ async function applyBrowserDocumentNonce(response, request) {
   ]) headers.delete(name);
 
   const html = await response.text();
-  const withScriptNonces = addNonceToInlineScripts(html, nonce);
-  const withMetaNonces = addNonceToMetaPolicies(withScriptNonces, nonce);
+  // First-party scripts retain their exact SHA-256 allowlist. Only the
+  // response header and existing meta policies receive the fresh nonce;
+  // Cloudflare adds that nonce to the JSD script it injects after this Worker.
+  const withMetaNonces = addNonceToMetaPolicies(html, nonce);
   return new Response(withMetaNonces, {
     status: response.status,
     statusText: response.statusText,
