@@ -14,7 +14,6 @@ on:
       - '!.github/scripts/verify-spark-palace-pages-origin.mjs'
       - '!.github/scripts/inspect-spark-palace-source.mjs'
       - '!.github/scripts/audit-source-syntax.mjs'
-      - '!.github/scripts/verify-site-control-panel-browser.mjs'
       - '.github/fast-patch/**'
       - '.github/edge-worker/**'
       - '.github/overlays/**'
