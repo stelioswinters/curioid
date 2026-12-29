@@ -13,6 +13,14 @@ let rewrittenFiles = 0;
 let rewrittenReferences = 0;
 const htmlFiles = [];
 const textFiles = [];
+const preRewriteWorkerBootstrapHashes = new Map();
+
+function isReleaseAwareWorkerBootstrap(script) {
+  return script.includes("navigator.serviceWorker.register(worker.href") &&
+    script.includes("curioid-release") &&
+    script.includes("service-worker-current.js") &&
+    script.includes("worker.searchParams.set('release'");
+}
 
 async function walk(directory, relative = '') {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -25,6 +33,16 @@ async function walk(directory, relative = '') {
     }
     if (!entry.isFile() || (!textExtensions.has(path.extname(entry.name).toLowerCase()) && !['_headers', '_redirects'].includes(entry.name))) continue;
     const original = await readFile(absolute, 'utf8');
+    if (/\.html?$/i.test(entry.name)) {
+      for (const match of original.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+        const attributes = match[1] || '';
+        const script = match[2] || '';
+        if (/\bsrc\s*=/i.test(attributes) || !isReleaseAwareWorkerBootstrap(script)) continue;
+        const hash = "'sha256-" + createHash('sha256').update(script, 'utf8').digest('base64') + "'";
+        if (!preRewriteWorkerBootstrapHashes.has(hash)) preRewriteWorkerBootstrapHashes.set(hash, []);
+        preRewriteWorkerBootstrapHashes.get(hash).push(rel);
+      }
+    }
     let references = 0;
     const updated = original.replace(rootPrefix, (match, offset, source) => {
       references += 1;
@@ -41,6 +59,15 @@ async function walk(directory, relative = '') {
 }
 
 await walk(dist);
+
+if (preRewriteWorkerBootstrapHashes.size !== 1) {
+  throw new Error('Expected exactly one pre-rewrite service-worker bootstrap hash, found ' + preRewriteWorkerBootstrapHashes.size + '.');
+}
+const preRewriteWorkerBootstrapHash = [...preRewriteWorkerBootstrapHashes.keys()][0];
+const preRewriteWorkerPages = preRewriteWorkerBootstrapHashes.get(preRewriteWorkerBootstrapHash);
+if (preRewriteWorkerPages.length < 50) {
+  throw new Error('The nested-build service-worker bootstrap was found on only ' + preRewriteWorkerPages.length + ' pages.');
+}
 
 // The Health Check validates the primary custom-domain canonical path from the
 // Pages hostname root. Keep that expected prefix as concatenated string parts:
@@ -166,6 +193,8 @@ for (const page of htmlFiles) {
     currentPageHashes.add(hash);
     hashes.add(hash);
   }
+  currentPageHashes.add(preRewriteWorkerBootstrapHash);
+  hashes.add(preRewriteWorkerBootstrapHash);
   pageHashes.set(page.relative, currentPageHashes);
 
   const updated = html.replace(/<meta\b[^>]*>/gi, (tag) => {
@@ -207,20 +236,23 @@ const headersPath = path.join(dist, '_headers');
 const lines = (await readFile(headersPath, 'utf8')).split(/\r?\n/);
 const rootIndex = lines.findIndex((line) => line.trim() === '/*' && !/^\s/.test(line));
 if (rootIndex < 0) throw new Error('Global /* security header rule is missing from Pages _headers.');
-let cspIndex = -1;
-for (let index = rootIndex + 1; index < lines.length && /^\s/.test(lines[index]); index += 1) {
-  if (/^\s*Content-Security-Policy\s*:/i.test(lines[index])) { cspIndex = index; break; }
+let updatedScriptPolicies = 0;
+for (let index = 0; index < lines.length; index += 1) {
+  const header = lines[index].match(/^(\s*Content-Security-Policy\s*:\s*)(.*)$/i);
+  if (!header) continue;
+  const priorPattern = [...lines.slice(0, index)].reverse().find(line => line.trim() && !/^\s/.test(line))?.trim() || '';
+  if (priorPattern.endsWith('doors98-v86-frame.html')) continue;
+  const csp = header[2];
+  const scriptSource = csp.match(/(?:^|;)\s*script-src\s+([^;]*)/i);
+  if (!scriptSource) continue;
+  const existing = scriptSource[1].trim().split(/\s+/);
+  const next = [...new Set([...existing, preRewriteWorkerBootstrapHash])].join(' ');
+  lines[index] = header[1] + csp.replace(scriptSource[0], scriptSource[0].replace(scriptSource[1], next));
+  updatedScriptPolicies += 1;
 }
-if (cspIndex < 0) throw new Error('Global Content-Security-Policy header is missing from Pages _headers.');
-const cspPrefix = lines[cspIndex].match(/^\s*Content-Security-Policy\s*:\s*/i)?.[0] || '';
-let csp = lines[cspIndex].slice(cspPrefix.length);
-const scriptSource = csp.match(/(?:^|;)\s*script-src\s+([^;]*)/i);
-if (!scriptSource) throw new Error('The Content-Security-Policy has no script-src directive.');
-const preservedSources = scriptSource[1].trim().split(/\s+/).filter((source) => !/^'sha(?:256|384|512)-/i.test(source));
-const nextScriptSource = [...new Set([...preservedSources, ...hashes])].join(' ');
-csp = csp.replace(scriptSource[0], scriptSource[0].replace(scriptSource[1], nextScriptSource));
-lines[cspIndex] = cspPrefix + csp;
+if (!updatedScriptPolicies) throw new Error('No response CSP script-src directive received the nested-site worker hash.');
 await writeFile(headersPath, lines.join('\n'), 'utf8');
+console.log('Preserved the nested-site service-worker bootstrap hash across ' + updatedScriptPolicies + ' Pages response policies: ' + preRewriteWorkerBootstrapHash + '.');
 
 // Redirect bookmarks from the former nested route to the new root-based route tree.
 const redirectsPath = path.join(dist, '_redirects');
