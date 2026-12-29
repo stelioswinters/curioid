@@ -46,26 +46,27 @@ if (!source.includes(cacheAssetMarker)) {
   if (start < 0 || end < 0 || source.indexOf(startToken, start + 1) >= 0) {
     throw new Error('Could not isolate the unique shell asset cache helper.');
   }
-  const safeHelper = String.raw\`async function cacheSafeAsset(cache, asset) {
-  // \${cacheAssetMarker}: validate decoded bytes instead of trusting an optional Content-Length header.
-  const url = new URL(asset, self.location.origin);
-  const request = new Request(url.href, { cache: 'no-store' });
-  const response = await fetch(request);
-  if (!response || !response.ok || response.type !== 'basic') {
-    throw new Error('Shell asset response is not a same-origin success: ' + url.pathname + ' (' + (response?.status || 'no response') + ').');
-  }
-  const policy = String(response.headers.get('Cache-Control') || '').toLowerCase();
-  if (/(?:^|,)\\s*(?:private|no-store)\\b/.test(policy) || String(response.headers.get('Vary') || '').trim() === '*') {
-    throw new Error('Shell asset response is prohibited from safe caching: ' + url.pathname);
-  }
-  const bodyBytes = await response.clone().arrayBuffer();
-  if (!bodyBytes.byteLength || bodyBytes.byteLength > MAX_CACHE_RESPONSE_BYTES) {
-    throw new Error('Shell asset body is empty or exceeds the cache size limit: ' + url.pathname + ' (' + bodyBytes.byteLength + ' bytes).');
-  }
-  await cache.put(request, response.clone());
-}
-
-\`;
+  const safeHelper = [
+    'async function cacheSafeAsset(cache, asset) {',
+    '  // ' + cacheAssetMarker + ': validate decoded bytes instead of trusting an optional Content-Length header.',
+    '  const url = new URL(asset, self.location.origin);',
+    "  const request = new Request(url.href, { cache: 'no-store' });",
+    '  const response = await fetch(request);',
+    "  if (!response || !response.ok || response.type !== 'basic') {",
+    "    throw new Error('Shell asset response is not a same-origin success: ' + url.pathname + ' (' + (response?.status || 'no response') + ').');",
+    '  }',
+    "  const policy = String(response.headers.get('Cache-Control') || '').toLowerCase();",
+    "  if (/(?:^|,)\\\\s*(?:private|no-store)\\\\b/.test(policy) || String(response.headers.get('Vary') || '').trim() === '*') {",
+    "    throw new Error('Shell asset response is prohibited from safe caching: ' + url.pathname);",
+    '  }',
+    '  const bodyBytes = await response.clone().arrayBuffer();',
+    '  if (!bodyBytes.byteLength || bodyBytes.byteLength > MAX_CACHE_RESPONSE_BYTES) {',
+    "    throw new Error('Shell asset body is empty or exceeds the cache size limit: ' + url.pathname + ' (' + bodyBytes.byteLength + ' bytes).');",
+    '  }',
+    '  await cache.put(request, response.clone());',
+    '}',
+    '',
+  ].join('\\n');
   source = source.slice(0, start) + safeHelper + source.slice(end);
 }
 if (!source.includes(cacheAssetMarker) || !source.includes(cacheName) || source.includes(oldBranch)) {
