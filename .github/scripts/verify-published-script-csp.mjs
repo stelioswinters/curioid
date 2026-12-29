@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const commit = process.env.CF_PAGES_COMMIT_SHA || '';
@@ -79,5 +80,94 @@ for (const page of pages) {
 if (missing.length) {
   throw new Error('Nested custom-domain service-worker hash is missing from effective edge-policy CSP route(s): ' + missing.join(', '));
 }
+
+// Verify every executable inline script against the actual edge-policy CSP and
+// every enforced HTML meta CSP. This catches stale hashes even when the shared
+// worker bootstrap hash happens to be present.
+const headersPath = path.join(dist, '_headers');
+const headerLines = fs.readFileSync(headersPath, 'utf8').split(/\r?\n/);
+let activeHeaderPattern = '';
+let headerGlobalCsp = '';
+for (const line of headerLines) {
+  if (!line.trim() || line.trimStart().startsWith('#')) continue;
+  if (!/^\s/.test(line)) {
+    activeHeaderPattern = line.trim();
+    continue;
+  }
+  if (activeHeaderPattern !== '/*') continue;
+  const header = line.match(/^\s*Content-Security-Policy\s*:\s*(.*)$/i);
+  if (header) headerGlobalCsp = header[1].trim();
+}
+const globalRule = policy.rules.find(rule => rule.pattern === '/*');
+const edgeGlobalCsp = globalRule?.headers?.['Content-Security-Policy'] || '';
+function directiveSources(policyText, directiveName) {
+  const match = policyText.split(';').map(value => value.trim()).find(value =>
+    value.split(/\s+/, 1)[0].toLowerCase() === directiveName,
+  );
+  return match ? match.split(/\s+/).slice(1) : [];
+}
+const headerScriptSources = directiveSources(headerGlobalCsp, 'script-src');
+const edgeScriptSources = directiveSources(edgeGlobalCsp, 'script-src');
+const staleGlobalScriptSources = headerScriptSources.filter(source => !edgeScriptSources.includes(source));
+if (!headerGlobalCsp || staleGlobalScriptSources.length) {
+  throw new Error('Global edge policy is stale versus final _headers script-src. Missing edge sources: ' +
+    (staleGlobalScriptSources.join(', ') || 'global CSP missing') + '.');
+}
+function inlineAllowed(policyText, hash) {
+  const scriptElement = directiveSources(policyText, 'script-src-elem');
+  const script = scriptElement.length ? scriptElement : directiveSources(policyText, 'script-src');
+  const sources = script.length ? script : directiveSources(policyText, 'default-src');
+  return sources.includes("'" + hash + "'");
+}
+function isExecutableInlineScript(attributes) {
+  if (/\bsrc\s*=/i.test(attributes)) return false;
+  const type = attributes.match(/\btype\s*=\s*(["'])(.*?)\1/i)?.[2]?.trim().toLowerCase() || '';
+  if (!type || type === 'module') return true;
+  return /^(?:text|application)\/(?:x-)?(?:java|ecma)script(?:\s*;|$)/i.test(type);
+}
+function decodeAttribute(value) {
+  return String(value)
+    .replace(/&(?:#0*39|#x0*27|apos);/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&');
+}
+const inlineScriptFailures = [];
+let inlineScriptsChecked = 0;
+let metaPoliciesChecked = 0;
+for (const page of pages) {
+  const html = fs.readFileSync(path.join(dist, page), 'utf8');
+  const route = routePath(page);
+  const primaryPath = route === '/' ? '/curioid/' : '/curioid' + route;
+  const edgeCsp = effectiveCsp(primaryPath);
+  const metaPolicies = [...html.matchAll(/<meta\b[^>]*>/gi)]
+    .map(match => match[0])
+    .filter(tag => /\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag))
+    .map(tag => decodeAttribute(tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] || ''))
+    .filter(Boolean);
+  for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    const attributes = match[1] || '';
+    const body = match[2] || '';
+    if (!isExecutableInlineScript(attributes) || !body.trim()) continue;
+    const hash = 'sha256-' + createHash('sha256').update(body, 'utf8').digest('base64');
+    inlineScriptsChecked += 1;
+    if (!inlineAllowed(edgeCsp, hash)) {
+      inlineScriptFailures.push(primaryPath + ' is missing edge-policy hash ' + hash);
+    }
+    for (let index = 0; index < metaPolicies.length; index += 1) {
+      metaPoliciesChecked += 1;
+      if (!inlineAllowed(metaPolicies[index], hash)) {
+        inlineScriptFailures.push(primaryPath + ' meta CSP ' + (index + 1) + ' is missing hash ' + hash);
+      }
+    }
+  }
+}
+if (inlineScriptFailures.length) {
+  throw new Error('Final inline-script CSP verification failed for ' + inlineScriptFailures.length +
+    ' route/script pair(s): ' + inlineScriptFailures.slice(0, 30).join('; '));
+}
+
 console.log('Verified nested custom-domain worker hash on ' + checked.size +
-  ' effective edge-policy routes; stable and immutable policies match.');
+  ' routes; final _headers and edge-policy script-src sources match; ' + inlineScriptsChecked +
+  ' executable inline scripts passed edge CSP and ' + metaPoliciesChecked + ' enforced meta-CSP checks. Stable and immutable policies match.');
