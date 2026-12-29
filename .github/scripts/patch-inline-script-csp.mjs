@@ -94,7 +94,20 @@ for (const file of htmlFiles) {
 }
 const activeFixedObservedHashes = fixedObservedHashes.filter(hash => executableScriptHashes.has(hash));
 const retiredFixedObservedHashes = fixedObservedHashes.filter(hash => !executableScriptHashes.has(hash));
-const observedHashes = [...new Set([...activeFixedObservedHashes, dynamicWorkerScriptHash])];
+const primaryWorkerHashManifestPath = path.resolve(dist, '..', '.curioid-primary-worker-bootstrap-hash.json');
+if (!fs.existsSync(primaryWorkerHashManifestPath)) {
+  throw new Error('The nested custom-domain service-worker CSP hash manifest is missing after the Pages root rewrite.');
+}
+const primaryWorkerHashManifest = JSON.parse(fs.readFileSync(primaryWorkerHashManifestPath, 'utf8'));
+const primaryWorkerScriptHash = primaryWorkerHashManifest?.version === 1 &&
+  typeof primaryWorkerHashManifest.hash === 'string' &&
+  /^sha256-[A-Za-z0-9+/]{43}=$/.test(primaryWorkerHashManifest.hash)
+  ? primaryWorkerHashManifest.hash
+  : '';
+if (!primaryWorkerScriptHash) {
+  throw new Error('The nested custom-domain service-worker CSP hash manifest is invalid.');
+}
+const observedHashes = [...new Set([...activeFixedObservedHashes, dynamicWorkerScriptHash, primaryWorkerScriptHash])];
 const tokens = observedHashes.map(value => "'" + value + "'");
 if (retiredFixedObservedHashes.length) {
   console.log('Retired ' + retiredFixedObservedHashes.length + ' stale browser-observed inline-script hash(es): their exact executable script bytes are no longer present in the final build.');
@@ -472,6 +485,9 @@ for (const [pattern, hashes] of routeHashes) {
   for (const hash of hashes) {
     if (!csp.includes("'" + hash + "'")) throw new Error(pattern + ' is missing exact inline script hash ' + hash);
   }
+  for (const token of tokens) {
+    if (!csp.includes(token)) throw new Error(pattern + ' is missing a shared exact script hash ' + token);
+  }
   if (/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp)) {
     throw new Error('Generated route script CSP contains unsafe-inline: ' + pattern);
   }
@@ -495,7 +511,7 @@ if (/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(finalGlobalCsp) ||
   throw new Error('Global script CSP must remain free of unsafe-inline and unsafe-eval.');
 }
 
-console.log('Exact inline-script CSP repaired: ' + tokens.length + ' shared hashes; ' +
+console.log('Exact inline-script CSP repaired: ' + tokens.length + ' shared hashes including nested-site worker hash ' + primaryWorkerScriptHash + '; ' +
   routeHashes.size + ' route-scoped CSP rules; ' + routeHeaderAdditions +
   ' response-header additions; ' + metaPoliciesUpdated + ' page meta policies updated (' +
   totalMetaChanges + ' exact hash additions).');
