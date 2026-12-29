@@ -257,6 +257,16 @@ function directiveSources(policyText, directiveName) {
   return match ? match.split(/\s+/).slice(1) : [];
 }
 
+function assertNoMixedNoneSources(policyText, label) {
+  for (const directive of policyText.split(';').map(value => value.trim()).filter(Boolean)) {
+    const parts = directive.split(/\s+/);
+    const sources = parts.slice(1);
+    if (sources.includes("'none'") && sources.length > 1) {
+      throw new Error(label + ' contains invalid ' + parts[0] + " sources: 'none' cannot be combined with other expressions.");
+    }
+  }
+}
+
 const fileHashes = new Map();
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
@@ -367,6 +377,7 @@ for (const [file, hashes] of fileHashes) {
       }
     }
     for (const metaPolicy of pageMetaPolicies) {
+      assertNoMixedNoneSources(metaPolicy, relative + ' page meta CSP');
       const allowed = directiveSources(metaPolicy, 'style-src-elem');
       const allowedAttributes = directiveSources(metaPolicy, 'style-src-attr');
       const baseAllowed = directiveSources(metaPolicy, 'style-src');
@@ -447,6 +458,7 @@ for (const [pattern, hashes] of routeHashes) {
   if (!section) throw new Error('Missing generated route CSP rule: ' + pattern);
   const csp = sectionCsp(headerLines, section)?.value || '';
   if (!csp) throw new Error('Generated route CSP rule has no Content-Security-Policy: ' + pattern);
+  assertNoMixedNoneSources(csp, '_headers ' + pattern);
   for (const hash of hashes) {
     if (!csp.includes("'" + hash + "'")) throw new Error(pattern + ' is missing exact inline script hash ' + hash);
   }
@@ -460,6 +472,7 @@ for (const [pattern, hashes] of routeHashes) {
 
 const finalGlobalSection = parseHeaderSections(headerLines).find(section => section.pattern === '/*');
 const finalGlobalCsp = sectionCsp(headerLines, finalGlobalSection)?.value || '';
+assertNoMixedNoneSources(finalGlobalCsp, 'global _headers CSP');
 for (const token of tokens) {
   if (!finalGlobalCsp.includes(token)) throw new Error('Global CSP is missing exact shared script hash ' + token);
 }
