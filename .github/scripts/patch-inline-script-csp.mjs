@@ -152,6 +152,34 @@ function extendSourceDirective(policyText, directiveName, origins, label) {
   return directives.join('; ');
 }
 
+function extendEffectiveScriptElementOrigins(policyText, origins, label) {
+  const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
+  const names = new Set(directives.map(value => value.split(/\s+/, 1)[0].toLowerCase()));
+  // script-src-elem overrides script-src for external <script src> elements.
+  // Extend only the effective directive; do not broaden script-src when a
+  // narrower script-src-elem is explicitly present.
+  const effective = names.has('script-src-elem') ? 'script-src-elem' : 'script-src';
+  return extendSourceDirective(policyText, effective, origins, label);
+}
+
+function assertEffectiveScriptOrigins(policyText, origins, label) {
+  const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
+  const names = new Map(directives.map(value => {
+    const parts = value.split(/\s+/);
+    return [parts[0].toLowerCase(), parts.slice(1)];
+  }));
+  const effective = names.has('script-src-elem')
+    ? names.get('script-src-elem')
+    : names.has('script-src')
+      ? names.get('script-src')
+      : names.get('default-src') || [];
+  for (const origin of origins) {
+    if (!effective.includes(origin)) {
+      throw new Error(label + ' effective script-element directive is missing trusted origin ' + origin);
+    }
+  }
+}
+
 function ensureScriptHashes(policyText, hashTokens, label) {
   const hasScriptDirective = /(?:^|;)\s*script-src(?:-elem)?\s+/i.test(policyText);
   if (hasScriptDirective) return extendScriptPolicy(policyText, hashTokens, label);
@@ -330,7 +358,7 @@ const sourceGlobalEntry = sectionCsp(sourceHeaderLines, sourceGlobalSection);
 if (!sourceGlobalEntry) throw new Error('Global /* Content-Security-Policy header is missing.');
 const sourceGlobalCsp = sourceGlobalEntry.value;
 const metaInheritedDirectives = [
-  'script-src', 'connect-src', 'worker-src', 'frame-src',
+  'script-src', 'script-src-elem', 'connect-src', 'worker-src', 'frame-src',
   'font-src', 'img-src', 'media-src', 'manifest-src',
   'style-src-elem', 'style-src-attr',
 ];
@@ -375,7 +403,7 @@ for (const [file, hashes] of fileHashes) {
         }
       }
       if (includeInsights) {
-        policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, relative + ' meta CSP');
+        policy = extendEffectiveScriptElementOrigins(policy, trustedScriptOrigins, relative + ' meta CSP');
         policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, relative + ' meta CSP');
         trustedMetaPolicies += 1;
       }
@@ -450,7 +478,7 @@ if (!globalEntry) throw new Error('Global /* Content-Security-Policy header is m
 
 const updatedGlobal = extendScriptPolicy(globalEntry.value, tokens, 'global _headers CSP');
 let globalCsp = updatedGlobal.policy;
-globalCsp = extendSourceDirective(globalCsp, 'script-src', trustedScriptOrigins, 'global _headers CSP');
+globalCsp = extendEffectiveScriptElementOrigins(globalCsp, trustedScriptOrigins, 'global _headers CSP');
 globalCsp = extendSourceDirective(globalCsp, 'connect-src', trustedConnectOrigins, 'global _headers CSP');
 headerLines[globalEntry.index] = globalEntry.prefix + globalCsp;
 
@@ -469,7 +497,7 @@ for (const [pattern, hashes] of routeHashes) {
     }
   }
   if (routeInsights.get(pattern) !== false) {
-    policy = extendSourceDirective(policy, 'script-src', trustedScriptOrigins, '_headers ' + pattern);
+    policy = extendEffectiveScriptElementOrigins(policy, trustedScriptOrigins, '_headers ' + pattern);
     policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, '_headers ' + pattern);
   }
   policy = removeUnsafeInlineStyleSources(policy);
@@ -511,6 +539,9 @@ for (const [pattern, hashes] of routeHashes) {
   if (/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp)) {
     throw new Error('Generated route script CSP contains unsafe-inline: ' + pattern);
   }
+  if (routeInsights.get(pattern) !== false) {
+    assertEffectiveScriptOrigins(csp, trustedScriptOrigins, '_headers ' + pattern);
+  }
   if (/style-src(?:-elem|-attr)?[^;]*'unsafe-inline'/i.test(csp)) {
     throw new Error('Generated route style CSP contains unsafe-inline: ' + pattern);
   }
@@ -522,9 +553,12 @@ assertNoMixedNoneSources(finalGlobalCsp, 'global _headers CSP');
 for (const token of tokens) {
   if (!finalGlobalCsp.includes(token)) throw new Error('Global CSP is missing exact shared script hash ' + token);
 }
-if (!finalGlobalCsp.includes('https://static.cloudflareinsights.com') ||
-    !finalGlobalCsp.includes('https://cloudflareinsights.com')) {
-  throw new Error('Global CSP does not include the exact Cloudflare Insights script and connect origins.');
+assertEffectiveScriptOrigins(finalGlobalCsp, trustedScriptOrigins, 'Global _headers CSP');
+const finalGlobalConnect = directiveSources(finalGlobalCsp, 'connect-src');
+for (const origin of trustedConnectOrigins) {
+  if (!finalGlobalConnect.includes(origin)) {
+    throw new Error('Global CSP connect-src is missing trusted Cloudflare origin ' + origin);
+  }
 }
 if (/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(finalGlobalCsp) ||
     /script-src(?:-elem)?[^;]*'unsafe-eval'/i.test(finalGlobalCsp)) {
