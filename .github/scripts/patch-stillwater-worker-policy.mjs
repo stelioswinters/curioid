@@ -155,9 +155,9 @@ for (const hash of stillwaterHashes) {
 }
 globalRule.headers['Content-Security-Policy'] = globalCsp;
 
-// Preserve the exact observed Stillwater style hashes in the static hosting
-// source of truth as well as the derived edge policy. The final release exporter
-// rebuilds edge-security-policy.json from _headers later in the build.
+// Preserve exact Stillwater style hashes in the static hosting source.
+// The edge-policy export already ran earlier in this build, so the final global
+// CSP is synchronized back into the Worker policy below before route hashing.
 if (!fs.existsSync(headersPath)) throw new Error('Production _headers is missing: ' + headersPath);
 const headerLines = fs.readFileSync(headersPath, 'utf8').split(/\r?\n/);
 let activeHeaderPattern = null;
