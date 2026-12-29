@@ -44,15 +44,13 @@ const checks = [
   ['Expert Site Control Panel entry', /id=["']open-site-control["']/.test(html)],
   ['lazy Control Panel bootstrap', html.includes('CURIOID_LAZY_CONTROL_PANEL_LOADER_V1')],
   ['personal website sidebar link', /class=["'][^"']*sidebar-personal-link/.test(html)],
-  ['personal website destination', (() => {
+  ['personal website destination remains https://swinters.pages.dev/', (() => {
     const tag = html.match(/<a\b[^>]*class=["'][^"']*sidebar-personal-link[^"']*["'][^>]*>/i)?.[0] || '';
     const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1] || '';
-    try {
-      const target = new URL(href);
-      const path = target.pathname.toLowerCase();
-      return target.protocol === 'https:' && target.origin !== new URL('https://stelioswinters.com/curioid/').origin ||
-        (target.protocol === 'https:' && path !== '/curioid' && !path.startsWith('/curioid/'));
-    } catch { return false; }
+    const target = tag.match(/\btarget=["']([^"']+)["']/i)?.[1] || '';
+    const rel = tag.match(/\brel=["']([^"']+)["']/i)?.[1] || '';
+    return href === 'https://swinters.pages.dev/' && target === '_blank' &&
+      rel.split(/\s+/).includes('noopener') && rel.split(/\s+/).includes('noreferrer');
   })()],
   ['Latest Updates homepage section', html.includes('Latest Updates')],
   ['versioned homepage interaction script', /homepage-refinement\.js\?v=/.test(html)],
