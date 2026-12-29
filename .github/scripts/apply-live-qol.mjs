@@ -496,7 +496,10 @@ editOutput('apps/espen-pro/index.html', html => {
 injectAppStyle('apps/doors98/index.html', [
   '.sandbox-preview-toolbar>span,.sandbox-safety-note{color:#35473b!important}',
   '.d98-taskbar-status,.d98-clock{color:#35473b!important}'
-].join('\\n'));
+].join('\n'));
+const doors98ContrastFix = '.d98-taskbar-status,.d98-clock{color:#35473b!important}';
+const doors98Html = fs.readFileSync(path.join(dist, 'apps/doors98/index.html'), 'utf8');
+if (!doors98Html.includes(doors98ContrastFix)) throw new Error('Doors98 taskbar and clock contrast repair was not applied to the production HTML.');
 
 // Threshold uses a shadow root, so a page-level selector cannot reach its text.
 editOutput('generated/threshold.js', source =>
