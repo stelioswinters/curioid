@@ -102,8 +102,8 @@ const sidebarWordmarkTargetCss = [
   '.sidebar-brand-link:hover{color:inherit!important}',
   '.sidebar-brand-link:hover .brand-period{color:var(--acid)!important}',
   '.sidebar-brand-link:focus-visible{outline:2px solid var(--acid);outline-offset:3px;border-radius:3px}',
-].join('\\n') + '\\n';
-if (!css.includes('CURIOID_SIDEBAR_BRAND_WORD_ONLY_V1')) css += '\\n' + sidebarWordmarkTargetCss;
+].join('\n') + '\n';
+if (!css.includes('CURIOID_SIDEBAR_BRAND_WORD_ONLY_V1')) css += '\n' + sidebarWordmarkTargetCss;
 fs.writeFileSync(cssPath, css, 'utf8');
 
 // Version the stylesheet after every output mutation so browsers and the
@@ -233,8 +233,8 @@ if (!homepageHtml.includes('class="topbar-identity-link"') ||
     !homepageHtml.includes('Visit the Creator.')) {
   throw new Error('Homepage click-target or creator-label repair did not persist.');
 }
-const sidebarAnchorTags = [...homepageHtml.matchAll(/<a\\b[^>]*\\bclass=["']([^"']*)["'][^>]*>/gi)];
-if (sidebarAnchorTags.some(match => match[1].split(/\\s+/).includes('sidebar-brand'))) {
+const sidebarAnchorTags = [...homepageHtml.matchAll(/<a\b[^>]*\bclass=["']([^"']*)["'][^>]*>/gi)];
+if (sidebarAnchorTags.some(match => match[1].split(/\s+/).includes('sidebar-brand'))) {
   throw new Error('Sidebar logo wrapper remains clickable outside the word-only link.');
 }
 fs.writeFileSync(homepageIndexPath, homepageHtml, 'utf8');
