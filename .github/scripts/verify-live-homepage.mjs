@@ -74,8 +74,7 @@ const broadWordmarkAnchor = [...html.matchAll(/<a\b[^>]*\bclass=["']([^"']*)["']
 checks.push(['only the CURIOID word is inside the homepage link', Boolean(wordmarkWrapper && wordmarkAnchor && wordmarkText === 'CURIOID' && !broadWordmarkAnchor)]);
 
 if (verificationMode === 'build') {
-  if (verificationMode === 'build') {
-const outputDirectory = path.dirname(htmlPath);
+  const outputDirectory = path.dirname(htmlPath);
   for (const asset of ['speculationrules.json', 'curioid/speculationrules.json']) {
     const assetPath = path.join(outputDirectory, asset);
     checks.push(['generated ' + asset, fs.existsSync(assetPath) && fs.statSync(assetPath).size > 0]);
