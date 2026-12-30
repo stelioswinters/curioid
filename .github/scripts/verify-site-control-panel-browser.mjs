@@ -22,6 +22,10 @@ async function openExpertPanel(page) {
   await page.locator('#homepage-settings > summary').click({timeout:15000});
   const entry = page.locator('#open-site-control');
   assert(await entry.isHidden(), 'Site Control Panel entry is visible in Basic mode.');
+  const developerUtilities = page.locator('section[aria-labelledby="subgroup-developer-utilities"]');
+  assert(await developerUtilities.count() === 1, 'Developer & Utilities must exist exactly once in the full catalogue.');
+  assert(await developerUtilities.isHidden(), 'Developer & Utilities is exposed in Basic mode.');
+
   assert(await page.locator('script[data-curioid-panel-module]').count() === 0, 'Expert Control Panel module loaded during a Basic-mode visit.');
   const homepageQuality = await page.evaluate(() => {
     const title = document.querySelector('#stories-title');
@@ -35,6 +39,13 @@ async function openExpertPanel(page) {
   console.log('PANEL TEST: switch Basic to Expert');
   await page.locator('#homepage-settings-mode-toggle').click({timeout:15000});
   await page.waitForFunction(() => document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'true' && document.querySelector('#open-site-control')?.hidden === false, null, { timeout: 6000 });
+  await page.waitForFunction(() => {
+    const section = document.querySelector('section[aria-labelledby="subgroup-developer-utilities"]');
+    return Boolean(section && !section.hidden && section.getClientRects().length &&
+      getComputedStyle(section).visibility !== 'hidden');
+  }, null, { timeout: 6000 });
+  assert(await developerUtilities.isVisible(), 'Developer & Utilities did not appear when Expert mode was enabled.');
+
   await page.waitForFunction(() => document.querySelector('script[data-curioid-panel-module]')?.dataset.curioidPanelReady === 'true', null, { timeout: 12000 });
   const lazyPanelScript = page.locator('script[data-curioid-panel-module]').first();
   const panelScriptInfo = await lazyPanelScript.evaluate(script => ({ src: script.src, integrity: script.integrity, crossOrigin: script.crossOrigin }));
