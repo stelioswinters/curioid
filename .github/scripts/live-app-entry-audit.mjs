@@ -839,10 +839,48 @@ try {
       item.entry = await inspect(page);
       item.accessibilityAudit={status:'unavailable',passes:0,incomplete:0,violations:[],serious:0,critical:0};
       try{
-        const auditMarkup = await page.evaluate(() => {
+        const auditSnapshot = await page.evaluate(() => {
           const root = document.documentElement.cloneNode(true);
-          // Keep the rendered DOM and styles, but do not execute app code or
-          // navigate embedded documents in this detached accessibility copy.
+          const sourceSheets = [...document.styleSheets];
+          const seenSheets = new Set();
+          const styleBlocks = [];
+          const stylesheetUrls = [];
+          let accessibleStylesheets = 0;
+          let inaccessibleStylesheets = 0;
+          let copiedCssRuleCount = 0;
+
+          const copySheetRules = sheet => {
+            if (!sheet || sheet.disabled || seenSheets.has(sheet)) return;
+            seenSheets.add(sheet);
+            let rules;
+            try {
+              rules = [...sheet.cssRules];
+            } catch {
+              inaccessibleStylesheets += 1;
+              return;
+            }
+            accessibleStylesheets += 1;
+            if (sheet.href) stylesheetUrls.push(new URL(sheet.href, location.href).pathname);
+            const block = [];
+            for (const rule of rules) {
+              if (rule.type === CSSRule.IMPORT_RULE && rule.styleSheet) {
+                copySheetRules(rule.styleSheet);
+                continue;
+              }
+              if (rule.cssText) {
+                block.push(rule.cssText);
+                copiedCssRuleCount += 1;
+              }
+            }
+            if (block.length) styleBlocks.push(block.join('\n'));
+          };
+
+          sourceSheets.forEach(copySheetRules);
+          for (const sheet of document.adoptedStyleSheets || []) copySheetRules(sheet);
+          const copiedCss = styleBlocks.join('\n');
+
+          // Keep the rendered DOM and its original CSS rules, but do not execute
+          // application code or navigate embedded documents in this detached copy.
           root.querySelectorAll('script,iframe,object,embed').forEach(node => node.remove());
           root.querySelectorAll('meta[http-equiv]').forEach(node => {
             const directive = String(node.getAttribute('http-equiv') || '').trim().toLowerCase();
@@ -860,12 +898,32 @@ try {
             const base = document.createElement('base');
             base.href = location.href;
             head.insertBefore(base, head.firstChild);
+            if (copiedCss) {
+              const copiedStyle = document.createElement('style');
+              copiedStyle.setAttribute('data-curioid-a11y-snapshot-styles', '');
+              copiedStyle.textContent = copiedCss;
+              head.appendChild(copiedStyle);
+            }
           }
-          return '<!doctype html>' + root.outerHTML;
+          return {
+            markup: '<!doctype html>' + root.outerHTML,
+            stylesheetSnapshot: {
+              sourceStylesheetCount: sourceSheets.length,
+              accessibleStylesheetCount: accessibleStylesheets,
+              inaccessibleStylesheetCount: inaccessibleStylesheets,
+              copiedCssRuleCount,
+              copiedCssCharacters: copiedCss.length,
+              stylesheetUrls: [...new Set(stylesheetUrls)].slice(0, 40),
+            },
+          };
         });
+        if (auditSnapshot.stylesheetSnapshot.sourceStylesheetCount > 0 &&
+            auditSnapshot.stylesheetSnapshot.copiedCssRuleCount === 0) {
+          throw new Error('Could not copy any live stylesheet rules into the detached accessibility snapshot; axe was not run against unstyled fallback markup.');
+        }
         const auditPage = await context.newPage();
         try {
-          await auditPage.setContent(auditMarkup,{waitUntil:'domcontentloaded'});
+          await auditPage.setContent(auditSnapshot.markup,{waitUntil:'load',timeout:20000});
           await auditPage.addScriptTag({url:new URL('axe.min.js',baseUrl).href});
           const axeResult=await auditPage.evaluate(async function(){
             const result=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}});
@@ -877,7 +935,8 @@ try {
           item.accessibilityAudit={status:'complete',passes:axeResult.passes,incomplete:axeResult.incomplete,violations:axeResult.violations,
             serious:axeResult.violations.filter(function(v){return v.impact==='serious';}).length,
             critical:axeResult.violations.filter(function(v){return v.impact==='critical';}).length,
-            scope:'Detached static DOM snapshot; production CSP and live page are not modified; embedded frame documents are reviewed separately.'};
+            stylesheetSnapshot:auditSnapshot.stylesheetSnapshot,
+            scope:'Detached static DOM snapshot with copied live CSS rules; production CSP and live page are not modified; embedded frame documents are reviewed separately.'};
         } finally {
           await auditPage.close().catch(function(){});
         }
@@ -1116,17 +1175,36 @@ try {
           }, null, {timeout:15000});
         }
         if(app.id==='spark-palace') {
-          await mobilePage.waitForFunction(() => /House Chips connected/i.test(document.getElementById('spark-palace-host-status')?.textContent || ''), null, {timeout:15000});
+          await mobilePage.waitForFunction(() =>
+            /House Chips connected/i.test(document.getElementById('spark-palace-host-status')?.textContent || ''),
+            null,
+            {timeout:15000}
+          );
           const sandbox = await mobilePage.locator('#spark-palace-game').getAttribute('sandbox');
+          const sandboxTokens = String(sandbox || '').split(/\s+/).filter(Boolean);
           const gameBody = await mobilePage.frameLocator('#spark-palace-game').locator('#app-root').innerText({timeout:5000});
-          if (sandbox && sandbox.split(/\s+/).includes('allow-scripts') &&
-              sandbox.split(/\s+/).includes('allow-downloads') &&
-              !sandbox.split(/\s+/).includes('allow-same-origin') &&
-              gameBody.trim().length > 80 &&
-              mobilePageErrors.length === 1 &&
-              /Failed to read a named property 'document' from 'Window': Blocked a frame with origin "null" from accessing a cross-origin frame/i.test(mobilePageErrors[0]) &&
+          const expectedOpaqueDenial = /Failed to read a named property 'document' from 'Window': Blocked a frame with origin "null" from accessing a cross-origin frame/i;
+          const expectedEvents = mobilePageErrors.filter(message => expectedOpaqueDenial.test(message));
+          const unexpectedEvents = mobilePageErrors.filter(message => !expectedOpaqueDenial.test(message));
+          const opaqueSandboxVerified = sandboxTokens.includes('allow-scripts') &&
+            sandboxTokens.includes('allow-downloads') &&
+            !sandboxTokens.includes('allow-same-origin');
+          if (opaqueSandboxVerified && gameBody.trim().length > 80 &&
+              expectedEvents.length > 0 && unexpectedEvents.length === 0 &&
               mobileRequestFailures.length === 0 && mobileHttpFailures.length === 0) {
-            item.mobileExpectedIsolationEvents = mobilePageErrors.splice(0, mobilePageErrors.length);
+            item.mobileExpectedIsolationEvents = expectedEvents.map(message => ({
+              type: 'opaque-sandbox-cross-origin-document-denial',
+              message,
+              sandbox: sandboxTokens,
+              note: 'The exact document-read denial is expected for Spark Palace’s verified opaque-origin frame; the mobile House Chips bridge and in-frame game content both passed.'
+            }));
+            mobilePageErrors.splice(0, mobilePageErrors.length, ...unexpectedEvents);
+            item.mobileSparkPalaceIsolation = {
+              sandbox: sandboxTokens,
+              gameTextCharacters: gameBody.trim().length,
+              expectedDenialCount: expectedEvents.length,
+              hostHandshake: 'passed',
+            };
           }
         }
         const mobile = await inspect(mobilePage);
