@@ -253,6 +253,13 @@ jobs:
         run: |
           node -e "const fs=require('node:fs'); const path=require('node:path'); const required=['dist/index.html','dist/_headers','dist/service-worker-current.js','dist/manifest.webmanifest','dist/homepage-refinement.js','dist/homepage-refinement.css','dist/app-thumbnails/manifest.json','dist/edge-security-policy.json','dist/workbench/index.html','dist/apps/doors98/index.html','dist/apps/duo/index.html','dist/apps/hypnograft/index.html','dist/apps/umbra/index.html','dist/apps/throat-lab/index.html','dist/apps/aether/index.html','dist/apps/echonoise/index.html','dist/apps/spark-palace/index.html']; const missing=required.filter(f=>!fs.existsSync(f)); if(missing.length) throw new Error('Missing production routes/assets: '+missing.join(', ')); const dir='src/data/experiences'; const ids=fs.readdirSync(dir).filter(f=>f.endsWith('.json')).flatMap(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')).map(x=>x.id)); const absent=ids.filter(id=>!fs.existsSync(path.join('dist/app-thumbnails',id+'.webp'))); if(absent.length) throw new Error('Missing app screenshots: '+absent.join(', ')); console.log('Production output verified: '+required.length+' critical paths and '+ids.length+' app screenshots.');"
 
+      - name: Verify all HYPNOGRAFT shell modules and local imports
+        working-directory: website/v2
+        timeout-minutes: 3
+        run: |
+          node --check ../../.github/scripts/verify-hypnograft-module-integrity.mjs
+          node ../../.github/scripts/verify-hypnograft-module-integrity.mjs dist
+
       - name: Repair standalone runtime and STRATUM V audio
         working-directory: website/v2
         timeout-minutes: 5
