@@ -96,6 +96,7 @@ function locatePromptComposer(html) {
   let prompt = null;
   const labels = [];
   let index = 0;
+  const lowerHtml = html.toLowerCase();
   while (index < html.length) {
     const left = html.indexOf('<', index);
     if (left < 0) break;
@@ -154,10 +155,8 @@ function locatePromptComposer(html) {
     if (!selfClosing) stack.push(node);
     index = right + 1;
     if (!selfClosing && rawTextTags.has(tag)) {
-      const closePattern = new RegExp('<\\\\/\\\\s*' + tag + '\\\\s*>', 'ig');
-      closePattern.lastIndex = index;
-      const close = closePattern.exec(html);
-      if (close) index = close.index;
+      const closingStart = lowerHtml.indexOf('</' + tag, index);
+      if (closingStart >= 0) index = closingStart;
     }
   }
   if (!prompt) throw new Error('MIRRORMIND prompt input #promptInput was not found for its accessibility landmark.');
@@ -174,6 +173,7 @@ function locatePromptComposer(html) {
   return commonContainer;
 }
 const promptContainer = locatePromptComposer(page);
+console.log('MIRRORMIND composer region selected: <' + promptContainer.tag + '> (' + (promptContainer.attrs.id || 'no id') + ').');
 let accessiblePromptContainerTag = promptContainer.openingTag;
 if (!/\brole\s*=\s*["']region["']/i.test(accessiblePromptContainerTag)) {
   accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/>$/, ' role="region">');
