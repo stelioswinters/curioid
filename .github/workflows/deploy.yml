@@ -188,10 +188,14 @@ jobs:
       - name: Install and smoke-test Chromium for app captures and browser tests
         working-directory: website/v2
         timeout-minutes: 15
+        shell: bash
         run: |
           set -Eeuo pipefail
-          npx playwright install --with-deps chromium
-          node --input-type=module <<'NODE'
+          installed=0
+          for attempt in 1 2 3; do
+            echo "Playwright Chromium browser-only install attempt $attempt/3 (4-minute limit)."
+            if timeout --signal=TERM --kill-after=20s 4m npx playwright install chromium; then
+              if node --input-type=module <<'NODE'
           import { createRequire } from 'node:module';
           const require = createRequire(process.cwd() + '/package.json');
           const { chromium } = require('playwright');
@@ -199,6 +203,21 @@ jobs:
           console.log('Playwright Chromium ready: ' + browser.version());
           await browser.close();
           NODE
+              then
+                installed=1
+                break
+              else
+                echo "Chromium installed but launch smoke test failed on attempt $attempt."
+              fi
+            else
+              echo "Chromium install failed or timed out on attempt $attempt."
+            fi
+            if [[ "$attempt" -lt 3 ]]; then sleep "$((attempt * 5))"; fi
+          done
+          if [[ "$installed" -ne 1 ]]; then
+            echo "::error::Chromium could not be installed and launched after three bounded attempts."
+            exit 1
+          fi
 
       - name: Capture all 58 real app thumbnails
         working-directory: website/v2
