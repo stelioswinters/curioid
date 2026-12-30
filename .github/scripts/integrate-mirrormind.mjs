@@ -20,15 +20,19 @@ let source = zlib.brotliDecompressSync(Buffer.from(fs.readFileSync(bundlePath, '
 const logOpeningTag = source.match(/<([a-z][\w:-]*)\b(?=[^>]*\bid=["']log["'])[^>]*>/i)?.[0];
 if (!logOpeningTag) throw new Error('MIRRORMIND conversation log element #log is missing.');
 let accessibleLogTag = logOpeningTag;
-if (/\btabindex\s*=\s*(["'])-1\1/i.test(accessibleLogTag)) {
-  accessibleLogTag = accessibleLogTag.replace(/\btabindex\s*=\s*(["'])-1\1/i, 'tabindex="0"');
-} else if (!/\btabindex\s*=/i.test(accessibleLogTag)) {
+const tabindexMatch = accessibleLogTag.match(/\btabindex\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+const currentTabindex = tabindexMatch ? (tabindexMatch[1] ?? tabindexMatch[2] ?? tabindexMatch[3]) : null;
+if (currentTabindex === '-1') {
+  accessibleLogTag = accessibleLogTag.replace(tabindexMatch[0], 'tabindex="0"');
+} else if (!tabindexMatch) {
   accessibleLogTag = accessibleLogTag.replace(/>$/, ' tabindex="0">');
 }
 if (!/\brole\s*=/i.test(accessibleLogTag)) accessibleLogTag = accessibleLogTag.replace(/>$/, ' role="log">');
 if (!/\baria-label\s*=/i.test(accessibleLogTag)) accessibleLogTag = accessibleLogTag.replace(/>$/, ' aria-label="MIRRORMIND conversation log">');
 source = source.replace(logOpeningTag, accessibleLogTag);
-if (!/\bid=["']log["'][^>]*\btabindex=["']0["']/i.test(source)) throw new Error('MIRRORMIND conversation log is not keyboard focusable.');
+if (!/\bid=["']log["']/i.test(accessibleLogTag) || !/\btabindex\s*=\s*["']0["']/i.test(accessibleLogTag)) {
+  throw new Error('MIRRORMIND conversation log is not keyboard focusable.');
+}
 const styleMatches = [...source.matchAll(/<style>([\s\S]*?)<\/style>/gi)];
 const scriptMatches = [...source.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 if (styleMatches.length !== 1 || scriptMatches.length !== 1) {
