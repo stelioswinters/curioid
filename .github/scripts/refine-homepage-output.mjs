@@ -136,7 +136,7 @@ if (homepage.includes(oldWorkspaceCount)) {
   assert.equal(homepage.split(oldWorkspaceCount).length - 1, 1, 'Creative Workspaces count must have one clear insertion point.');
   homepage = homepage.replace(oldWorkspaceCount, newWorkspaceCount);
 } else {
-  assert.ok(homepage.includes(newWorkspaceCount), 'Creative Workspaces total must match its 13 direct and 2 hosted entries.');
+  assert.ok(homepage.includes(newWorkspaceCount), 'Creative Workspaces total must explain 10 core, 3 expert and 2 hosted entries.');
 }
 // Developer utilities are specialist tools, not part of the Basic discovery surface.
 const developerUtilitiesHeading = homepage.match(/<section\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*>/i);
@@ -212,7 +212,7 @@ assert.ok(homepage.includes('data-intent-category="work"'), "WORK category was n
 assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads assurance is missing.');
 assert.ok(homepage.includes('id="all-experiences"'), 'The top-bar ALL experiences shortcut is missing.');
 assert.ok(homepage.includes('57 STANDALONE APPS / 1 HOSTED WORKSPACE / 15 STUDIO MODES'), 'The catalogue standalone/hosted total is inconsistent.');
-assert.ok(homepage.includes('15 TOTAL · 13 DIRECT + 2 HOSTED'), 'Creative Workspaces count does not include Doors98 and Sandbox consistently.');
+assert.ok(homepage.includes('15 TOTAL · 10 CORE + 3 EXPERT + 2 HOSTED'), 'Creative Workspaces count must distinguish core, expert and hosted entries.');
 assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant featured instruction is still present.');
 
 // Merge the repeated five-story trail into its richer Expert-only spotlight.
