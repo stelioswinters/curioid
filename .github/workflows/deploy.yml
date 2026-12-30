@@ -362,49 +362,44 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Wait for matching Cloudflare Pages policy origin
-        timeout-minutes: 18
-        shell: bash
-        env:
-          EXPECTED_COMMIT: ${{ github.sha }}
-        run: |
-          set -Eeuo pipefail
-          marker_file="$(mktemp)"
-          policy_file="$(mktemp)"
-          trap 'rm -f "$marker_file" "$policy_file"' EXIT
-          browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-          marker_base='https://curioid.pages.dev/curioid-release.json'
-          policy_base="https://curioid.pages.dev/edge-security-policy-${EXPECTED_COMMIT}.json"
-          for attempt in $(seq 1 180); do
-            marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_base}?releaseProbe=${attempt}" || true)"
-            if [[ "$marker_status" == "200" ]] && jq -e --arg commit "$EXPECTED_COMMIT" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and (.version | type == "string")' "$marker_file" > /dev/null; then
-              policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$policy_file" --write-out '%{http_code}' "${policy_base}?releaseProbe=${attempt}" || true)"
-              if [[ "$policy_status" == "200" ]] && jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null; then
-                version="$(jq -r '.version' "$marker_file")"
-                echo "Cloudflare Pages policy origin is ready for exact commit ${EXPECTED_COMMIT} (CURIOID v${version}); canonical publish may proceed."
-                exit 0
-              fi
-            fi
-            if (( attempt % 12 == 0 )); then
-              echo "Waiting for curioid.pages.dev to publish ${EXPECTED_COMMIT}; latest marker HTTP=${marker_status:-request-failed} (attempt ${attempt}/180)."
-            fi
-            sleep 5
-          done
-          echo "::error::Cloudflare Pages did not publish the exact marker and edge policy for ${EXPECTED_COMMIT}. The canonical hostname was not updated, preventing a mixed-release CSP."
-          exit 1
-
-      - name: Publish website
-        id: deployment
-        uses: actions/deploy-pages@v5
-
       - name: Check out source for the Cloudflare edge proxy
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Detect Cloudflare edge Worker source changes
+        id: edge_changes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if git rev-parse --verify HEAD^ >/dev/null 2>&1; then
+            changed_files="$(git diff --name-only HEAD^ HEAD -- .github/edge-worker/)"
+          else
+            changed_files="$(git show --format= --name-only HEAD -- .github/edge-worker/)"
+          fi
+          if [[ -n "$changed_files" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare edge Worker source/config changed in this commit:"
+            printf '%s\n' "$changed_files"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare edge Worker source/config is unchanged; the installed Worker already follows the release marker dynamically."
+          fi
 
       - name: Verify release-aware Cloudflare edge proxy
         shell: bash
         run: |
           set -Eeuo pipefail
           node --check .github/edge-worker/worker.js
+          test -f .github/edge-worker/wrangler.toml
+          grep -Fq 'name = "curioid-edge-security"' .github/edge-worker/wrangler.toml
+          grep -Fq 'main = "worker.js"' .github/edge-worker/wrangler.toml
+          grep -Fq 'compatibility_date = "2026-12-26"' .github/edge-worker/wrangler.toml
+          grep -Fq 'workers_dev = false' .github/edge-worker/wrangler.toml
+          grep -Fq 'pattern = "stelioswinters.com/curioid"' .github/edge-worker/wrangler.toml
+          grep -Fq 'pattern = "stelioswinters.com/curioid/*"' .github/edge-worker/wrangler.toml
+          grep -Fq '[observability.logs]' .github/edge-worker/wrangler.toml
+          grep -Fq '[observability.issues]' .github/edge-worker/wrangler.toml
           grep -Fq 'curioid.pages.dev' .github/edge-worker/worker.js
           grep -Fq 'curioid-release.json' .github/edge-worker/worker.js
           grep -Fq 'edgeRevisionProbe' .github/edge-worker/worker.js
@@ -442,18 +437,58 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EDGE_WORKER_SOURCE_CHANGED: ${{ steps.edge_changes.outputs.changed }}
         run: |
           if [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
             echo "Cloudflare edge credentials are configured."
           else
+            if [[ "$EDGE_WORKER_SOURCE_CHANGED" == "true" ]]; then
+              echo "::error::Cloudflare edge Worker source/config changed, but CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are missing. Add the narrowly scoped repository credentials before publishing this Worker-dependent release."
+              exit 1
+            fi
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Cloudflare Worker code upload skipped because GitHub deployment credentials are not configured. The installed Worker follows curioid-release.json and refreshes the matching CSP policy automatically; the live production response must still prove the exact current policy is active."
+            echo "::notice::Worker upload is safely skipped because edge source/config is unchanged. The installed Worker follows curioid-release.json and refreshes the matching CSP policy automatically."
           fi
+
+      - name: Wait for matching Cloudflare Pages policy origin
+        timeout-minutes: 18
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          marker_file="$(mktemp)"
+          policy_file="$(mktemp)"
+          trap 'rm -f "$marker_file" "$policy_file"' EXIT
+          browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          marker_base='https://curioid.pages.dev/curioid-release.json'
+          policy_base="https://curioid.pages.dev/edge-security-policy-${EXPECTED_COMMIT}.json"
+          for attempt in $(seq 1 180); do
+            marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_base}?releaseProbe=${attempt}" || true)"
+            if [[ "$marker_status" == "200" ]] && jq -e --arg commit "$EXPECTED_COMMIT" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and (.version | type == "string")' "$marker_file" > /dev/null; then
+              policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$policy_file" --write-out '%{http_code}' "${policy_base}?releaseProbe=${attempt}" || true)"
+              if [[ "$policy_status" == "200" ]] && jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null; then
+                version="$(jq -r '.version' "$marker_file")"
+                echo "Cloudflare Pages policy origin is ready for exact commit ${EXPECTED_COMMIT} (CURIOID v${version}); canonical publish may proceed."
+                exit 0
+              fi
+            fi
+            if (( attempt % 12 == 0 )); then
+              echo "Waiting for curioid.pages.dev to publish ${EXPECTED_COMMIT}; latest marker HTTP=${marker_status:-request-failed} (attempt ${attempt}/180)."
+            fi
+            sleep 5
+          done
+          echo "::error::Cloudflare Pages did not publish the exact marker and edge policy for ${EXPECTED_COMMIT}. The canonical hostname was not updated, preventing a mixed-release CSP."
+          exit 1
+
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v5
 
       - name: Deploy Cloudflare edge security proxy
         id: edge_proxy
-        if: steps.edge_credentials.outputs.available == 'true'
+        if: steps.edge_changes.outputs.changed == 'true' && steps.edge_credentials.outputs.available == 'true'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
