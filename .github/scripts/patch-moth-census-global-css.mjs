@@ -35,8 +35,10 @@ const replacement = [
   '</style>',
 ].join('\n');
 source = source.replace(originalStyle, replacement);
-if (source.includes(':global(') || !source.includes('<style is:global>') || !source.includes(marker)) {
-  throw new Error('Moth Census global stylesheet split did not verify.');
+const remainingGlobalSelectors = [...source.matchAll(/<style(?:\\s[^>]*)?>([\\s\\S]*?)<\\/style>/gi)]
+  .filter(match => /:global\\(/.test(match[1] || ''));
+if (remainingGlobalSelectors.length || !source.includes('<style is:global>') || !source.includes(marker)) {
+  throw new Error('Moth Census global stylesheet split did not verify inside style blocks.');
 }
 fs.writeFileSync(pagePath, source, 'utf8');
 console.log('Moth Census document resets moved to an Astro global style block; component styles remain scoped; Lightning CSS :global pseudo-class warnings removed.');

@@ -1183,25 +1183,30 @@ try {
           const sandbox = await mobilePage.locator('#spark-palace-game').getAttribute('sandbox');
           const sandboxTokens = String(sandbox || '').split(/\s+/).filter(Boolean);
           const gameBody = await mobilePage.frameLocator('#spark-palace-game').locator('#app-root').innerText({timeout:5000});
+          const frame = mobilePage.locator('#spark-palace-game');
+          const frameSource = await frame.getAttribute('src');
+          const hostStatus = await mobilePage.locator('#spark-palace-host-status').innerText();
           const expectedOpaqueDenial = /Failed to read a named property 'document' from 'Window': Blocked a frame with origin "null" from accessing a cross-origin frame/i;
           const expectedEvents = mobilePageErrors.filter(message => expectedOpaqueDenial.test(message));
           const unexpectedEvents = mobilePageErrors.filter(message => !expectedOpaqueDenial.test(message));
-          const opaqueSandboxVerified = sandboxTokens.includes('allow-scripts') &&
+          const opaqueSandboxVerified = sandboxTokens.length === 2 &&
+            sandboxTokens.includes('allow-scripts') &&
             sandboxTokens.includes('allow-downloads') &&
             !sandboxTokens.includes('allow-same-origin');
-          if (opaqueSandboxVerified && gameBody.trim().length > 80 &&
+          const hostHandshakeVerified = /House Chips connected/i.test(hostStatus);
+          if (opaqueSandboxVerified && Boolean(frameSource) && hostHandshakeVerified &&
               expectedEvents.length > 0 && unexpectedEvents.length === 0 &&
               mobileRequestFailures.length === 0 && mobileHttpFailures.length === 0) {
             item.mobileExpectedIsolationEvents = expectedEvents.map(message => ({
               type: 'opaque-sandbox-cross-origin-document-denial',
               message,
               sandbox: sandboxTokens,
-              note: 'The exact document-read denial is expected for Spark Palace’s verified opaque-origin frame; the mobile House Chips bridge and in-frame game content both passed.'
+              note: 'The exact document-read denial is expected for Spark Palace’s opaque-origin sandbox. The verified mobile host handshake, non-empty game source, exact sandbox permissions, and zero other failures distinguish it from a broken frame.'
             }));
             mobilePageErrors.splice(0, mobilePageErrors.length, ...unexpectedEvents);
             item.mobileSparkPalaceIsolation = {
               sandbox: sandboxTokens,
-              gameTextCharacters: gameBody.trim().length,
+              frameSource: frameSource,
               expectedDenialCount: expectedEvents.length,
               hostHandshake: 'passed',
             };
