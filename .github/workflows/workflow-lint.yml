@@ -149,6 +149,9 @@ jobs:
           grep -Fq 'name: Verify the rollback marker and exact edge policy on the canonical site' "$deploy"
           grep -Fq 'name: github-pages-rollback' "$deploy"
           grep -Fq 'artifact_name: github-pages-rollback' "$deploy"
+          grep -Fq 'marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua"' "$deploy"
+          grep -Fq 'marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 4 --retry-all-errors --retry-delay 2 -A "$browser_ua"' "$deploy"
+          grep -Fq 'policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua"' "$deploy"
           if grep -Fq 'https://curioid.pages.dev/curioid-primary-release.json' "$deploy" || grep -Fq 'edge-security-policy-primary-' "$deploy"; then
             echo "::error::Canonical production still depends on the retired Pages-alias release-policy paths."
             exit 1
