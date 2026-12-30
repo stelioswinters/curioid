@@ -7,6 +7,7 @@ on:
       - ".github/workflows/**"
       - ".github/scripts/build-curioid-pages.sh"
       - ".github/scripts/refine-homepage-output.mjs"
+      - ".github/scripts/final-homepage-consistency.mjs"
       - ".github/scripts/patch-inline-script-csp.mjs"
       - ".github/scripts/verify-site-control-panel-browser.mjs"
       - ".github/scripts/verify-live-app-style-csp.mjs"
@@ -19,6 +20,7 @@ on:
       - ".github/scripts/build-curioid-pages.sh"
       - ".github/scripts/verify-site-control-panel-browser.mjs"
       - ".github/scripts/refine-homepage-output.mjs"
+      - ".github/scripts/final-homepage-consistency.mjs"
       - ".github/scripts/patch-inline-script-csp.mjs"
   workflow_dispatch:
 
@@ -60,6 +62,17 @@ jobs:
           grep -Fq "https://cloudflareinsights.com" .github/scripts/refine-homepage-output.mjs
           grep -Fq "Generated response CSP must not introduce unsafe-inline." .github/scripts/refine-homepage-output.mjs
           echo "Homepage transform and least-privilege CSP cleanup parse and retain strict-CSP assertions."
+
+      - name: Check final homepage consistency and CSP ordering
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check .github/scripts/final-homepage-consistency.mjs
+          node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const d=fs.readFileSync('.github/workflows/deploy.yml','utf8'); const labels=d.indexOf('patch-built-release-labels.mjs dist'); const consistency=d.indexOf('final-homepage-consistency.mjs dist'); const csp=d.indexOf('patch-inline-script-csp.mjs dist'); assert.ok(labels>=0 && consistency>labels && csp>consistency, 'Final homepage consistency must run after QOL/release-label transforms and before CSP resealing.');"
+          grep -Fq '58 PRIMARY EXPERIENCES / 15 STUDIO MODES' .github/scripts/final-homepage-consistency.mjs
+          grep -Fq 'Creative Workspaces must report its 14 unique experiences.' .github/scripts/final-homepage-consistency.mjs
+          grep -Fq 'Developer & Utilities must be hidden in Basic mode.' .github/scripts/final-homepage-consistency.mjs
+          echo "Final homepage consistency script is syntactically valid and runs before CSP resealing."
 
       - name: Check final CSP resealer and retired telemetry removal
         shell: bash
