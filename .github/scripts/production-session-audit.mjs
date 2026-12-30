@@ -1011,6 +1011,51 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = tru
     await context.close();
     throw new Error('Production homepage navigation failed: ' + JSON.stringify(responseEvidence));
   }
+  const interactionStimulus = {
+    attempted: [],
+    categoryButtonsFound: 0,
+    searchControlFound: false,
+    urlBefore: page.url(),
+    timing: null,
+  };
+  try {
+    const categoryButtons = page.locator('button[data-intent-category]:visible');
+    interactionStimulus.categoryButtonsFound = await categoryButtons.count();
+    if (interactionStimulus.categoryButtonsFound > 0) {
+      await categoryButtons.first().click({ timeout: 5000 });
+      interactionStimulus.attempted.push('click first visible intent category');
+      await page.waitForTimeout(140);
+    }
+    const searchControl = page.locator(
+      '#intent-app-search:visible, #sidebar-search:visible, #catalogue-search:visible, input[type="search"]:visible, input[aria-label*="search" i]:visible'
+    ).first();
+    interactionStimulus.searchControlFound = await searchControl.count() > 0;
+    if (interactionStimulus.searchControlFound) {
+      await searchControl.fill('music', { timeout: 5000 });
+      interactionStimulus.attempted.push('filter discovery using a real search input');
+      await page.waitForTimeout(180);
+      await searchControl.fill('', { timeout: 5000 });
+      interactionStimulus.attempted.push('clear discovery search');
+      await page.waitForTimeout(120);
+    }
+  } catch (interactionError) {
+    interactionStimulus.error = cleanError(interactionError.message || interactionError);
+  }
+  interactionStimulus.urlAfter = page.url();
+  interactionStimulus.timing = await page.evaluate(() => {
+    const entries = performance.getEntriesByType('event').filter(entry =>
+      entry.interactionId > 0 && Number.isFinite(entry.duration)
+    );
+    const durations = entries.map(entry => entry.duration).sort((a,b) => a-b);
+    const interactionIds = [...new Set(entries.map(entry => entry.interactionId))];
+    return {
+      eventEntries: entries.length,
+      interactions: interactionIds.length,
+      eventP75Ms: durations.length
+        ? Math.round(durations[Math.min(durations.length - 1, Math.ceil(durations.length * .75) - 1)])
+        : null,
+    };
+  });
   await page.locator('#homepage-settings > summary').click({ timeout: 15000 });
   const modeToggle = page.locator('#homepage-settings-mode-toggle');
   if (await modeToggle.getAttribute('aria-checked') !== 'true') {
@@ -1057,6 +1102,44 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = tru
       reportVisible: Boolean(document.querySelector('[data-health-download]') && !document.querySelector('[data-health-download]').hidden),
     };
   });
+  health.interactionStimulus = interactionStimulus;
+  health.iframeInventory = await page.locator('iframe').evaluateAll(frames => frames.map((frame,index) => {
+    const rect = frame.getBoundingClientRect();
+    const raw = frame.getAttribute('src') || (frame.hasAttribute('srcdoc') ? 'srcdoc' : 'about:blank');
+    let source = raw, sourceOrigin = null, sameOrigin = null, cloudflareOwned = false;
+    try {
+      const parsed = new URL(raw === 'srcdoc' ? location.href : raw, location.href);
+      source = parsed.protocol === 'data:' ? 'data:[omitted]' : parsed.origin + parsed.pathname;
+      sourceOrigin = parsed.origin;
+      sameOrigin = parsed.origin === location.origin;
+      cloudflareOwned = parsed.hostname === 'cloudflare.com' ||
+        parsed.hostname.endsWith('.cloudflare.com') || parsed.pathname.startsWith('/cdn-cgi/');
+    } catch {}
+    const parent = frame.parentElement;
+    const style = getComputedStyle(frame);
+    return {
+      index:index+1,
+      id:frame.id || null,
+      name:frame.name || null,
+      title:frame.title || null,
+      source,
+      sourceOrigin,
+      sameOrigin,
+      cloudflareOwned,
+      srcdoc:frame.hasAttribute('srcdoc'),
+      sandboxPresent:frame.hasAttribute('sandbox'),
+      sandboxTokens:frame.hasAttribute('sandbox') ? [...frame.sandbox] : null,
+      visible:rect.width>2 && rect.height>2 && style.display!=='none' &&
+        style.visibility!=='hidden' && Number(style.opacity||1)>.01,
+      width:Math.round(rect.width),
+      height:Math.round(rect.height),
+      loading:frame.loading || null,
+      referrerPolicy:frame.referrerPolicy || null,
+      parentTag:parent?.tagName?.toLowerCase() || null,
+      parentId:parent?.id || null,
+      parentClass:String(parent?.className || '').slice(0,160) || null,
+    };
+  }));
   health.moduleHttpStatus = healthResponse?.status() ?? null;
   health.browserOrigin = targetBaseUrl.origin;
   health.usedExactReleaseMirror = targetBaseUrl.origin !== baseUrl.origin;
