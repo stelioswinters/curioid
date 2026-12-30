@@ -120,13 +120,24 @@ if (homepage.includes(oldIntentGuide)) {
 assert.ok(!homepage.includes(oldIntentGuide), 'The first-visit guide contains obsolete category labels.');
 
 
-// Keep catalogue totals honest: 57 standalone catalogue applications plus the
-// Sandbox workspace hosted by Doors98; Creative Workspaces includes 13 direct
-// cards and the two hosted entries (Doors98 + Sandbox).
-const canonicalCollectionTotal = '<span>58 PRIMARY EXPERIENCES / 15 STUDIO MODES</span>';
+// Derive the primary-experience count from the same source catalogue that
+// generated the app routes. Keep the 15 studio modes as a separate count.
+const catalogueDirectory = path.resolve(scriptDirectory, '../../website/v2/src/data/experiences');
+const catalogueFiles = (await readdir(catalogueDirectory)).filter((name) => name.endsWith('.json')).sort();
+const primaryIds = [];
+for (const filename of catalogueFiles) {
+  const records = JSON.parse(await readFile(path.join(catalogueDirectory, filename), 'utf8'));
+  assert.ok(Array.isArray(records), 'Experience catalogue must be an array: ' + filename);
+  primaryIds.push(...records.map((record) => record.id));
+}
+const primaryExperienceTotal = new Set(primaryIds).size;
+assert.ok(primaryExperienceTotal > 0 && primaryExperienceTotal === primaryIds.length,
+  'The primary experience catalogue must contain unique, non-empty IDs.');
+const canonicalCollectionTotal = '<span>' + primaryExperienceTotal + ' PRIMARY EXPERIENCES / 15 STUDIO MODES</span>';
 const incorrectCollectionTotal = '<span>57 STANDALONE APPS / 1 HOSTED WORKSPACE / 15 STUDIO MODES</span>';
 homepage = homepage.replace(incorrectCollectionTotal, canonicalCollectionTotal);
-assert.ok(homepage.includes(canonicalCollectionTotal), 'The catalogue total must remain 58 primary experiences and 15 studio modes.');
+assert.ok(homepage.includes(canonicalCollectionTotal),
+  'The catalogue total must match ' + primaryExperienceTotal + ' primary experiences and 15 studio modes.');
 
 const canonicalWorkspaceCount = '<span>14 EXPERIENCES</span>';
 const incorrectWorkspaceCount = '<span>15 TOTAL · 10 CORE + 3 EXPERT + 2 HOSTED</span>';
@@ -209,7 +220,8 @@ assert.ok(homepage.includes('PLAY, CREATE, LISTEN, READ, WORK or EXPERIMENT open
   'The first-visit guide must describe the six canonical discovery categories.');
 assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads assurance is missing.');
 assert.ok(homepage.includes('id="all-experiences"'), 'The top-bar ALL experiences shortcut is missing.');
-assert.ok(homepage.includes('58 PRIMARY EXPERIENCES / 15 STUDIO MODES'), 'The primary catalogue total must remain 58 experiences.');
+assert.ok(homepage.includes(canonicalCollectionTotal),
+  'The primary catalogue total must match the source catalogue count of ' + primaryExperienceTotal + ' experiences.');
 assert.ok(homepage.includes('14 EXPERIENCES'), 'Creative Workspaces must retain the 14-entry total.');
 assert.ok(/Creative Workspaces[\s\S]{0,180}?<(?:span|strong|b|small)\b[^>]*>14<\/(?:span|strong|b|small)>/i.test(homepage),
   'Creative Workspaces shortcut and expanded counts must agree.');
