@@ -999,12 +999,13 @@ try {
             item.sparkPalaceWalletHandshake.gameElements > 0 &&
             String(item.sparkPalaceWalletHandshake.gameHeading || '').trim() &&
             String(gameBody || '').trim().length > 80) {
-          item.expectedIsolationEvents = pageErrors.map(function (message) ({
+          item.expectedIsolationEvents = pageErrors.map(function (message) {
+            return {
             type: 'opaque-sandbox-cross-origin-document-denial',
             message: message,
             sandbox: sandbox,
             note: 'The exact denial is expected for the opaque-origin game frame; its House Chips bridge and in-frame game UI were verified independently.'
-          }));
+          });
           pageErrors.splice(0, pageErrors.length);
         }
       }
@@ -1099,12 +1100,13 @@ try {
           product: 'Cloudflare Bot Fight Mode',
           action: 'managed_challenge',
           affectedResourceCount: confirmedBotChallenges.length,
-          sampleResources: confirmedBotChallenges.slice(0, 12).map(function (resource) ({
+          sampleResources: confirmedBotChallenges.slice(0, 12).map(function (resource) {
+            return {
             status: resource.status,
             url: resource.url,
             cfRay: resource.cfRay,
             cfMitigated: resource.cfMitigated
-          }))
+          })
         };
         item.failure = null;
         item.diagnostics.push('INCONCLUSIVE: ' + item.inconclusiveReason);
@@ -1116,7 +1118,7 @@ try {
       item.diagnostics.push.apply(item.diagnostics, consoleErrors.slice(0, 8).map(function (x) { return 'console: ' + x; }));
       item.diagnostics.push.apply(item.diagnostics, requestFailures.slice(0, 8).map(function (x) { return 'requestfailed (' + x.type + '): ' + x.url + ' ' + x.error; }));
       item.diagnostics.push.apply(item.diagnostics, nonLocalFailures.slice(0, 8).map(function (x) { return 'external resource ' + x.status + ' (' + x.type + '): ' + x.url; }));
-      item.screenshot = path.join(out, app.id + '-FAIL.png');
+      item.screenshot = path.join(out, app.id + (item.inconclusive ? '-INCONCLUSIVE.png' : '-FAIL.png'));
       await page.screenshot({ path: item.screenshot, fullPage: false, animations: 'disabled' }).catch(function () {});
     }
     const perf=item.performance?.afterInteraction||item.entry?.performance||{};
@@ -1212,7 +1214,7 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
   setupFailures: setupFailures, results: results };
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
-  let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / 58**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Total passed: **' + report.passed + ' / ' + report.testedApps + '**\n- Failed: **' + report.failed + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
+  let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / 58**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Inconclusive due to confirmed Cloudflare protection: **' + report.inconclusive + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
   summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '**; serious/critical: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; small targets: **' + report.accessibility.smallTargets + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
   summary += '- Performance samples: **' + report.performance.appsWithLcp + ' LCP**, **' + report.performance.appsWithInteractionSamples + ' interaction**; LoAFs: **' + report.performance.longAnimationFrames + '**; slow resources: **' + report.performance.slowResources + '**; duplicate resources: **' + report.performance.duplicateResources + '**\n\n';
   const heapSummary = report.performance.jsHeapCounterQuality === 'variable'
@@ -1227,10 +1229,11 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     summary+='| '+x.title+' ('+x.id+') | '+(x.httpStatus||'ERR')+' | '+(x.entry?x.entry.controls:0)+' | '+
       (p.lcpMs==null?'n/a':p.lcpMs+'ms')+' | '+(p.cls==null?'n/a':p.cls)+' | '+
       (p.interactionP75Ms==null?'n/a':p.interactionP75Ms+'ms')+' | '+(p.longAnimationFrameCount||0)+' | '+
-      (a.status==='complete'?a.violations.length:'n/a')+' | '+(x.ok?'PASS':'FAIL')+' |\n';
+      (a.status==='complete'?a.violations.length:'n/a')+' | '+(x.ok?'PASS':x.inconclusive?'INCONCLUSIVE':'FAIL')+' |\n';
   });
-  if (report.failed) summary += '\n## Failures\n' + results.filter(function (x) { return !x.ok; }).map(function (x) { return '- **' + x.title + '**: ' + x.failure; }).join('\n') + '\n';
+  if (report.inconclusive) summary += '\\n## Inconclusive due to Cloudflare protection\\n' + report.inconclusiveApps.map(function (x) { return '- **' + x.title + '**: ' + x.reason + ' (sample challenged resources: ' + ((x.protectionChallenge?.sampleResources || []).length) + ')'; }).join('\\n') + '\\n';
+  if (report.failed) summary += '\\n## Failures\\n' + results.filter(function (x) { return !x.ok && !x.inconclusive; }).map(function (x) { return '- **' + x.title + '**: ' + x.failure; }).join('\\n') + '\\n';
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
-console.log('LIVE APP ENTRY AUDIT: ' + report.passed + '/' + report.testedApps + ' passed; ' + report.failed + ' failed (' + report.catalogueAppsTested + ' catalogue apps plus ' + report.additionalRoutesTested + ' extra route(s)). Console errors: ' + report.consoleErrorCount + '; failed requests: ' + report.requestFailureCount + '.');
+console.log('LIVE APP ENTRY AUDIT: ' + report.passed + ' passed; ' + report.failed + ' failed; ' + report.inconclusive + ' inconclusive due to confirmed edge protection (' + report.catalogueAppsTested + ' catalogue apps plus ' + report.additionalRoutesTested + ' extra route(s)). Console errors: ' + report.consoleErrorCount + '; failed requests: ' + report.requestFailureCount + '.');
 if (setupFailures.length || report.failed || report.catalogueAppsTested !== 58 || report.testedApps !== report.catalogueAppsTested + report.additionalRoutesTested) process.exitCode = 1;
