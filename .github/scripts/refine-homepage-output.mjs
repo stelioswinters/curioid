@@ -110,6 +110,33 @@ console.log('Restored legacy sidebar link from ' + legacyLink.source + ': ' + le
 homepage = homepage.replace(/<span class="topbar-slash">[\s\S]*?<\/span><span>58 EXPERIENCES<\/span>/, '');
 homepage = homepage.replace('NO DOWNLOADS · NO ACCOUNT · JUST EXPLORE', 'NO DOWNLOADS · NO ACCOUNT · NO ADS');
 
+// Keep catalogue totals honest: 57 standalone catalogue applications plus the
+// Sandbox workspace hosted by Doors98; Creative Workspaces includes 13 direct
+// cards and the two hosted entries (Doors98 + Sandbox).
+const oldCollectionTotal = '<span>58 PRIMARY EXPERIENCES / 15 STUDIO MODES</span>';
+const newCollectionTotal = '<span>57 STANDALONE APPS / 1 HOSTED WORKSPACE / 15 STUDIO MODES</span>';
+if (homepage.includes(oldCollectionTotal)) {
+  homepage = homepage.replace(oldCollectionTotal, newCollectionTotal);
+} else {
+  assert.ok(homepage.includes(newCollectionTotal), 'The catalogue total must be the current standalone/hosted breakdown.');
+}
+const oldWorkspaceCount = '<span>14 EXPERIENCES</span>';
+const newWorkspaceCount = '<span>15 TOTAL · 13 DIRECT + 2 HOSTED</span>';
+if (homepage.includes(oldWorkspaceCount)) {
+  assert.equal(homepage.split(oldWorkspaceCount).length - 1, 1, 'Creative Workspaces count must have one clear insertion point.');
+  homepage = homepage.replace(oldWorkspaceCount, newWorkspaceCount);
+} else {
+  assert.ok(homepage.includes(newWorkspaceCount), 'Creative Workspaces total must match its 13 direct and 2 hosted entries.');
+}
+const oldWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, Personal Workspaces hold project context, and developer tools solve technical jobs. Open Workbench for a guided home for these specialist experiences.';
+const newWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, Personal Workspaces hold project context, and developer tools solve technical jobs. The 3 specialist developer utilities are grouped in Workbench under Developer & Utilities. Doors98 and its Sandbox workspace are included as 2 hosted entries.';
+if (homepage.includes(oldWorkspaceDescription)) {
+  homepage = homepage.replace(oldWorkspaceDescription, newWorkspaceDescription);
+} else {
+  assert.ok(homepage.includes(newWorkspaceDescription), 'Creative Workspaces must explain its hosted entries and specialist-tool placement.');
+}
+
+
 // Move card descriptions out of screenshot overlays and below the app title.
 let featuredCardsUpdated = 0;
 homepage = homepage.replace(/<a class="featured-card\b[^>]*>[\s\S]*?<\/a>/g, (card) => {
@@ -165,6 +192,8 @@ assert.ok(homepage.includes('class="hero-strange-word"') && (homepage.match(/cla
 assert.ok(homepage.includes('data-intent-category="work"'), "WORK category was not generated.");
 assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads assurance is missing.');
 assert.ok(homepage.includes('id="all-experiences"'), 'The top-bar ALL experiences shortcut is missing.');
+assert.ok(homepage.includes('57 STANDALONE APPS / 1 HOSTED WORKSPACE / 15 STUDIO MODES'), 'The catalogue standalone/hosted total is inconsistent.');
+assert.ok(homepage.includes('15 TOTAL · 13 DIRECT + 2 HOSTED'), 'Creative Workspaces count does not include Doors98 and Sandbox consistently.');
 assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant featured instruction is still present.');
 await writeFile(homepagePath, homepage, 'utf8');
 
