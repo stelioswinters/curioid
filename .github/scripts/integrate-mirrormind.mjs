@@ -62,23 +62,8 @@ let page = source
   .replace(styleMatches[0][0], '<link rel="stylesheet" href="/curioid/mirrormind.css?v=' + version + '">')
   .replace(scriptMatches[0][0], '<script is:inline src="/curioid/mirrormind.js?v=' + version + '" defer></script>');
 page = page.replace('<title>MIRRORMIND · CURIOID</title>', '<title>MIRRORMIND · CURIOID</title>');
-const mainOpeningTag = page.match(/<main\b[^>]*>/i)?.[0];
-if (mainOpeningTag) {
-  if (!page.includes('<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>')) {
-    const accessibleMainTag = /\baria-label\s*=|\baria-labelledby\s*=/.test(mainOpeningTag)
-      ? mainOpeningTag
-      : mainOpeningTag.replace(/>$/, ' aria-label="MIRRORMIND experience">');
-    page = page.replace(mainOpeningTag,
-      accessibleMainTag + '\n<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>');
-  }
-} else {
-  const bodyOpeningTag = page.match(/<body\b[^>]*>/i)?.[0];
-  if (!bodyOpeningTag) throw new Error('MIRRORMIND page source has no body element for its main landmark.');
-  page = page.replace(bodyOpeningTag,
-    bodyOpeningTag + '\n<main id="mirrormind-main" aria-label="MIRRORMIND experience">\n' +
-    '<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>');
-  page = page.replace(/<\/body>/i, '</main>\n</body>');
-}
+// Semantic landmarks are inserted after parsing real HTML tokens; raw regex
+// matching would also see markup-like strings inside the simulation JavaScript.
 function parseHtmlAttributes(openingTag) {
   const attributes = {};
   const head = openingTag.match(/^<\s*[a-z][\w:-]*/i)?.[0] || '';
@@ -94,7 +79,9 @@ function locatePromptComposer(html) {
   const rawTextTags = new Set(['script','style','textarea','title']);
   const stack = [];
   let prompt = null;
+  let log = null;
   const labels = [];
+  const mainNodes = [];
   let index = 0;
   const lowerHtml = html.toLowerCase();
   while (index < html.length) {
@@ -150,6 +137,8 @@ function locatePromptComposer(html) {
       parent: stack.length ? stack[stack.length - 1] : null
     };
     if (node.attrs.id === 'promptInput') prompt = node;
+    if (node.attrs.id === 'log') log = node;
+    if (tag === 'main') mainNodes.push(node);
     if (tag === 'label' && node.attrs.for === 'promptInput') labels.push(node);
     const selfClosing = /\/\s*>$/.test(token) || voidTags.has(tag);
     if (!selfClosing) stack.push(node);
@@ -160,42 +149,90 @@ function locatePromptComposer(html) {
     }
   }
   if (!prompt) throw new Error('MIRRORMIND prompt input #promptInput was not found for its accessibility landmark.');
+  if (!log) throw new Error('MIRRORMIND conversation log #log was not found.');
   const ancestors = node => {
     const result = [];
     for (let current = node; current; current = current.parent) result.push(current);
     return result;
   };
   const promptAncestors = ancestors(prompt);
+  const logAncestors = ancestors(log);
   const labelAncestors = labels.map(ancestors);
   const candidates = promptAncestors.filter(node => ['div','form','section','fieldset','footer','article'].includes(node.tag));
-  const commonContainer = candidates.find(node => labelAncestors.every(chain => chain.includes(node))) || candidates[0];
-  if (!commonContainer) throw new Error('Could not locate a semantic container for the MIRRORMIND prompt composer.');
-  return commonContainer;
+  const promptContainer = candidates.find(node => labelAncestors.every(chain => chain.includes(node))) || candidates[0];
+  if (!promptContainer) throw new Error('Could not locate a semantic container for the MIRRORMIND prompt composer.');
+  const sharedContentContainer = mainNodes[0] ||
+    logAncestors.find(node => promptAncestors.includes(node) && ['div','section','article'].includes(node.tag));
+  if (!sharedContentContainer) {
+    throw new Error('Could not locate one real HTML container shared by the MIRRORMIND conversation log and prompt composer.');
+  }
+  return { promptContainer, sharedContentContainer, logNode:log, mainNodes };
 }
-const promptContainer = locatePromptComposer(page);
-console.log('MIRRORMIND composer region selected: <' + promptContainer.tag + '> (' + (promptContainer.attrs.id || 'no id') + ').');
-let accessiblePromptContainerTag = promptContainer.openingTag;
-if (/\brole\s*=/i.test(accessiblePromptContainerTag)) {
-  accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/\brole\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, 'role="region"');
+const accessibilityNodes = locatePromptComposer(page);
+const { promptContainer, sharedContentContainer, logNode } = accessibilityNodes;
+console.log('MIRRORMIND semantic main selected: <' + sharedContentContainer.tag + '> (' +
+  (sharedContentContainer.attrs.id || sharedContentContainer.attrs.class || 'shared content') + ').');
+console.log('MIRRORMIND prompt composer selected: <' + promptContainer.tag + '> (' +
+  (promptContainer.attrs.id || 'no id') + ').');
+
+function setAttribute(openingTag, name, value) {
+  const expression = new RegExp('\\b' + name + '\\s*=\\s*(?:"[^"]*"|\\x27[^\\x27]*\\x27|[^\\s>]+)', 'i');
+  const next = name + '="' + value + '"';
+  return expression.test(openingTag)
+    ? openingTag.replace(expression, next)
+    : openingTag.replace(/>$/, ' ' + next + '>');
+}
+function removeAttribute(openingTag, name) {
+  const expression = new RegExp('\\s+' + name + '\\s*=\\s*(?:"[^"]*"|\\x27[^\\x27]*\\x27|[^\\s>]+)', 'i');
+  return openingTag.replace(expression, '');
+}
+
+// The log is a native textarea. Native keyboard focus and an accessible name
+// are sufficient; an explicit role=log is invalid on this element.
+let logTag = removeAttribute(logNode.openingTag, 'role');
+logTag = setAttribute(logTag, 'tabindex', '0');
+logTag = setAttribute(logTag, 'aria-label', 'MIRRORMIND conversation log');
+
+// A native form with an accessible name is a form landmark. Do not assign the
+// incompatible region role to the form element.
+let composerTag = removeAttribute(promptContainer.openingTag, 'role');
+composerTag = setAttribute(composerTag, 'aria-label', 'MIRRORMIND message composer');
+
+// Reuse an existing main element when one actually exists. Otherwise apply
+// role=main to the real common content container parsed outside script/style.
+let mainTag = sharedContentContainer.openingTag;
+if (sharedContentContainer.tag === 'main') {
+  mainTag = setAttribute(mainTag, 'aria-label', 'MIRRORMIND experience');
 } else {
-  accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/>$/, ' role="region">');
+  mainTag = removeAttribute(mainTag, 'role');
+  mainTag = setAttribute(mainTag, 'role', 'main');
+  mainTag = setAttribute(mainTag, 'aria-label', 'MIRRORMIND experience');
 }
-if (/\baria-label\s*=/i.test(accessiblePromptContainerTag)) {
-  accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/\baria-label\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, 'aria-label="MIRRORMIND message composer"');
-} else {
-  accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/>$/, ' aria-label="MIRRORMIND message composer">');
+const mainHeading = '<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>';
+const edits = [
+  { start:sharedContentContainer.start, end:sharedContentContainer.end, value:mainTag + mainHeading },
+  { start:promptContainer.start, end:promptContainer.end, value:composerTag },
+  { start:logNode.start, end:logNode.end, value:logTag }
+];
+edits.sort((a,b) => b.start - a.start);
+for (const edit of edits) {
+  page = page.slice(0, edit.start) + edit.value + page.slice(edit.end);
 }
-page = page.slice(0, promptContainer.start) + accessiblePromptContainerTag + page.slice(promptContainer.end);
-const mainAndHeadingPresent = /<main\b[^>]*>/i.test(page) &&
-  /<h1 class="mirrormind-a11y-heading">MIRRORMIND<\/h1>/i.test(page);
-const composerRegionPattern = /<([a-z][\w:-]*)\b(?=[^>]*\brole=["']region["'])(?=[^>]*\baria-label=["']MIRRORMIND message composer["'])[^>]*>/i;
-const composerRegionPresent = composerRegionPattern.test(page);
-if (!mainAndHeadingPresent || !composerRegionPresent || !/\bid=["']promptInput["']/i.test(page)) {
-  throw new Error('MIRRORMIND accessibility markup incomplete: mainAndHeading=' + mainAndHeadingPresent +
-    '; composerRegion=' + composerRegionPresent + '; promptInput=' + /\bid=["']promptInput["']/i.test(page) + '.');
-}
-if (!page.includes('tabindex=\"0\"') || !page.includes('MIRRORMIND conversation log')) {
-  throw new Error('MIRRORMIND conversation log accessibility attributes are missing from the generated page.');
+const verified = locatePromptComposer(page);
+const verifiedMainTag = verified.sharedContentContainer.openingTag;
+const verifiedPromptTag = verified.promptContainer.openingTag;
+const verifiedLogTag = verified.logNode.openingTag;
+const mainPresent = verified.sharedContentContainer.tag === 'main' ||
+  verified.sharedContentContainer.attrs.role === 'main';
+const h1Present = /<h1 class="mirrormind-a11y-heading">MIRRORMIND<\/h1>/.test(page);
+const composerNamed = verified.promptContainer.attrs['aria-label'] === 'MIRRORMIND message composer' &&
+  !/\brole\s*=/i.test(verifiedPromptTag);
+const logFocusable = verified.logNode.attrs.tabindex === '0' &&
+  verified.logNode.attrs['aria-label'] === 'MIRRORMIND conversation log' &&
+  !/\brole\s*=/i.test(verifiedLogTag);
+if (!mainPresent || !h1Present || !composerNamed || !logFocusable) {
+  throw new Error('MIRRORMIND accessibility markup incomplete: main=' + mainPresent +
+    '; h1=' + h1Present + '; composerNamed=' + composerNamed + '; logFocusable=' + logFocusable + '.');
 }
 if (!page.includes('LOCAL SIMULATION · MEMORY AND AFFECT ARE MODELED')) {
   throw new Error('Mirrormind reality note is missing from the source bundle.');
