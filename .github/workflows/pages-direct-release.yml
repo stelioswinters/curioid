@@ -37,9 +37,11 @@ jobs:
 
       - name: Build the Cloudflare Pages root output
         env:
-          CF_PAGES: "0"
+          # Build-only preflight: emulate the production marker contract for the
+          # artifact checks, but this workflow never publishes or activates it.
+          CF_PAGES: "1"
           CF_PAGES_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          CF_PAGES_BRANCH: ${{ github.head_ref || github.ref_name }}
+          CF_PAGES_BRANCH: main
         run: bash .github/scripts/build-curioid-pages.sh
 
       - name: Verify final artifact integrity
