@@ -901,7 +901,7 @@ jobs:
             grep -Eiq '<html([[:space:]>])' "$tmp_file" || { echo "::error::App route HTML shell is empty or invalid: /${route}"; exit 1; }
             grep -Eiq '<title[^>]*>[[:space:]]*[^<[:space:]]' "$tmp_file" || { echo "::error::App route is missing a non-empty document title: /${route}"; exit 1; }
 
-            if [[ "$site_base" == "https://stelioswinters.com/curioid/" && "${EDGE_PROXY_DEPLOYED:-false}" == "true" ]]; then
+            if [[ "$site_base" == "https://stelioswinters.com/curioid/" ]]; then
               node .github/scripts/verify-live-app-style-csp.mjs "/curioid/$route" "$header_file"
             fi
             thumbnail_asset="${thumbnail_paths[$index]}"
@@ -921,7 +921,24 @@ jobs:
               exit 1
             }
           done
-          echo "Verified all ${#app_ids[@]} live app HTML shells and real WebP thumbnail files."
+          if [[ "$site_base" == "https://stelioswinters.com/curioid/" ]]; then
+            # Spark Palace runs as a standalone nested game document. Verify
+            # both explicit and clean URLs on the canonical hostname, then the
+            # clean Pages mirror URL used by the independent live-app audit.
+            for game_probe in "/curioid/games/spark-palace.html" "/curioid/games/spark-palace"; do
+              game_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 2 --retry-all-errors --retry-delay 1 -A "$browser_ua" --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "https://stelioswinters.com${game_probe}" || true)"
+              echo "Spark Palace nested game CSP probe: ${game_probe} -> HTTP ${game_status:-request-failed}"
+              [[ "$game_status" == "200" ]] || { echo "::error::Spark Palace nested game route failed: ${game_probe}"; exit 1; }
+              node .github/scripts/verify-live-app-style-csp.mjs "$game_probe" "$header_file"
+            done
+            for game_probe in "/games/spark-palace" "/games/spark-palace.html"; do
+              game_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 2 --retry-all-errors --retry-delay 1 -A "$browser_ua" --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "https://curioid.pages.dev${game_probe}" || true)"
+              echo "Spark Palace Pages mirror CSP probe: ${game_probe} -> HTTP ${game_status:-request-failed}"
+              [[ "$game_status" == "200" ]] || { echo "::error::Spark Palace Pages mirror game route failed: ${game_probe}"; exit 1; }
+              node .github/scripts/verify-live-app-style-csp.mjs "$game_probe" "$header_file"
+            done
+          fi
+          echo "Verified all ${#app_ids[@]} live app HTML shells and real WebP thumbnail files, including exact route-scoped app and Spark Palace game CSP hashes."
 
           for route in "apps/dark-looper/" "apps/sound-garden/"; do
             url="${site_base}${route}?curioid_release=${GITHUB_SHA}"
