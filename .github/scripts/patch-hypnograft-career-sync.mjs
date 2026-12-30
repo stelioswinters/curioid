@@ -105,7 +105,7 @@ function splitCallArguments(source, openIndex) {
     const char = source[index];
     const next = source[index + 1];
     if (lineComment) {
-      if (char === '\\n') lineComment = false;
+      if (char === '\n') lineComment = false;
       continue;
     }
     if (blockComment) {
@@ -114,7 +114,7 @@ function splitCallArguments(source, openIndex) {
     }
     if (quote) {
       if (escaped) { escaped = false; continue; }
-      if (char === '\\\\') { escaped = true; continue; }
+      if (char === '\\') { escaped = true; continue; }
       if (char === quote) quote = null;
       continue;
     }
