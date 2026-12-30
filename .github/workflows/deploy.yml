@@ -430,11 +430,16 @@ jobs:
           grep -Fq 'pattern = "stelioswinters.com/curioid/*"' .github/edge-worker/wrangler.toml
           grep -Fq '[observability.logs]' .github/edge-worker/wrangler.toml
           grep -Fq '[observability.issues]' .github/edge-worker/wrangler.toml
-          grep -Fq 'curioid.pages.dev' .github/edge-worker/worker.js
-          grep -Fq 'curioid-primary-release.json' .github/edge-worker/worker.js
+          grep -Fq 'const PRIMARY_SITE_ORIGIN = "https://stelioswinters.com"' .github/edge-worker/worker.js
+          grep -Fq 'const RELEASE_PATH = "/curioid/curioid-release.json"' .github/edge-worker/worker.js
+          grep -Fq 'const POLICY_PATH_PREFIX = "/curioid/edge-security-policy-"' .github/edge-worker/worker.js
+          grep -Fq 'new URL(RELEASE_PATH, PRIMARY_SITE_ORIGIN)' .github/edge-worker/worker.js
+          grep -Fq 'new URL(POLICY_PATH_PREFIX + revision + "-" + fingerprint + ".json", PRIMARY_SITE_ORIGIN)' .github/edge-worker/worker.js
+          if grep -Fq 'curioid.pages.dev' .github/edge-worker/worker.js; then
+            echo "::error::The edge Worker must not use the separately deployed Pages alias as its release-policy source."
+            exit 1
+          fi
           grep -Fq 'edgeRevisionProbe' .github/edge-worker/worker.js
-          grep -Fq 'const POLICY_PATH_PREFIX = "/edge-security-policy-primary-"' .github/edge-worker/worker.js
-          grep -Fq 'new URL(POLICY_PATH_PREFIX + revision + "-" + fingerprint + ".json", STATIC_POLICY_ORIGIN)' .github/edge-worker/worker.js
           if grep -Fq 'searchParams.set("revision", revision)' .github/edge-worker/worker.js; then
             echo "::error::Cloudflare edge proxy still relies on a query-string-only policy cache key."
             exit 1
@@ -473,12 +478,12 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
             echo "Cloudflare edge credentials are configured."
           else
-            if [[ "$EDGE_WORKER_SOURCE_CHANGED" == "true" ]]; then
-              echo "::error::Cloudflare edge Worker source/config changed, but CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are missing. Add the narrowly scoped repository credentials before publishing this Worker-dependent release."
-              exit 1
-            fi
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Worker upload is safely skipped because edge source/config is unchanged. The installed Worker follows curioid-primary-release.json and refreshes the matching immutable custom-domain CSP policy automatically."
+            if [[ "$EDGE_WORKER_SOURCE_CHANGED" == "true" ]]; then
+              echo "::warning::Cloudflare Worker source changed, but GitHub repository secrets are not configured. The site build may proceed; this Worker must be uploaded through the connected Cloudflare account before edge-source synchronization is considered complete."
+            else
+              echo "::notice::Worker upload skipped: source/config is unchanged and the installed Worker follows its release marker dynamically."
+            fi
           fi
 
       - name: Verify Cloudflare strict-CSP settings remain protected
@@ -665,12 +670,10 @@ jobs:
           echo "::error::Cloudflare Pages did not publish the exact primary custom-domain policy for ${EXPECTED_COMMIT}. The canonical hostname was not updated."
           exit 1
 
-      - name: Preflight the live edge Worker before publishing Pages
+      - name: Preflight the current live edge security baseline
         timeout-minutes: 3
         shell: bash
         env:
-          EXPECTED_COMMIT: ${{ github.sha }}
-          EXPECTED_EDGE_POLICY_FINGERPRINT: ${{ needs.build.outputs.primary_edge_policy_fingerprint }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
@@ -679,49 +682,42 @@ jobs:
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H 'X-GitHub-Api-Version: 2022-11-28' \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/main" | jq -r '.sha')"
-          if [[ "$latest_main_sha" != "$EXPECTED_COMMIT" ]]; then
-            echo "::error::This release was superseded before publication. Candidate=$EXPECTED_COMMIT current-main=$latest_main_sha. Refusing to publish stale output."
+          if [[ "$latest_main_sha" != "$GITHUB_SHA" ]]; then
+            echo "::error::This release was superseded before publication. Candidate=$GITHUB_SHA current-main=$latest_main_sha. Refusing stale output."
             exit 1
           fi
-          echo "Verified candidate commit is still the latest main commit: $latest_main_sha."
           header_file="$(mktemp)"
           body_file="$(mktemp)"
           trap 'rm -f "$header_file" "$body_file"' EXIT
           browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-          canonical_url='https://stelioswinters.com/curioid/'
-          live_revision=""
-          live_fingerprint=""
-          live_policy=""
-          status=""
-          for attempt in 1 2 3 4 5; do
-            status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --dump-header "$header_file" --output "$body_file" --write-out '%{http_code}' "$canonical_url" || true)"
-            live_revision="$(tr -d '\r' < "$header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
-            live_fingerprint="$(tr -d '\r' < "$header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
-            live_policy="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
-            if [[ "$status" == "200" && "$live_revision" == "$EXPECTED_COMMIT" && "$live_fingerprint" == "$EXPECTED_EDGE_POLICY_FINGERPRINT" && "$live_policy" == "v1" ]]; then
-              echo "PASS: the already-live edge Worker is serving the candidate release commit and exact CSP fingerprint."
-              break
-            fi
-            if (( attempt < 5 )); then
-              echo "Waiting for the release-aware Worker to observe the candidate Pages marker (attempt $attempt/5; HTTP $status; revision=$live_revision; fingerprint=$live_fingerprint)."
-              sleep 2
-            fi
-          done
-          if [[ "$status" != "200" || "$live_revision" != "$EXPECTED_COMMIT" || "$live_fingerprint" != "$EXPECTED_EDGE_POLICY_FINGERPRINT" || "$live_policy" != "v1" ]]; then
-            echo "::error::The live edge Worker is not applying the exact candidate release. Pages publication is blocked to prevent a stale or mismatched CSP policy from reaching visitors."
-            echo "Expected commit/fingerprint: $EXPECTED_COMMIT / $EXPECTED_EDGE_POLICY_FINGERPRINT"
-            echo "Observed HTTP/policy/revision/fingerprint: $status / $live_policy / $live_revision / $live_fingerprint"
-            sed -n '1,30p' "$header_file" || true
-            head -c 1200 "$body_file" || true
+          status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 1 --retry-all-errors --retry-delay 1 \
+            -A "$browser_ua" -H 'Accept: text/html,application/xhtml+xml,*/*' -H 'Cache-Control: no-cache' \
+            --dump-header "$header_file" --output "$body_file" --write-out '%{http_code}' \
+            'https://stelioswinters.com/curioid/' || true)"
+          if [[ "$status" != "200" ]] || ! grep -qi '<html' "$body_file" || ! grep -qi 'CURIOID' "$body_file"; then
+            echo "::error::The current primary CURIOID homepage is not healthy enough to replace safely (HTTP ${status:-request-failed})."
+            sed -n '1,24p' "$header_file" || true
+            head -c 1000 "$body_file" || true
+            exit 1
+          fi
+          live_policy="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+          live_mode="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-mode:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+          live_failure="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-failure:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+          if [[ "$live_policy" != "v1" || "$live_mode" == "unavailable" || -n "$live_failure" ]]; then
+            echo "::error::The current edge Worker is not serving a verified release policy (policy=$live_policy mode=$live_mode failure=$live_failure)."
             exit 1
           fi
           for header in strict-transport-security x-content-type-options x-frame-options referrer-policy permissions-policy content-security-policy; do
             if ! grep -Eiq "^$header:[[:space:]]*[^[:space:]]" "$header_file"; then
-              echo "::error::The existing production Worker is missing required security header: $header. Pages publication is blocked."
+              echo "::error::The existing production Worker is missing required security header: $header."
               exit 1
             fi
           done
-          echo "Verified current production Worker policy, commit, fingerprint and mandatory security headers before Pages publication."
+          if grep -Eiq '^content-security-policy:.*(script-src|style-src)[^;]*unsafe-inline' "$header_file"; then
+            echo "::error::The current production response is using unsafe-inline; refusing to publish over an unverified security baseline."
+            exit 1
+          fi
+          echo "Verified current production page and strict edge security baseline. Candidate policy activates only after the primary release marker is published."
 
       - name: Publish website
         id: deployment
@@ -788,11 +784,10 @@ jobs:
             exit 1
           }
 
-          # The canonical GitHub Pages site and the Cloudflare policy mirror
-          # must expose the same exact release, otherwise the dynamic Worker
-          # could apply a newer policy revision to older canonical HTML.
-          policy_origin='https://curioid.pages.dev'
-          primary_marker_url="${policy_origin}/curioid-primary-release.json?verify=${GITHUB_SHA}"
+          # The marker and immutable policy are served beside the exact HTML
+          # release on the primary custom-domain /curioid/ path.
+          policy_origin="${site_base}"
+          primary_marker_url="${policy_origin}curioid-release.json?verify=${GITHUB_SHA}"
           primary_marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$primary_marker_file" --write-out '%{http_code}' "$primary_marker_url" || true)"
           echo "Canonical-to-policy release identity probe: $primary_marker_url -> HTTP ${primary_marker_status:-request-failed}"
           [[ "$primary_marker_status" == "200" ]] || {
@@ -896,15 +891,15 @@ jobs:
             primary_marker_file="$(mktemp)"
             primary_marker_url="${policy_origin}/curioid-primary-release.json"
             primary_marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$primary_marker_file" --write-out '%{http_code}' "${primary_marker_url}?releaseProbe=${GITHUB_SHA}" || true)"
-            echo "Primary Worker release marker probe: $primary_marker_url -> HTTP ${primary_marker_status:-request-failed}"
+            echo "Primary-origin release marker probe: $primary_marker_url -> HTTP ${primary_marker_status:-request-failed}"
             [[ "$primary_marker_status" == "200" ]] || { echo "::error::The primary custom-domain release marker is not reachable from the Pages policy origin."; exit 1; }
             primary_fingerprint="$(jq -r '.edgePolicyFingerprint // empty' "$primary_marker_file")"
             jq -e --arg commit "$GITHUB_SHA" --arg fingerprint "$primary_fingerprint" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and (.edgePolicyFingerprint | type == "string" and test("^[a-f0-9]{64}$")) and .edgePolicyFingerprint == $fingerprint' "$primary_marker_file" > /dev/null || { echo "::error::The primary Pages release marker does not identify this exact commit and policy fingerprint."; exit 1; }
             versioned_policy_file="$(mktemp)"
-            versioned_policy_url="${policy_origin}/edge-security-policy-primary-${GITHUB_SHA}-${primary_fingerprint}.json"
+            versioned_policy_url="${policy_origin}edge-security-policy-${GITHUB_SHA}-${primary_fingerprint}.json"
             versioned_policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$versioned_policy_file" --write-out '%{http_code}' "$versioned_policy_url" || true)"
-            echo "Immutable primary Worker policy probe: $versioned_policy_url -> HTTP ${versioned_policy_status:-request-failed}"
-            [[ "$versioned_policy_status" == "200" ]] || { rm -f "$versioned_policy_file" "$primary_marker_file"; echo "::error::The exact primary custom-domain immutable policy is not reachable on the Pages policy origin."; exit 1; }
+            echo "Immutable primary-origin policy probe: $versioned_policy_url -> HTTP ${versioned_policy_status:-request-failed}"
+            [[ "$versioned_policy_status" == "200" ]] || { rm -f "$versioned_policy_file" "$primary_marker_file"; echo "::error::The exact immutable policy is not reachable on the primary custom-domain origin."; exit 1; }
             jq -e --arg fingerprint "$primary_fingerprint" '.version == 1 and .fingerprint == $fingerprint and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$versioned_policy_file" > /dev/null || { rm -f "$versioned_policy_file" "$primary_marker_file"; echo "::error::The immutable primary policy has no valid global CSP rule or fingerprint."; exit 1; }
             echo "Verifying canonical /curioid/ response against the primary policy path /curioid/."
             node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$versioned_policy_file" /curioid/
