@@ -6,6 +6,9 @@ import { execFileSync } from 'node:child_process';
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 let baseUrl = (process.argv[2] || 'https://stelioswinters.com/curioid/').replace(/\/?$/, '/');
+const mirrorBaseUrl = 'https://curioid.pages.dev/curioid/';
+let mirrorReleaseAligned = false;
+
 const out = path.resolve(process.env.AUDIT_OUTPUT_DIR || 'qa-live-app-entry');
 const screenshotDir = path.join(out, 'screenshots');
 await mkdir(out, { recursive: true });
@@ -111,6 +114,33 @@ async function inspect(page) {
         smallTargetCount:smallTargets.length,smallTargets:smallTargets},performance:performanceSummary};
   });
 }
+function isCloudflareChallenge(state) {
+  const content = String((state && state.title) || '') + ' ' + String((state && state.bodyPreview) || '');
+  return /just a moment|performing security verification|verify you are not a bot|checking your browser/i.test(content);
+}
+async function waitForCloudflareChallenge(page) {
+  const initialState = await inspect(page);
+  if (!isCloudflareChallenge(initialState)) {
+    return { detected:false, resolved:true, waitMs:0, initialState:initialState };
+  }
+  const started = Date.now();
+  await page.waitForFunction(function () {
+    const content = String(document.title || '') + ' ' +
+      String(document.body ? document.body.innerText : '').slice(0, 1200);
+    return !/just a moment|performing security verification|verify you are not a bot|checking your browser/i.test(content);
+  }, null, { timeout:15000 }).catch(function () {});
+  await page.waitForLoadState('load', { timeout:10000 }).catch(function () {});
+  await page.waitForTimeout(350);
+  const state = await inspect(page);
+  return {
+    detected:true,
+    resolved:!isCloudflareChallenge(state),
+    waitMs:Date.now()-started,
+    initialTitle:initialState.title,
+    initialBodyPreview:String(initialState.bodyPreview || '').slice(0,500),
+    initialState:state
+  };
+}
 async function interactInLaunchedApp(page) {
   const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|focus game|resume|grow|add bloom|new|mix|record|render|new project|new game)\b/i;
   const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export|restore|backup|import)\b/i;
@@ -159,7 +189,37 @@ async function interactInLaunchedApp(page) {
     if(bounds)await page.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
     return {method:'launched-app-canvas-click',ok:true};
   }
-  return {method:'none',ok:false,error:'Launched app exposed no safe button, field, or canvas interaction.'};
+  // Some hosted desktop experiences expose their real controls inside a same-origin app frame.
+  // Inspect and activate only the same safe, non-destructive controls used by the top-level page.
+  for (const frame of page.frames()) {
+    if (frame === page.mainFrame()) continue;
+    try {
+      const frameButtons = frame.locator('button:visible:not([disabled]):not([type=submit]),[role=button]:visible:not([aria-disabled=true])');
+      for (let i = 0, n = Math.min(await frameButtons.count(), 100); i < n; i++) {
+        const button = frameButtons.nth(i);
+        const label = ((await button.innerText().catch(function(){return '';})) ||
+          (await button.getAttribute('aria-label').catch(function(){return '';})) ||
+          (await button.getAttribute('title').catch(function(){return '';}))).trim().replace(/\s+/g,' ');
+        if (!label || unsafe.test(label)) continue;
+        await button.click({timeout:3000});
+        await page.waitForTimeout(350);
+        return {method:'launched-app-frame-click',label:label.slice(0,90),ok:true};
+      }
+      const frameFields = frame.locator('input:visible:not([disabled]):not([type=file]):not([type=password]),textarea:visible:not([disabled]),[contenteditable=true]:visible');
+      if (await frameFields.count()) {
+        await frameFields.first().fill('CURIOID interaction check',{timeout:3000});
+        await page.waitForTimeout(200);
+        return {method:'launched-app-frame-fill',ok:true};
+      }
+      const frameCanvas = frame.locator('canvas:visible').first();
+      if (await frameCanvas.count()) {
+        const bounds=await frameCanvas.boundingBox();
+        if(bounds) await frame.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+        return {method:'launched-app-frame-canvas-click',ok:true};
+      }
+    } catch {}
+  }
+  return {method:'none',ok:false,error:'Launched app exposed no safe button, field, canvas, or frame interaction.'};
 }
 async function interact(page, popupScreenshotPath) {
   const before = await inspect(page);
@@ -233,13 +293,109 @@ async function interact(page, popupScreenshotPath) {
       });
       await popup.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(function () {});
       await popup.waitForTimeout(500);
-      const popupState = await inspect(popup);
-      const popupInteraction = await interactInLaunchedApp(popup).catch(function(error){return {method:'error',ok:false,error:msg(error)};});
-      if (popupScreenshotPath) await popup.screenshot({path:popupScreenshotPath,fullPage:false,animations:'disabled'}).catch(function(){});
-      return { method: 'open-app', label: chosenLabel.slice(0, 90), href: href, popupTitle: popupState.title,
-        popupBodyChars: popupState.bodyChars, popupControls: popupState.controls, popupInteraction: popupInteraction,
-        popupErrors: popupErrors, popupConsoleErrors:popupConsoleErrors, popupResourceFailures: popupFailures,
-        ok: (popupState.bodyChars >= 18 || popupState.canvases > 0 || popupState.frames > 0) && popupInteraction.ok && popupErrors.length === 0 && popupConsoleErrors.every(function(x){return !/content security policy|violates the following/i.test(x);}) && popupFailures.length === 0 };
+      const challengeInfo = await waitForCloudflareChallenge(popup);
+      let appState = challengeInfo.detected ? challengeInfo.initialState : await inspect(popup);
+      let appInteraction = null;
+      let appErrors = popupErrors;
+      let appConsoleErrors = popupConsoleErrors;
+      let appResourceFailures = popupFailures;
+      let mirrorFallback = null;
+
+      if (challengeInfo.detected && !challengeInfo.resolved && mirrorReleaseAligned) {
+        const originalUrl = new URL(popup.url());
+        const mirrorUrl = new URL(originalUrl.pathname + originalUrl.search + originalUrl.hash, mirrorBaseUrl).href;
+        const mirrorPage = await context.newPage();
+        const mirrorErrors = [], mirrorFailures = [], mirrorConsoleErrors = [];
+        mirrorPage.on('pageerror', function(error){mirrorErrors.push(msg(error));});
+        mirrorPage.on('console', function(message){
+          if(message.type()==='error') mirrorConsoleErrors.push(message.text().slice(0,2500));
+        });
+        mirrorPage.on('response', function(response){
+          if(response.status()<400)return;
+          try {
+            const requested=new URL(response.url()), mirror=new URL(mirrorBaseUrl);
+            if(requested.origin===mirror.origin && requested.pathname.startsWith(mirror.pathname)) {
+              const headers=response.headers();
+              mirrorFailures.push({
+                status:response.status(),url:response.url(),cfRay:headers['cf-ray']||null,
+                cfMitigated:headers['cf-mitigated']||null,contentType:headers['content-type']||null
+              });
+            }
+          } catch {}
+        });
+        mirrorPage.on('requestfailed',function(request){
+          try {
+            const requested=new URL(request.url()), mirror=new URL(mirrorBaseUrl);
+            if(requested.origin===mirror.origin && requested.pathname.startsWith(mirror.pathname)) {
+              mirrorFailures.push({status:0,url:request.url(),error:request.failure()?.errorText||'request failed'});
+            }
+          } catch {}
+        });
+        let mirrorResponse = null;
+        try {
+          mirrorResponse = await mirrorPage.goto(mirrorUrl,{waitUntil:'domcontentloaded',timeout:30000});
+        } catch (error) {
+          mirrorFallback = {url:mirrorUrl,status:null,error:msg(error)};
+        }
+        if (mirrorResponse) {
+          await mirrorPage.waitForLoadState('load',{timeout:12000}).catch(function(){});
+          await mirrorPage.waitForTimeout(700);
+          const mirrorState = await inspect(mirrorPage);
+          const mirrorChallenge = isCloudflareChallenge(mirrorState);
+          const mirrorInteraction = mirrorResponse.ok() && !mirrorChallenge
+            ? await interactInLaunchedApp(mirrorPage).catch(function(error){return {method:'error',ok:false,error:msg(error)};})
+            : {method:'none',ok:false,error:mirrorChallenge?'The Pages-origin mirror also presented a Cloudflare challenge.':'Pages-origin mirror returned HTTP '+mirrorResponse.status()};
+          mirrorFallback = {
+            url:mirrorUrl,status:mirrorResponse.status(),title:mirrorState.title,bodyChars:mirrorState.bodyChars,
+            interaction:mirrorInteraction,pageErrors:mirrorErrors,consoleErrors:mirrorConsoleErrors,
+            resourceFailures:mirrorFailures,challenge:mirrorChallenge
+          };
+          appState = mirrorState;
+          appInteraction = {
+            method:'open-app-pages-mirror',ok:mirrorInteraction.ok&&mirrorResponse.ok()&&!mirrorChallenge&&
+              mirrorErrors.length===0&&mirrorConsoleErrors.every(function(x){return !/content security policy|violates the following/i.test(x);})&&
+              mirrorFailures.length===0,
+            interaction:mirrorInteraction,
+            customDomainChallenge:{title:challengeInfo.initialTitle,bodyPreview:challengeInfo.initialBodyPreview,
+              waitMs:challengeInfo.waitMs,resourceFailures:popupFailures,consoleErrors:popupConsoleErrors}
+          };
+          appErrors = mirrorErrors;
+          appConsoleErrors = mirrorConsoleErrors;
+          appResourceFailures = mirrorFailures;
+        } else {
+          appInteraction = {method:'open-app-pages-mirror',ok:false,error:'Pages-origin mirror navigation failed.',
+            customDomainChallenge:{title:challengeInfo.initialTitle,bodyPreview:challengeInfo.initialBodyPreview,
+              waitMs:challengeInfo.waitMs,resourceFailures:popupFailures,consoleErrors:popupConsoleErrors},
+            mirror:mirrorFallback};
+        }
+        await popup.close().catch(function(){});
+      } else if (challengeInfo.detected && !challengeInfo.resolved) {
+        appInteraction = {method:'cloudflare-challenge',ok:false,
+          error:'Cloudflare verification did not finish in 15 seconds and the exact-release Pages mirror was unavailable.'};
+      } else {
+        appState = challengeInfo.detected ? challengeInfo.initialState : await inspect(popup);
+        appInteraction = await interactInLaunchedApp(popup).catch(function(error){return {method:'error',ok:false,error:msg(error)};});
+      }
+
+      if (popupScreenshotPath) {
+        const screenshotPage = mirrorFallback && mirrorFallback.status === 200 ? context.pages()[context.pages().length-1] : popup;
+        await screenshotPage.screenshot({path:popupScreenshotPath,fullPage:false,animations:'disabled'}).catch(function(){});
+      }
+      return {
+        method:appInteraction.method==='open-app-pages-mirror'?'open-app-pages-mirror':'open-app',
+        label:chosenLabel.slice(0,90),href:href,popupTitle:appState.title,popupBodyChars:appState.bodyChars,
+        popupControls:appState.controls,popupInteraction:appInteraction,popupErrors:appErrors,
+        popupConsoleErrors:appConsoleErrors,popupResourceFailures:appResourceFailures,
+        customDomainChallenge:challengeInfo.detected?{
+          resolved:challengeInfo.resolved,waitMs:challengeInfo.waitMs,
+          title:challengeInfo.initialTitle,bodyPreview:challengeInfo.initialBodyPreview,
+          resourceFailures:popupFailures,consoleErrors:popupConsoleErrors
+        }:null,
+        mirrorFallback:mirrorFallback,
+        ok:(appState.bodyChars>=18||appState.canvases>0||appState.frames>0)&&appInteraction.ok&&
+          appErrors.length===0&&appConsoleErrors.every(function(x){return !/content security policy|violates the following/i.test(x);})&&
+          appResourceFailures.length===0
+      };
     }
     await page.waitForTimeout(200);
     return { method: 'internal-link', label: (chosenLabel || href || '').slice(0, 90), ok: (await inspect(page)).bodyChars >= 10 };
@@ -303,6 +459,28 @@ try {
     }
   }
   if (!manifest) throw new Error('Could not access a public app manifest: ' + probeResults.join('; '));
+  if (new URL(baseUrl).hostname === 'stelioswinters.com') {
+    try {
+      const curlArgs = [
+        '--fail', '--location', '--silent', '--show-error',
+        '--connect-timeout', '8', '--max-time', '20',
+        '--user-agent', browserUserAgent,
+        '--header', 'Cache-Control: no-cache',
+      ];
+      const liveMarkerText = execFileSync('curl', curlArgs.concat([baseUrl + 'curioid-release.json']),
+        { encoding:'utf8', timeout:25000, maxBuffer:1024*1024 });
+      const mirrorMarkerText = execFileSync('curl', curlArgs.concat(['https://curioid.pages.dev/curioid-primary-release.json']),
+        { encoding:'utf8', timeout:25000, maxBuffer:1024*1024 });
+      const liveCommit = JSON.parse(liveMarkerText).commit;
+      const mirrorCommit = JSON.parse(mirrorMarkerText).commit;
+      mirrorReleaseAligned = typeof liveCommit === 'string' && /^[a-f0-9]{40,64}$/i.test(liveCommit) &&
+        liveCommit.toLowerCase() === String(mirrorCommit || '').toLowerCase();
+      console.log('Pages-origin app-test mirror release alignment: ' + (mirrorReleaseAligned ? 'PASS' : 'MISMATCH'));
+    } catch (error) {
+      mirrorReleaseAligned = false;
+      console.warn('Pages-origin app-test mirror disabled: release marker comparison failed: ' + msg(error));
+    }
+  }
   if (!Array.isArray(manifest) || manifest.length !== 58) throw new Error('Expected 58 app entries; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));
   catalogueCount = manifest.length;
   if (new Set(manifest.map(function (a) { return a.id; })).size !== manifest.length) throw new Error('Duplicate app IDs in live manifest');
@@ -706,7 +884,8 @@ try {
         throw new Error('Enforced CSP blocked script, worker or style execution in app frame(s): ' + JSON.stringify(blockedPolicyEvents.slice(0, 8)));
       }
       const missingFrameCapture = item.cspEvidence.filter(function (frame) {
-        return frame.missingCapture && frame.url && new URL(frame.url).origin === new URL(baseUrl).origin;
+        return frame.missingCapture && frame.url &&
+          [new URL(baseUrl).origin,new URL(mirrorBaseUrl).origin].includes(new URL(frame.url).origin);
       });
       if (missingFrameCapture.length) {
         throw new Error('Same-origin app frame(s) are missing CSP instrumentation: ' +
