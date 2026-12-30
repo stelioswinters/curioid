@@ -14,35 +14,15 @@ homepage = homepage.replaceAll(outdatedGuide, currentGuide);
 assert.ok(homepage.includes(currentGuide), 'The first-visit guide must use the six current intent labels.');
 assert.ok(!homepage.includes(outdatedGuide), 'Obsolete first-visit intent labels remain.');
 
-// The top collection shortcut was 15 while its own expanded section correctly
-// contained 14 unique experiences. Fix only the shortcut count.
-const links = [...homepage.matchAll(/<(a|button)\b[^>]*>[\s\S]*?<\/\1>/gi)];
-const workspaceLinks = links.filter((match) => {
-  const visibleText = match[0].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-  return /Creative Workspaces/i.test(visibleText);
-});
-assert.equal(workspaceLinks.length, 1, 'Expected exactly one Creative Workspaces shortcut.');
-const workspaceLink = workspaceLinks[0][0];
-const shortcutCount = workspaceLink.replace(/<[^>]*>/g, ' ').match(/\b(\d+)\b/);
-assert.ok(shortcutCount, 'Creative Workspaces shortcut count is missing.');
-assert.ok(['14','15'].includes(shortcutCount[1]),
-  'Creative Workspaces shortcut has an unexpected count: ' + shortcutCount[1]);
-let correctedWorkspaceLink = workspaceLink;
-if (shortcutCount[1] === '15') {
-  correctedWorkspaceLink = workspaceLink.replace(
-    /(<(?:span|small|strong|b|em)\b[^>]*>\s*)15(\s*<\/(?:span|small|strong|b|em)>)/i,
-    (_match, prefix, suffix) => prefix + '14' + suffix
-  );
-  assert.notEqual(correctedWorkspaceLink, workspaceLink,
-    'Could not isolate the incorrect Creative Workspaces shortcut count.');
-  homepage = homepage.replace(workspaceLink, correctedWorkspaceLink);
-}
-assert.ok(!/Creative Workspaces[\s\S]{0,180}>\s*15\s*</i.test(homepage),
-  'The Creative Workspaces shortcut still reports 15.');
+// The preceding final-output transform already repairs this count. This
+// check is intentionally idempotent and verifies the published markup without
+// trying to rediscover or rewrite every card that mentions Creative Workspaces.
 assert.ok(homepage.includes('14 EXPERIENCES'),
   'Creative Workspaces must continue to report its 14 unique experiences.');
 assert.ok(/Creative Workspaces[\s\S]{0,180}?<(?:span|strong|b|small)\b[^>]*>14<\/(?:span|strong|b|small)>/i.test(homepage),
   'Creative Workspaces shortcut must agree with the 14-entry expanded collection.');
+assert.ok(!/Creative Workspaces[\s\S]{0,180}>\s*15\s*</i.test(homepage),
+  'The Creative Workspaces shortcut still reports 15.');
 
 // Remove the duplicate beginner story trail; retain the richer trail in Expert
 // mode and preserve a short note explaining that the worlds are fictional.
