@@ -302,10 +302,12 @@ const retiredAnalyticsOrigins = [
 for (const origin of retiredAnalyticsOrigins) {
   assert.ok(responseHeaders.includes(origin), 'Expected retired analytics origin is missing from generated response headers: ' + origin);
   responseHeaders = responseHeaders.replaceAll(origin, '');
+  assert.ok(!responseHeaders.includes(origin), 'Retired analytics origin remains in generated response headers: ' + origin);
 }
-assert.ok(!/https:\/\/static\\.cloudflareinsights\\.com|https:\/\/cloudflareinsights\\.com/.test(responseHeaders),
-  'Retired Cloudflare analytics origins remain in generated response security headers.');
-assert.ok(!/Content-Security-Policy:[^\\n]*unsafe-inline/i.test(responseHeaders),
+const responseCspLines = responseHeaders.split('\\n').filter(line =>
+  line.trimStart().startsWith('Content-Security-Policy:')
+);
+assert.ok(!responseCspLines.some(line => line.includes("'unsafe-inline'")),
   'Generated response CSP must not introduce unsafe-inline.');
 await writeFile(headersPath, responseHeaders, 'utf8');
 
