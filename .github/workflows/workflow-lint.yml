@@ -87,7 +87,9 @@ jobs:
           node --check .github/scripts/patch-sidebar-intent-navigation.mjs
           node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const d=fs.readFileSync('.github/workflows/deploy.yml','utf8'); const labels=d.indexOf('patch-built-release-labels.mjs dist'); const consistency=d.indexOf('final-homepage-consistency.mjs dist'); const intent=d.indexOf('patch-sidebar-intent-navigation.mjs dist'); const csp=d.indexOf('patch-inline-script-csp.mjs dist'); assert.ok(labels>=0 && consistency>labels && intent>consistency && csp>intent, 'Final consistency, single-sidebar intent patch and CSP resealing must run in that order.'); const b=fs.readFileSync('.github/scripts/build-curioid-pages.sh','utf8'); assert.ok(b.indexOf('fix-homepage-intent-categories.mjs')>=0 && b.indexOf('patch-sidebar-intent-navigation.mjs')>b.indexOf('fix-homepage-intent-categories.mjs'), 'Pages preflight must use the same single-sidebar intent output.');"
           grep -Fq 'Single discovery surface verified: six sidebar intents' .github/scripts/patch-sidebar-intent-navigation.mjs
-          grep -Fq '58 PRIMARY EXPERIENCES / 15 STUDIO MODES' .github/scripts/final-homepage-consistency.mjs
+          grep -Fq 'const primaryExperienceTotal = appManifest.length;' .github/scripts/final-homepage-consistency.mjs
+          grep -Fq 'const canonicalCatalogueTotal = primaryExperienceTotal +' .github/scripts/final-homepage-consistency.mjs
+          grep -Fq 'Primary-app manifest IDs must be unique.' .github/scripts/final-homepage-consistency.mjs
           grep -Fq 'Creative Workspaces must continue to report its 14 unique experiences.' .github/scripts/final-homepage-consistency.mjs
           grep -Fq 'Developer & Utilities must be hidden in Basic mode.' .github/scripts/final-homepage-consistency.mjs
           echo "Final homepage consistency script is syntactically valid and runs before CSP resealing."
