@@ -8,10 +8,40 @@ const [pathnameInput, headersPath] = process.argv.slice(2);
 if (!pathnameInput || !headersPath) {
   throw new Error('Usage: verify-live-app-style-csp.mjs <absolute-route> <curl-response-headers.txt>');
 }
-const pathname = pathnameInput.startsWith('/') ? pathnameInput : '/' + pathnameInput;
-if (pathname.includes('?') || pathname.includes('#') || pathname.includes('..')) {
-  throw new Error('Unsafe app route supplied to CSP verifier: ' + pathname);
+// Accept a route URL with harmless query/hash data (for example,
+// /apps/doors98/?workspace=sandbox-os), but validate and match only its
+// pathname. Reject external origins, backslashes, encoded separators and
+// traversal segments before consulting the exact route-scoped hash allowlist.
+const routeInput = pathnameInput.startsWith('/') ? pathnameInput : '/' + pathnameInput;
+if (routeInput.startsWith('//') || routeInput.includes('\\') || /:\/\//.test(routeInput) ||
+    /[\u0000-\u001f\u007f]/.test(routeInput)) {
+  throw new Error('Unsafe app route supplied to CSP verifier: ' + routeInput);
 }
+const rawPathname = routeInput.split(/[?#]/, 1)[0];
+if (/%2f|%5c/i.test(rawPathname)) {
+  throw new Error('Unsafe encoded path separator supplied to CSP verifier: ' + routeInput);
+}
+for (const segment of rawPathname.split('/')) {
+  let decodedSegment;
+  try {
+    decodedSegment = decodeURIComponent(segment);
+  } catch {
+    throw new Error('Malformed encoded path segment supplied to CSP verifier: ' + routeInput);
+  }
+  if (decodedSegment === '.' || decodedSegment === '..' || decodedSegment.includes('/') || decodedSegment.includes('\\')) {
+    throw new Error('Unsafe path traversal supplied to CSP verifier: ' + routeInput);
+  }
+}
+let parsedRoute;
+try {
+  parsedRoute = new URL(routeInput, 'https://curioid.invalid');
+} catch {
+  throw new Error('Invalid app route supplied to CSP verifier: ' + routeInput);
+}
+if (parsedRoute.origin !== 'https://curioid.invalid' || !parsedRoute.pathname.startsWith('/')) {
+  throw new Error('App CSP verifier accepts only same-origin absolute paths: ' + routeInput);
+}
+const pathname = parsedRoute.pathname;
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const allowlistPath = path.join(scriptDirectory, 'live-app-style-csp-allowlist.json');
 const allowlist = JSON.parse(fs.readFileSync(allowlistPath, 'utf8'));
