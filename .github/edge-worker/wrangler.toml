@@ -1,6 +1,7 @@
 name = "curioid-edge-security"
 main = "worker.js"
 compatibility_date = "2026-12-26"
+compatibility_flags = ["global_fetch_private_origin"]
 workers_dev = false
 
 routes = [

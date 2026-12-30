@@ -460,6 +460,7 @@ jobs:
           grep -Fq 'name = "curioid-edge-security"' .github/edge-worker/wrangler.toml
           grep -Fq 'main = "worker.js"' .github/edge-worker/wrangler.toml
           grep -Fq 'compatibility_date = "2026-12-26"' .github/edge-worker/wrangler.toml
+          grep -Fq 'compatibility_flags = ["global_fetch_private_origin"]' .github/edge-worker/wrangler.toml
           grep -Fq 'workers_dev = false' .github/edge-worker/wrangler.toml
           grep -Fq 'pattern = "stelioswinters.com/curioid"' .github/edge-worker/wrangler.toml
           grep -Fq 'pattern = "stelioswinters.com/curioid/*"' .github/edge-worker/wrangler.toml
