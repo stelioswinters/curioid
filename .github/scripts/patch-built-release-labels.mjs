@@ -81,6 +81,7 @@ for (const file of files) {
 }
 
 const appManifestPath = path.join(dist, 'app-thumbnails', 'manifest.json');
+let expectedAppAccessibilityPages = null;
 if (fs.existsSync(appManifestPath)) {
   const appManifest = JSON.parse(fs.readFileSync(appManifestPath, 'utf8'));
   assert.ok(Array.isArray(appManifest) && appManifest.length > 0,
@@ -113,6 +114,7 @@ if (fs.existsSync(appManifestPath)) {
     appPages.get(page).push(app.id);
   }
 
+  expectedAppAccessibilityPages = appPages.size;
   let appMarkerUpdates = 0;
   for (const page of appPages.keys()) {
     const original = fs.readFileSync(page, 'utf8');
@@ -192,8 +194,8 @@ for (const file of files) {
   appAccessibilityPages += 1;
 }
 if (fs.existsSync(appManifestPath)) {
-  assert.ok(appAccessibilityPages >= 57,
-    'Expected the shared accessibility stylesheet on all compiled app pages; found ' + appAccessibilityPages + '.');
+  assert.equal(appAccessibilityPages, expectedAppAccessibilityPages,
+    'Expected the shared accessibility stylesheet on all ' + expectedAppAccessibilityPages + ' distinct compiled app pages; found ' + appAccessibilityPages + '.');
 }
 console.log('App accessibility overrides installed with SRI on ' + appAccessibilityPages +
   ' HTML shells; asset=' + appAccessibilityVersion + '.');

@@ -56,7 +56,7 @@ try {
     const response = await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 20000 });
     assert.equal(response?.status(), 200, `${experience.id} returned HTTP ${response?.status() ?? 'no response'}`);
 
-    // A font request must never be able to freeze the complete 58-app release.
+    // A font request must never be able to freeze the complete catalogue release.
     // Wait briefly for local/web fonts, then capture with the page's available fallback.
     const fontsReady = await Promise.race([
       page.evaluate(() => document.fonts?.ready ? document.fonts.ready.then(() => true) : true),

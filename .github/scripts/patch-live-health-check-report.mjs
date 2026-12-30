@@ -395,7 +395,7 @@ const hasSingleCatalogueMatrix =
   health.includes('primary-catalogue-matrix') &&
   health.includes('window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY');
 if (!hasSingleCatalogueMatrix) {
-  throw new Error('The single-source 58-app catalogue matrix and its bounded evidence markers are incomplete.');
+  throw new Error('The single-source live catalogue matrix and its bounded evidence markers are incomplete.');
 }
 await fs.writeFile(healthPath, health, 'utf8');
 
