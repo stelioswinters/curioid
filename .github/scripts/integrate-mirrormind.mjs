@@ -112,6 +112,29 @@ if (existing) {
   console.log('Added Mirrormind to ' + path.relative(projectRoot, target.filePath) + ' beside its Web Experiments peers.');
 }
 
+const presentationRolesPath = path.join(projectRoot, 'src/data/presentation-roles.json');
+required(presentationRolesPath, 'canonical presentation-role registry');
+const presentationRoles = JSON.parse(fs.readFileSync(presentationRolesPath, 'utf8'));
+if (!presentationRoles || typeof presentationRoles.experienceRoles !== 'object' ||
+    Array.isArray(presentationRoles.experienceRoles)) {
+  throw new Error('Canonical presentation-role registry has an invalid experienceRoles object.');
+}
+const existingRole = presentationRoles.experienceRoles.mirrormind;
+if (existingRole && existingRole !== 'standalone') {
+  throw new Error('MIRRORMIND must use the standalone presentation role; found ' + existingRole + '.');
+}
+presentationRoles.experienceRoles.mirrormind = 'standalone';
+const primaryIds = [...new Set(catalogue.map(item => item.record.id))];
+const missingRoles = primaryIds.filter(id => !presentationRoles.experienceRoles[id]);
+const extraRoles = Object.keys(presentationRoles.experienceRoles).filter(id => !primaryIds.includes(id));
+if (missingRoles.length || extraRoles.length) {
+  throw new Error('Presentation-role registry does not match the primary catalogue IDs; missing=' +
+    missingRoles.join(',') + '; extra=' + extraRoles.join(',') + '.');
+}
+fs.writeFileSync(presentationRolesPath, JSON.stringify(presentationRoles, null, 2) + '\n', 'utf8');
+console.log('Registered MIRRORMIND as standalone and verified all ' + primaryIds.length +
+  ' primary experience roles.');
+
 // Keep the build, sitemap, thumbnails, live route audit and Health Check aligned
 // with the growing catalogue instead of embedding yesterday's fixed app count.
 function patchOnce(relativePath, before, after, label) {
