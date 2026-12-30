@@ -583,6 +583,8 @@ const browserRequestProfile = {
 const diagnostics = {
   consoleErrors: [],
   expectedSandboxScriptBlocks: [],
+  blankFrameContextEvidence: [],
+  frameLifecycleEvents: [],
   pageErrors: [],
   failedRequests: [],
   httpErrors: [],
@@ -631,22 +633,72 @@ function watchPage(page, label, monitoredOrigin = baseUrl.origin) {
       /^Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\\.$/i.test(messageText) &&
       location?.url === 'about:blank';
     if (!challengeNoise && exactSandboxDenial) {
-      const sandboxEvidence = await page.locator('iframe').evaluateAll(frames => frames.map(frame => ({
-        src: frame.getAttribute('src'),
-        srcdoc: frame.hasAttribute('srcdoc'),
-        sandbox: frame.getAttribute('sandbox'),
-        title: frame.getAttribute('title'),
-        allowScripts: frame.sandbox.contains('allow-scripts'),
-        dimensions: { width: Math.round(frame.getBoundingClientRect().width), height: Math.round(frame.getBoundingClientRect().height) },
-      })).filter(frame => frame.sandbox !== null && !frame.allowScripts &&
-        !frame.srcdoc && (frame.src === null || frame.src === '' || frame.src === 'about:blank')));
-      if (sandboxEvidence.length) {
+      const blankFrameEvidence = await Promise.all(page.frames()
+        .filter(frame => frame.url() === 'about:blank')
+        .map(async frame => {
+          const parent = frame.parentFrame();
+          let owner = null;
+          let ownerError = null;
+          if (parent) {
+            try {
+              const handle = await frame.frameElement();
+              try {
+                owner = await handle.evaluate(element => {
+                  const rect = element.getBoundingClientRect();
+                  const htmlFrame = element instanceof HTMLIFrameElement ? element : null;
+                  return {
+                    tag: element.tagName.toLowerCase(),
+                    id: element.id || null,
+                    className: String(element.className || '').slice(0, 180) || null,
+                    connected: element.isConnected,
+                    src: element.getAttribute('src'),
+                    srcdocPresent: element.hasAttribute('srcdoc'),
+                    title: element.getAttribute('title'),
+                    sandboxPresent: element.hasAttribute('sandbox'),
+                    sandboxAttribute: element.getAttribute('sandbox'),
+                    sandboxTokens: htmlFrame ? [...htmlFrame.sandbox] : [],
+                    allowScripts: htmlFrame ? htmlFrame.sandbox.contains('allow-scripts') : null,
+                    width: Math.round(rect.width),
+                    height: Math.round(rect.height),
+                    outerHTML: element.outerHTML.slice(0, 1200),
+                  };
+                });
+              } finally {
+                await handle.dispose().catch(() => {});
+              }
+            } catch (error) {
+              ownerError = cleanError(error.message || error);
+            }
+          }
+          return {
+            frameName: frame.name(),
+            frameUrl: frame.url(),
+            parentUrl: parent?.url() || null,
+            isMainFrame: frame === page.mainFrame(),
+            owner,
+            ownerError,
+          };
+        }));
+      diagnostics.blankFrameContextEvidence.push({
+        page: label,
+        message: cleanError(messageText),
+        location,
+        frames: blankFrameEvidence,
+      });
+      const verifiedFrames = blankFrameEvidence.filter(item =>
+        item.isMainFrame === false &&
+        item.owner?.sandboxPresent === true &&
+        item.owner?.allowScripts === false &&
+        item.owner?.srcdocPresent === false &&
+        (item.owner.src === null || item.owner.src === '' || item.owner.src === 'about:blank')
+      );
+      if (verifiedFrames.length) {
         diagnostics.expectedSandboxScriptBlocks.push({
           page: label,
           message: cleanError(messageText),
           location,
-          verifiedFrames: sandboxEvidence,
-          note: 'The exact blocked execution was reported from about:blank and matched a present iframe with an explicit sandbox that omits allow-scripts. The browser correctly enforced the preview isolation boundary; this is not an uncaught page exception or CSP failure.',
+          verifiedFrames,
+          note: 'The message originated from an about:blank child frame whose actual owning iframe carries an explicit sandbox that omits allow-scripts. This is a verified browser-enforced isolation boundary, not a page exception or CSP violation.',
         });
         return;
       }
@@ -657,6 +709,48 @@ function watchPage(page, label, monitoredOrigin = baseUrl.origin) {
       location: location || null,
     });
   });
+  if (label === 'doors98-desktop') {
+    const captureFrame = async (frame, event) => {
+      try {
+        const parent = frame.parentFrame();
+        let owner = null;
+        if (parent) {
+          const handle = await frame.frameElement();
+          try {
+            owner = await handle.evaluate(element => ({
+              tag: element.tagName.toLowerCase(),
+              id: element.id || null,
+              className: String(element.className || '').slice(0, 180) || null,
+              src: element.getAttribute('src'),
+              srcdocPresent: element.hasAttribute('srcdoc'),
+              sandboxPresent: element.hasAttribute('sandbox'),
+              sandboxTokens: element instanceof HTMLIFrameElement ? [...element.sandbox] : [],
+              allowScripts: element instanceof HTMLIFrameElement ? element.sandbox.contains('allow-scripts') : null,
+              outerHTML: element.outerHTML.slice(0, 1200),
+            }));
+          } finally {
+            await handle.dispose().catch(() => {});
+          }
+        }
+        diagnostics.frameLifecycleEvents.push({
+          page: label,
+          event,
+          frameUrl: frame.url(),
+          frameName: frame.name(),
+          parentUrl: parent?.url() || null,
+          isMainFrame: frame === page.mainFrame(),
+          owner,
+        });
+      } catch (error) {
+        diagnostics.frameLifecycleEvents.push({
+          page: label, event, frameUrl: frame.url(),
+          evidenceError: cleanError(error.message || error),
+        });
+      }
+    };
+    page.on('frameattached', frame => { void captureFrame(frame, 'attached'); });
+    page.on('framenavigated', frame => { void captureFrame(frame, 'navigated'); });
+  }
   page.on('pageerror', error => diagnostics.pageErrors.push({ page: label, message: cleanError(error.message || error) }));
   page.on('requestfailed', request => {
     const failure = request.failure()?.errorText || 'request failed';
