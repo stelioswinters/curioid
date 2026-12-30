@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -289,19 +289,62 @@ assert.ok(homepage.includes('Latest Updates'), 'The Latest Updates heading is mi
 assert.match(homepage, /homepage-refinement\.js\?v=[a-f0-9]{16}/, 'Homepage interaction script must have a content-hash URL.');
 await writeFile(homepagePath, homepage, 'utf8');
 
-// Cloudflare Browser Insights/RUM is disabled at the zone. Remove its unused
-// third-party script and beacon origins from every generated response CSP as
-// defense in depth. Keep the existing per-route hashes, nonce requirements,
-// self-origin rules and all other security directives unchanged.
-const headersPath = path.join(dist, '_headers');
-let responseHeaders = await readFile(headersPath, 'utf8');
+// Cloudflare Browser Insights/RUM is disabled at the zone. Its old CSP
+// allowlist was also copied into per-app HTML meta policies, not just _headers.
+// Remove only the known RUM inline-script hash and its two dedicated origins;
+// retain every app hash, nonce, self-origin and unrelated security directive.
+const retiredAnalyticsScriptHash = "'sha256-J6y3x5sLGOlW8cPRlboXoy1W18PRqJJThnvymemVq+Y='";
 const retiredAnalyticsOrigins = [
   'https://static.cloudflareinsights.com',
   'https://cloudflareinsights.com',
 ];
+async function findHtmlFiles(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const absolutePath = path.join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...await findHtmlFiles(absolutePath));
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith('.html')) files.push(absolutePath);
+  }
+  return files;
+}
+const generatedHtmlFiles = await findHtmlFiles(dist);
+let removedAnalyticsMetaHashes = 0;
+let removedAnalyticsMetaOrigins = 0;
+let removedAnalyticsInlineScripts = 0;
+for (const htmlPath of generatedHtmlFiles) {
+  let html = await readFile(htmlPath, 'utf8');
+  const before = html;
+  const hashOccurrences = html.split(retiredAnalyticsScriptHash).length - 1;
+  removedAnalyticsMetaHashes += hashOccurrences;
+  html = html.replaceAll(retiredAnalyticsScriptHash, '');
+  for (const origin of retiredAnalyticsOrigins) {
+    const occurrences = html.split(origin).length - 1;
+    removedAnalyticsMetaOrigins += occurrences;
+    html = html.replaceAll(origin, '');
+  }
+  // Defense in depth: if the exact retired RUM inline script is present in
+  // a static page, remove only that byte-identical block (never generic scripts).
+  html = html.replace(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi, (whole, attributes, body) => {
+    if (/\\bsrc\\s*=/i.test(attributes)) return whole;
+    const hash = createHash('sha256').update(body, 'utf8').digest('base64');
+    if (hash !== retiredAnalyticsScriptHash.slice(8, -1)) return whole;
+    removedAnalyticsInlineScripts += 1;
+    return '';
+  });
+  assert.ok(!html.includes(retiredAnalyticsScriptHash), htmlPath + ': retired RUM hash remains in generated HTML.');
+  for (const origin of retiredAnalyticsOrigins) {
+    assert.ok(!html.includes(origin), htmlPath + ': retired RUM origin remains in generated HTML: ' + origin);
+  }
+  if (html !== before) await writeFile(htmlPath, html, 'utf8');
+}
+
+const headersPath = path.join(dist, '_headers');
+let responseHeaders = await readFile(headersPath, 'utf8');
+responseHeaders = responseHeaders.replaceAll(retiredAnalyticsScriptHash, '');
+for (const origin of retiredAnalyticsOrigins) responseHeaders = responseHeaders.replaceAll(origin, '');
+assert.ok(!responseHeaders.includes(retiredAnalyticsScriptHash), 'Retired RUM hash remains in generated response headers.');
 for (const origin of retiredAnalyticsOrigins) {
-  assert.ok(responseHeaders.includes(origin), 'Expected retired analytics origin is missing from generated response headers: ' + origin);
-  responseHeaders = responseHeaders.replaceAll(origin, '');
   assert.ok(!responseHeaders.includes(origin), 'Retired analytics origin remains in generated response headers: ' + origin);
 }
 const responseCspLines = responseHeaders.split(String.fromCharCode(10)).filter(line =>
@@ -311,6 +354,10 @@ assert.ok(responseCspLines.length > 0, 'Generated response security headers must
 assert.ok(!responseCspLines.some(line => line.includes("'unsafe-inline'")),
   'Generated response CSP must not introduce unsafe-inline.');
 await writeFile(headersPath, responseHeaders, 'utf8');
+console.log('Removed stale Cloudflare RUM policy from ' + generatedHtmlFiles.length +
+  ' HTML pages: ' + removedAnalyticsMetaHashes + ' CSP hashes, ' +
+  removedAnalyticsMetaOrigins + ' CSP origins, ' +
+  removedAnalyticsInlineScripts + ' exact inline script blocks. Strict CSP preserved.');
 
 const workbench = await readFile(workbenchPath, 'utf8');
 assert.ok(workbench.includes('data-daily-spark'), 'Daily Spark was not relocated into Workbench.');
