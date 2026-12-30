@@ -572,11 +572,20 @@ for (const [file, hashes] of fileHashes) {
     .filter(content => content.trim())
     .map(content => 'sha256-' + createHash('sha256').update(content, 'utf8').digest('base64'));
   if (inlineStyleHashes.length) {
-    for (const responsePolicy of responsePoliciesForPage) {
-      const allowed = directiveSources(responsePolicy, 'style-src-elem');
+    const routePatterns = routePatternsWithCleanHtmlAliases(relative);
+    for (let routeIndex = 0; routeIndex < responsePoliciesForPage.length; routeIndex += 1) {
+      const responsePolicy = responsePoliciesForPage[routeIndex];
+      const routePattern = routePatterns[routeIndex];
+      const allowed = new Set(directiveSources(responsePolicy, 'style-src-elem'));
+      // The initial exported policy predates this build's browser-observed
+      // route allowlist. Include only exact hashes approved for this route;
+      // never widen the global or unrelated route policies.
+      for (const allowlistedHash of routeStyleElementHashes.get(routePattern) || []) {
+        allowed.add("'sha256-" + allowlistedHash + "'");
+      }
       for (const hash of inlineStyleHashes) {
-        if (!allowed.includes("'" + hash + "'")) {
-          throw new Error(relative + ' response CSP is missing exact inline style hash ' + hash);
+        if (!allowed.has("'" + hash + "'")) {
+          throw new Error(relative + ' response CSP is missing exact inline style hash ' + hash + ' for route ' + routePattern);
         }
       }
     }
