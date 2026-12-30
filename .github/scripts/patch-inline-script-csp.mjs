@@ -468,6 +468,22 @@ for (const rule of styleAllowlist.rules) {
   allowlistedStyleElementHashes += elementHashes.length;
   allowlistedStyleAttributeHashes += attributeHashes.length;
 }
+const cleanHtmlPolicyPaths = new Set(
+  styleAllowlist.rules
+    .filter(rule => typeof rule?.path === 'string' && rule.path.endsWith('.html'))
+    .map(rule => rule.path),
+);
+
+function routePatternsWithCleanHtmlAliases(relativePath) {
+  const patterns = routePatternsForHtml(relativePath);
+  const normalizedPath = '/' + relativePath.split(path.sep).join('/');
+  if (cleanHtmlPolicyPaths.has(normalizedPath)) {
+    const cleanPath = normalizedPath.slice(0, -'.html'.length);
+    patterns.push(cleanPath, '/curioid' + cleanPath);
+  }
+  return [...new Set(patterns)];
+}
+
 let totalMetaChanges = 0;
 let metaPoliciesUpdated = 0;
 let trustedMetaPolicies = 0;
@@ -491,7 +507,7 @@ for (const [file, hashes] of fileHashes) {
   const localHashes = [...hashes].filter(hash => !observedHashes.includes(hash));
   const metaTokens = [...new Set([...tokens, ...[...hashes].map(hash => "'" + hash + "'")])];
   const includeInsights = relative !== 'doors98-v86-frame.html';
-  const responsePoliciesForPage = routePatternsForHtml(relative)
+  const responsePoliciesForPage = routePatternsWithCleanHtmlAliases(relative)
     .map(route => effectiveEdgePolicyCsp(previousPolicy.rules, route, sourceGlobalCsp));
   const before = fs.readFileSync(file, 'utf8');
   const after = before.replace(/<meta\b[^>]*>/gi, tag => {
@@ -542,7 +558,7 @@ for (const [file, hashes] of fileHashes) {
     .map(tag => decodeHtmlAttribute(tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] || ''))
     .filter(Boolean);
   if (pageMetaPolicies.length) {
-    for (const pattern of routePatternsForHtml(relative)) {
+    for (const pattern of routePatternsWithCleanHtmlAliases(relative)) {
       if (!routeMetaPolicies.has(pattern)) routeMetaPolicies.set(pattern, []);
       routeMetaPolicies.get(pattern).push(...pageMetaPolicies);
       if (!routeHashes.has(pattern)) routeHashes.set(pattern, new Set());
@@ -583,11 +599,35 @@ for (const [file, hashes] of fileHashes) {
   }
 
   if (localHashes.length) {
-    for (const pattern of routePatternsForHtml(relative)) {
+    for (const pattern of routePatternsWithCleanHtmlAliases(relative)) {
       if (!routeHashes.has(pattern)) routeHashes.set(pattern, new Set());
       for (const hash of localHashes) routeHashes.get(pattern).add(hash);
       if (includeInsights) routeInsights.set(pattern, true);
       else if (!routeInsights.has(pattern)) routeInsights.set(pattern, false);
+    }
+  }
+}
+
+// A standalone *.html game document can also be requested through Pages'
+// clean URLs. Its inline-script CSP hashes and meta policy must be copied to
+// both forms, exactly like the route-scoped style hash allowlist above.
+for (const explicitPath of cleanHtmlPolicyPaths) {
+  const cleanPath = explicitPath.slice(0, -'.html'.length);
+  for (const [sourcePattern, cleanPattern] of [
+    [explicitPath, cleanPath],
+    ['/curioid' + explicitPath, '/curioid' + cleanPath],
+  ]) {
+    const sourceHashes = routeHashes.get(sourcePattern) || new Set();
+    const cleanHashes = routeHashes.get(cleanPattern) || new Set();
+    for (const hash of sourceHashes) {
+      if (!cleanHashes.has(hash)) {
+        throw new Error(cleanPattern + ' is missing script hash inherited from ' + sourcePattern + ': ' + hash);
+      }
+    }
+    const sourceMeta = routeMetaPolicies.get(sourcePattern) || [];
+    const cleanMeta = routeMetaPolicies.get(cleanPattern) || [];
+    if (sourceMeta.length !== cleanMeta.length) {
+      throw new Error(cleanPattern + ' does not carry the same embedded meta CSP policies as ' + sourcePattern);
     }
   }
 }
