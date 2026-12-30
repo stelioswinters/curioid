@@ -86,6 +86,7 @@ const checks = [
   "        const malformed = buttons.filter(button => !['true','false'].includes(button.getAttribute('aria-pressed')));",
   "        const ok = Boolean(nav && results && buttons.length === 6 && pressed.length <= 1 && malformed.length === 0);",
   "        return { ok, warning: !ok, detail: buttons.length + ' sidebar intent control(s); ' + pressed.length + ' selected; ' + malformed.length + ' missing valid aria-pressed state; result panel=' + Boolean(results) + '. The current design filters one results panel and does not use anchor scrollspy.' };",
+  "      }, 'Navigation');",
   "      await run('Iframe title and sandbox policy', () => {",
   "        const allFrames = [...document.querySelectorAll('iframe')];",
   "        const cloudflareDetection = [...document.scripts].some(script => {",
