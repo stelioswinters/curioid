@@ -32,7 +32,7 @@ if (!health.includes(correctedMarker)) {
   ].join('\n');
   health = health.slice(0, start) + replacement + health.slice(end);
 }
-const start = health.indexOf('const additionalPlacements', health.indexOf(marker));
+const start = health.indexOf('const virtualIds', health.indexOf(marker));
 const end = health.indexOf("\n      }, 'Catalogue');", start);
 const corrected = health.slice(start, end);
 if (!corrected.includes('warning: effectiveUnique.size !== expected') || !corrected.includes('window.__CURIOID_VIRTUAL_CATALOGUE_IDS__') || corrected.includes('duplicateIds')) {
