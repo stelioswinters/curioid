@@ -69,6 +69,7 @@ jobs:
           grep -Fq 'const trustedScriptOrigins = [];' .github/scripts/patch-inline-script-csp.mjs
           grep -Fq 'const trustedConnectOrigins =' .github/scripts/patch-inline-script-csp.mjs
           grep -Fq 'Retired Cloudflare Insights source remains in final _headers CSP:' .github/scripts/patch-inline-script-csp.mjs
+          node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const s=fs.readFileSync('.github/scripts/patch-inline-script-csp.mjs','utf8'); const script=s.indexOf('const trustedScriptOrigins = []'); const connect=s.indexOf('const trustedConnectOrigins ='); const selftest=s.indexOf('// CURIOID_NO_CLOUDFLARE_RUM_CSP_SELFTEST_V1'); assert.ok(script>=0 && connect>=0 && selftest>=0 && script<selftest && connect<selftest, 'CSP trusted-origin constants must be initialized before the no-RUM self-test.');"
           if grep -Fq 'const includeInsights' .github/scripts/patch-inline-script-csp.mjs; then
             echo "::error::The final CSP resealer still has a broad Insights allowlist switch."
             exit 1
