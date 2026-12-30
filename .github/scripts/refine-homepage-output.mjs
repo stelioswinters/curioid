@@ -139,13 +139,13 @@ if (homepage.includes(oldWorkspaceCount)) {
   assert.ok(homepage.includes(newWorkspaceCount), 'Creative Workspaces total must match its 13 direct and 2 hosted entries.');
 }
 // Developer utilities are specialist tools, not part of the Basic discovery surface.
-const developerUtilitiesHeading = homepage.match(/<section\\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*>/i);
+const developerUtilitiesHeading = homepage.match(/<section\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*>/i);
 assert.ok(developerUtilitiesHeading, 'Developer & Utilities subgroup is missing from the full catalogue.');
-if (!/\\bdata-advanced-section\\b/.test(developerUtilitiesHeading[0])) {
+if (!/\bdata-advanced-section\b/.test(developerUtilitiesHeading[0])) {
   const hiddenDeveloperUtilitiesHeading = developerUtilitiesHeading[0].replace(/>$/, ' data-advanced-section hidden>');
   homepage = homepage.replace(developerUtilitiesHeading[0], hiddenDeveloperUtilitiesHeading);
 } else {
-  assert.ok(/\\bhidden\\b/.test(developerUtilitiesHeading[0]), 'Developer & Utilities must start hidden in Basic mode.');
+  assert.ok(/\bhidden\b/.test(developerUtilitiesHeading[0]), 'Developer & Utilities must start hidden in Basic mode.');
 }
 const oldWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, Personal Workspaces hold project context, and developer tools solve technical jobs. Open Workbench for a guided home for these specialist experiences.';
 const newWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, Personal Workspaces hold project context, and developer tools solve technical jobs. The 3 specialist developer utilities are shown in Expert mode and grouped in Workbench under Developer & Utilities. Doors98 and its Sandbox workspace are included as 2 hosted entries.';
