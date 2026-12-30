@@ -19,7 +19,6 @@ on:
       - '.github/overlays/**'
       - '.github/live-overrides/**'
       - '.github/release-version.txt'
-      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
@@ -542,6 +541,8 @@ jobs:
             excluded=false
             while IFS= read -r excluded_pattern; do
               [[ -n "$excluded_pattern" ]] || continue
+              # Pages path_excludes are glob patterns; unquoted RHS matching is intentional.
+              # shellcheck disable=SC2053
               if [[ "$changed_path" == $excluded_pattern ]]; then
                 excluded=true
                 break
