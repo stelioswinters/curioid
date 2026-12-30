@@ -286,6 +286,26 @@ async function interact(page, popupScreenshotPath, context) {
     if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     return { method: 'canvas-click', ok: true };
   }
+  // Embedded app iframes are the actual first-use surface for several
+  // experiences (including HYPNOGRAFT, Chroma Loom and Spark Palace). Test
+  // their safe controls before treating an optional standalone-tab link as
+  // the app's primary interaction.
+  const embeddedInteraction = await interactInLaunchedApp(page).catch(function (error) {
+    return { method: 'embedded-app-error', ok: false, error: msg(error) };
+  });
+  if (embeddedInteraction && embeddedInteraction.ok) {
+    const after = await inspect(page);
+    return {
+      method: 'embedded-' + embeddedInteraction.method,
+      label: embeddedInteraction.label || '',
+      bodyChars: after.bodyChars,
+      controls: after.controls,
+      bodyChanged: after.bodyPreview !== before.bodyPreview,
+      urlChanged: page.url() !== before.url,
+      controlsChanged: after.controls !== before.controls,
+      ok: true
+    };
+  }
   const links = page.locator('a[href]:visible');
   let chosenLink = null, chosenLabel = '';
   for (let i = 0, n = Math.min(await links.count(), 40); i < n; i++) {
