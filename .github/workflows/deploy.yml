@@ -177,7 +177,7 @@ jobs:
           node ../../.github/scripts/apply-interaction-fixes.mjs dist
 
       - name: Cache Playwright Chromium
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: curioid-playwright-${{ runner.os }}-${{ hashFiles('website/v2/package-lock.json') }}
