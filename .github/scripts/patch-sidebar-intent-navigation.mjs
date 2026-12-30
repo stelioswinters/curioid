@@ -173,12 +173,23 @@ refinement = replaceExactlyOne(
   "showIntentResults(categoryLabels[category]||'EXPERIENCES',matches,category,true);",
   'category-result selection state',
 );
-refinement = replaceExactlyOne(
-  refinement,
-  /if\\(intentInput\\)intentInput\\.value='';\\s*renderIntentCategory\\(button\\.dataset\\.intentCategory\\);/g,
-  "if(intentInput){intentInput.value='';intentInput.dispatchEvent(new Event('input',{bubbles:true}));}\\n  renderIntentCategory(button.dataset.intentCategory);",
-  'clear catalogue search when switching to an intent category',
-);
+if (!refinement.includes('CURIOID_INTENT_SEARCH_CLEAR_ON_CATEGORY_CAPTURE_V1')) {
+  refinement += '\n' + [
+    ';(() => {',
+    "  const marker = 'CURIOID_INTENT_SEARCH_CLEAR_ON_CATEGORY_CAPTURE_V1';",
+    '  if (window[marker]) return;',
+    '  Object.defineProperty(window, marker, { value: true });',
+    "  const clearSearchInput = document.querySelector('#intent-app-search, #sidebar-search, #catalogue-search');",
+    "  document.addEventListener('click', event => {",
+    '    const target = event.target;',
+    "    const button = target && typeof target.closest === 'function' ? target.closest('[data-intent-category]') : null;",
+    '    if (!button || !clearSearchInput || !clearSearchInput.value) return;',
+    "    clearSearchInput.value = '';",
+    "    clearSearchInput.dispatchEvent(new Event('input', { bubbles: true }));",
+    '  }, true);',
+    '})();',
+  ].join('\n') + '\n';
+}
 
 // Keep the new intent search inside Basic mode. The full expert catalogue search
 // remains a separate control and keeps its existing mode-switch behaviour.
