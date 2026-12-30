@@ -86,35 +86,35 @@ const checks = [
   "        const malformed = buttons.filter(button => !['true','false'].includes(button.getAttribute('aria-pressed')));",
   "        const ok = Boolean(nav && results && buttons.length === 6 && pressed.length <= 1 && malformed.length === 0);",
   "        return { ok, warning: !ok, detail: buttons.length + ' sidebar intent control(s); ' + pressed.length + ' selected; ' + malformed.length + ' missing valid aria-pressed state; result panel=' + Boolean(results) + '. The current design filters one results panel and does not use anchor scrollspy.' };",
-      await run('Iframe title and sandbox policy', () => {
-        const allFrames = [...document.querySelectorAll('iframe')];
-        const cloudflareDetection = [...document.scripts].some(script => {
-          const source = script.textContent || '';
-          return source.includes('__CF$cv$params') && /contentDocument|contentWindow/.test(source);
-        });
-        const inertBlankHelpers = cloudflareDetection ? allFrames.filter(frame => {
-          const rect = frame.getBoundingClientRect();
-          const style = getComputedStyle(frame);
-          return !frame.hasAttribute('src') && !frame.hasAttribute('srcdoc') && style.visibility === 'hidden' && style.position === 'absolute' && rect.width <= 1.5 && rect.height <= 1.5;
-        }) : [];
-        const contentFrames = allFrames.filter(frame => !inertBlankHelpers.includes(frame));
-        const untitled = contentFrames.filter(frame => !clampText(frame.title,100));
-        const unsandboxed = contentFrames.filter(frame => !frame.hasAttribute('sandbox'));
-        const opaque = contentFrames.filter(frame => frame.hasAttribute('sandbox') && !frame.sandbox.contains('allow-same-origin'));
-        const ok = untitled.length === 0 && unsandboxed.length === 0;
-        return { ok, warning: !ok, detail: allFrames.length + ' total iframe(s); ' + contentFrames.length + ' content frame(s) reviewed; ' + inertBlankHelpers.length + ' verified hidden Cloudflare JS-detection helper frame(s) excluded by exact blank/1×1/invisible criteria; ' + untitled.length + ' content frames missing accessible titles; ' + unsandboxed.length + ' content frames without a sandbox attribute; ' + opaque.length + ' use an opaque sandbox origin.' };
-      }, 'Security');
-      await run('Same-origin resource compression evidence', () => {
-        const textPath = /\\.(?:html?|css|js|mjs|json|xml|svg|txt|map|webmanifest)$/i;
-        const candidates = performance.getEntriesByType('resource').filter(entry => {
-          try { const url = new URL(entry.name, location.href); return url.origin === location.origin && textPath.test(url.pathname) && Number(entry.encodedBodySize) >= 512 && Number(entry.decodedBodySize) >= 512; } catch { return false; }
-        });
-        const measured = candidates.filter(entry => Number(entry.encodedBodySize) > 0);
-        const compressed = measured.filter(entry => Number(entry.encodedBodySize) < Number(entry.decodedBodySize) * .98);
-        const percentage = measured.length ? Math.round(compressed.length / measured.length * 100) : null;
-        const ok = measured.length > 0 && percentage >= 60;
-        return { ok, warning: !ok, detail: compressed.length + '/' + measured.length + ' same-origin compressible text resource(s) show encoded-size savings' + (percentage === null ? '' : ' (' + percentage + '%)') + '; ' + (candidates.length - measured.length) + ' expose no usable encoded-size timing; excluded images, fonts, media, archives, and pre-compressed binaries. This is a browser timing estimate, not the wire-level compression probe.' };
-      }, 'Performance');
+  "      await run('Iframe title and sandbox policy', () => {",
+  "        const allFrames = [...document.querySelectorAll('iframe')];",
+  "        const cloudflareDetection = [...document.scripts].some(script => {",
+  "          const source = script.textContent || '';",
+  "          return source.includes('__CF$cv$params') && /contentDocument|contentWindow/.test(source);",
+  "        });",
+  "        const inertBlankHelpers = cloudflareDetection ? allFrames.filter(frame => {",
+  "          const rect = frame.getBoundingClientRect();",
+  "          const style = getComputedStyle(frame);",
+  "          return !frame.hasAttribute('src') && !frame.hasAttribute('srcdoc') && style.visibility === 'hidden' && style.position === 'absolute' && rect.width <= 1.5 && rect.height <= 1.5;",
+  "        }) : [];",
+  "        const contentFrames = allFrames.filter(frame => !inertBlankHelpers.includes(frame));",
+  "        const untitled = contentFrames.filter(frame => !clampText(frame.title,100));",
+  "        const unsandboxed = contentFrames.filter(frame => !frame.hasAttribute('sandbox'));",
+  "        const opaque = contentFrames.filter(frame => frame.hasAttribute('sandbox') && !frame.sandbox.contains('allow-same-origin'));",
+  "        const ok = untitled.length === 0 && unsandboxed.length === 0;",
+  "        return { ok, warning: !ok, detail: allFrames.length + ' total iframe(s); ' + contentFrames.length + ' content frame(s) reviewed; ' + inertBlankHelpers.length + ' verified hidden Cloudflare JS-detection helper frame(s) excluded by exact blank/1×1/invisible criteria; ' + untitled.length + ' content frames missing accessible titles; ' + unsandboxed.length + ' content frames without a sandbox attribute; ' + opaque.length + ' use an opaque sandbox origin.' };",
+  "      }, 'Security');",
+  "      await run('Same-origin resource compression evidence', () => {",
+  "        const textPath = /\\.(?:html?|css|js|mjs|json|xml|svg|txt|map|webmanifest)$/i;",
+  "        const candidates = performance.getEntriesByType('resource').filter(entry => {",
+  "          try { const url = new URL(entry.name, location.href); return url.origin === location.origin && textPath.test(url.pathname) && Number(entry.encodedBodySize) >= 512 && Number(entry.decodedBodySize) >= 512; } catch { return false; }",
+  "        });",
+  "        const measured = candidates.filter(entry => Number(entry.encodedBodySize) > 0);",
+  "        const compressed = measured.filter(entry => Number(entry.encodedBodySize) < Number(entry.decodedBodySize) * .98);",
+  "        const percentage = measured.length ? Math.round(compressed.length / measured.length * 100) : null;",
+  "        const ok = measured.length > 0 && percentage >= 60;",
+  "        return { ok, warning: !ok, detail: compressed.length + '/' + measured.length + ' same-origin compressible text resource(s) show encoded-size savings' + (percentage === null ? '' : ' (' + percentage + '%)') + '; ' + (candidates.length - measured.length) + ' expose no usable encoded-size timing; excluded images, fonts, media, archives, and pre-compressed binaries. This is a browser timing estimate, not the wire-level compression probe.' };",
+  "      }, 'Performance');",
 
 health = health.replace(anchor, checks + anchor);
 
