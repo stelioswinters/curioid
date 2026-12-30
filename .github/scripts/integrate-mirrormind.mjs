@@ -62,13 +62,128 @@ let page = source
   .replace(styleMatches[0][0], '<link rel="stylesheet" href="/curioid/mirrormind.css?v=' + version + '">')
   .replace(scriptMatches[0][0], '<script is:inline src="/curioid/mirrormind.js?v=' + version + '" defer></script>');
 page = page.replace('<title>MIRRORMIND · CURIOID</title>', '<title>MIRRORMIND · CURIOID</title>');
-const bodyOpeningTag = page.match(/<body\b[^>]*>/i)?.[0];
-if (!bodyOpeningTag) throw new Error('MIRRORMIND page source has no body element for its main landmark.');
-if (/<main\b/i.test(page)) throw new Error('MIRRORMIND source already has a main landmark; do not generate a nested main element.');
-page = page.replace(bodyOpeningTag,
-  bodyOpeningTag + '\n<main id="mirrormind-main" aria-label="MIRRORMIND experience">\n' +
-  '<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>');
-page = page.replace(/<\/body>/i, '</main>\n</body>');
+const mainOpeningTag = page.match(/<main\b[^>]*>/i)?.[0];
+if (mainOpeningTag) {
+  if (!/<h1\b/i.test(page)) {
+    const accessibleMainTag = /\baria-label\s*=|\baria-labelledby\s*=/.test(mainOpeningTag)
+      ? mainOpeningTag
+      : mainOpeningTag.replace(/>$/, ' aria-label="MIRRORMIND experience">');
+    page = page.replace(mainOpeningTag,
+      accessibleMainTag + '\n<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>');
+  }
+} else {
+  const bodyOpeningTag = page.match(/<body\b[^>]*>/i)?.[0];
+  if (!bodyOpeningTag) throw new Error('MIRRORMIND page source has no body element for its main landmark.');
+  page = page.replace(bodyOpeningTag,
+    bodyOpeningTag + '\n<main id="mirrormind-main" aria-label="MIRRORMIND experience">\n' +
+    '<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>');
+  page = page.replace(/<\/body>/i, '</main>\n</body>');
+}
+function parseHtmlAttributes(openingTag) {
+  const attributes = {};
+  const head = openingTag.match(/^<\s*[a-z][\w:-]*/i)?.[0] || '';
+  const remainder = openingTag.slice(head.length).replace(/\/?>$/, '');
+  const pattern = /([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+  for (const match of remainder.matchAll(pattern)) {
+    attributes[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? '';
+  }
+  return attributes;
+}
+function locatePromptComposer(html) {
+  const voidTags = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
+  const rawTextTags = new Set(['script','style','textarea','title']);
+  const stack = [];
+  let prompt = null;
+  const labels = [];
+  let index = 0;
+  while (index < html.length) {
+    const left = html.indexOf('<', index);
+    if (left < 0) break;
+    if (html.startsWith('<!--', left)) {
+      const commentEnd = html.indexOf('-->', left + 4);
+      index = commentEnd < 0 ? html.length : commentEnd + 3;
+      continue;
+    }
+    let quote = '';
+    let right = left + 1;
+    for (; right < html.length; right++) {
+      const character = html[right];
+      if (quote) {
+        if (character === quote) quote = '';
+      } else if (character === '"' || character === "'") {
+        quote = character;
+      } else if (character === '>') {
+        break;
+      }
+    }
+    if (right >= html.length) break;
+    const token = html.slice(left, right + 1);
+    if (/^<!|^<\?/.test(token)) {
+      index = right + 1;
+      continue;
+    }
+    const closing = token.match(/^<\s*\/\s*([a-z][\w:-]*)/i);
+    if (closing) {
+      const tag = closing[1].toLowerCase();
+      for (let cursor = stack.length - 1; cursor >= 0; cursor--) {
+        if (stack[cursor].tag === tag) {
+          stack.length = cursor;
+          break;
+        }
+      }
+      index = right + 1;
+      continue;
+    }
+    const opening = token.match(/^<\s*([a-z][\w:-]*)/i);
+    if (!opening) {
+      index = right + 1;
+      continue;
+    }
+    const tag = opening[1].toLowerCase();
+    const node = {
+      tag,
+      start: left,
+      end: right + 1,
+      openingTag: token,
+      attrs: parseHtmlAttributes(token),
+      parent: stack.length ? stack[stack.length - 1] : null
+    };
+    if (node.attrs.id === 'promptInput') prompt = node;
+    if (tag === 'label' && node.attrs.for === 'promptInput') labels.push(node);
+    const selfClosing = /\/\s*>$/.test(token) || voidTags.has(tag);
+    if (!selfClosing) stack.push(node);
+    index = right + 1;
+    if (!selfClosing && rawTextTags.has(tag)) {
+      const closePattern = new RegExp('<\\\\/\\\\s*' + tag + '\\\\s*>', 'ig');
+      closePattern.lastIndex = index;
+      const close = closePattern.exec(html);
+      if (close) index = close.index;
+    }
+  }
+  if (!prompt) throw new Error('MIRRORMIND prompt input #promptInput was not found for its accessibility landmark.');
+  const ancestors = node => {
+    const result = [];
+    for (let current = node; current; current = current.parent) result.push(current);
+    return result;
+  };
+  const promptAncestors = ancestors(prompt);
+  const labelAncestors = labels.map(ancestors);
+  const candidates = promptAncestors.filter(node => ['div','form','section','fieldset','footer','article'].includes(node.tag));
+  const commonContainer = candidates.find(node => labelAncestors.every(chain => chain.includes(node))) || candidates[0];
+  if (!commonContainer) throw new Error('Could not locate a semantic container for the MIRRORMIND prompt composer.');
+  return commonContainer;
+}
+const promptContainer = locatePromptComposer(page);
+if (!/\brole\s*=\s*["']region["']/i.test(promptContainer.openingTag)) {
+  const withRole = promptContainer.openingTag.replace(/>$/, ' role="region">');
+  page = page.slice(0, promptContainer.start) + withRole + page.slice(promptContainer.end);
+  promptContainer.openingTag = withRole;
+}
+if (!/\baria-label\s*=/i.test(promptContainer.openingTag) && !/\baria-labelledby\s*=/i.test(promptContainer.openingTag)) {
+  const withLabel = promptContainer.openingTag.replace(/>$/, ' aria-label="MIRRORMIND message composer">');
+  page = page.slice(0, promptContainer.start) + withLabel + page.slice(promptContainer.end);
+  promptContainer.openingTag = withLabel;
+}
 if (!page.includes('<main id="mirrormind-main"') || !page.includes('<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>')) {
   throw new Error('MIRRORMIND main landmark or level-one heading was not generated.');
 }
