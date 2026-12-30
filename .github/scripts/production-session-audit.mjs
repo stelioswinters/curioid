@@ -930,6 +930,8 @@ async function measureRoute(route, viewport, label) {
   await context.close();
 }
 
+let lastInteractionStimulusEvidence = null;
+
 async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = true) {
   const context = await browser.newContext({
     ...browserRequestProfile,
@@ -1019,13 +1021,25 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = tru
     timing: null,
   };
   try {
-    const categoryButtons = page.locator('button[data-intent-category]:visible');
+    const categoryButtons = page.locator('.sidebar-categories .sidebar-category-button[data-intent-category]:visible');
     interactionStimulus.categoryButtonsFound = await categoryButtons.count();
-    if (interactionStimulus.categoryButtonsFound > 0) {
-      await categoryButtons.first().click({ timeout: 5000 });
-      interactionStimulus.attempted.push('click first visible intent category');
-      await page.waitForTimeout(140);
+    if (interactionStimulus.categoryButtonsFound >= 2) {
+      await categoryButtons.nth(0).click({ timeout: 5000 });
+      interactionStimulus.attempted.push('select first sidebar intent');
+      await page.waitForTimeout(120);
+
+      await categoryButtons.nth(1).click({ timeout: 5000 });
+      interactionStimulus.attempted.push('switch to second sidebar intent');
+      await page.waitForTimeout(120);
+
+      const back = page.locator('#intent-search-results .intent-results-back:visible');
+      if (await back.count()) {
+        await back.first().click({ timeout: 5000 });
+        interactionStimulus.attempted.push('return from intent results');
+        await page.waitForTimeout(120);
+      }
     }
+
     const searchControl = page.locator(
       '#intent-app-search:visible, #sidebar-search:visible, #catalogue-search:visible, input[type="search"]:visible, input[aria-label*="search" i]:visible'
     ).first();
@@ -1056,6 +1070,7 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = tru
         : null,
     };
   });
+  lastInteractionStimulusEvidence = interactionStimulus;
   await page.locator('#homepage-settings > summary').click({ timeout: 15000 });
   const modeToggle = page.locator('#homepage-settings-mode-toggle');
   if (await modeToggle.getAttribute('aria-checked') !== 'true') {
@@ -1064,12 +1079,67 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = tru
   await page.waitForFunction(() =>
     document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') === 'true' &&
     document.querySelector('#open-site-control')?.hidden === false, null, { timeout: 10000 });
-  await page.waitForFunction(() =>
-    document.querySelector('script[data-curioid-panel-module]')?.dataset.curioidPanelReady === 'true',
-    null, { timeout: 15000 });
+
+  // Loading is triggered by the actual Control Panel button interaction. Do not
+  // wait for its lazy module before clicking: that reverses the production UX.
+  const panelResponsePromise = page.waitForResponse(response => {
+    try {
+      const url = new URL(response.url());
+      return url.origin === targetBaseUrl.origin && url.pathname.endsWith('/site-control-panel.js');
+    } catch { return false; }
+  }, { timeout: 20000 }).then(async response => {
+    const bytes = await response.body().catch(() => Buffer.alloc(0));
+    const headers = response.headers();
+    const script = await page.locator('script[data-curioid-panel-module]').first().evaluate(node => ({
+      src: node.src, integrity: node.integrity, ready: node.dataset.curioidPanelReady === 'true',
+    })).catch(() => null);
+    return {
+      url: response.url(),
+      status: response.status(),
+      contentType: headers['content-type'] || '',
+      bytes: bytes.length,
+      computedSri: 'sha384-' + createHash('sha384').update(bytes).digest('base64'),
+      script,
+    };
+  }).catch(error => ({ error: cleanError(error.message || error) }));
+
   await page.locator('#open-site-control').click({ timeout: 15000 });
+  await page.waitForFunction(() => {
+    const script = document.querySelector('script[data-curioid-panel-module]');
+    const error = document.querySelector('[data-control-panel-load-error]');
+    return script?.dataset.curioidPanelReady === 'true' || Boolean(error);
+  }, null, { timeout: 30000 });
+
+  const panelLoadEvidence = await panelResponsePromise;
+  const panelModuleState = await page.evaluate(() => {
+    const metadata = document.querySelector('script[data-curioid-panel-bootstrap]');
+    const script = document.querySelector('script[data-curioid-panel-module]');
+    const notice = document.querySelector('[data-control-panel-load-error]');
+    return {
+      metadataSource: metadata?.getAttribute('src') || null,
+      declaredSri: metadata?.dataset.panelSri || null,
+      moduleSource: script?.src || null,
+      moduleIntegrity: script?.integrity || null,
+      moduleReady: script?.dataset.curioidPanelReady === 'true',
+      loadError: notice?.textContent || null,
+      expertMode: document.querySelector('#homepage-settings-mode-toggle')?.getAttribute('aria-checked') || null,
+      buttonVisible: document.querySelector('#open-site-control')?.hidden === false,
+    };
+  });
+  if (!panelModuleState.moduleReady) {
+    throw new Error('Site Control Panel lazy module failed its click-triggered load: ' +
+      JSON.stringify({state:panelModuleState,response:panelLoadEvidence}));
+  }
   const dialog = page.locator('#siteControlCenter[open]');
-  await dialog.waitFor({ state: 'visible', timeout: 10000 });
+  await dialog.waitFor({ state: 'visible', timeout: 10000 }).catch(async error => {
+    const state = await page.evaluate(() => ({
+      dialogExists: Boolean(document.querySelector('#siteControlCenter')),
+      dialogOpen: Boolean(document.querySelector('#siteControlCenter')?.open),
+      buttonError: document.querySelector('[data-control-panel-load-error]')?.textContent || null,
+    }));
+    throw new Error('Site Control Panel module loaded, but the dialog did not open: ' +
+      JSON.stringify({state,response:panelLoadEvidence,cause:cleanError(error.message || error)}));
+  });
   await dialog.locator('[data-control-jump="site-control-diagnostics"]').click({ timeout: 15000 });
   const runButton = dialog.locator('[data-health-run]');
   await runButton.waitFor({ state: 'visible', timeout: 10000 });
@@ -1234,6 +1304,7 @@ try {
     primaryEdgePolicy,
     edgePolicyAlignment,
     health,
+    interactionStimulus: lastInteractionStimulusEvidence,
     wireCompression,
     stillwaterCsp: {
       expectedHashes: stillwaterStyleHashes,
@@ -1261,6 +1332,7 @@ try {
       audits: stillwaterCspAudits,
     },
     diagnostics,
+    interactionStimulus: lastInteractionStimulusEvidence,
     fatalError: cleanError(error.stack || error.message || error),
   };
 } finally {

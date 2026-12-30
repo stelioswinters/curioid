@@ -35,8 +35,8 @@ const replacement = [
   '</style>',
 ].join('\n');
 source = source.replace(originalStyle, replacement);
-const remainingGlobalSelectors = [...source.matchAll(/<style(?:\\s[^>]*)?>([\\s\\S]*?)<\\/style>/gi)]
-  .filter(match => /:global\\(/.test(match[1] || ''));
+const styleBlocks = [...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(match => match[1] || '');
+const remainingGlobalSelectors = styleBlocks.filter(style => style.includes(':global('));
 if (remainingGlobalSelectors.length || !source.includes('<style is:global>') || !source.includes(marker)) {
   throw new Error('Moth Census global stylesheet split did not verify inside style blocks.');
 }
