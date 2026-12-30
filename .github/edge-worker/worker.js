@@ -1,4 +1,5 @@
 const SITE_PREFIX = "/curioid";
+const WORKER_SOURCE_FINGERPRINT = "c0ccce4790a79a486f88a46f903c470533a89992251f3e4d4c93f5938023f75e";
 // The Worker protects the primary custom-domain release, so read both its
 // marker and immutable policy from that same origin and path namespace.
 // Normal same-zone Worker global fetch reaches the configured origin; do not
@@ -179,6 +180,7 @@ async function applyBrowserDocumentNonce(response, request) {
 
 async function applyOriginPolicyFallback(response, failureCode, request) {
   const headers = new Headers(response.headers);
+  headers.set("X-CURIOID-Worker-Source-Fingerprint", WORKER_SOURCE_FINGERPRINT);
   headers.set("X-CURIOID-Edge-Policy", "origin-verified-fallback");
   headers.set("X-CURIOID-Edge-Policy-Mode", "origin-headers");
   headers.set("X-CURIOID-Edge-Failure", failureCode);
@@ -345,6 +347,7 @@ async function loadPolicy(requestUrl, knownIdentity) {
 
 async function applyPolicy(response, pathname, policy, revision, request, originalPathname = pathname) {
   const headers = new Headers(response.headers);
+  headers.set("X-CURIOID-Worker-Source-Fingerprint", WORKER_SOURCE_FINGERPRINT);
   headers.delete("X-CURIOID-Edge-Failure");
   for (const rule of policy.rules) {
     // The static Pages origin is mounted at /, but the custom hostname is
@@ -444,6 +447,7 @@ export default {
           "X-CURIOID-Edge-Policy": "unavailable",
           "X-CURIOID-Edge-Policy-Mode": "unavailable",
           "X-CURIOID-Edge-Failure": failureCode,
+          "X-CURIOID-Worker-Source-Fingerprint": WORKER_SOURCE_FINGERPRINT,
         },
       });
     }
