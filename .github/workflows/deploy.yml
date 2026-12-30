@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -1076,3 +1077,57 @@ jobs:
           node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA" --live
           echo "Verified cache-busted live top-bar order: RANDOM -> ALL -> Settings."
           echo "Live website smoke tests passed at ${site_base}"
+
+      - name: Roll back to the last verified production release if live verification failed
+        if: ${{ failure() && steps.deployment.outcome == 'success' }}
+        timeout-minutes: 12
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -Eeuo pipefail
+          previous_run_id="$(gh run list --repo "$GH_REPO" --workflow deploy.yml --branch main --status success --limit 50 --json databaseId,headSha --jq '[.[] | select(.headSha != env.GITHUB_SHA)][0].databaseId // empty')"
+          [[ -n "$previous_run_id" ]] || {
+            echo "::error::Production verification failed after publish, but no earlier successful Deploy CURIOID run was found for rollback."
+            exit 1
+          }
+          previous_sha="$(gh run view "$previous_run_id" --repo "$GH_REPO" --json headSha --jq '.headSha')"
+          [[ "$previous_sha" =~ ^[a-f0-9]{40,64}$ ]] || {
+            echo "::error::The previous successful deployment has no valid source commit SHA."
+            exit 1
+          }
+          download_dir="$RUNNER_TEMP/curioid-last-good-download"
+          site_dir="$RUNNER_TEMP/curioid-last-good-site"
+          mkdir -p "$download_dir" "$site_dir"
+          gh run download "$previous_run_id" --repo "$GH_REPO" --name github-pages --dir "$download_dir"
+          test -s "$download_dir/artifact.tar" || {
+            echo "::error::The previous successful Pages artifact is missing artifact.tar; refusing an unverified rollback."
+            find "$download_dir" -maxdepth 2 -type f -print
+            exit 1
+          }
+          tar -xf "$download_dir/artifact.tar" -C "$site_dir"
+          marker="$site_dir/curioid-release.json"
+          test -s "$marker" || { echo "::error::Last-good artifact has no release marker."; exit 1; }
+          jq -e --arg sha "$previous_sha" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $sha and (.edgePolicyFingerprint | type == "string" and test("^[a-f0-9]{64}$"))' "$marker" > /dev/null || {
+            echo "::error::Last-good artifact marker does not match the previous successful GitHub deployment."
+            cat "$marker"
+            exit 1
+          }
+          old_fingerprint="$(jq -r '.edgePolicyFingerprint' "$marker")"
+          old_version="$(jq -r '.version' "$marker")"
+          policy="$site_dir/edge-security-policy-$previous_sha-$old_fingerprint.json"
+          test -s "$policy" || { echo "::error::Last-good immutable security policy is missing."; exit 1; }
+          jq -e --arg fp "$old_fingerprint" '.version == 1 and .fingerprint == $fp and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy" > /dev/null || {
+            echo "::error::Last-good immutable policy failed its fingerprint/schema validation."
+            exit 1
+          }
+          manifest="$site_dir/app-thumbnails/manifest.json"
+          jq -e 'type == "array" and length == 58 and ([.[].id] | unique | length == 58)' "$manifest" > /dev/null || {
+            echo "::error::Last-good artifact does not contain exactly 58 unique application entries."
+            exit 1
+          }
+          echo "Validated rollback target: version=$old_version commit=$previous_sha fingerprint=$old_fingerprint (run $previous_run_id)."
+          gh workflow run deploy.yml --repo "$GH_REPO" --ref main --field rollback_artifact_run_id="$previous_run_id" --field rollback_expected_commit="$previous_sha"
+          echo "::error::This release failed post-deployment checks. A guarded rollback workflow_dispatch was queued for the last verified commit $previous_sha."
+
