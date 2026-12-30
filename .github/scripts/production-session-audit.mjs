@@ -582,6 +582,7 @@ const browserRequestProfile = {
 };
 const diagnostics = {
   consoleErrors: [],
+  expectedSandboxScriptBlocks: [],
   pageErrors: [],
   failedRequests: [],
   httpErrors: [],
@@ -620,12 +621,41 @@ async function captureResponseDiagnostics(response) {
 }
 
 function watchPage(page, label, monitoredOrigin = baseUrl.origin) {
-  page.on('console', message => {
+  page.on('console', async message => {
     if (message.type() !== 'error') return;
     const messageText = message.text();
+    const location = message.location();
     const challengeNoise = cloudflareChallengePages.has(label) &&
       /failed to load resource: the server responded with a status of 403|cloudflare.*challenge/i.test(messageText);
-    if (!challengeNoise) diagnostics.consoleErrors.push({ page: label, message: cleanError(messageText) });
+    const exactSandboxDenial = label === 'doors98-desktop' &&
+      /^Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\\.$/i.test(messageText) &&
+      location?.url === 'about:blank';
+    if (!challengeNoise && exactSandboxDenial) {
+      const sandboxEvidence = await page.locator('iframe').evaluateAll(frames => frames.map(frame => ({
+        src: frame.getAttribute('src'),
+        srcdoc: frame.hasAttribute('srcdoc'),
+        sandbox: frame.getAttribute('sandbox'),
+        title: frame.getAttribute('title'),
+        allowScripts: frame.sandbox.contains('allow-scripts'),
+        dimensions: { width: Math.round(frame.getBoundingClientRect().width), height: Math.round(frame.getBoundingClientRect().height) },
+      })).filter(frame => frame.sandbox !== null && !frame.allowScripts &&
+        !frame.srcdoc && (frame.src === null || frame.src === '' || frame.src === 'about:blank')));
+      if (sandboxEvidence.length) {
+        diagnostics.expectedSandboxScriptBlocks.push({
+          page: label,
+          message: cleanError(messageText),
+          location,
+          verifiedFrames: sandboxEvidence,
+          note: 'The exact blocked execution was reported from about:blank and matched a present iframe with an explicit sandbox that omits allow-scripts. The browser correctly enforced the preview isolation boundary; this is not an uncaught page exception or CSP failure.',
+        });
+        return;
+      }
+    }
+    if (!challengeNoise) diagnostics.consoleErrors.push({
+      page: label,
+      message: cleanError(messageText),
+      location: location || null,
+    });
   });
   page.on('pageerror', error => diagnostics.pageErrors.push({ page: label, message: cleanError(error.message || error) }));
   page.on('requestfailed', request => {
