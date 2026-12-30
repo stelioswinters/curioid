@@ -6,16 +6,18 @@ SOURCE_ARCHIVE="$ROOT/CURIOID.zip"
 SITE_ROOT="$ROOT/website/v2"
 
 command -v node >/dev/null 2>&1 || { echo "Node.js is required." >&2; exit 1; }
-node -e 'const [major, minor, patch] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && (minor < 23 || (minor === 23 && patch < 5)))) throw new Error("CURIOID requires Node.js >=22.23.5; found " + process.versions.node);'
+run_logged "Validate the required Node.js runtime" timeout --signal=TERM --kill-after=20s 1m node -e 'const [major, minor, patch] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && (minor < 23 || (minor === 23 && patch < 5)))) throw new Error("CURIOID requires Node.js >=22.23.5; found " + process.versions.node);'
 test -f "$SOURCE_ARCHIVE" || { echo "CURIOID.zip is missing." >&2; exit 1; }
-unzip -tq "$SOURCE_ARCHIVE"
-rm -rf "$ROOT/website"
+
+run_logged "Validate CURIOID source archive (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m unzip -tq "$SOURCE_ARCHIVE"
+run_logged "Remove previous extracted website (2-minute limit)" timeout --signal=TERM --kill-after=20s 2m rm -rf "$ROOT/website"
 mkdir -p "$ROOT/website"
-unzip -q "$SOURCE_ARCHIVE" -d "$ROOT/website"
-node --check "$ROOT/.github/scripts/inspect-spark-palace-source.mjs"
-node "$ROOT/.github/scripts/inspect-spark-palace-source.mjs" "$ROOT/website"
-node --check "$ROOT/.github/scripts/restore-legacy-sidebar-link.mjs"
-node "$ROOT/.github/scripts/restore-legacy-sidebar-link.mjs" "$ROOT/website"
+run_logged "Extract CURIOID website archive (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m unzip -q "$SOURCE_ARCHIVE" -d "$ROOT/website"
+
+run_logged "Check Spark Palace source inspector syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/inspect-spark-palace-source.mjs"
+run_logged "Inspect extracted Spark Palace source (3-minute limit)" timeout --signal=TERM --kill-after=20s 3m node "$ROOT/.github/scripts/inspect-spark-palace-source.mjs" "$ROOT/website"
+run_logged "Check legacy sidebar restore syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/restore-legacy-sidebar-link.mjs"
+run_logged "Restore legacy sidebar link (3-minute limit)" timeout --signal=TERM --kill-after=20s 3m node "$ROOT/.github/scripts/restore-legacy-sidebar-link.mjs" "$ROOT/website"
 
 for required in \
   "$SITE_ROOT/package.json" \
@@ -26,24 +28,25 @@ for required in \
   "$SITE_ROOT/public/games/stillwater.html"; do
   test -f "$required" || { echo "Required CURIOID source is missing: $required" >&2; exit 1; }
 done
+echo "=== PASS: Verify all required CURIOID source inputs ==="
 
-node --check .github/scripts/fix-shared-text-flow.mjs
-node .github/scripts/fix-shared-text-flow.mjs "$ROOT/website"
-node --check .github/scripts/bump-curioid-release.mjs
-node .github/scripts/bump-curioid-release.mjs "$SITE_ROOT"
-node --check .github/scripts/prepare-curioid-build.mjs
-node .github/scripts/prepare-curioid-build.mjs "$SITE_ROOT"
-node --check .github/scripts/apply-live-polish.mjs
-node .github/scripts/apply-live-polish.mjs "$SITE_ROOT"
-node --check .github/scripts/apply-site-control-panel-overlay.mjs
-node .github/scripts/apply-site-control-panel-overlay.mjs "$SITE_ROOT"
-node --check .github/scripts/enhance-health-check.mjs
-node .github/scripts/enhance-health-check.mjs "$SITE_ROOT"
+run_logged "Check shared text-flow patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/fix-shared-text-flow.mjs
+run_logged "Fix shared text flow (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node .github/scripts/fix-shared-text-flow.mjs "$ROOT/website"
+run_logged "Check release-version patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/bump-curioid-release.mjs
+run_logged "Bump CURIOID release version (3-minute limit)" timeout --signal=TERM --kill-after=20s 3m node .github/scripts/bump-curioid-release.mjs "$SITE_ROOT"
+run_logged "Check locked build preparation syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/prepare-curioid-build.mjs
+run_logged "Prepare locked CURIOID build (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node .github/scripts/prepare-curioid-build.mjs "$SITE_ROOT"
+run_logged "Check live polish patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/apply-live-polish.mjs
+run_logged "Apply live polish (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node .github/scripts/apply-live-polish.mjs "$SITE_ROOT"
+run_logged "Check Site Control Panel overlay syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/apply-site-control-panel-overlay.mjs
+run_logged "Apply Site Control Panel overlay (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node .github/scripts/apply-site-control-panel-overlay.mjs "$SITE_ROOT"
+run_logged "Check Health Check enhancement syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/enhance-health-check.mjs
+run_logged "Enhance Health Check (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node .github/scripts/enhance-health-check.mjs "$SITE_ROOT"
 
-node --check "$ROOT/.github/scripts/clean-human-copy.mjs"
-node "$ROOT/.github/scripts/clean-human-copy.mjs" "$ROOT"
-node --check "$ROOT/.github/scripts/audit-source-syntax.mjs"
-node "$ROOT/.github/scripts/audit-source-syntax.mjs" "$ROOT"
+run_logged "Check human-copy cleanup syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/clean-human-copy.mjs"
+run_logged "Clean generated human copy (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node "$ROOT/.github/scripts/clean-human-copy.mjs" "$ROOT"
+run_logged "Check source syntax auditor" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/audit-source-syntax.mjs"
+run_logged "Audit source syntax (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node "$ROOT/.github/scripts/audit-source-syntax.mjs" "$ROOT"
 
 cd "$SITE_ROOT"
 
@@ -51,23 +54,6 @@ cd "$SITE_ROOT"
 # Cloudflare Pages build cache. GitHub Actions uses its own runner-level cache.
 export PLAYWRIGHT_BROWSERS_PATH="$SITE_ROOT/node_modules/.cache/ms-playwright"
 mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
-
-run_logged() {
-  local label="$1"
-  shift
-  local status=0
-  local started="$SECONDS"
-  echo "=== START: $label ==="
-  # Stream output as it happens. Buffering long commands in a temporary file
-  # made Cloudflare Pages builds look frozen and hid which step was running.
-  if "$@" 2>&1; then
-    echo "=== PASS: $label ($((SECONDS - started))s) ==="
-  else
-    status=$?
-    echo "=== FAIL: $label (exit $status; $((SECONDS - started))s) ==="
-  fi
-  return "$status"
-}
 
 install_cached_chromium() {
   local attempt
