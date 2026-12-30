@@ -498,6 +498,53 @@ jobs:
           echo "::error::Cloudflare Pages did not publish the exact primary custom-domain policy for ${EXPECTED_COMMIT}. The canonical hostname was not updated."
           exit 1
 
+      - name: Preflight the live edge Worker before publishing Pages
+        timeout-minutes: 3
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+          EXPECTED_EDGE_POLICY_FINGERPRINT: ${{ needs.build.outputs.primary_edge_policy_fingerprint }}
+        run: |
+          set -Eeuo pipefail
+          header_file="$(mktemp)"
+          body_file="$(mktemp)"
+          trap 'rm -f "$header_file" "$body_file"' EXIT
+          browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          canonical_url='https://stelioswinters.com/curioid/'
+          live_revision=""
+          live_fingerprint=""
+          live_policy=""
+          status=""
+          for attempt in 1 2 3 4 5; do
+            status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --dump-header "$header_file" --output "$body_file" --write-out '%{http_code}' "$canonical_url" || true)"
+            live_revision="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            live_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            live_policy="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            if [[ "$status" == "200" && "$live_revision" == "$EXPECTED_COMMIT" && "$live_fingerprint" == "$EXPECTED_EDGE_POLICY_FINGERPRINT" && "$live_policy" == "v1" ]]; then
+              echo "PASS: the already-live edge Worker is serving the candidate release commit and exact CSP fingerprint."
+              break
+            fi
+            if (( attempt < 5 )); then
+              echo "Waiting for the release-aware Worker to observe the candidate Pages marker (attempt $attempt/5; HTTP $status; revision=$live_revision; fingerprint=$live_fingerprint)."
+              sleep 2
+            fi
+          done
+          if [[ "$status" != "200" || "$live_revision" != "$EXPECTED_COMMIT" || "$live_fingerprint" != "$EXPECTED_EDGE_POLICY_FINGERPRINT" || "$live_policy" != "v1" ]]; then
+            echo "::error::The live edge Worker is not applying the exact candidate release. Pages publication is blocked to prevent a stale or mismatched CSP policy from reaching visitors."
+            echo "Expected commit/fingerprint: $EXPECTED_COMMIT / $EXPECTED_EDGE_POLICY_FINGERPRINT"
+            echo "Observed HTTP/policy/revision/fingerprint: $status / $live_policy / $live_revision / $live_fingerprint"
+            sed -n '1,30p' "$header_file" || true
+            head -c 1200 "$body_file" || true
+            exit 1
+          fi
+          for header in strict-transport-security x-content-type-options x-frame-options referrer-policy permissions-policy content-security-policy; do
+            if ! grep -Eiq "^$header:[[:space:]]*[^[:space:]]" "$header_file"; then
+              echo "::error::The existing production Worker is missing required security header: $header. Pages publication is blocked."
+              exit 1
+            fi
+          done
+          echo "Verified current production Worker policy, commit, fingerprint and mandatory security headers before Pages publication."
+
       - name: Publish website
         id: deployment
         uses: actions/deploy-pages@v5
