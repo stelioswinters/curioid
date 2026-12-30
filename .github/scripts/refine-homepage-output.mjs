@@ -123,32 +123,29 @@ assert.ok(!homepage.includes(oldIntentGuide), 'The first-visit guide contains ob
 // Keep catalogue totals honest: 57 standalone catalogue applications plus the
 // Sandbox workspace hosted by Doors98; Creative Workspaces includes 13 direct
 // cards and the two hosted entries (Doors98 + Sandbox).
-const oldCollectionTotal = '<span>58 PRIMARY EXPERIENCES / 15 STUDIO MODES</span>';
-const newCollectionTotal = '<span>57 STANDALONE APPS / 1 HOSTED WORKSPACE / 15 STUDIO MODES</span>';
-if (homepage.includes(oldCollectionTotal)) {
-  homepage = homepage.replace(oldCollectionTotal, newCollectionTotal);
-} else {
-  assert.ok(homepage.includes(newCollectionTotal), 'The catalogue total must be the current standalone/hosted breakdown.');
+const canonicalCollectionTotal = '<span>58 PRIMARY EXPERIENCES / 15 STUDIO MODES</span>';
+const previousCollectionTotal = '<span>57 STANDALONE APPS / 1 HOSTED WORKSPACE / 15 STUDIO MODES</span>';
+if (homepage.includes(previousCollectionTotal)) {
+  homepage = homepage.replace(previousCollectionTotal, canonicalCollectionTotal);
 }
-const oldWorkspaceCount = '<span>14 EXPERIENCES</span>';
-const newWorkspaceCount = '<span>15 TOTAL · 10 CORE + 3 EXPERT + 2 HOSTED</span>';
-if (homepage.includes(oldWorkspaceCount)) {
-  assert.equal(homepage.split(oldWorkspaceCount).length - 1, 1, 'Creative Workspaces count must have one clear insertion point.');
-  homepage = homepage.replace(oldWorkspaceCount, newWorkspaceCount);
-} else {
-  assert.ok(homepage.includes(newWorkspaceCount), 'Creative Workspaces total must explain 10 core, 3 expert and 2 hosted entries.');
+assert.ok(homepage.includes(canonicalCollectionTotal), 'The catalogue total must remain 58 primary experiences and 15 studio modes.');
+
+const canonicalWorkspaceCount = '<span>14 EXPERIENCES</span>';
+const previousWorkspaceCount = '<span>15 TOTAL · 10 CORE + 3 EXPERT + 2 HOSTED</span>';
+if (homepage.includes(previousWorkspaceCount)) {
+  homepage = homepage.replace(previousWorkspaceCount, canonicalWorkspaceCount);
 }
-// Developer utilities are specialist tools, not part of the Basic discovery surface.
-const developerUtilitiesHeading = homepage.match(/<section\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*>/i);
-assert.ok(developerUtilitiesHeading, 'Developer & Utilities subgroup is missing from the full catalogue.');
-if (!/\bdata-advanced-section\b/.test(developerUtilitiesHeading[0])) {
-  const hiddenDeveloperUtilitiesHeading = developerUtilitiesHeading[0].replace(/>$/, ' data-advanced-section hidden>');
-  homepage = homepage.replace(developerUtilitiesHeading[0], hiddenDeveloperUtilitiesHeading);
-} else {
-  assert.ok(/\bhidden\b/.test(developerUtilitiesHeading[0]), 'Developer & Utilities must start hidden in Basic mode.');
+assert.ok(homepage.includes(canonicalWorkspaceCount), 'Creative Workspaces must report its 14 unique experiences.');
+
+// The top collection shortcut and expanded collection must agree.
+const previousWorkspaceShortcut = homepage.match(/(Creative Workspaces[\\s\\S]{0,180}?<(?:span|strong|b|small)\\b[^>]*>)15(<\\/(?:span|strong|b|small)>)/i);
+if (previousWorkspaceShortcut) {
+  homepage = homepage.replace(previousWorkspaceShortcut[0], previousWorkspaceShortcut[1] + '14' + previousWorkspaceShortcut[2]);
 }
+assert.ok(/Creative Workspaces[\\s\\S]{0,180}?<(?:span|strong|b|small)\\b[^>]*>14<\\/(?:span|strong|b|small)>/i.test(homepage),
+  'Creative Workspaces shortcut must agree with the 14-entry expanded collection.');
 const oldWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, Personal Workspaces hold project context, and developer tools solve technical jobs. Open Workbench for a guided home for these specialist experiences.';
-const newWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, Personal Workspaces hold project context, and developer tools solve technical jobs. The 3 specialist developer utilities are shown in Expert mode and grouped in Workbench under Developer & Utilities. Doors98 and its Sandbox workspace are included as 2 hosted entries.';
+const newWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, and Personal Workspaces hold project context. Specialist Developer & Utilities are grouped in Workbench and appear in Expert mode. Hosted tools stay with their environment instead of appearing as duplicate standalone cards.';
 if (homepage.includes(oldWorkspaceDescription)) {
   homepage = homepage.replace(oldWorkspaceDescription, newWorkspaceDescription);
 } else {
@@ -211,8 +208,10 @@ assert.ok(homepage.includes('class="hero-strange-word"') && (homepage.match(/cla
 assert.ok(homepage.includes('data-intent-category="work"'), "WORK category was not generated.");
 assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads assurance is missing.');
 assert.ok(homepage.includes('id="all-experiences"'), 'The top-bar ALL experiences shortcut is missing.');
-assert.ok(homepage.includes('57 STANDALONE APPS / 1 HOSTED WORKSPACE / 15 STUDIO MODES'), 'The catalogue standalone/hosted total is inconsistent.');
-assert.ok(homepage.includes('15 TOTAL · 10 CORE + 3 EXPERT + 2 HOSTED'), 'Creative Workspaces count must distinguish core, expert and hosted entries.');
+assert.ok(homepage.includes('58 PRIMARY EXPERIENCES / 15 STUDIO MODES'), 'The primary catalogue total must remain 58 experiences.');
+assert.ok(homepage.includes('14 EXPERIENCES'), 'Creative Workspaces must retain the 14-entry total.');
+assert.ok(/Creative Workspaces[\\s\\S]{0,180}?<(?:span|strong|b|small)\\b[^>]*>14<\\/(?:span|strong|b|small)>/i.test(homepage),
+  'Creative Workspaces shortcut and expanded counts must agree.');
 assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant featured instruction is still present.');
 
 // Merge the repeated five-story trail into its richer Expert-only spotlight.
