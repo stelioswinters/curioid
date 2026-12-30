@@ -11,13 +11,42 @@ if (health.includes(marker)) {
   console.log('Health Check already audits the single-sidebar discovery model.');
   process.exit(0);
 }
-function replacePatternOnce(source, pattern, replacement, label) {
-  const matches = [...source.matchAll(new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g'))];
-  if (matches.length !== 1) throw new Error(label + ': expected one block, found ' + matches.length);
-  return source.replace(pattern, replacement);
+
+function removeOptionalCheck(label) {
+  const pattern = new RegExp(
+    "      await run\\('" + label + "', \\(\\) => \\{[\\s\\S]*?\\n      \\}, '(?:Catalogue|Navigation)'\\);",
+    'g'
+  );
+  const matches = [...health.matchAll(pattern)];
+  if (matches.length > 1) {
+    throw new Error(label + ': expected at most one legacy check, found ' + matches.length);
+  }
+  if (matches.length === 1) health = health.replace(pattern, '');
 }
 
-const intentBlock = [
+for (const label of [
+  'Intent category coverage',
+  'Sidebar category destination coverage',
+  'Sidebar scroll synchronization',
+]) removeOptionalCheck(label);
+
+// Older Health Check builds may still contain the retired selectors in
+// secondary checks. Repoint those selectors to the current single-sidebar UI.
+health = health
+  .replaceAll('.intent-grid [data-intent-category="listen"]',
+    '.sidebar-categories .sidebar-category-button[data-intent-category="listen"]')
+  .replaceAll('.intent-grid [data-intent-category]',
+    '.sidebar-categories .sidebar-category-button[data-intent-category]')
+  .replaceAll('.sidebar-categories a[href^="#category-"]',
+    '.sidebar-categories .sidebar-category-button[data-intent-category]');
+
+// Inject current checks at a stable accessibility-check anchor. This anchor is
+// inserted by enhance-health-check.mjs and does not depend on old category code.
+const anchor = "      await run('Positive tabindex sequence', () => {";
+if (health.split(anchor).length !== 2) {
+  throw new Error('Stable Health Check insertion anchor must be unique; found ' + (health.split(anchor).length - 1));
+}
+const checks = [
   "      /* " + marker + " */",
   "      await run('Intent category coverage', () => {",
   "        const buttons = [...document.querySelectorAll('.sidebar-categories .sidebar-category-button[data-intent-category]')];",
@@ -28,21 +57,7 @@ const intentBlock = [
   "        const counts = buttons.map(button => button.dataset.intentCategory + ':' + (button.querySelector('.intent-card-count')?.textContent?.trim() || 'missing'));",
   "        const ok = buttons.length === 6 && missing.length === 0 && empty.length === 0 && new Set(ids).size === 6;",
   "        return { ok, warning: !ok, detail: buttons.length + ' sidebar intent button(s); ' + counts.join(' · ') + '; missing=' + (missing.join(', ') || 'none') + '; empty=' + (empty.join(', ') || 'none') + '. Cross-list placements are counted independently.' };",
-  "      }, 'Catalogue');"
-].join('\n');
-health = replacePatternOnce(
-  health,
-  /      await run\('Intent category coverage', \(\) => \{[\s\S]*?\n      \}, 'Catalogue'\);/,
-  intentBlock,
-  'Intent category coverage'
-);
-
-const oldListen = "const button = document.querySelector('.intent-grid [data-intent-category=\"listen\"]');";
-const newListen = "const button = document.querySelector('.sidebar-categories .sidebar-category-button[data-intent-category=\"listen\"]');";
-if (health.split(oldListen).length !== 2) throw new Error('LISTEN breadth selector must exist exactly once.');
-health = health.replace(oldListen, newListen);
-
-const destinationBlock = [
+  "      }, 'Catalogue');",
   "      await run('Sidebar discovery destination coverage', () => {",
   "        const nav = document.querySelector('.sidebar-categories');",
   "        const buttons = [...(nav?.querySelectorAll('.sidebar-category-button[data-intent-category]') || [])];",
@@ -52,16 +67,7 @@ const destinationBlock = [
   "        const ids = buttons.map(button => button.dataset.intentCategory);",
   "        const ok = Boolean(nav && search instanceof HTMLInputElement && search.getAttribute('autocomplete') === 'off' && search.getAttribute('aria-controls') === 'intent-search-results' && !search.hasAttribute('aria-expanded') && results && results.id === search.getAttribute('aria-controls') && buttons.length === 6 && ids.every((id,index) => id === expected[index]));",
   "        return { ok, warning: !ok, detail: buttons.length + ' sidebar category button(s); search=' + Boolean(search) + '; autocomplete=' + (search?.getAttribute('autocomplete') || 'missing') + '; shared results host=' + Boolean(results) + '; valid six-category order=' + ok + '. Category buttons filter this one results surface; they do not navigate to removed anchor sections.' };",
-  "      }, 'Navigation');"
-].join('\n');
-health = replacePatternOnce(
-  health,
-  /      await run\('Sidebar category destination coverage', \(\) => \{[\s\S]*?\n      \}, 'Navigation'\);/,
-  destinationBlock,
-  'Sidebar category destination coverage'
-);
-
-const syncBlock = [
+  "      }, 'Navigation');",
   "      await run('Sidebar intent state and results synchronization', () => {",
   "        const nav = document.querySelector('.sidebar-categories');",
   "        const buttons = [...(nav?.querySelectorAll('.sidebar-category-button[data-intent-category]') || [])];",
@@ -70,22 +76,16 @@ const syncBlock = [
   "        const malformed = buttons.filter(button => !['true','false'].includes(button.getAttribute('aria-pressed')));",
   "        const ok = Boolean(nav && results && buttons.length === 6 && pressed.length <= 1 && malformed.length === 0);",
   "        return { ok, warning: !ok, detail: buttons.length + ' sidebar intent control(s); ' + pressed.length + ' selected; ' + malformed.length + ' missing valid aria-pressed state; result panel=' + Boolean(results) + '. The current design filters one results panel and does not use anchor scrollspy.' };",
-  "      }, 'Navigation');"
+  "      }, 'Navigation');",
+  ""
 ].join('\n');
-health = replacePatternOnce(
-  health,
-  /      await run\('Sidebar scroll synchronization', \(\) => \{[\s\S]*?\n      \}, 'Navigation'\);/,
-  syncBlock,
-  'Sidebar scroll synchronization'
-);
+health = health.replace(anchor, checks + anchor);
 
-if (health.includes('.intent-grid [data-intent-category]') ||
-    health.includes('.sidebar-categories a[href^="#category-"]') ||
-    health.includes('__CURIOID_NAV_SCROLLSPY__')) {
-  throw new Error('Retired intent-grid/anchor-scrollspy Health Check selectors remain.');
-}
-if (!health.includes(marker) || !health.includes('Sidebar intent state and results synchronization')) {
-  throw new Error('Updated sidebar Health Check markers are missing.');
+if (!health.includes(marker) ||
+    !health.includes('Sidebar intent state and results synchronization') ||
+    health.includes('__CURIOID_NAV_SCROLLSPY__') ||
+    health.includes('.sidebar-categories a[href^="#category-"]')) {
+  throw new Error('Updated sidebar Health Check checks did not verify.');
 }
 fs.writeFileSync(healthPath, health, 'utf8');
-console.log('Health Check now validates the six sidebar buttons, shared search/results relationship and aria-pressed state; obsolete grid/anchor scrollspy checks removed.');
+console.log('Health Check now validates the six sidebar buttons, shared search/results relationship and aria-pressed state; legacy category checks are removed only when present.');
