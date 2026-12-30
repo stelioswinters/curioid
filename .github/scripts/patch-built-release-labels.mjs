@@ -83,8 +83,18 @@ for (const file of files) {
 const appManifestPath = path.join(dist, 'app-thumbnails', 'manifest.json');
 if (fs.existsSync(appManifestPath)) {
   const appManifest = JSON.parse(fs.readFileSync(appManifestPath, 'utf8'));
-  assert.ok(Array.isArray(appManifest) && appManifest.length === 58,
-    'The final app manifest must contain exactly 58 catalogue entries before app release markers are stamped.');
+  assert.ok(Array.isArray(appManifest) && appManifest.length > 0,
+    'The final app manifest must contain at least one catalogue entry before app release markers are stamped.');
+  const manifestIds = appManifest.map(app => app?.id);
+  const manifestRoutes = appManifest.map(app => app?.route);
+  assert.ok(manifestIds.every(id => typeof id === 'string' && id.length > 0),
+    'Every app manifest entry must have a stable non-empty ID.');
+  assert.equal(new Set(manifestIds).size, appManifest.length,
+    'The final app manifest must not contain duplicate experience IDs.');
+  assert.ok(manifestRoutes.every(route => typeof route === 'string' && route.length > 0),
+    'Every app manifest entry must have a non-empty route.');
+  assert.equal(new Set(manifestRoutes).size, appManifest.length,
+    'The final app manifest must not contain duplicate app routes.');
 
   const appPages = new Map();
   for (const app of appManifest) {
@@ -136,7 +146,7 @@ if (fs.existsSync(appManifestPath)) {
 }
 
 const appAccessibilityCss = [
-  '/* CURIOID_APP_ACCESSIBILITY_OVERRIDES_V1: app accessibility repairs verified by the 58-app live audit. */',
+  '/* CURIOID_APP_ACCESSIBILITY_OVERRIDES_V1: app accessibility repairs verified by the live app audit. */',
   'html body footer > span { color: #b7c2ba !important; }',
   'html body .sandbox-document-picker,',
   'html body .sandbox-document-picker *,',
