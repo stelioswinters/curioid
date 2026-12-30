@@ -289,6 +289,26 @@ assert.ok(homepage.includes('Latest Updates'), 'The Latest Updates heading is mi
 assert.match(homepage, /homepage-refinement\.js\?v=[a-f0-9]{16}/, 'Homepage interaction script must have a content-hash URL.');
 await writeFile(homepagePath, homepage, 'utf8');
 
+// Cloudflare Browser Insights/RUM is disabled at the zone. Remove its unused
+// third-party script and beacon origins from every generated response CSP as
+// defense in depth. Keep the existing per-route hashes, nonce requirements,
+// self-origin rules and all other security directives unchanged.
+const headersPath = path.join(dist, '_headers');
+let responseHeaders = await readFile(headersPath, 'utf8');
+const retiredAnalyticsOrigins = [
+  'https://static.cloudflareinsights.com',
+  'https://cloudflareinsights.com',
+];
+for (const origin of retiredAnalyticsOrigins) {
+  assert.ok(responseHeaders.includes(origin), 'Expected retired analytics origin is missing from generated response headers: ' + origin);
+  responseHeaders = responseHeaders.replaceAll(origin, '');
+}
+assert.ok(!/https:\/\/static\\.cloudflareinsights\\.com|https:\/\/cloudflareinsights\\.com/.test(responseHeaders),
+  'Retired Cloudflare analytics origins remain in generated response security headers.');
+assert.ok(!/Content-Security-Policy:[^\\n]*unsafe-inline/i.test(responseHeaders),
+  'Generated response CSP must not introduce unsafe-inline.');
+await writeFile(headersPath, responseHeaders, 'utf8');
+
 const workbench = await readFile(workbenchPath, 'utf8');
 assert.ok(workbench.includes('data-daily-spark'), 'Daily Spark was not relocated into Workbench.');
 
