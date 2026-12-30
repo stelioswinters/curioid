@@ -317,6 +317,10 @@ jobs:
           node ../../.github/scripts/audit-source-syntax.mjs dist
           node --check ../../.github/scripts/patch-service-worker-cache.mjs
           node ../../.github/scripts/patch-service-worker-cache.mjs dist
+          node --check ../../.github/scripts/patch-sidebar-health-diagnostics.mjs
+          node ../../.github/scripts/patch-sidebar-health-diagnostics.mjs dist
+          node --check ../../.github/scripts/patch-live-health-check-report.mjs
+          node ../../.github/scripts/patch-live-health-check-report.mjs dist
           node --check dist/service-worker-current.js
           node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 
