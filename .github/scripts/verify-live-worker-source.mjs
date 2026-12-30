@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const sourcePath = path.resolve(process.argv[2] || '.github/edge-worker/worker.js');
+const base = new URL(process.argv[3] || 'https://stelioswinters.com/curioid/');
+assert.equal(base.protocol, 'https:', 'Canonical Worker verification requires HTTPS.');
+assert.equal(base.hostname, 'stelioswinters.com', 'Worker drift verification must target the canonical production hostname.');
+assert.ok(base.pathname === '/curioid' || base.pathname.startsWith('/curioid/'),
+  'Worker drift verification must stay inside the canonical /curioid/ mount.');
+
+const source = fs.readFileSync(sourcePath, 'utf8');
+const declaration = source.match(/^const WORKER_SOURCE_FINGERPRINT = "([a-f0-9]{64})";\r?$/m);
+assert.ok(declaration, 'Approved Worker source does not declare a SHA-256 source fingerprint.');
+const normalizedSource = source.replace(/^const WORKER_SOURCE_FINGERPRINT = "[a-f0-9]{64}";\r?\n/m, '');
+const expectedFingerprint = createHash('sha256').update(normalizedSource, 'utf8').digest('hex');
+assert.equal(declaration[1], expectedFingerprint,
+  'Worker source fingerprint constant does not match the reviewed GitHub source bytes.');
+assert.ok(source.includes('const PRIMARY_SITE_ORIGIN = "https://stelioswinters.com";'),
+  'Worker release marker origin is not the canonical production hostname.');
+assert.ok(source.includes('const RELEASE_PATH = "/curioid/curioid-release.json";'),
+  'Worker release marker path is not canonical.');
+assert.ok(source.includes('const POLICY_PATH_PREFIX = "/curioid/edge-security-policy-";'),
+  'Worker immutable policy path is not canonical.');
+assert.ok(!source.includes('curioid.pages.dev'),
+  'Worker source must not depend on the auxiliary Pages alias.');
+
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'curioid-worker-drift-'));
+const headersPath = path.join(temp, 'response.headers');
+const markerPath = path.join(temp, 'release.json');
+try {
+  const responseUrl = new URL('./', base);
+  const status = execFileSync('curl', [
+    '--location', '--silent', '--show-error',
+    '--connect-timeout', '10', '--max-time', '25',
+    '--retry', '2', '--retry-all-errors', '--retry-delay', '1',
+    '--proto', '=https', '--proto-redir', '=https',
+    '--user-agent', 'CURIOID-Worker-Drift-Monitor/1.0',
+    '--header', 'Accept: text/html,application/xhtml+xml,*/*',
+    '--header', 'Cache-Control: no-cache', '--header', 'Pragma: no-cache',
+    '--dump-header', headersPath, '--output', '/dev/null',
+    '--write-out', '%{http_code}', responseUrl.href + '?workerDriftProbe=' + Date.now(),
+  ], { encoding: 'utf8', timeout: 90000 }).trim();
+  assert.equal(status, '200', 'Canonical production homepage returned HTTP ' + status + '.');
+
+  execFileSync('curl', [
+    '--fail', '--location', '--silent', '--show-error',
+    '--connect-timeout', '10', '--max-time', '25',
+    '--retry', '2', '--retry-all-errors', '--retry-delay', '1',
+    '--proto', '=https', '--proto-redir', '=https',
+    '--user-agent', 'CURIOID-Worker-Drift-Monitor/1.0',
+    '--header', 'Accept: application/json', '--header', 'Cache-Control: no-cache',
+    '--output', markerPath, new URL('curioid-release.json', base).href + '?workerDriftProbe=' + Date.now(),
+  ], { encoding: 'utf8', timeout: 90000 });
+
+  const blocks = fs.readFileSync(headersPath, 'utf8').split(/\r?\n\r?\n/).filter(Boolean);
+  const finalHeaders = blocks.length ? blocks[blocks.length - 1] : '';
+  const headers = new Map();
+  for (const line of finalHeaders.split(/\r?\n/).slice(1)) {
+    const index = line.indexOf(':');
+    if (index > 0) headers.set(line.slice(0, index).trim().toLowerCase(), line.slice(index + 1).trim());
+  }
+  const liveFingerprint = (headers.get('x-curioid-worker-source-fingerprint') || '').toLowerCase();
+  assert.match(liveFingerprint, /^[a-f0-9]{64}$/,
+    'Live Worker did not expose a valid source fingerprint header; deployed source may be stale.');
+  assert.equal(liveFingerprint, expectedFingerprint,
+    'Live Cloudflare Worker source fingerprint differs from the approved GitHub Worker source.');
+
+  const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
+  assert.equal(marker.site, 'CURIOID', 'Canonical release marker site is invalid.');
+  assert.equal(marker.branch, 'main', 'Canonical release marker branch is invalid.');
+  assert.equal(marker.environment, 'production', 'Canonical release marker environment is invalid.');
+  assert.match(marker.commit || '', /^[a-f0-9]{40,64}$/i, 'Canonical release marker commit is invalid.');
+  assert.match(marker.edgePolicyFingerprint || '', /^[a-f0-9]{64}$/i, 'Canonical release marker CSP fingerprint is invalid.');
+
+  assert.equal((headers.get('x-curioid-edge-policy') || '').toLowerCase(), 'v1',
+    'Live Worker did not apply the versioned production security policy.');
+  assert.equal((headers.get('x-curioid-edge-policy-mode') || '').toLowerCase(), 'release-policy',
+    'Live Worker is not serving the verified release-policy mode.');
+  assert.equal((headers.get('x-curioid-edge-policy-revision') || '').toLowerCase(), marker.commit.toLowerCase(),
+    'Live Worker release revision differs from the canonical release marker.');
+  assert.equal((headers.get('x-curioid-edge-policy-fingerprint') || '').toLowerCase(), marker.edgePolicyFingerprint.toLowerCase(),
+    'Live Worker CSP fingerprint differs from the canonical release marker.');
+
+  const csp = headers.get('content-security-policy') || '';
+  assert.ok(csp, 'Canonical response has no Content-Security-Policy header.');
+  assert.ok(!/(?:script-src(?:-elem)?|style-src(?:-elem|-attr)?)[^;]*'unsafe-inline'/i.test(csp),
+    'Canonical response CSP contains unsafe-inline.');
+
+  console.log('Worker drift check passed: live source fingerprint=' + expectedFingerprint +
+    '; release=' + marker.commit + '; CSP=' + marker.edgePolicyFingerprint + '.');
+} finally {
+  fs.rmSync(temp, { recursive: true, force: true });
+}
