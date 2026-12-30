@@ -1,6 +1,14 @@
 name: CURIOID Pages Build and QA
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CURIOID.zip'
+      - '.github/scripts/**'
+      - '.github/fast-patch/**'
+      - '.github/edge-worker/**'
+      - '.github/workflows/pages-direct-release.yml'
   workflow_dispatch:
 
 permissions:
@@ -28,6 +36,10 @@ jobs:
           cache-dependency-path: CURIOID.zip
 
       - name: Build the Cloudflare Pages root output
+        env:
+          CF_PAGES: "0"
+          CF_PAGES_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CF_PAGES_BRANCH: ${{ github.head_ref || github.ref_name }}
         run: bash .github/scripts/build-curioid-pages.sh
 
       - name: Verify final artifact integrity
