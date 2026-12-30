@@ -69,7 +69,7 @@ jobs:
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-production-browser/package.json
-          CURIOID_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha || (github.event_name == 'workflow_dispatch' && github.sha || '') }}
+          CURIOID_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha || '' }}
           CURIOID_REPORT_DIR: production-session-report
           CURIOID_RELEASE_WAIT_MS: '1200000'
         run: |
