@@ -198,17 +198,17 @@ assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant 
 
 // Merge the repeated five-story trail into its richer Expert-only spotlight.
 // Keep the factual fiction/local-storage note from the shorter duplicate.
-const duplicateStoryTrails = homepage.match(/<section\\b(?=[^>]*class="[^"]*\\bbasic-story-trail\\b[^"]*")[^>]*>[\\s\\S]*?<\\/section>/gi) || [];
+const duplicateStoryTrails = homepage.match(/<section\b(?=[^>]*class="[^"]*\bbasic-story-trail\b[^"]*")[^>]*>[\s\S]*?<\/section>/gi) || [];
 if (duplicateStoryTrails.length === 1) {
   homepage = homepage.replace(duplicateStoryTrails[0], '');
 } else if (duplicateStoryTrails.length > 1 || homepage.includes('basic-story-trail')) {
   throw new Error('Expected exactly one duplicate basic story trail to consolidate; found ' + duplicateStoryTrails.length + '.');
 }
-const storiesSpotlight = homepage.match(/<section\\b(?=[^>]*class="[^"]*\\bstories-spotlight\\b[^"]*")[^>]*>[\\s\\S]*?<\\/section>/i);
+const storiesSpotlight = homepage.match(/<section\b(?=[^>]*class="[^"]*\bstories-spotlight\b[^"]*")[^>]*>[\s\S]*?<\/section>/i);
 assert.ok(storiesSpotlight, 'The richer Expert-only story spotlight must remain available.');
 if (!homepage.includes('stories-spotlight-note')) {
   const mergedSpotlight = storiesSpotlight[0].replace(
-    /<\\/section>\\s*$/,
+    /<\/section>\s*$/,
     '<p class="stories-spotlight-note">These are fictional experiences, not real records or news. Your saved notes and items stay in this browser.</p></section>'
   );
   assert.notEqual(mergedSpotlight, storiesSpotlight[0], 'Could not append the fiction and local-storage note to the retained story spotlight.');
@@ -223,7 +223,7 @@ if (materialsHeadingIndex >= 0) {
   const materialsEnd = homepage.indexOf('</details>', materialsHeadingIndex);
   if (materialsEnd < 0) throw new Error('Materials Workshop closing details element is missing.');
   const materialsCard = homepage.slice(materialsHeadingIndex, materialsEnd);
-  const duplicateImageLabLink = materialsCard.match(/<a\\b(?=[^>]*href="\\/curioid\\/apps\\/texture-press\\/")[^>]*>[\\s\\S]*?<\\/a>/i);
+  const duplicateImageLabLink = materialsCard.match(/<a\b(?=[^>]*href="\/curioid\/apps\/texture-press\/")[^>]*>[\s\S]*?<\/a>/i);
   if (duplicateImageLabLink) {
     const cardStart = homepage.lastIndexOf('<details', materialsHeadingIndex);
     if (cardStart < 0) throw new Error('Materials Workshop details opening tag is missing.');
