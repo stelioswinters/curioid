@@ -740,7 +740,11 @@ try {
               iframeCount: document.querySelectorAll('#spark-palace-game').length,
               iframeSrc: frame?.getAttribute('src') || '',
               iframeDataUrl: frame?.getAttribute('data-game-url') || '',
-              iframeReadyState: frame?.contentDocument?.readyState || '(opaque or unavailable)',
+              // Spark Palace intentionally uses sandbox="allow-scripts allow-downloads",
+              // which gives the game an opaque origin. The parent must not read
+              // iframe.contentDocument; the Playwright frame-context probe below
+              // verifies the isolated document without weakening the sandbox.
+              iframeReadyState: frame ? '(opaque; verified via isolated Playwright frame context)' : '(missing)',
               walletApiPresent: Boolean(window.CurioidPalaceWallet),
               walletApiType: typeof window.CurioidPalaceWallet,
               anomalyApiPresent: Boolean(window.CurioidAnomalies),
