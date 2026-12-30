@@ -1001,10 +1001,11 @@ try {
             String(gameBody || '').trim().length > 80) {
           item.expectedIsolationEvents = pageErrors.map(function (message) {
             return {
-            type: 'opaque-sandbox-cross-origin-document-denial',
-            message: message,
-            sandbox: sandbox,
-            note: 'The exact denial is expected for the opaque-origin game frame; its House Chips bridge and in-frame game UI were verified independently.'
+              type: 'opaque-sandbox-cross-origin-document-denial',
+              message: message,
+              sandbox: sandbox,
+              note: 'The exact denial is expected for the opaque-origin game frame; its House Chips bridge and in-frame game UI were verified independently.'
+            };
           });
           pageErrors.splice(0, pageErrors.length);
         }
@@ -1102,10 +1103,11 @@ try {
           affectedResourceCount: confirmedBotChallenges.length,
           sampleResources: confirmedBotChallenges.slice(0, 12).map(function (resource) {
             return {
-            status: resource.status,
-            url: resource.url,
-            cfRay: resource.cfRay,
-            cfMitigated: resource.cfMitigated
+              status: resource.status,
+              url: resource.url,
+              cfRay: resource.cfRay,
+              cfMitigated: resource.cfMitigated
+            };
           })
         };
         item.failure = null;
