@@ -591,6 +591,31 @@ const samples = [];
 const textAssetCandidates = new Map();
 const stillwaterCspAudits = [];
 
+async function captureResponseDiagnostics(response) {
+  if (!response) return { status: null, reason: 'no response object' };
+  const headers = await response.allHeaders().catch(() => response.headers());
+  const selectedHeaders = {};
+  for (const name of [
+    'server', 'cf-ray', 'cf-mitigated', 'cf-error-code', 'cf-cache-status',
+    'cf-chl-out', 'cf-chl-bypass', 'cf-waf-action', 'content-type',
+    'retry-after', 'location', 'cache-control',
+  ]) {
+    if (headers[name]) selectedHeaders[name] = headers[name];
+  }
+  let body = null;
+  if (response.status() >= 400) {
+    try { body = (await response.text()).slice(0, 2400); }
+    catch (error) { body = '[response body unavailable: ' + cleanError(error.message || error) + ']'; }
+  }
+  return {
+    status: response.status(),
+    statusText: response.statusText(),
+    url: response.url(),
+    headers: selectedHeaders,
+    body,
+  };
+}
+
 function watchPage(page, label) {
   page.on('console', message => {
     if (message.type() === 'error') diagnostics.consoleErrors.push({ page: label, message: cleanError(message.text()) });
@@ -801,7 +826,10 @@ async function measureRoute(route, viewport, label) {
   await installPerformanceObservers(page);
   const target = new URL(route.replace(/^\//, ''), baseUrl);
   const firstResponse = await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  if (!firstResponse?.ok()) throw new Error(label + ' cold navigation failed: HTTP ' + (firstResponse?.status() ?? 'no response'));
+  if (!firstResponse?.ok()) {
+    const responseEvidence = await captureResponseDiagnostics(firstResponse);
+    throw new Error(label + ' cold navigation failed: ' + JSON.stringify(responseEvidence));
+  }
   await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
   await page.waitForTimeout(2200);
   const coldViolations = await collectSecurityPolicyViolations(page, label, 'cold');
@@ -825,7 +853,10 @@ async function measureRoute(route, viewport, label) {
   }
   samples.push(coldSample);
   const warmResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
-  if (!warmResponse?.ok()) throw new Error(label + ' warm navigation failed: HTTP ' + (warmResponse?.status() ?? 'no response'));
+  if (!warmResponse?.ok()) {
+    const responseEvidence = await captureResponseDiagnostics(warmResponse);
+    throw new Error(label + ' warm navigation failed: ' + JSON.stringify(responseEvidence));
+  }
   await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
   await page.waitForTimeout(1400);
   const warmViolations = await collectSecurityPolicyViolations(page, label, 'warm');
@@ -862,7 +893,10 @@ async function runHealthCheck() {
   watchPage(page, 'health-check');
   await installSecurityPolicyObserver(page);
   const response = await page.goto(baseUrl.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  if (!response?.ok()) throw new Error('Production homepage returned HTTP ' + (response?.status() ?? 'no response'));
+  if (!response?.ok()) {
+    const responseEvidence = await captureResponseDiagnostics(response);
+    throw new Error('Production homepage navigation failed: ' + JSON.stringify(responseEvidence));
+  }
   await page.locator('#homepage-settings > summary').click({ timeout: 15000 });
   const modeToggle = page.locator('#homepage-settings-mode-toggle');
   if (await modeToggle.getAttribute('aria-checked') !== 'true') {
