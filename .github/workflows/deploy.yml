@@ -724,13 +724,14 @@ jobs:
           marker_file="$(mktemp)"
           policy_file="$(mktemp)"
           trap 'rm -f "$marker_file" "$policy_file"' EXIT
+          browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
           marker_url="https://stelioswinters.com/curioid/curioid-release.json"
           policy_url="https://stelioswinters.com/curioid/edge-security-policy-${EXPECTED_COMMIT}-${EXPECTED_EDGE_POLICY_FINGERPRINT}.json"
           [[ "$EXPECTED_EDGE_POLICY_FINGERPRINT" =~ ^[a-f0-9]{64}$ ]] || {
             echo "::error::The build did not export a valid primary edge-policy fingerprint."
             exit 1
           }
-          marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 3 --retry-all-errors --retry-delay 2 -H 'Accept: application/json' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_url}?releaseProbe=${EXPECTED_COMMIT}" || true)"
+          marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_url}?releaseProbe=${EXPECTED_COMMIT}" || true)"
           [[ "$marker_status" == "200" ]] || {
             echo "::error::The canonical release marker is not reachable after publication (HTTP ${marker_status:-request-failed})."
             exit 1
@@ -740,7 +741,7 @@ jobs:
               cat "$marker_file"
               exit 1
             }
-          policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 3 --retry-all-errors --retry-delay 2 -H 'Accept: application/json' -H 'Cache-Control: no-cache' --output "$policy_file" --write-out '%{http_code}' "$policy_url" || true)"
+          policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$policy_file" --write-out '%{http_code}' "$policy_url" || true)"
           [[ "$policy_status" == "200" ]] || {
             echo "::error::The canonical immutable CSP policy is unavailable (HTTP ${policy_status:-request-failed})."
             exit 1
@@ -1195,7 +1196,8 @@ jobs:
           header_file="$(mktemp)"
           trap 'rm -f "$marker_file" "$header_file"' EXIT
           marker_url="https://stelioswinters.com/curioid/curioid-release.json"
-          marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 4 --retry-all-errors --retry-delay 2 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_url}?rollbackProbe=${EXPECTED_ROLLBACK_COMMIT}" || true)"
+          browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 4 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_url}?rollbackProbe=${EXPECTED_ROLLBACK_COMMIT}" || true)"
           [[ "$marker_status" == "200" ]] || { echo "::error::Rollback was published, but the canonical release marker is unavailable (HTTP $marker_status)."; exit 1; }
           jq -e --arg commit "$EXPECTED_ROLLBACK_COMMIT" --arg version "$EXPECTED_ROLLBACK_VERSION" --arg fp "$EXPECTED_ROLLBACK_FINGERPRINT" '.commit == $commit and .version == $version and .branch == "main" and .environment == "production" and .edgePolicyFingerprint == $fp' "$marker_file" > /dev/null || {
             echo "::error::Canonical marker does not match the rollback target."
