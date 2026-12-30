@@ -152,10 +152,28 @@ jobs:
           node --check ../../.github/scripts/apply-interaction-fixes.mjs
           node ../../.github/scripts/apply-interaction-fixes.mjs dist
 
-      - name: Install Chromium for app captures and browser tests
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: curioid-playwright-${{ runner.os }}-${{ hashFiles('website/v2/package-lock.json') }}
+          restore-keys: |
+            curioid-playwright-${{ runner.os }}-
+
+      - name: Install and smoke-test Chromium for app captures and browser tests
         working-directory: website/v2
         timeout-minutes: 15
-        run: npx playwright install --with-deps chromium
+        run: |
+          set -Eeuo pipefail
+          npx playwright install --with-deps chromium
+          node --input-type=module <<'NODE'
+          import { createRequire } from 'node:module';
+          const require = createRequire(process.cwd() + '/package.json');
+          const { chromium } = require('playwright');
+          const browser = await chromium.launch({ headless: true });
+          console.log('Playwright Chromium ready: ' + browser.version());
+          await browser.close();
+          NODE
 
       - name: Capture all 58 real app thumbnails
         working-directory: website/v2
@@ -271,30 +289,6 @@ jobs:
           node --check ../../.github/scripts/verify-live-homepage.mjs
           node --check ../../.github/scripts/verify-live-app-style-csp.mjs
           node ../../.github/scripts/verify-live-homepage.mjs dist/index.html dist/curioid-release.json "$CF_PAGES_COMMIT_SHA"
-
-      - name: Cache Playwright Chromium
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: curioid-playwright-${{ runner.os }}-${{ hashFiles('website/v2/package-lock.json') }}
-          restore-keys: |
-            curioid-playwright-${{ runner.os }}-
-
-      - name: Install and smoke-test Chromium
-        timeout-minutes: 12
-        shell: bash
-        working-directory: website/v2
-        run: |
-          set -Eeuo pipefail
-          ./node_modules/.bin/playwright install chromium
-          node --input-type=module <<'NODE'
-          import { createRequire } from 'node:module';
-          const require = createRequire(process.cwd() + '/package.json');
-          const { chromium } = require('playwright');
-          const browser = await chromium.launch({ headless: true });
-          console.log('Playwright Chromium ready: ' + browser.version());
-          await browser.close();
-          NODE
 
       - name: Run browser acceptance
         timeout-minutes: 45
