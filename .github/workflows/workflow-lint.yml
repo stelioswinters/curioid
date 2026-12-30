@@ -158,7 +158,7 @@ jobs:
           grep -Fq 'echo "inconclusive=true" >> "$GITHUB_OUTPUT"' "$deploy"
           grep -Fq "error code:[[:space:]]*1027" "$deploy"
           # shellcheck disable=SC2016
-          grep -Fq '--retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 120' "$deploy"
+          grep -Fq -- '--retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 120' "$deploy"
           grep -Fq 'marker_origin="https://curioid.pages.dev/"' "$deploy"
           grep -Fq 'edge_revision_ready=true' "$deploy"
           grep -Fq 'immutable CSP policy' "$deploy"
