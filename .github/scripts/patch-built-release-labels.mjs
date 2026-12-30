@@ -81,7 +81,7 @@ for (const file of files) {
 }
 
 const appManifestPath = path.join(dist, 'app-thumbnails', 'manifest.json');
-let expectedAppAccessibilityPages = null;
+const expectedAppAccessibilityPaths = new Set();
 if (fs.existsSync(appManifestPath)) {
   const appManifest = JSON.parse(fs.readFileSync(appManifestPath, 'utf8'));
   assert.ok(Array.isArray(appManifest) && appManifest.length > 0,
@@ -110,11 +110,11 @@ if (fs.existsSync(appManifestPath)) {
       'App release metadata route escaped the production output directory: ' + app.route);
     assert.ok(fs.existsSync(page),
       'App route is missing its compiled HTML shell while stamping release metadata: ' + app.route);
+    expectedAppAccessibilityPaths.add(path.relative(dist, page).split(path.sep).join('/'));
     if (!appPages.has(page)) appPages.set(page, []);
     appPages.get(page).push(app.id);
   }
 
-  expectedAppAccessibilityPages = appPages.size;
   let appMarkerUpdates = 0;
   for (const page of appPages.keys()) {
     const original = fs.readFileSync(page, 'utf8');
@@ -175,6 +175,7 @@ const appAccessibilityVersion = createHash('sha256').update(appAccessibilityCss,
 const appAccessibilityLink = '<link rel="stylesheet" data-curioid-accessibility-overrides="v1" href="../../curioid-accessibility-overrides.css?v=' +
   appAccessibilityVersion + '" integrity="' + appAccessibilitySri + '" crossorigin="anonymous">';
 let appAccessibilityPages = 0;
+const coveredAccessibilityPaths = new Set();
 
 for (const file of files) {
   const relative = path.relative(dist, file).split(path.sep).join('/');
@@ -190,12 +191,14 @@ for (const file of files) {
     updated = original.replace(head[0], head[0] + appAccessibilityLink);
   }
   assert.ok(updated.includes(appAccessibilityLink), 'Accessibility stylesheet was not linked into ' + relative);
+  coveredAccessibilityPaths.add(relative);
   if (updated !== original) fs.writeFileSync(file, updated, 'utf8');
   appAccessibilityPages += 1;
 }
 if (fs.existsSync(appManifestPath)) {
-  assert.equal(appAccessibilityPages, expectedAppAccessibilityPages,
-    'Expected the shared accessibility stylesheet on all ' + expectedAppAccessibilityPages + ' distinct compiled app pages; found ' + appAccessibilityPages + '.');
+  const missingAccessibilityPages = [...expectedAppAccessibilityPaths].filter(relative => !coveredAccessibilityPaths.has(relative));
+  assert.deepEqual(missingAccessibilityPages, [],
+    'The shared accessibility stylesheet is missing from catalogue-mapped app pages: ' + missingAccessibilityPages.join(', ') + '.');
 }
 console.log('App accessibility overrides installed with SRI on ' + appAccessibilityPages +
   ' HTML shells; asset=' + appAccessibilityVersion + '.');
