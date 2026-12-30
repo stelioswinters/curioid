@@ -1054,6 +1054,34 @@ try {
 } finally {
   if (browser) await browser.close();
 }
+const memoryFor = function (item) {
+  return item.performance?.afterInteraction?.memory || item.entry?.performance?.memory || null;
+};
+const heapSamples = results.map(function (item) {
+  return memoryFor(item)?.jsHeapUsedBytes;
+}).filter(function (value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+});
+const distinctHeapSamples = new Set(heapSamples);
+const jsHeapCounterQuality = heapSamples.length === 0
+  ? 'unsupported'
+  : heapSamples.length < 2
+    ? 'insufficient'
+    : distinctHeapSamples.size === 1
+      ? 'constant'
+      : 'variable';
+const topResourceCandidates = function (field, label, limit) {
+  return results.map(function (item) {
+    const memory = memoryFor(item);
+    return { app: item.id || item.app?.id || 'unknown', value: Number(memory?.[field] || 0) };
+  }).filter(function (item) {
+    return item.value > 0;
+  }).sort(function (a, b) {
+    return b.value - a.value;
+  }).slice(0, limit || 8).map(function (item) {
+    return { app: item.app, [label]: item.value };
+  });
+};
 const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedCatalogueApps: 58, catalogueAppsTested: catalogueCount,
   additionalRoutesTested: additionalRouteCount, totalRoutesExpected: totalRoutes, testedApps: results.length,
   passed: results.filter(function (x) { return x.ok; }).length, failed: results.filter(function (x) { return !x.ok; }).length,
@@ -1075,22 +1103,24 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
     longAnimationFrames:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.longAnimationFrameCount||x.entry?.performance?.longAnimationFrameCount||0);},0),
     slowResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.slowResources?.length||x.entry?.performance?.slowResources?.length||0);},0),
     duplicateResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.duplicateResources?.length||x.entry?.performance?.duplicateResources?.length||0);},0),
-    appsWithJsHeapSamples:results.filter(function(x){
-      const m=x.performance?.afterInteraction?.memory||x.entry?.performance?.memory;
-      return m?.jsHeapUsedBytes!=null;
-    }).length,
-    maxJsHeapUsedBytes:results.reduce(function(max,x){
-      const m=x.performance?.afterInteraction?.memory||x.entry?.performance?.memory;
-      return Math.max(max,m?.jsHeapUsedBytes||0);
-    },0),
-    maxCanvasSurfaceRgbaBytesLowerBound:results.reduce(function(max,x){
-      const m=x.performance?.afterInteraction?.memory||x.entry?.performance?.memory;
+    appsWithJsHeapSamples: heapSamples.length,
+    jsHeapCounterQuality: jsHeapCounterQuality,
+    jsHeapCounterDistinctValues: distinctHeapSamples.size,
+    maxJsHeapUsedBytes: jsHeapCounterQuality === 'variable' ? Math.max(...heapSamples) : null,
+    maxCanvasSurfaceRgbaBytesLowerBound: results.reduce(function(max,x){
+      const m=memoryFor(x);
       return Math.max(max,m?.canvasSurfaceRgbaBytesLowerBound||0);
     },0),
-    maxDomNodeCount:results.reduce(function(max,x){
-      const m=x.performance?.afterInteraction?.memory||x.entry?.performance?.memory;
+    maxDomNodeCount: results.reduce(function(max,x){
+      const m=memoryFor(x);
       return Math.max(max,m?.domNodeCount||0);
-    },0)
+    },0),
+    resourceCandidates: {
+      largestDomTrees: topResourceCandidates('domNodeCount', 'domNodes', 8),
+      largestCanvasSurfaces: topResourceCandidates('canvasSurfaceRgbaBytesLowerBound', 'rgbaBytesLowerBound', 8),
+      mostMediaElements: topResourceCandidates('mediaElementCount', 'mediaElements', 8),
+      mostIframes: topResourceCandidates('iframeCount', 'iframes', 8)
+    }
   },
   setupFailures: setupFailures, results: results };
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
@@ -1098,7 +1128,12 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / 58**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Total passed: **' + report.passed + ' / ' + report.testedApps + '**\n- Failed: **' + report.failed + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
   summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '**; serious/critical: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; small targets: **' + report.accessibility.smallTargets + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
   summary += '- Performance samples: **' + report.performance.appsWithLcp + ' LCP**, **' + report.performance.appsWithInteractionSamples + ' interaction**; LoAFs: **' + report.performance.longAnimationFrames + '**; slow resources: **' + report.performance.slowResources + '**; duplicate resources: **' + report.performance.duplicateResources + '**\n\n';
-  summary += '- Browser memory inventory: **' + report.performance.appsWithJsHeapSamples + ' JS-heap samples**; largest observed JS heap: **' + report.performance.maxJsHeapUsedBytes + ' bytes**; largest canvas RGBA backing-store lower bound: **' + report.performance.maxCanvasSurfaceRgbaBytesLowerBound + ' bytes**; maximum DOM nodes: **' + report.performance.maxDomNodeCount + '**. Missing heap counters remain unavailable rather than estimated.\\n\\n';
+  const heapSummary = report.performance.jsHeapCounterQuality === 'variable'
+    ? 'largest varied JS heap sample: **' + report.performance.maxJsHeapUsedBytes + ' bytes**'
+    : report.performance.jsHeapCounterQuality === 'constant'
+      ? '**non-discriminating** (the same JS-heap counter value appeared across ' + report.performance.appsWithJsHeapSamples + ' apps)'
+      : '**unavailable or insufficient**';
+  summary += '- Browser memory inventory: **' + report.performance.appsWithJsHeapSamples + ' JS-heap samples**; ' + heapSummary + '; largest canvas RGBA backing-store lower bound: **' + report.performance.maxCanvasSurfaceRgbaBytesLowerBound + ' bytes**; maximum DOM nodes: **' + report.performance.maxDomNodeCount + '**. Canvas bytes are a minimum RGBA surface estimate, not GPU or total process RAM.\\n\\n';
   summary += '| App | HTTP | Controls | LCP | CLS | INP~p75 | LoAF | Axe | Status |\n|---|---:|---:|---:|---:|---:|---:|---:|---|\n';
   results.forEach(function(x){
     const p=x.performance?.afterInteraction||x.entry?.performance||{},a=x.accessibilityAudit||{};
