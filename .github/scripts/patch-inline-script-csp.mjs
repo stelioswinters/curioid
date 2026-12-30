@@ -360,6 +360,38 @@ function directiveSources(policyText, directiveName) {
   return match ? match.split(/\s+/).slice(1) : [];
 }
 
+function extendExactStyleHashDirective(policyText, directiveName, hashes, label) {
+  const validNames = new Set(['style-src-elem', 'style-src-attr']);
+  if (!validNames.has(directiveName)) throw new Error('Unsupported exact style hash directive: ' + directiveName);
+  const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
+  const index = directives.findIndex(value => value.split(/\\s+/, 1)[0].toLowerCase() === directiveName);
+  const tokens = [...new Set(hashes.map(hash => "'sha256-" + hash + "'"))];
+  if (!tokens.length) return policyText;
+  if (index < 0) {
+    const fallback = directiveName === 'style-src-elem'
+      ? directiveSources(policyText, 'style-src').filter(token => token !== "'unsafe-inline'" && token !== "'none'")
+      : [];
+    const sources = directiveName === 'style-src-attr' ? ["'unsafe-hashes'"] : fallback;
+    for (const token of tokens) if (!sources.includes(token)) sources.push(token);
+    directives.push([directiveName, ...sources].join(' '));
+  } else {
+    let sources = directives[index].split(/\\s+/).slice(1);
+    // Exact allowlisted hashes intentionally open a previously closed directive
+    // only for these byte-for-byte matches. No host wildcards or inline bypasses.
+    sources = sources.filter(token => token !== "'none'" && token !== "'unsafe-inline'");
+    if (directiveName === 'style-src-attr' && !sources.includes("'unsafe-hashes'")) {
+      sources.unshift("'unsafe-hashes'");
+    }
+    for (const token of tokens) if (!sources.includes(token)) sources.push(token);
+    directives[index] = [directiveName, ...sources].join(' ');
+  }
+  const output = directives.join('; ');
+  if (new RegExp('(?:^|;)\\\\s*' + directiveName + '[^;]*' + "'unsafe-inline'", 'i').test(output)) {
+    throw new Error(label + ' attempted to introduce unsafe-inline into ' + directiveName + '.');
+  }
+  return output;
+}
+
 function assertNoMixedNoneSources(policyText, label) {
   for (const directive of policyText.split(';').map(value => value.trim()).filter(Boolean)) {
     const parts = directive.split(/\s+/);
@@ -388,6 +420,54 @@ if (previousPolicy?.version !== 1 || !Array.isArray(previousPolicy.rules)) {
 const routeHashes = new Map();
 const routeInsights = new Map();
 const routeMetaPolicies = new Map();
+const routeStyleElementHashes = new Map();
+const routeStyleAttributeHashes = new Map();
+
+// Browser-observed app style hashes are exact SHA-256 allowlist entries. Apply
+// them only to the route that emitted them; never copy app exceptions globally.
+const styleAllowlistPath = new URL('./live-app-style-csp-allowlist.json', import.meta.url);
+const styleAllowlist = JSON.parse(fs.readFileSync(styleAllowlistPath, 'utf8'));
+if (styleAllowlist.schemaVersion !== 1 || !Array.isArray(styleAllowlist.rules)) {
+  throw new Error('The live app style CSP allowlist has an unsupported schema.');
+}
+function addRouteHash(map, pattern, hash) {
+  if (!map.has(pattern)) map.set(pattern, new Set());
+  map.get(pattern).add(hash);
+  if (!routeHashes.has(pattern)) routeHashes.set(pattern, new Set());
+}
+let allowlistedStyleElementHashes = 0;
+let allowlistedStyleAttributeHashes = 0;
+for (const rule of styleAllowlist.rules) {
+  if (!rule || typeof rule.path !== 'string' || !rule.path.startsWith('/') ||
+      rule.path.includes('..') || rule.path.includes('?') || rule.path.includes('#')) {
+    throw new Error('The live app style CSP allowlist contains an unsafe route.');
+  }
+  const elementHashes = rule.styleElementHashes || [];
+  const attributeHashes = rule.styleAttributeHashes || [];
+  if (!Array.isArray(elementHashes) || !Array.isArray(attributeHashes)) {
+    throw new Error('The live app style CSP allowlist contains invalid hash collections for ' + rule.path);
+  }
+  for (const hash of [...elementHashes, ...attributeHashes]) {
+    if (typeof hash !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(hash)) {
+      throw new Error('The live app style CSP allowlist contains an invalid SHA-256 hash for ' + rule.path);
+    }
+  }
+  const patterns = new Set([rule.path, '/curioid' + rule.path]);
+  // Pages serves standalone *.html game documents at clean URLs as well.
+  // Response headers must cover both the explicit file and the actual clean
+  // request path (for example /games/spark-palace).
+  if (rule.path.endsWith('.html')) {
+    const cleanPath = rule.path.slice(0, -'.html'.length);
+    patterns.add(cleanPath);
+    patterns.add('/curioid' + cleanPath);
+  }
+  for (const pattern of patterns) {
+    for (const hash of elementHashes) addRouteHash(routeStyleElementHashes, pattern, hash);
+    for (const hash of attributeHashes) addRouteHash(routeStyleAttributeHashes, pattern, hash);
+  }
+  allowlistedStyleElementHashes += elementHashes.length;
+  allowlistedStyleAttributeHashes += attributeHashes.length;
+}
 let totalMetaChanges = 0;
 let metaPoliciesUpdated = 0;
 let trustedMetaPolicies = 0;
@@ -534,6 +614,14 @@ for (const [pattern, hashes] of routeHashes) {
   const routeTokens = [...tokens, ...[...hashes].map(hash => "'" + hash + "'")];
   const updated = ensureScriptHashes(currentCsp, [...new Set(routeTokens)], '_headers ' + pattern);
   let policy = updated.policy;
+  const exactStyleElementHashes = [...(routeStyleElementHashes.get(pattern) || [])];
+  const exactStyleAttributeHashes = [...(routeStyleAttributeHashes.get(pattern) || [])];
+  if (exactStyleElementHashes.length) {
+    policy = extendExactStyleHashDirective(policy, 'style-src-elem', exactStyleElementHashes, '_headers ' + pattern);
+  }
+  if (exactStyleAttributeHashes.length) {
+    policy = extendExactStyleHashDirective(policy, 'style-src-attr', exactStyleAttributeHashes, '_headers ' + pattern);
+  }
   for (const pageMetaPolicy of routeMetaPolicies.get(pattern) || []) {
     for (const directive of metaInheritedDirectives) {
       policy = mergeDirectiveSources(policy, pageMetaPolicy, directive, '_headers ' + pattern);
@@ -588,6 +676,17 @@ for (const [pattern, hashes] of routeHashes) {
   if (/style-src(?:-elem|-attr)?[^;]*'unsafe-inline'/i.test(csp)) {
     throw new Error('Generated route style CSP contains unsafe-inline: ' + pattern);
   }
+  for (const hash of routeStyleElementHashes.get(pattern) || []) {
+    if (!directiveSources(csp, 'style-src-elem').includes("'sha256-" + hash + "'")) {
+      throw new Error(pattern + ' is missing allowlisted exact style-element hash ' + hash);
+    }
+  }
+  for (const hash of routeStyleAttributeHashes.get(pattern) || []) {
+    const attributeSources = directiveSources(csp, 'style-src-attr');
+    if (!attributeSources.includes("'unsafe-hashes'") || !attributeSources.includes("'sha256-" + hash + "'")) {
+      throw new Error(pattern + ' is missing allowlisted exact style-attribute hash ' + hash);
+    }
+  }
 }
 
 const finalGlobalSection = parseHeaderSections(headerLines).find(section => section.pattern === '/*');
@@ -612,4 +711,7 @@ console.log('Exact inline-script CSP repaired: ' + tokens.length + ' shared hash
   routeHashes.size + ' route-scoped CSP rules; ' + routeHeaderAdditions +
   ' response-header additions; ' + metaPoliciesUpdated + ' page meta policies updated (' +
   totalMetaChanges + ' exact hash additions).');
+console.log('Applied browser-observed app style allowlist to route-scoped response CSP: ' +
+  allowlistedStyleElementHashes + ' exact style-element hashes and ' +
+  allowlistedStyleAttributeHashes + ' exact style-attribute hashes (including clean *.html aliases).');
 console.log('Cloudflare Insights and the same-origin RUM endpoint are authorized explicitly; no unsafe-inline or unsafe-eval was added.');
