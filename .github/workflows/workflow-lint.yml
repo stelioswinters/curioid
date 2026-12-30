@@ -173,6 +173,7 @@ jobs:
           grep -Fq 'pull_request:' "$mirror_qa"
           grep -Fq 'CF_PAGES: "1"' "$mirror_qa"
           grep -Fq 'X-CURIOID-Worker-Source-Fingerprint' .github/edge-worker/worker.js
+          node .github/scripts/verify-live-worker-source.mjs .github/edge-worker/worker.js --source-only
           grep -Fq 'name: CURIOID Cloudflare Worker Drift Monitor' .github/workflows/worker-drift-monitor.yml
           grep -Fq "cron: '13,43 * * * *'" .github/workflows/worker-drift-monitor.yml
           grep -Fq 'verify-live-worker-source.mjs' .github/workflows/worker-drift-monitor.yml
