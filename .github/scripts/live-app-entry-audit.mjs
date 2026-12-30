@@ -373,7 +373,9 @@ async function interact(page, popupScreenshotPath) {
         appInteraction = {method:'cloudflare-challenge',ok:false,
           error:'Cloudflare verification did not finish in 15 seconds and the exact-release Pages mirror was unavailable.'};
       } else {
-        appState = challengeInfo.detected ? challengeInfo.initialState : await inspect(popup);
+        // Use the post-verification document when a challenge resolves; the
+        // initial challenge page must never be reported as the launched app.
+        appState = await inspect(popup);
         appInteraction = await interactInLaunchedApp(popup).catch(function(error){return {method:'error',ok:false,error:msg(error)};});
       }
 
