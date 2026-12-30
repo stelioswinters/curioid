@@ -1047,7 +1047,7 @@ function applyDiagnosticWarningPrecisionPatch() {
     "        const examples = enforced.slice(0, 8).map(item => item.directive + ' (' + item.disposition + ', ' + (item.blocked || 'blocked source hidden') + ')').join('; ');",
     "        return {",
     "          ok: enforced.length === 0,",
-    "          warning: enforced.length > 0,",
+    "          warning: enforced.length === 0 && reportOnly > 0,",
     "          detail: enforced.length ? enforced.length + ' enforced CSP violation event(s): ' + examples + '. ' + reportOnly + ' report-only event(s) were recorded separately and did not block execution.' : 'No enforced CSP blocks observed in this session. ' + reportOnly + ' report-only CSP event(s) were recorded (reported but not blocked).',",
     "        };",
     "      }, 'Security');",
@@ -1168,4 +1168,4 @@ fs.writeFileSync(workerPath, workerScript);
 const groupedCss = `\n/* Dense, expandable Health Check category results. */\n.site-control-health-results>.health-result-group{display:block;grid-template-columns:none;padding:0;background:#171922;border:1px solid #343744;border-radius:7px;overflow:hidden}\n.site-control-health-results>.health-result-group>details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;color:var(--ink);cursor:pointer;font:750 9px ui-monospace,monospace;list-style-position:inside}\n.site-control-health-results>.health-result-group>details>summary b{color:var(--ink)}\n.site-control-health-results .health-result-counts{color:var(--ink-faint);font:650 8px ui-monospace,monospace;text-align:right}\n.site-control-health-results .health-result-items{display:grid;gap:5px;margin:0;padding:0 9px 9px;list-style:none}\n.site-control-health-results .health-result-items>li{display:grid}\n@media(max-width:600px){.site-control-health-results>.health-result-group>details>summary{align-items:flex-start;flex-direction:column;gap:4px}.site-control-health-results .health-result-items>li{grid-template-columns:minmax(0,1fr)}}\n`;
 let css = fs.readFileSync(cssPath, 'utf8');
 if (!css.includes('health-result-group')) fs.writeFileSync(cssPath, css + groupedCss);
-console.log('Enhanced Health Check: grouped controls, route matrix and browser APIs; fixed GET probes; retained the corrected IndexedDB rollback canary; added target-size, tabindex, nested-control, heading and iframe audits; refreshed Health Check SRI.');
+console.log('Enhanced Health Check: grouped controls, route matrix and browser APIs; enforced CSP violations fail diagnostics while report-only events remain warnings; fixed GET probes; retained the corrected IndexedDB rollback canary; added target-size, tabindex, nested-control, heading and iframe audits; refreshed Health Check SRI.');
