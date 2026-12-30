@@ -529,7 +529,12 @@ jobs:
               fi
             fi
             if (( attempt % 12 == 0 )); then
-              echo "Waiting for curioid.pages.dev to publish the matching primary policy for ${EXPECTED_COMMIT}; marker HTTP=${marker_status:-request-failed} (attempt ${attempt}/180)."
+              observed_commit="$(jq -r '.commit // "missing"' "$marker_file" 2>/dev/null || echo invalid)"
+              observed_fingerprint="$(jq -r '.edgePolicyFingerprint // "missing"' "$marker_file" 2>/dev/null || echo invalid)"
+              observed_version="$(jq -r '.version // "missing"' "$marker_file" 2>/dev/null || echo invalid)"
+              observed_site="$(jq -r '.site // "missing"' "$marker_file" 2>/dev/null || echo invalid)"
+              observed_environment="$(jq -r '.environment // "missing"' "$marker_file" 2>/dev/null || echo invalid)"
+              echo "Waiting for curioid.pages.dev primary policy: HTTP=${marker_status:-request-failed}; observed commit=${observed_commit}; fingerprint=${observed_fingerprint}; version=${observed_version}; site=${observed_site}; environment=${observed_environment}; expected commit=${EXPECTED_COMMIT}; expected fingerprint=${EXPECTED_EDGE_POLICY_FINGERPRINT} (attempt ${attempt}/180)."
             fi
             sleep 5
           done
