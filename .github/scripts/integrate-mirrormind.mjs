@@ -17,19 +17,19 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.j
 const version = String(packageJson.version || '0.0.0');
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid CURIOID package version for Mirrormind asset pinning.');
 let source = zlib.brotliDecompressSync(Buffer.from(fs.readFileSync(bundlePath, 'utf8').trim(), 'base64')).toString('utf8');
-const logOpeningTag = source.match(/<([a-z][\\w:-]*)\\b(?=[^>]*\\bid=[\"']log[\"'])[^>]*>/i)?.[0];
+const logOpeningTag = source.match(/<([a-z][\w:-]*)\b(?=[^>]*\bid=["']log["'])[^>]*>/i)?.[0];
 if (!logOpeningTag) throw new Error('MIRRORMIND conversation log element #log is missing.');
 let accessibleLogTag = logOpeningTag;
-if (/\\btabindex\\s*=\\s*[\"']?-1[\"']?/i.test(accessibleLogTag)) {
-  accessibleLogTag = accessibleLogTag.replace(/\\btabindex\\s*=\\s*([\"'])-1\\1/i, 'tabindex=\"0\"');
-} else if (!/\\btabindex\\s*=/i.test(accessibleLogTag)) {
-  accessibleLogTag = accessibleLogTag.replace(/>$/, ' tabindex=\"0\">');
+if (/\btabindex\s*=\s*(["'])-1\1/i.test(accessibleLogTag)) {
+  accessibleLogTag = accessibleLogTag.replace(/\btabindex\s*=\s*(["'])-1\1/i, 'tabindex="0"');
+} else if (!/\btabindex\s*=/i.test(accessibleLogTag)) {
+  accessibleLogTag = accessibleLogTag.replace(/>$/, ' tabindex="0">');
 }
-if (!/\\brole\\s*=/i.test(accessibleLogTag)) accessibleLogTag = accessibleLogTag.replace(/>$/, ' role=\"log\">');
-if (!/\\baria-label\\s*=/i.test(accessibleLogTag)) accessibleLogTag = accessibleLogTag.replace(/>$/, ' aria-label=\"MIRRORMIND conversation log\">');
+if (!/\brole\s*=/i.test(accessibleLogTag)) accessibleLogTag = accessibleLogTag.replace(/>$/, ' role="log">');
+if (!/\baria-label\s*=/i.test(accessibleLogTag)) accessibleLogTag = accessibleLogTag.replace(/>$/, ' aria-label="MIRRORMIND conversation log">');
 source = source.replace(logOpeningTag, accessibleLogTag);
-if (!/\\bid=[\"']log[\"'][^>]*\\btabindex=[\"']0[\"']/i.test(source)) throw new Error('MIRRORMIND conversation log is not keyboard focusable.');
-const styleMatches = [...source.matchAll(/<style>([\\s\\S]*?)<\\/style>/gi)];
+if (!/\bid=["']log["'][^>]*\btabindex=["']0["']/i.test(source)) throw new Error('MIRRORMIND conversation log is not keyboard focusable.');
+const styleMatches = [...source.matchAll(/<style>([\s\S]*?)<\/style>/gi)];
 const scriptMatches = [...source.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 if (styleMatches.length !== 1 || scriptMatches.length !== 1) {
   throw new Error('Mirrormind bundle must contain exactly one inline style block and one executable script block.');
