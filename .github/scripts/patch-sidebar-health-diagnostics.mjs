@@ -22,10 +22,10 @@ function removeOptionalCheck(label) {
     'g'
   );
   const matches = [...health.matchAll(pattern)];
-  if (matches.length > 1) {
-    throw new Error(label + ': expected at most one legacy check, found ' + matches.length);
+  if (matches.length) {
+    health = health.replace(pattern, '');
+    console.log('Removed ' + matches.length + ' prior ' + label + ' check(s).');
   }
-  if (matches.length === 1) health = health.replace(pattern, '');
 }
 
 for (const label of [
