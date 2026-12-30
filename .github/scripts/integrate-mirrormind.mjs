@@ -16,13 +16,26 @@ required(bundlePath, 'Mirrormind source bundle');
 const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
 const version = String(packageJson.version || '0.0.0');
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid CURIOID package version for Mirrormind asset pinning.');
-const source = zlib.brotliDecompressSync(Buffer.from(fs.readFileSync(bundlePath, 'utf8').trim(), 'base64')).toString('utf8');
-const styleMatches = [...source.matchAll(/<style>([\s\S]*?)<\/style>/gi)];
+let source = zlib.brotliDecompressSync(Buffer.from(fs.readFileSync(bundlePath, 'utf8').trim(), 'base64')).toString('utf8');
+const logOpeningTag = source.match(/<([a-z][\\w:-]*)\\b(?=[^>]*\\bid=[\"']log[\"'])[^>]*>/i)?.[0];
+if (!logOpeningTag) throw new Error('MIRRORMIND conversation log element #log is missing.');
+let accessibleLogTag = logOpeningTag;
+if (/\\btabindex\\s*=\\s*[\"']?-1[\"']?/i.test(accessibleLogTag)) {
+  accessibleLogTag = accessibleLogTag.replace(/\\btabindex\\s*=\\s*([\"'])-1\\1/i, 'tabindex=\"0\"');
+} else if (!/\\btabindex\\s*=/i.test(accessibleLogTag)) {
+  accessibleLogTag = accessibleLogTag.replace(/>$/, ' tabindex=\"0\">');
+}
+if (!/\\brole\\s*=/i.test(accessibleLogTag)) accessibleLogTag = accessibleLogTag.replace(/>$/, ' role=\"log\">');
+if (!/\\baria-label\\s*=/i.test(accessibleLogTag)) accessibleLogTag = accessibleLogTag.replace(/>$/, ' aria-label=\"MIRRORMIND conversation log\">');
+source = source.replace(logOpeningTag, accessibleLogTag);
+if (!/\\bid=[\"']log[\"'][^>]*\\btabindex=[\"']0[\"']/i.test(source)) throw new Error('MIRRORMIND conversation log is not keyboard focusable.');
+const styleMatches = [...source.matchAll(/<style>([\\s\\S]*?)<\\/style>/gi)];
 const scriptMatches = [...source.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
 if (styleMatches.length !== 1 || scriptMatches.length !== 1) {
   throw new Error('Mirrormind bundle must contain exactly one inline style block and one executable script block.');
 }
-const css = styleMatches[0][1].trim() + '\n';
+let css = styleMatches[0][1].trim() + '\n';
+css += '\n#log:focus-visible { outline: 2px solid #d6ff69; outline-offset: 3px; }\n';
 const js = scriptMatches[0][1].trim() + '\n';
 if (!js.includes('const WORKER_SRC') || !js.includes('new Worker(workerUrl)')) {
   throw new Error('Mirrormind local worker engine is missing or malformed.');
@@ -44,6 +57,9 @@ let page = source
   .replace(styleMatches[0][0], '<link rel="stylesheet" href="/curioid/mirrormind.css?v=' + version + '">')
   .replace(scriptMatches[0][0], '<script is:inline src="/curioid/mirrormind.js?v=' + version + '" defer></script>');
 page = page.replace('<title>MIRRORMIND · CURIOID</title>', '<title>MIRRORMIND · CURIOID</title>');
+if (!page.includes('tabindex=\"0\"') || !page.includes('MIRRORMIND conversation log')) {
+  throw new Error('MIRRORMIND conversation log accessibility attributes are missing from the generated page.');
+}
 if (!page.includes('LOCAL SIMULATION · MEMORY AND AFFECT ARE MODELED')) {
   throw new Error('Mirrormind reality note is missing from the source bundle.');
 }

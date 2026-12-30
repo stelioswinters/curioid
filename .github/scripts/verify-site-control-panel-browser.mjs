@@ -1,10 +1,25 @@
 #!/usr/bin/env node
 import path from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 const require = createRequire(path.resolve(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 const baseUrl = (process.argv[2] || 'http://127.0.0.1:4321/curioid/').replace(/\/?$/, '/');
+const manifestCandidates = [
+  path.resolve(process.cwd(), 'dist/app-thumbnails/manifest.json'),
+  path.resolve(process.cwd(), 'website/v2/dist/app-thumbnails/manifest.json'),
+];
+const appManifestPath = manifestCandidates.find(existsSync);
+if (!appManifestPath) throw new Error('The generated app-thumbnails/manifest.json is missing from the browser-acceptance workspace.');
+const appManifest = JSON.parse(readFileSync(appManifestPath, 'utf8'));
+if (!Array.isArray(appManifest) || appManifest.length === 0 ||
+    appManifest.some(item => typeof item?.id !== 'string' || typeof item?.route !== 'string') ||
+    new Set(appManifest.map(item => item.id)).size !== appManifest.length) {
+  throw new Error('The generated app manifest is empty, malformed or contains duplicate app IDs.');
+}
+const expectedCatalogueApps = appManifest.length;
+console.log('PANEL TEST: validating all ' + expectedCatalogueApps + ' app routes from the generated manifest.');
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const errors = [];
@@ -299,12 +314,12 @@ try {
   assert(report.summary && report.summary.failures === 0, 'Full diagnostics reported real issues: ' + JSON.stringify(report.failedChecks));
   assert(report.diagnosticsLoaderIntegrity?.ok === true, 'Health Check could not independently verify its own Control Panel/module integrity chain: ' + JSON.stringify(report.diagnosticsLoaderIntegrity));
   assert(report.downloadVisible, 'The completed Health Check did not offer a TXT report.');
-  assert(report.routeSummary && report.routeSummary.expected === 58, 'Full diagnostics did not verify all 58 catalogue routes.');
-  assert(report.routeSummary.safeRoutesOk === 58, 'Health Check found unsafe catalogue routes: ' + JSON.stringify(report.routeSummary.failures || []));
-  assert(report.routeSummary.routeResponsesOk === 58, 'Health Check found failed app routes: ' + JSON.stringify(report.routeSummary.failures || []));
-  assert(report.routeSummary.htmlResponsesOk === 58, 'Health Check found non-HTML app routes: ' + JSON.stringify(report.routeSummary.failures || []));
-  assert(report.routeSummary.titlesOk === 58, 'Health Check found app routes without document titles: ' + JSON.stringify(report.routeSummary.failures || []));
-  assert(report.routeSummary.thumbnailResponsesOk === 58, 'Health Check found missing app thumbnails: ' + JSON.stringify(report.routeSummary.failures || []));
+  assert(report.routeSummary && report.routeSummary.expected === expectedCatalogueApps, 'Full diagnostics did not verify all ' + expectedCatalogueApps + ' catalogue routes.');
+  assert(report.routeSummary.safeRoutesOk === expectedCatalogueApps, 'Health Check found unsafe catalogue routes: ' + JSON.stringify(report.routeSummary.failures || []));
+  assert(report.routeSummary.routeResponsesOk === expectedCatalogueApps, 'Health Check found failed app routes: ' + JSON.stringify(report.routeSummary.failures || []));
+  assert(report.routeSummary.htmlResponsesOk === expectedCatalogueApps, 'Health Check found non-HTML app routes: ' + JSON.stringify(report.routeSummary.failures || []));
+  assert(report.routeSummary.titlesOk === expectedCatalogueApps, 'Health Check found app routes without document titles: ' + JSON.stringify(report.routeSummary.failures || []));
+  assert(report.routeSummary.thumbnailResponsesOk === expectedCatalogueApps, 'Health Check found missing app thumbnails: ' + JSON.stringify(report.routeSummary.failures || []));
   assert(report.routeSummary.routeFailures === 0 && report.routeSummary.routeInconclusive === 0, 'Route matrix contains confirmed failures or unverified probes: ' + JSON.stringify({failures:report.routeSummary.failures,inconclusive:report.routeSummary.inconclusive}));
   assert(report.routeSummary.thumbnailFailures === 0 && report.routeSummary.thumbnailInconclusive === 0, 'Thumbnail matrix contains confirmed failures or unverified probes: ' + JSON.stringify({failures:report.routeSummary.failures,inconclusive:report.routeSummary.inconclusive}));
   for (const label of ['Image decode and layout stability','Control Panel and Health Check loader integrity','Dangerous executable URL schemes','HTTPS mixed-content resource references','Form submission and password transport safety','Third-party stylesheet integrity','CSP directive strength and risky allowances','Observed Content Security Policy violations','Browser storage sensitive-key names','Service worker registration inventory','Service worker script and scope safety','Service worker cache-policy static review','Web app manifest and install metadata','PWA raster icon integrity','Cross-origin isolation and embedder policy','SEO and social metadata integrity','Robots and sitemap integrity','Current-session paint and interaction signals','Resource transfer and duplicate-load budget','Back-forward cache eligibility evidence','Published release and service-worker alignment','Retry-backed critical asset delivery','Full catalogue route and thumbnail delivery','Network phase attribution and transfer efficiency','Interaction phase attribution and responsiveness','WCAG text contrast candidates']) {
