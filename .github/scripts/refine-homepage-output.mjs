@@ -110,6 +110,16 @@ console.log('Restored legacy sidebar link from ' + legacyLink.source + ': ' + le
 homepage = homepage.replace(/<span class="topbar-slash">[\s\S]*?<\/span><span>58 EXPERIENCES<\/span>/, '');
 homepage = homepage.replace('NO DOWNLOADS · NO ACCOUNT · JUST EXPLORE', 'NO DOWNLOADS · NO ACCOUNT · NO ADS');
 
+const oldIntentGuide = 'PLAY, MAKE, LISTEN or EXPLORE narrows the collection to a useful starting point.';
+const newIntentGuide = 'PLAY, CREATE, LISTEN, READ, WORK or EXPERIMENT opens the matching collection.';
+if (homepage.includes(oldIntentGuide)) {
+  homepage = homepage.replace(oldIntentGuide, newIntentGuide);
+} else {
+  assert.ok(homepage.includes(newIntentGuide), 'The first-visit guide must use the six current intent labels.');
+}
+assert.ok(!homepage.includes(oldIntentGuide), 'The first-visit guide contains obsolete category labels.');
+
+
 // Keep catalogue totals honest: 57 standalone catalogue applications plus the
 // Sandbox workspace hosted by Doors98; Creative Workspaces includes 13 direct
 // cards and the two hosted entries (Doors98 + Sandbox).
@@ -121,15 +131,24 @@ if (homepage.includes(oldCollectionTotal)) {
   assert.ok(homepage.includes(newCollectionTotal), 'The catalogue total must be the current standalone/hosted breakdown.');
 }
 const oldWorkspaceCount = '<span>14 EXPERIENCES</span>';
-const newWorkspaceCount = '<span>15 TOTAL · 13 DIRECT + 2 HOSTED</span>';
+const newWorkspaceCount = '<span>15 TOTAL · 10 CORE + 3 EXPERT + 2 HOSTED</span>';
 if (homepage.includes(oldWorkspaceCount)) {
   assert.equal(homepage.split(oldWorkspaceCount).length - 1, 1, 'Creative Workspaces count must have one clear insertion point.');
   homepage = homepage.replace(oldWorkspaceCount, newWorkspaceCount);
 } else {
   assert.ok(homepage.includes(newWorkspaceCount), 'Creative Workspaces total must match its 13 direct and 2 hosted entries.');
 }
+// Developer utilities are specialist tools, not part of the Basic discovery surface.
+const developerUtilitiesHeading = homepage.match(/<section\\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*>/i);
+assert.ok(developerUtilitiesHeading, 'Developer & Utilities subgroup is missing from the full catalogue.');
+if (!/\\bdata-advanced-section\\b/.test(developerUtilitiesHeading[0])) {
+  const hiddenDeveloperUtilitiesHeading = developerUtilitiesHeading[0].replace(/>$/, ' data-advanced-section hidden>');
+  homepage = homepage.replace(developerUtilitiesHeading[0], hiddenDeveloperUtilitiesHeading);
+} else {
+  assert.ok(/\\bhidden\\b/.test(developerUtilitiesHeading[0]), 'Developer & Utilities must start hidden in Basic mode.');
+}
 const oldWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, Personal Workspaces hold project context, and developer tools solve technical jobs. Open Workbench for a guided home for these specialist experiences.';
-const newWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, Personal Workspaces hold project context, and developer tools solve technical jobs. The 3 specialist developer utilities are grouped in Workbench under Developer & Utilities. Doors98 and its Sandbox workspace are included as 2 hosted entries.';
+const newWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, Personal Workspaces hold project context, and developer tools solve technical jobs. The 3 specialist developer utilities are shown in Expert mode and grouped in Workbench under Developer & Utilities. Doors98 and its Sandbox workspace are included as 2 hosted entries.';
 if (homepage.includes(oldWorkspaceDescription)) {
   homepage = homepage.replace(oldWorkspaceDescription, newWorkspaceDescription);
 } else {
@@ -237,6 +256,8 @@ if (materialsHeadingIndex >= 0) {
 }
 assert.ok(!homepage.includes('basic-story-trail'), 'The duplicate story trail was not removed.');
 assert.ok(homepage.includes('stories-spotlight-note'), 'The story disclaimer and local-storage note must be retained.');
+assert.ok(/<section\\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*data-advanced-section[^>]*hidden/i.test(homepage),
+  'Developer & Utilities must stay hidden in Basic mode and reveal in Expert mode.');
 
 await writeFile(homepagePath, homepage, 'utf8');
 
