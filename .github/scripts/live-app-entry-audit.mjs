@@ -221,7 +221,7 @@ async function interactInLaunchedApp(page) {
   }
   return {method:'none',ok:false,error:'Launched app exposed no safe button, field, canvas, or frame interaction.'};
 }
-async function interact(page, popupScreenshotPath) {
+async function interact(page, popupScreenshotPath, context) {
   const before = await inspect(page);
   const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|focus game|resume|grow|add bloom|first project|new project|new game)\b/i;
   const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export|restore|backup|import)\b/i;
@@ -850,7 +850,7 @@ try {
           status:await sandboxStatus.innerText()
         };
       }
-      item.interaction = await interact(page, path.join(screenshotDir, app.id + '-launched-app.png'));
+      item.interaction = await interact(page, path.join(screenshotDir, app.id + '-launched-app.png'), context);
       item.cspEvidence = await Promise.all(context.pages().flatMap(function (observedPage) {
         return observedPage.frames().map(async function (frame) {
           return frame.evaluate(function () {
