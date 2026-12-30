@@ -325,8 +325,8 @@ for (const htmlPath of generatedHtmlFiles) {
   }
   // Defense in depth: if the exact retired RUM inline script is present in
   // a static page, remove only that byte-identical block (never generic scripts).
-  html = html.replace(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi, (whole, attributes, body) => {
-    if (/\\bsrc\\s*=/i.test(attributes)) return whole;
+  html = html.replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi, (whole, attributes, body) => {
+    if (/\bsrc\s*=/i.test(attributes)) return whole;
     const hash = createHash('sha256').update(body, 'utf8').digest('base64');
     if (hash !== retiredAnalyticsScriptHash.slice(8, -1)) return whole;
     removedAnalyticsInlineScripts += 1;
