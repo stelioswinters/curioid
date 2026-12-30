@@ -180,6 +180,11 @@ function assertEffectiveScriptOrigins(policyText, origins, label) {
   }
 }
 
+// The site has no Cloudflare Insights/RUM consumer. Keep only same-origin
+// connections and no third-party script origins in the generated CSP.
+const trustedScriptOrigins = [];
+const trustedConnectOrigins = ["'self'"];
+
 // CURIOID_NO_CLOUDFLARE_RUM_CSP_SELFTEST_V1
 function runNoTelemetryCspSelfTest() {
   const policies = [
@@ -466,8 +471,6 @@ function routePatternsWithCleanHtmlAliases(relativePath) {
 let totalMetaChanges = 0;
 let metaPoliciesUpdated = 0;
 let trustedMetaPolicies = 0;
-const trustedScriptOrigins = [];
-const trustedConnectOrigins = ["'self'"];
 const sourceHeaderLines = fs.readFileSync(headersPath, 'utf8').split(/\r?\n/);
 const sourceHeaderSections = parseHeaderSections(sourceHeaderLines);
 const sourceGlobalSection = sourceHeaderSections.find(section => section.pattern === '/*');
