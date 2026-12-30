@@ -1054,30 +1054,30 @@ try {
     { route: '/apps/stillwater/', viewport: { width: 1365, height: 900 }, label: 'stillwater-desktop' },
   ];
   for (const item of performanceRoutes) await measureRoute(item.route, item.viewport, item.label);
+  // Canonical production release markers and edge policies are served from
+  // the protected custom-domain origin. The Pages root endpoint is an
+  // auxiliary mirror and must never decide whether canonical policy is valid.
   const pagesOrigin = 'https://curioid.pages.dev/';
   const securityHeaderProbes = await Promise.all([
-    probeResponseHeaders('Cloudflare Pages stable origin, Range GET', pagesOrigin, true),
-    probeResponseHeaders('Cloudflare Pages stable origin, ordinary GET', pagesOrigin, false),
+    probeResponseHeaders('Canonical custom domain, Range GET', baseUrl.href, true),
+    probeResponseHeaders('Canonical custom domain, ordinary GET', baseUrl.href, false),
     ...(release.record?.deploymentUrl
-      ? [probeResponseHeaders('Cloudflare Pages deployment alias', release.record.deploymentUrl, true)]
+      ? [probeResponseHeaders('Recorded Pages deployment alias (informational)', release.record.deploymentUrl, true)]
       : []),
-    probeResponseHeaders('Primary custom domain', 'https://stelioswinters.com/curioid/', true),
   ]);
-  const edgePolicy = await fetchEdgePolicy(new URL('edge-security-policy.json', pagesOrigin));
-  const immutableEdgePolicy = await fetchEdgePolicy(
-    new URL('edge-security-policy-' + release.record.commit + '.json', pagesOrigin),
-  );
+  const edgePolicy = await fetchEdgePolicy(new URL('edge-security-policy.json', baseUrl));
   const primaryPolicyFingerprint = release.record.edgePolicyFingerprint || null;
   const primaryPolicyUrl = primaryPolicyFingerprint
     ? new URL(
-        'edge-security-policy-primary-' + release.record.commit + '-' + primaryPolicyFingerprint + '.json',
-        pagesOrigin,
+        'edge-security-policy-' + release.record.commit + '-' + primaryPolicyFingerprint + '.json',
+        baseUrl,
       )
     : null;
-  const primaryEdgePolicy = primaryPolicyUrl
+  const immutableEdgePolicy = primaryPolicyUrl
     ? await fetchEdgePolicy(primaryPolicyUrl)
-    : { status: null, ok: false, error: 'The live release marker has no primary edge-policy fingerprint.' };
-  const primaryDomainProbe = securityHeaderProbes.find(item => item.label === 'Primary custom domain');
+    : { status: null, ok: false, error: 'The live release marker has no immutable edge-policy fingerprint.' };
+  const primaryEdgePolicy = immutableEdgePolicy;
+  const primaryDomainProbe = securityHeaderProbes.find(item => item.label === 'Canonical custom domain, Range GET');
   const immutablePrimaryFingerprint = primaryEdgePolicy.policy?.fingerprint || null;
   const actualEdgeFingerprint = primaryDomainProbe?.edge?.['x-curioid-edge-policy-fingerprint'] || null;
   const edgePolicyAlignment = {
