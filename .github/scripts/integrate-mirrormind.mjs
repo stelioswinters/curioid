@@ -187,33 +187,34 @@ function removeAttribute(openingTag, name) {
   return openingTag.replace(expression, '');
 }
 
-// The log is a native textarea. Native keyboard focus and an accessible name
-// are sufficient; an explicit role=log is invalid on this element.
+// The native #log element is also the page's main landmark. Keep its implicit
+// main role, make it keyboard-focusable, and give it one clear accessible name.
 let logTag = removeAttribute(logNode.openingTag, 'role');
 logTag = setAttribute(logTag, 'tabindex', '0');
 logTag = setAttribute(logTag, 'aria-label', 'MIRRORMIND conversation log');
 
-// A native form with an accessible name is a form landmark. Do not assign the
-// incompatible region role to the form element.
+// A named native form is a form landmark. It must not be assigned role=region.
 let composerTag = removeAttribute(promptContainer.openingTag, 'role');
 composerTag = setAttribute(composerTag, 'aria-label', 'MIRRORMIND message composer');
 
-// Reuse an existing main element when one actually exists. Otherwise apply
-// role=main to the real common content container parsed outside script/style.
-let mainTag = sharedContentContainer.openingTag;
+const sameMainAndLog = sharedContentContainer.start === logNode.start &&
+  sharedContentContainer.end === logNode.end;
+let mainTag;
 if (sharedContentContainer.tag === 'main') {
-  mainTag = setAttribute(mainTag, 'aria-label', 'MIRRORMIND experience');
+  mainTag = setAttribute(logTag, 'aria-label', 'MIRRORMIND conversation log');
 } else {
-  mainTag = removeAttribute(mainTag, 'role');
+  mainTag = removeAttribute(sharedContentContainer.openingTag, 'role');
   mainTag = setAttribute(mainTag, 'role', 'main');
   mainTag = setAttribute(mainTag, 'aria-label', 'MIRRORMIND experience');
 }
 const mainHeading = '<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>';
 const edits = [
   { start:sharedContentContainer.start, end:sharedContentContainer.end, value:mainTag + mainHeading },
-  { start:promptContainer.start, end:promptContainer.end, value:composerTag },
-  { start:logNode.start, end:logNode.end, value:logTag }
+  { start:promptContainer.start, end:promptContainer.end, value:composerTag }
 ];
+if (!sameMainAndLog) {
+  edits.push({ start:logNode.start, end:logNode.end, value:logTag });
+}
 edits.sort((a,b) => b.start - a.start);
 for (const edit of edits) {
   page = page.slice(0, edit.start) + edit.value + page.slice(edit.end);
