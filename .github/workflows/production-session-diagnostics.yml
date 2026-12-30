@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   production-session:
-    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'cancelled') }}
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
     name: Measure live production and run Health Check
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -129,7 +129,7 @@ jobs:
 
   live-app-entry:
     needs: production-session
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'cancelled')) }}
+    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')) }}
     name: Audit every live CURIOID app independently
     runs-on: ubuntu-latest
     timeout-minutes: 35
