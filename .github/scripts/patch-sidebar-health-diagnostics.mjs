@@ -112,8 +112,8 @@ const checks = [
   "        const measured = candidates.filter(entry => Number(entry.transferSize) > 512 && Number(entry.encodedBodySize) > 0 && Number(entry.decodedBodySize) > 0);",
   "        const compressed = measured.filter(entry => Number(entry.encodedBodySize) < Number(entry.decodedBodySize) * .98);",
   "        const percentage = measured.length ? Math.round(compressed.length / measured.length * 100) : null;",
-  "        const warning = measured.length >= 5 && percentage !== null && percentage < 60;
-        const ok = !warning;",
+  "        const warning = measured.length >= 5 && percentage !== null && percentage < 60;",
+  "        const ok = !warning;",
   "        return { ok, warning, detail: compressed.length + '/' + measured.length + ' network-transferred same-origin compressible text resource(s) show encoded-size savings' + (percentage === null ? '' : ' (' + percentage + '%)') + '; ' + (candidates.length - measured.length) + ' cached, 304/revalidated, or otherwise unmeasurable entries excluded; only transfers above 512 bytes count. Fewer than five measurable transfers are reported as inconclusive rather than a failure; the wire-level gzip/Brotli probe is authoritative.' };",
   "      }, 'Performance');",
 ].join('\n');
