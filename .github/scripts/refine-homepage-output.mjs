@@ -256,7 +256,7 @@ if (materialsHeadingIndex >= 0) {
 }
 assert.ok(!homepage.includes('basic-story-trail'), 'The duplicate story trail was not removed.');
 assert.ok(homepage.includes('stories-spotlight-note'), 'The story disclaimer and local-storage note must be retained.');
-assert.ok(/<section\\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*data-advanced-section[^>]*hidden/i.test(homepage),
+assert.ok(/<section\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*data-advanced-section[^>]*hidden/i.test(homepage),
   'Developer & Utilities must stay hidden in Basic mode and reveal in Expert mode.');
 
 await writeFile(homepagePath, homepage, 'utf8');
