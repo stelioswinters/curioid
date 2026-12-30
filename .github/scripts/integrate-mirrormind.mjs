@@ -135,6 +135,38 @@ fs.writeFileSync(presentationRolesPath, JSON.stringify(presentationRoles, null, 
 console.log('Registered MIRRORMIND as standalone and verified all ' + primaryIds.length +
   ' primary experience roles.');
 
+const cardDetailsPath = path.join(projectRoot, 'src/data/experience-card-details.json');
+required(cardDetailsPath, 'visitor-friendly experience card detail registry');
+const cardDetails = JSON.parse(fs.readFileSync(cardDetailsPath, 'utf8'));
+if (!cardDetails || !cardDetails.experiences || typeof cardDetails.experiences !== 'object' ||
+    Array.isArray(cardDetails.experiences)) {
+  throw new Error('Experience card details registry has an invalid experiences object.');
+}
+const mirrormindCard = {
+  shortDescription: 'Explore a local mind simulation that listens, retrieves memories and models affect through an uncanny first-person voice.',
+  firstSession: '5-10 min',
+  level: 'Beginner friendly',
+  device: 'Any screen',
+  controls: 'Keyboard or touch',
+  audio: 'No sound needed',
+  subgroup: 'Interactive Systems',
+  tags: ['local AI', 'memory', 'affect', 'liminal', 'simulation']
+};
+const oldCard = cardDetails.experiences.mirrormind;
+if (oldCard && oldCard.shortDescription !== mirrormindCard.shortDescription) {
+  console.log('Refreshing existing MIRRORMIND visitor card details.');
+}
+cardDetails.experiences.mirrormind = mirrormindCard;
+const missingCardDetails = primaryIds.filter(id => !cardDetails.experiences[id]);
+const extraCardDetails = Object.keys(cardDetails.experiences).filter(id => !primaryIds.includes(id));
+if (missingCardDetails.length || extraCardDetails.length) {
+  throw new Error('Experience card details do not match primary catalogue IDs; missing=' +
+    missingCardDetails.join(',') + '; extra=' + extraCardDetails.join(',') + '.');
+}
+fs.writeFileSync(cardDetailsPath, JSON.stringify(cardDetails, null, 2) + '\\n', 'utf8');
+console.log('Registered visitor-friendly MIRRORMIND card details and verified all ' +
+  primaryIds.length + ' primary experiences.');
+
 // Keep the build, sitemap, thumbnails, live route audit and Health Check aligned
 // with the growing catalogue instead of embedding yesterday's fixed app count.
 function patchOnce(relativePath, before, after, label) {
