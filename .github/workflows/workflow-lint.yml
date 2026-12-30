@@ -179,7 +179,7 @@ jobs:
           grep -Fq 'verify-live-worker-source.mjs' .github/workflows/worker-drift-monitor.yml
           grep -Fq 'verify-live-worker-source.mjs' .github/workflows/deploy.yml
           audit=".github/scripts/production-session-audit.mjs"
-          grep -Fq "new URL('edge-security-policy-' + release.record.commit + '-' + primaryPolicyFingerprint + '.json'," "$audit"
+          grep -Fq "'edge-security-policy-' + release.record.commit + '-' + primaryPolicyFingerprint + '.json'" "$audit"
           grep -Fq "probeResponseHeaders('Canonical custom domain, Range GET', baseUrl.href, true)" "$audit"
           grep -Fq "phase: 'mirror-fallback-skipped'" "$audit"
           if grep -Fq "edge-security-policy-primary-" "$audit"; then
