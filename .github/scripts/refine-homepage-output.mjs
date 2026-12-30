@@ -303,25 +303,25 @@ const sameWindowAppLaunchers = [
 for (const relativePath of sameWindowAppLaunchers) {
   const pagePath = path.join(dist, relativePath);
   let pageHtml = await readFile(pagePath, 'utf8');
-  const anchors = [...pageHtml.matchAll(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi)];
+  const anchors = [...pageHtml.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)];
   const launchers = anchors.filter(match =>
-    /OPEN\\s+IN\\s+NEW\\s+TAB/i.test(match[0].replace(/<[^>]*>/g, ' '))
+    /OPEN\s+IN\s+NEW\s+TAB/i.test(match[0].replace(/<[^>]*>/g, ' '))
   );
   assert.equal(launchers.length, 1, relativePath + ': expected exactly one internal OPEN IN NEW TAB launcher.');
   const sourceTag = launchers[0][0];
-  const hrefMatch = sourceTag.match(/\\bhref\\s*=\\s*(['"])(.*?)\\1/i);
+  const hrefMatch = sourceTag.match(/\bhref\s*=\s*(['"])(.*?)\1/i);
   assert.ok(hrefMatch, relativePath + ': launch link has no href.');
   const destination = new URL(hrefMatch[2], 'https://stelioswinters.com/curioid/' + relativePath);
   assert.equal(destination.origin, 'https://stelioswinters.com', relativePath + ': refusing to retarget an external launch link.');
   assert.ok(destination.pathname.startsWith('/curioid/'), relativePath + ': launch destination escaped the CURIOID route scope.');
 
-  let nextTag = sourceTag.replace(/\\s+target\\s*=\\s*(['"])[^'"]*\\1/i, '');
-  nextTag = nextTag.replace(/<a\\b/i, '<a target="_self"');
-  nextTag = nextTag.replace(/OPEN\\s+IN\\s+NEW\\s+TAB/gi, 'OPEN EXPERIENCE');
+  let nextTag = sourceTag.replace(/\s+target\s*=\s*(['"])[^'"]*\1/i, '');
+  nextTag = nextTag.replace(/<a\b/i, '<a target="_self"');
+  nextTag = nextTag.replace(/OPEN\s+IN\s+NEW\s+TAB/gi, 'OPEN EXPERIENCE');
   nextTag = nextTag.replace(/[↗↖↘↙]/g, '');
   pageHtml = pageHtml.replace(sourceTag, nextTag);
   assert.ok(nextTag.includes('target="_self"'), relativePath + ': primary launcher must explicitly target the current tab.');
-  assert.ok(!/OPEN\\s+IN\\s+NEW\\s+TAB/i.test(nextTag), relativePath + ': stale new-tab label remains.');
+  assert.ok(!/OPEN\s+IN\s+NEW\s+TAB/i.test(nextTag), relativePath + ': stale new-tab label remains.');
   await writeFile(pagePath, pageHtml, 'utf8');
 }
 console.log('Refined homepage: clickable wordmark, featured cards, thumbnail search, looping carousel assets, Workbench Daily Spark and same-tab internal launchers.');
