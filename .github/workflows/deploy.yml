@@ -694,10 +694,9 @@ jobs:
           live_edge_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
           live_edge_revision="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
           if [[ "$live_edge_fingerprint" != "$expected_edge_fingerprint" || "$live_edge_revision" != "$GITHUB_SHA" ]]; then
-            echo "::error::The live edge Worker is not applying the exact policy for the deployed release."
-            echo "Expected commit/fingerprint: $GITHUB_SHA / $expected_edge_fingerprint"
-            echo "Observed commit/fingerprint: $live_edge_revision / $live_edge_fingerprint"
-            exit 1
+            echo "Worker policy cache has not converged yet; initial revision=$live_edge_revision fingerprint=$live_edge_fingerprint. The exact release-aware Worker policy will be checked again below."
+          else
+            echo "Initial Worker response already matches the deployed revision and fingerprint."
           fi
 
           # Confirm HYPNOGRAFT receives the exact inline bootstrap hash.
@@ -731,11 +730,29 @@ jobs:
 
           # Verify the actual edge response headers with GET. Do not rely on HEAD,
           # which can be treated differently by caches and static hosting layers.
-          curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 \
-            -A "$browser_ua" -H 'Cache-Control: no-cache' --dump-header "$header_file" --output /dev/null "${site_base}" || {
-              echo "::error::Could not retrieve live homepage response headers."
-              exit 1
-            }
+          edge_revision_ready=false
+          for attempt in $(seq 1 30); do
+            edge_probe_url="${site_base}?curioidEdgeRevisionProbe=${GITHUB_SHA}-${attempt}"
+            edge_probe_status="$(curl --location --silent --show-error --connect-timeout 8 --max-time 18 -A "$browser_ua" -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "$edge_probe_url" || true)"
+            live_edge_revision="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/\\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            live_edge_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            if [[ "$edge_probe_status" == "200" && "$live_edge_revision" == "$GITHUB_SHA" && "$live_edge_fingerprint" == "$expected_edge_fingerprint" ]]; then
+              edge_revision_ready=true
+              echo "PASS: live Worker policy cache converged to commit $GITHUB_SHA and fingerprint $expected_edge_fingerprint on attempt $attempt."
+              break
+            fi
+            if (( attempt % 4 == 0 )); then
+              echo "Waiting for release-aware Worker cache convergence (attempt $attempt/30; HTTP=$edge_probe_status; revision=${live_edge_revision:-missing}; fingerprint=${live_edge_fingerprint:-missing})."
+            fi
+            sleep 5
+          done
+          if [[ "$edge_revision_ready" != "true" ]]; then
+            echo "::error::The live Worker did not converge to the exact published release within 150 seconds."
+            echo "Expected commit/fingerprint: $GITHUB_SHA / $expected_edge_fingerprint"
+            echo "Observed commit/fingerprint: ${live_edge_revision:-missing} / ${live_edge_fingerprint:-missing}"
+            sed -n '1,30p' "$header_file" || true
+            exit 1
+          fi
           require_edge_header() {
             local name="$1" pattern="$2"
             if ! grep -Eiq "^${name}:[[:space:]]*${pattern}" "$header_file"; then
