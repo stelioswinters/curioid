@@ -1078,9 +1078,10 @@ jobs:
           echo "Verified cache-busted live top-bar order: RANDOM -> ALL -> Settings."
           echo "Live website smoke tests passed at ${site_base}"
 
-      - name: Roll back to the last verified production release if live verification failed
+      - name: Prepare the last verified production release for rollback
+        id: rollback_prepare
         if: ${{ failure() && steps.deployment.outcome == 'success' }}
-        timeout-minutes: 12
+        timeout-minutes: 8
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -1127,7 +1128,63 @@ jobs:
             echo "::error::Last-good artifact does not contain exactly 58 unique application entries."
             exit 1
           }
+          for required in index.html _headers service-worker-current.js curioid-release.json workbench/index.html apps/doors98/index.html apps/duo/index.html apps/hypnograft/index.html apps/umbra/index.html apps/throat-lab/index.html apps/aether/index.html apps/echonoise/index.html apps/spark-palace/index.html; do
+            test -s "$site_dir/$required" || { echo "::error::Last-good artifact is missing $required."; exit 1; }
+          done
+          echo "previous_run_id=$previous_run_id" >> "$GITHUB_OUTPUT"
+          echo "previous_sha=$previous_sha" >> "$GITHUB_OUTPUT"
+          echo "old_version=$old_version" >> "$GITHUB_OUTPUT"
+          echo "old_fingerprint=$old_fingerprint" >> "$GITHUB_OUTPUT"
           echo "Validated rollback target: version=$old_version commit=$previous_sha fingerprint=$old_fingerprint (run $previous_run_id)."
-          gh workflow run deploy.yml --repo "$GH_REPO" --ref main --field rollback_artifact_run_id="$previous_run_id" --field rollback_expected_commit="$previous_sha"
-          echo "::error::This release failed post-deployment checks. A guarded rollback workflow_dispatch was queued for the last verified commit $previous_sha."
 
+      - name: Upload the verified last-good site artifact
+        id: rollback_upload
+        if: ${{ failure() && steps.rollback_prepare.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/curioid-last-good-site
+
+      - name: Restore the last verified GitHub Pages release
+        id: rollback_deployment
+        if: ${{ failure() && steps.rollback_upload.outcome == 'success' }}
+        uses: actions/deploy-pages@v5
+
+      - name: Verify the rollback marker and exact edge policy on the canonical site
+        if: ${{ failure() && steps.rollback_deployment.outcome == 'success' }}
+        timeout-minutes: 4
+        shell: bash
+        env:
+          EXPECTED_ROLLBACK_COMMIT: ${{ steps.rollback_prepare.outputs.previous_sha }}
+          EXPECTED_ROLLBACK_FINGERPRINT: ${{ steps.rollback_prepare.outputs.old_fingerprint }}
+          EXPECTED_ROLLBACK_VERSION: ${{ steps.rollback_prepare.outputs.old_version }}
+        run: |
+          set -Eeuo pipefail
+          marker_file="$(mktemp)"
+          header_file="$(mktemp)"
+          trap 'rm -f "$marker_file" "$header_file"' EXIT
+          marker_url="https://stelioswinters.com/curioid/curioid-release.json"
+          marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 4 --retry-all-errors --retry-delay 2 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_url}?rollbackProbe=${EXPECTED_ROLLBACK_COMMIT}" || true)"
+          [[ "$marker_status" == "200" ]] || { echo "::error::Rollback was published, but the canonical release marker is unavailable (HTTP $marker_status)."; exit 1; }
+          jq -e --arg commit "$EXPECTED_ROLLBACK_COMMIT" --arg version "$EXPECTED_ROLLBACK_VERSION" --arg fp "$EXPECTED_ROLLBACK_FINGERPRINT" '.commit == $commit and .version == $version and .branch == "main" and .environment == "production" and .edgePolicyFingerprint == $fp' "$marker_file" > /dev/null || {
+            echo "::error::Canonical marker does not match the rollback target."
+            cat "$marker_file"
+            exit 1
+          }
+          converged=false
+          for attempt in $(seq 1 30); do
+            status="$(curl --location --silent --show-error --connect-timeout 8 --max-time 18 -A 'CURIOID-Rollback-Verification/1.0' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "https://stelioswinters.com/curioid/?rollbackEdgeProbe=${EXPECTED_ROLLBACK_COMMIT}-${attempt}" || true)"
+            revision="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            policy="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy:/ { sub(/$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            if [[ "$status" == "200" && "$revision" == "$EXPECTED_ROLLBACK_COMMIT" && "$fingerprint" == "$EXPECTED_ROLLBACK_FINGERPRINT" && "$policy" == "v1" ]]; then
+              converged=true
+              break
+            fi
+            sleep 3
+          done
+          [[ "$converged" == "true" ]] || {
+            echo "::error::Rollback content was published but the edge Worker did not converge to the restored commit/fingerprint."
+            sed -n '1,30p' "$header_file" || true
+            exit 1
+          }
+          echo "Automatic rollback verified: version=$EXPECTED_ROLLBACK_VERSION commit=$EXPECTED_ROLLBACK_COMMIT fingerprint=$EXPECTED_ROLLBACK_FINGERPRINT."
