@@ -942,6 +942,70 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = tru
   const page = await context.newPage();
   watchPage(page, 'health-check', targetBaseUrl.origin);
   await installSecurityPolicyObserver(page);
+  await page.addInitScript(() => {
+    const traces = new WeakMap();
+    Object.defineProperty(window, '__CURIOID_IFRAME_CREATOR_TRACE__', {
+      value: traces, configurable: true,
+    });
+    const nativeCreateElement = Document.prototype.createElement;
+    Document.prototype.createElement = function(localName, options) {
+      const element = Reflect.apply(nativeCreateElement, this, [localName, options]);
+      if (String(localName).toLowerCase() === 'iframe') {
+        traces.set(element, {
+          creationMethod: 'Document.createElement',
+          createdAtMs: performance.now(),
+          creationStack: String(new Error().stack || '').slice(0, 2400),
+          appendStack: null,
+        });
+      }
+      return element;
+    };
+    const nativeAppendChild = Node.prototype.appendChild;
+    Node.prototype.appendChild = function(node) {
+      if (node instanceof HTMLIFrameElement) {
+        const trace = traces.get(node) || {
+          creationMethod: 'iframe reached appendChild without createElement trace',
+          createdAtMs: performance.now(),
+          creationStack: null,
+          appendStack: null,
+        };
+        if (!trace.appendStack) trace.appendStack = String(new Error().stack || '').slice(0, 1800);
+        traces.set(node, trace);
+      }
+      return Reflect.apply(nativeAppendChild, this, [node]);
+    };
+    const nativeInsertBefore = Node.prototype.insertBefore;
+    Node.prototype.insertBefore = function(node, referenceNode) {
+      if (node instanceof HTMLIFrameElement) {
+        const trace = traces.get(node) || {
+          creationMethod: 'iframe reached insertBefore without createElement trace',
+          createdAtMs: performance.now(),
+          creationStack: null,
+          appendStack: null,
+        };
+        if (!trace.appendStack) trace.appendStack = String(new Error().stack || '').slice(0, 1800);
+        traces.set(node, trace);
+      }
+      return Reflect.apply(nativeInsertBefore, this, [node, referenceNode]);
+    };
+    try {
+      const observer = new MutationObserver(records => {
+        for (const record of records) for (const node of record.addedNodes) {
+          if (!(node instanceof Element)) continue;
+          const frames = node.matches('iframe') ? [node] : [...node.querySelectorAll('iframe')];
+          for (const frame of frames) {
+            if (!traces.has(frame)) traces.set(frame, {
+              creationMethod: 'iframe introduced by HTML parsing or DOM insertion',
+              createdAtMs: performance.now(),
+              creationStack: null,
+              appendStack: null,
+            });
+          }
+        }
+      });
+      observer.observe(document, { childList: true, subtree: true });
+    } catch {}
+  });
   const response = await page.goto(targetBaseUrl.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
   if (!response?.ok()) {
     const responseEvidence = await captureResponseDiagnostics(response);
@@ -1215,6 +1279,8 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = tru
       parentTag:parent?.tagName?.toLowerCase() || null,
       parentId:parent?.id || null,
       parentClass:String(parent?.className || '').slice(0,160) || null,
+      outerHTML:frame.outerHTML.slice(0,900),
+      creatorTrace:window.__CURIOID_IFRAME_CREATOR_TRACE__?.get(frame) || null,
     };
   }));
   health.moduleHttpStatus = healthResponse?.status() ?? null;
