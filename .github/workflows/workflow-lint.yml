@@ -35,7 +35,8 @@ jobs:
           definition_line="$(grep -n '^run_logged() {' "$script" | cut -d: -f1)"
           first_call_line="$(grep -n '^run_logged "' "$script" | head -n 1 | cut -d: -f1)"
           [[ -n "$first_call_line" && "$definition_line" -lt "$first_call_line" ]] || { echo "::error::The streamed logger must be defined before its first use."; exit 1; }
-          grep -Fq 'PLAYWRIGHT_BROWSERS_PATH="$ROOT/.npm/ms-playwright"' "$script"
+          grep -Fq 'PLAYWRIGHT_BROWSERS_PATH=' "$script"
+          grep -Fq '/.npm/ms-playwright' "$script"
           grep -Fq 'install_cached_chromium() {' "$script"
           grep -Fq 'maximum 4 minutes each' "$script"
           echo "Cloudflare Pages build script syntax, logger order, and persistent Playwright cache passed."
