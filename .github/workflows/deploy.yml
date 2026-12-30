@@ -625,27 +625,27 @@ jobs:
             # The edge Worker reads its policy from this separate Pages origin. Compare the custom-domain response
             # against that exact origin, not the policy file from the independent GitHub Pages build.
             policy_origin='https://curioid.pages.dev'
-            policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$policy_file" --write-out '%{http_code}' "${policy_origin}/edge-security-policy.json?releaseProbe=${GITHUB_SHA}" || true)"
-            echo "Worker policy source probe: ${policy_origin}/edge-security-policy.json -> HTTP ${policy_status:-request-failed}"
-            [[ "$policy_status" == "200" ]] || { echo "::error::The edge Worker's configured Pages policy source is not reachable."; exit 1; }
-            jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null || { echo "::error::The Worker's Pages policy source has no valid global CSP rule."; exit 1; }
-            echo "Verifying canonical /curioid/ response against the original prefixed Worker policy path /curioid/."
-            node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$policy_file" /curioid/
+            primary_marker_file="$(mktemp)"
+            primary_marker_url="${policy_origin}/curioid-primary-release.json"
+            primary_marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$primary_marker_file" --write-out '%{http_code}' "${primary_marker_url}?releaseProbe=${GITHUB_SHA}" || true)"
+            echo "Primary Worker release marker probe: $primary_marker_url -> HTTP ${primary_marker_status:-request-failed}"
+            [[ "$primary_marker_status" == "200" ]] || { echo "::error::The primary custom-domain release marker is not reachable from the Pages policy origin."; exit 1; }
+            primary_fingerprint="$(jq -r '.edgePolicyFingerprint // empty' "$primary_marker_file")"
+            jq -e --arg commit "$GITHUB_SHA" --arg fingerprint "$primary_fingerprint" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and (.edgePolicyFingerprint | type == "string" and test("^[a-f0-9]{64}$")) and .edgePolicyFingerprint == $fingerprint' "$primary_marker_file" > /dev/null || { echo "::error::The primary Pages release marker does not identify this exact commit and policy fingerprint."; exit 1; }
             versioned_policy_file="$(mktemp)"
-            versioned_policy_url="${policy_origin}/edge-security-policy-${GITHUB_SHA}.json"
+            versioned_policy_url="${policy_origin}/edge-security-policy-primary-${GITHUB_SHA}-${primary_fingerprint}.json"
             versioned_policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$versioned_policy_file" --write-out '%{http_code}' "$versioned_policy_url" || true)"
-            echo "Immutable Worker policy probe (same queryless path used by the edge Worker): $versioned_policy_url -> HTTP ${versioned_policy_status:-request-failed}"
-            [[ "$versioned_policy_status" == "200" ]] || { rm -f "$versioned_policy_file"; echo "::error::The exact immutable Worker policy for this release is not reachable on the Pages policy origin."; exit 1; }
-            jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$versioned_policy_file" > /dev/null || { rm -f "$versioned_policy_file"; echo "::error::The immutable release policy has no valid global CSP rule."; exit 1; }
-            current_fingerprint="$(jq -r '.fingerprint' "$policy_file")"
-            immutable_fingerprint="$(jq -r '.fingerprint' "$versioned_policy_file")"
-            current_rules_hash="$(jq -cS '.rules' "$policy_file" | sha256sum | awk '{print $1}')"
-            immutable_rules_hash="$(jq -cS '.rules' "$versioned_policy_file" | sha256sum | awk '{print $1}')"
-            echo "Worker policy comparison: stable fingerprint=$current_fingerprint rules=$current_rules_hash; immutable fingerprint=$immutable_fingerprint rules=$immutable_rules_hash."
-            rm -f "$versioned_policy_file"
-            [[ "$current_rules_hash" == "$immutable_rules_hash" ]] || { echo "::error::The cache-busted Pages policy source and immutable commit-addressed Worker policy contain different security rules."; exit 1; }
-            echo "Verified Worker policy source and immutable policy for commit $GITHUB_SHA with identical canonical rules."
+            echo "Immutable primary Worker policy probe: $versioned_policy_url -> HTTP ${versioned_policy_status:-request-failed}"
+            [[ "$versioned_policy_status" == "200" ]] || { rm -f "$versioned_policy_file" "$primary_marker_file"; echo "::error::The exact primary custom-domain immutable policy is not reachable on the Pages policy origin."; exit 1; }
+            jq -e --arg fingerprint "$primary_fingerprint" '.version == 1 and .fingerprint == $fingerprint and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$versioned_policy_file" > /dev/null || { rm -f "$versioned_policy_file" "$primary_marker_file"; echo "::error::The immutable primary policy has no valid global CSP rule or fingerprint."; exit 1; }
+            echo "Verifying canonical /curioid/ response against the primary policy path /curioid/."
+            node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$versioned_policy_file" /curioid/
+            live_policy_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            [[ "$live_policy_fingerprint" == "$primary_fingerprint" ]] || { echo "::error::Live edge fingerprint does not match the primary custom-domain policy."; exit 1; }
+            rm -f "$versioned_policy_file" "$primary_marker_file"
+            echo "Verified the live Worker against primary commit $GITHUB_SHA and fingerprint $primary_fingerprint."
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
+             require_edge_header 'X-CURIOID-Edge-Policy-Mode' 'release-policy'
             require_edge_header 'X-CURIOID-Edge-Policy-Revision' "$GITHUB_SHA"
             expected_policy_fingerprint="$immutable_fingerprint"
             require_edge_header 'X-CURIOID-Edge-Policy-Fingerprint' "$expected_policy_fingerprint"

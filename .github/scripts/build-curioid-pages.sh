@@ -230,7 +230,6 @@ node --check ../../.github/scripts/export-edge-security-policy.mjs
 run_logged "Export primary custom-domain edge policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
 node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
 run_logged "Seal primary custom-domain app and Stillwater style CSP" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
-run_logged "Export final primary custom-domain edge policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
 node --check ../../.github/scripts/write-production-release-marker.mjs
 run_logged "Stamp primary custom-domain release identity" node ../../.github/scripts/write-production-release-marker.mjs dist
 node --check ../../.github/scripts/finalize-edge-security-release.mjs
