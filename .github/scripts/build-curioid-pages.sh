@@ -55,20 +55,17 @@ mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
 run_logged() {
   local label="$1"
   shift
-  local output
   local status=0
   local started="$SECONDS"
-  output="$(mktemp)"
   echo "=== START: $label ==="
-  "$@" >"$output" 2>&1 || status=$?
-  if [[ "$status" -eq 0 ]]; then
+  # Stream output as it happens. Buffering long commands in a temporary file
+  # made Cloudflare Pages builds look frozen and hid which step was running.
+  if "$@" 2>&1; then
     echo "=== PASS: $label ($((SECONDS - started))s) ==="
-    tail -n 8 "$output" || true
   else
+    status=$?
     echo "=== FAIL: $label (exit $status; $((SECONDS - started))s) ==="
-    tail -n 180 "$output" || true
   fi
-  rm -f "$output"
   return "$status"
 }
 
@@ -76,8 +73,8 @@ install_cached_chromium() {
   local attempt
   local installed=0
   for attempt in 1 2 3; do
-    echo "Playwright Chromium install attempt $attempt/3 (maximum 8 minutes each)."
-    if timeout --signal=TERM --kill-after=20s 8m npx playwright install chromium; then
+    echo "Playwright Chromium install attempt $attempt/3 (maximum 4 minutes each)."
+    if timeout --signal=TERM --kill-after=20s 4m npx playwright install chromium; then
       if node --input-type=module <<'NODE'
 import { createRequire } from 'node:module';
 const require = createRequire(process.cwd() + '/package.json');
@@ -107,19 +104,19 @@ NODE
 
 node --check "$ROOT/.github/scripts/patch-spark-palace-pages-origin.mjs"
 run_logged "Trust canonical Pages origin in Spark Palace wallet bridge" node "$ROOT/.github/scripts/patch-spark-palace-pages-origin.mjs" "$ROOT/website/spark-palace.html"
-run_logged "Install dependencies" npm install --save-dev @types/node@^22
-run_logged "Dependency security audit" npm audit --audit-level=low
-run_logged "Astro production build" npm run build
+run_logged "Install dependencies (6-minute limit)" timeout --signal=TERM --kill-after=20s 6m npm install --save-dev @types/node@^22 --no-audit --no-fund
+run_logged "Dependency security audit (5-minute limit)" timeout --signal=TERM --kill-after=20s 5m npm audit --audit-level=low
+run_logged "Astro production build (10-minute limit)" timeout --signal=TERM --kill-after=20s 10m npm run build
 node --check "$ROOT/.github/scripts/patch-built-release-labels.mjs"
 run_logged "Normalize compiled release labels, including standalone STRATUM V" node "$ROOT/.github/scripts/patch-built-release-labels.mjs" dist
 node --check "$ROOT/.github/scripts/verify-spark-palace-pages-origin.mjs"
 run_logged "Verify Spark Palace wallet handshake origin and CSP pin" node "$ROOT/.github/scripts/verify-spark-palace-pages-origin.mjs" dist
 run_logged "Install cached Playwright Chromium with retries and launch smoke test" install_cached_chromium
-run_logged "Capture app thumbnails" node ../../.github/scripts/capture-app-thumbnails.mjs
+run_logged "Capture app thumbnails (12-minute limit)" timeout --signal=TERM --kill-after=20s 12m node ../../.github/scripts/capture-app-thumbnails.mjs
 run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-output.mjs dist
 run_logged "Export initial edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
 run_logged "Fix canonical routes" node ../../.github/scripts/fix-curioid-canonical.mjs dist
-run_logged "Astro type and accessibility checks" npx astro check
+run_logged "Astro type and accessibility checks (8-minute limit)" timeout --signal=TERM --kill-after=20s 8m npx astro check
 run_logged "Fix Doors98 chunk base" node ../../.github/scripts/fix-doors98-build-chunk-base.mjs dist
 run_logged "Fix standalone app entry runtime" node ../../.github/scripts/fix-app-entry-runtime.mjs dist
 node --input-type=module -e "import fs from 'node:fs'; import zlib from 'node:zlib'; fs.writeFileSync('/tmp/patch-stratum-v-audio.mjs', zlib.gunzipSync(fs.readFileSync('../../.github/scripts/patch-stratum-v-audio.mjs.gz')))"
