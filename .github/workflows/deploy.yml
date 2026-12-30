@@ -1052,12 +1052,11 @@ jobs:
               [[ "$game_status" == "200" ]] || { echo "::error::Spark Palace nested game route failed: ${game_probe}"; exit 1; }
               node .github/scripts/verify-live-app-style-csp.mjs "$game_probe" "$header_file"
             done
-            for game_probe in "/games/spark-palace" "/games/spark-palace.html"; do
-              game_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 2 --retry-all-errors --retry-delay 1 -A "$browser_ua" --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "https://curioid.pages.dev${game_probe}" || true)"
-              echo "Spark Palace Pages mirror CSP probe: ${game_probe} -> HTTP ${game_status:-request-failed}"
-              [[ "$game_status" == "200" ]] || { echo "::error::Spark Palace Pages mirror game route failed: ${game_probe}"; exit 1; }
-              node .github/scripts/verify-live-app-style-csp.mjs "$game_probe" "$header_file"
-            done
+            # curioid.pages.dev is an auxiliary root-path mirror, not the
+            # canonical production publisher or the Worker policy source.
+            # Its own QA runs separately; mirror drift must never block or roll
+            # back a healthy canonical /curioid/ production release.
+            echo "Canonical release verification complete; optional curioid.pages.dev mirror is checked by its separate build/QA workflow."
           fi
           echo "Verified all ${#app_ids[@]} live app HTML shells and real WebP thumbnail files, including exact route-scoped app and Spark Palace game CSP hashes."
 
