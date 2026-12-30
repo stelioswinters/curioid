@@ -31,6 +31,9 @@ run_logged "Remove previous extracted website (2-minute limit)" timeout --signal
 mkdir -p "$ROOT/website"
 run_logged "Extract CURIOID website archive (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m unzip -q "$SOURCE_ARCHIVE" -d "$ROOT/website"
 
+run_logged "Check HYPNOGRAFT Career Suite module consolidation syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/patch-hypnograft-career-sync.mjs"
+run_logged "Inline HYPNOGRAFT Career Suite sync and refresh SRI/offline hashes" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-hypnograft-career-sync.mjs" "$ROOT/website/hypnograft"
+
 run_logged "Check Spark Palace source inspector syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/inspect-spark-palace-source.mjs"
 run_logged "Inspect extracted Spark Palace source (3-minute limit)" timeout --signal=TERM --kill-after=20s 3m node "$ROOT/.github/scripts/inspect-spark-palace-source.mjs" "$ROOT/website"
 run_logged "Check legacy sidebar restore syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/restore-legacy-sidebar-link.mjs"
