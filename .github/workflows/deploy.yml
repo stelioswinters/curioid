@@ -645,9 +645,9 @@ jobs:
             rm -f "$versioned_policy_file" "$primary_marker_file"
             echo "Verified the live Worker against primary commit $GITHUB_SHA and fingerprint $primary_fingerprint."
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
-             require_edge_header 'X-CURIOID-Edge-Policy-Mode' 'release-policy'
+            require_edge_header 'X-CURIOID-Edge-Policy-Mode' 'release-policy'
             require_edge_header 'X-CURIOID-Edge-Policy-Revision' "$GITHUB_SHA"
-            expected_policy_fingerprint="$immutable_fingerprint"
+            expected_policy_fingerprint="$primary_fingerprint"
             require_edge_header 'X-CURIOID-Edge-Policy-Fingerprint' "$expected_policy_fingerprint"
             require_edge_header 'Strict-Transport-Security' 'max-age=31536000'
             require_edge_header 'X-Content-Type-Options' 'nosniff'

@@ -296,6 +296,40 @@ if (existingSpeculationIndex >= 0) {
 } else {
   lines.splice(prefixHeaderEnd, 0, speculationHeader);
 }
+// The isolated Doors98 frame has a deliberately restrictive CSP. Keep the
+// root Pages alias frame route equally restrictive, even though its legacy
+// root rule may otherwise inherit the site's general self-only policy.
+let doors98RestrictiveCsp = '';
+let activeHeaderPattern = '';
+for (const line of lines) {
+  if (line.trim() && !/^\s/.test(line) && !line.trimStart().startsWith('#')) {
+    activeHeaderPattern = line.trim();
+    continue;
+  }
+  if (!activeHeaderPattern.endsWith('doors98-v86-frame.html')) continue;
+  const header = line.match(/^\s*Content-Security-Policy\s*:\s*(.*)$/i);
+  if (header && /(?:^|;)\s*default-src\s+'none'(?:\s|;|$)/i.test(header[1])) {
+    doors98RestrictiveCsp = header[1].trim();
+  }
+}
+if (!doors98RestrictiveCsp) {
+  throw new Error('The restrictive Doors98 isolated-frame CSP was not found while rebuilding the Pages root policy.');
+}
+if (lines.length && lines.at(-1).trim()) lines.push('');
+lines.push(
+  '/doors98-v86-frame.html',
+  '  ! Content-Security-Policy',
+  '  Content-Security-Policy: ' + doors98RestrictiveCsp,
+);
+const doors98RootRuleIndex = lines.findIndex((line, index) =>
+  index === lines.length - 4 && line.trim() === '/doors98-v86-frame.html' && !/^\s/.test(line),
+);
+if (doors98RootRuleIndex < 0 ||
+    !lines.slice(doors98RootRuleIndex + 1, doors98RootRuleIndex + 3)
+      .some(line => /Content-Security-Policy:\s*default-src\s+'none'/i.test(line))) {
+  throw new Error('The root Pages alias did not retain the restrictive Doors98 isolated-frame policy.');
+}
+
 await writeFile(headersPath, lines.join('\n'), 'utf8');
 
 // Assert that the custom-domain prefix override survives every later transform.
