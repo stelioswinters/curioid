@@ -504,8 +504,19 @@ jobs:
         env:
           EXPECTED_COMMIT: ${{ github.sha }}
           EXPECTED_EDGE_POLICY_FINGERPRINT: ${{ needs.build.outputs.primary_edge_policy_fingerprint }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
+          latest_main_sha="$(curl --fail --silent --show-error --retry 2 --retry-delay 1 \
+            -H 'Accept: application/vnd.github+json' \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H 'X-GitHub-Api-Version: 2022-11-28' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/main" | jq -r '.sha')"
+          if [[ "$latest_main_sha" != "$EXPECTED_COMMIT" ]]; then
+            echo "::error::This release was superseded before publication. Candidate=$EXPECTED_COMMIT current-main=$latest_main_sha. Refusing to publish stale output."
+            exit 1
+          fi
+          echo "Verified candidate commit is still the latest main commit: $latest_main_sha."
           header_file="$(mktemp)"
           body_file="$(mktemp)"
           trap 'rm -f "$header_file" "$body_file"' EXIT
