@@ -85,6 +85,7 @@ if (typeof entry.category === 'string') {
   entry.category = /web[- ]experiments/i.test(entry.category) ? entry.category : 'web-experiments';
 }
 if (Array.isArray(entry.categories)) entry.categories = ['web-experiments'];
+if (Array.isArray(entry.crossListedCategories)) entry.crossListedCategories = [];
 for (const key of ['secondaryCategories', 'alsoCategories']) if (Array.isArray(entry[key])) entry[key] = [];
 for (const key of ['intentCategories', 'intents']) if (Array.isArray(entry[key])) entry[key] = ['experiment'];
 for (const key of ['intentCategory', 'primaryIntent']) if (typeof entry[key] === 'string') entry[key] = 'experiment';
