@@ -663,6 +663,29 @@ jobs:
             exit 1
           }
 
+          # The canonical GitHub Pages site and the Cloudflare policy mirror
+          # must expose the same exact release, otherwise the dynamic Worker
+          # could apply a newer policy revision to older canonical HTML.
+          policy_origin='https://curioid.pages.dev'
+          primary_marker_url="${policy_origin}/curioid-primary-release.json?verify=${GITHUB_SHA}"
+          primary_marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$tmp_file" --write-out '%{http_code}' "$primary_marker_url" || true)"
+          echo "Canonical-to-policy release identity probe: $primary_marker_url -> HTTP ${primary_marker_status:-request-failed}"
+          [[ "$primary_marker_status" == "200" ]] || {
+            echo "::error::The primary Pages release marker could not be retrieved after canonical publication."
+            exit 1
+          }
+          expected_release_version="$(jq -r '.version' "$release_marker_file")"
+          expected_release_fingerprint="$(jq -r '.edgePolicyFingerprint' "$release_marker_file")"
+          jq -e --arg commit "$GITHUB_SHA" --arg version "$expected_release_version" --arg fingerprint "$expected_release_fingerprint"             '.site == "CURIOID" and .commit == $commit and .branch == "main" and .environment == "production" and .version == $version and .edgePolicyFingerprint == $fingerprint'             "$tmp_file" > /dev/null || {
+              echo "::error::The canonical release and Pages Worker-policy marker do not match in commit, version and primary CSP fingerprint."
+              echo "Canonical release:"
+              cat "$release_marker_file"
+              echo "Cloudflare Pages policy marker:"
+              cat "$tmp_file"
+              exit 1
+            }
+          echo "Verified canonical custom-domain and Cloudflare policy mirror share commit $GITHUB_SHA, version $expected_release_version and primary fingerprint $expected_release_fingerprint."
+
           node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA" --live
 
           # Verify that the edge Worker uses this release's exact policy.
