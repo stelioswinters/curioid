@@ -76,7 +76,8 @@ const newSearchTag = searchTag
   .replace(/\bid=["']sidebar-search["']/i, 'id="intent-app-search"')
   .replace(/\bplaceholder=["'][^"']*["']/i, 'placeholder="I want to…"')
   .replace(/\baria-label=["'][^"']*["']/i, 'aria-label="Search apps by what you want to do"')
-  .replace(/\bautocomplete=["'][^"']*["']/i, 'autocomplete="off"');
+  .replace(/\bautocomplete=["'][^"']*["']/i, 'autocomplete="off')
+  .replace(/>$/, ' aria-controls="intent-search-results" aria-expanded="false" spellcheck="false">');
 html = html.replace(searchTag, newSearchTag);
 
 // The sidebar owns discovery. The main column keeps one results host; category
