@@ -304,9 +304,10 @@ for (const origin of retiredAnalyticsOrigins) {
   responseHeaders = responseHeaders.replaceAll(origin, '');
   assert.ok(!responseHeaders.includes(origin), 'Retired analytics origin remains in generated response headers: ' + origin);
 }
-const responseCspLines = responseHeaders.split('\\n').filter(line =>
+const responseCspLines = responseHeaders.split(String.fromCharCode(10)).filter(line =>
   line.trimStart().startsWith('Content-Security-Policy:')
 );
+assert.ok(responseCspLines.length > 0, 'Generated response security headers must include CSP policies.');
 assert.ok(!responseCspLines.some(line => line.includes("'unsafe-inline'")),
   'Generated response CSP must not introduce unsafe-inline.');
 await writeFile(headersPath, responseHeaders, 'utf8');
