@@ -26,7 +26,7 @@ const scopedCss = css.replace(globalRules[0], '').trim();
 if (!scopedCss || /:global\(/.test(scopedCss)) throw new Error('Moth Census scoped styles still contain unsupported :global selectors.');
 const replacement = [
   '<style is:global>',
-  '/* ' + marker + ': document resets stay global without :global() pseudo-class syntax. */',
+  '/* ' + marker + ': document resets are emitted through Astro global-style semantics. */',
   'html,body{' + globalRules[1].trim() + '}',
   'body{' + globalRules[2].trim() + '}',
   '</style>',
