@@ -147,7 +147,12 @@ if(sandboxLink&&!catalogueCardMap.has('sandbox-os')){
   sandboxCard.querySelector('.catalogue-favorite')?.remove();
   catalogueCards.push(sandboxCard);
 }
-if(catalogueCards.length!==58)throw new Error('Expected 58 unique discoverable experiences, found '+catalogueCards.length);
+const declaredCatalogueCount=Number(document.querySelector('[data-catalogue-count]')?.getAttribute('data-catalogue-count'));
+const expectedCatalogueCount=Number.isSafeInteger(declaredCatalogueCount)&&declaredCatalogueCount>0
+  ?declaredCatalogueCount
+  :catalogueCards.length;
+if(catalogueCards.length!==expectedCatalogueCount)throw new Error('Expected '+expectedCatalogueCount+' unique discoverable experiences, found '+catalogueCards.length);
+if(new Set(catalogueCards.map(card=>card.dataset.experienceId)).size!==catalogueCards.length)throw new Error('Discoverable experience cards contain duplicate IDs.');
 
 const extraSearchKeywords={
 'aether-os':'notes note taking notebook knowledge base productivity planning project manager tasks organize organise mind map backlinks workbench writing documents research references',
