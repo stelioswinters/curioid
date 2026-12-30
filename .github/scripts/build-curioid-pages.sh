@@ -40,6 +40,8 @@ run_logged "Check legacy sidebar restore syntax" timeout --signal=TERM --kill-af
 run_logged "Restore legacy sidebar link (3-minute limit)" timeout --signal=TERM --kill-after=20s 3m node "$ROOT/.github/scripts/restore-legacy-sidebar-link.mjs" "$ROOT/website"
 run_logged "Check app critical CSS placement patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/optimize-app-critical-styles.mjs"
 run_logged "Prevent Espen Pro and Aether first-paint layout shifts" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/optimize-app-critical-styles.mjs" "$ROOT/website"
+run_logged "Check Moth Census global CSS patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/patch-moth-census-global-css.mjs"
+run_logged "Remove Moth Census Lightning CSS global-selector warnings" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-moth-census-global-css.mjs" "$ROOT/website"
 
 for required in \
   "$SITE_ROOT/package.json" \
