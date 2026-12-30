@@ -62,13 +62,13 @@ let page = source
   .replace(styleMatches[0][0], '<link rel="stylesheet" href="/curioid/mirrormind.css?v=' + version + '">')
   .replace(scriptMatches[0][0], '<script is:inline src="/curioid/mirrormind.js?v=' + version + '" defer></script>');
 page = page.replace('<title>MIRRORMIND · CURIOID</title>', '<title>MIRRORMIND · CURIOID</title>');
-const bodyOpeningTag = page.match(/<body\\b[^>]*>/i)?.[0];
+const bodyOpeningTag = page.match(/<body\b[^>]*>/i)?.[0];
 if (!bodyOpeningTag) throw new Error('MIRRORMIND page source has no body element for its main landmark.');
-if (/<main\\b/i.test(page)) throw new Error('MIRRORMIND source already has a main landmark; do not generate a nested main element.');
+if (/<main\b/i.test(page)) throw new Error('MIRRORMIND source already has a main landmark; do not generate a nested main element.');
 page = page.replace(bodyOpeningTag,
-  bodyOpeningTag + '\\n<main id="mirrormind-main" aria-label="MIRRORMIND experience">\\n' +
+  bodyOpeningTag + '\n<main id="mirrormind-main" aria-label="MIRRORMIND experience">\n' +
   '<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>');
-page = page.replace(/<\\/body>/i, '</main>\\n</body>');
+page = page.replace(/<\/body>/i, '</main>\n</body>');
 if (!page.includes('<main id="mirrormind-main"') || !page.includes('<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>')) {
   throw new Error('MIRRORMIND main landmark or level-one heading was not generated.');
 }
