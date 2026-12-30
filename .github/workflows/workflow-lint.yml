@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/**"
       - ".github/scripts/build-curioid-pages.sh"
+      - ".github/scripts/verify-site-control-panel-browser.mjs"
       - ".github/scripts/verify-live-app-style-csp.mjs"
       - ".github/scripts/live-app-style-csp-allowlist.json"
   pull_request:
@@ -14,6 +15,7 @@ on:
       - ".github/scripts/verify-live-app-style-csp.mjs"
       - ".github/scripts/live-app-style-csp-allowlist.json"
       - ".github/scripts/build-curioid-pages.sh"
+      - ".github/scripts/verify-site-control-panel-browser.mjs"
   workflow_dispatch:
 
 permissions:
@@ -44,6 +46,15 @@ jobs:
           grep -Fq 'install_cached_chromium() {' "$script"
           grep -Fq 'maximum 4 minutes each' "$script"
           echo "Cloudflare Pages build script syntax, logger order, and persistent Playwright cache passed."
+
+      - name: Check specialist-mode browser acceptance test syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check .github/scripts/verify-site-control-panel-browser.mjs
+          grep -Fq "Developer & Utilities is exposed in Basic mode." .github/scripts/verify-site-control-panel-browser.mjs
+          grep -Fq "Developer & Utilities did not appear when Expert mode was enabled." .github/scripts/verify-site-control-panel-browser.mjs
+          echo "Basic/Expert specialist-visibility regression test is present and parses."
 
       - name: Regression-test safe app routes and query strings in CSP verification
         shell: bash
