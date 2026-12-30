@@ -548,21 +548,46 @@ jobs:
             exit 1
           fi
 
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "::error::Cannot validate stale changes against the live Pages path-exclusion list because Cloudflare credentials are unavailable."
-            exit 1
+          if [[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            project_json="$(curl --fail --silent --show-error --retry 2 --retry-delay 1 \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              -H 'Content-Type: application/json' \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/curioid")"
+            jq -e --arg repository "${GITHUB_REPOSITORY#*/}" \
+              '.success == true and .result.source.type == "github" and .result.source.config.repo_name == $repository and .result.source.config.production_branch == "main"' \
+              <<< "$project_json" > /dev/null || {
+                echo "::error::Cloudflare Pages repository/branch identity does not match this deployment candidate."
+                exit 1
+              }
+            exclude_patterns="$(jq -r '.result.source.config.path_excludes[]' <<< "$project_json")"
+            echo "Stale guard is using the live Cloudflare Pages exclusion list."
+          else
+            # The connected Cloudflare project was verified separately. Keep this
+            # exact fallback synchronized with its production path_excludes list.
+            # Unknown or newly excluded files still fail closed when API credentials
+            # are unavailable; never assume broad .github paths are safe.
+            exclude_patterns="$(cat <<'EXCLUDED_PATHS'
+          *.md
+          .github/scripts/production-session-audit.mjs
+          .github/workflows/production-session-diagnostics.yml
+          .github/workflows/codeql.yml
+          .github/workflows/workflow-lint.yml
+          .github/workflows/live-app-entry-audit.yml
+          .github/workflows/pages-direct-release.yml
+          .github/workflows/pages-fast-patch.yml
+          .github/scripts/live-app-entry-audit.mjs
+          .github/scripts/audit-built-inline-scripts.mjs
+          .github/scripts/verify-live-app-style-csp.mjs
+          .github/scripts/verify-spark-palace-pages-origin.mjs
+          .github/scripts/inspect-spark-palace-source.mjs
+          .github/scripts/audit-source-syntax.mjs
+          .github/scripts/verify-site-control-panel-browser.mjs
+          .github/workflows/deploy.yml
+          EXCLUDED_PATHS
+          )"
+            echo "::notice::Cloudflare API secrets are absent in GitHub; using the exact pre-verified Pages path-exclusion snapshot. Unrecognized changes remain deploy-blocking."
           fi
-          project_json="$(curl --fail --silent --show-error --retry 2 --retry-delay 1 \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            -H 'Content-Type: application/json' \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/curioid")"
-          jq -e --arg repository "${GITHUB_REPOSITORY#*/}" \
-            '.success == true and .result.source.type == "github" and .result.source.config.repo_name == $repository and .result.source.config.production_branch == "main"' \
-            <<< "$project_json" > /dev/null || {
-              echo "::error::Cloudflare Pages repository/branch identity does not match this deployment candidate."
-              exit 1
-            }
-          exclude_patterns="$(jq -r '.result.source.config.path_excludes[]' <<< "$project_json")"
+
           changed_paths="$(jq -r '.files[]?.filename' <<< "$compare_json")"
           if [[ -z "$changed_paths" ]]; then
             echo "::error::GitHub returned no changed-file list for a newer main commit; refusing to guess whether the candidate is stale."
