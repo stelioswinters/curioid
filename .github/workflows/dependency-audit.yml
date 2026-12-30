@@ -3,6 +3,11 @@ name: CURIOID Scheduled Dependency Security Audit
 on:
   schedule:
     - cron: '31 3 * * *'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CURIOID.zip'
+      - '.github/workflows/dependency-audit.yml'
   push:
     branches: [main]
     paths:
