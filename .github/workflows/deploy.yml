@@ -481,6 +481,40 @@ jobs:
             echo "::notice::Worker upload is safely skipped because edge source/config is unchanged. The installed Worker follows curioid-primary-release.json and refreshes the matching immutable custom-domain CSP policy automatically."
           fi
 
+      - name: Verify Cloudflare strict-CSP settings remain protected
+        timeout-minutes: 2
+        shell: bash
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: "070acb5c23d050b978cfd9e38025891a"
+        run: |
+          set -Eeuo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Cloudflare credentials are required to verify the production strict-CSP settings."
+            exit 1
+          fi
+          rum_json="$(curl --fail --silent --show-error --retry 2 --retry-delay 1 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -H 'Content-Type: application/json' \
+            "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/settings/rum")"
+          jq -e '.success == true and .result.value == "off"' <<< "$rum_json" > /dev/null || {
+            echo "::error::Cloudflare Browser Insights/RUM must stay disabled; its injected inline script conflicts with CURIOID's strict per-route CSP."
+            exit 1
+          }
+          rules_json="$(curl --fail --silent --show-error --retry 2 --retry-delay 1 \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -H 'Content-Type: application/json' \
+            "https://api.cloudflare.com/client/v4/zones/$CLOUDFLARE_ZONE_ID/rulesets/phases/http_config_settings/entrypoint")"
+          jq -e '
+            .success == true and
+            (.result.rules | any(.ref == "curioid_no_rocket_loader" and .enabled == true and .action == "set_config" and .action_parameters.rocket_loader == false)) and
+            (.result.rules | any(.ref == "curioid_spark_palace_disable_rum" and .enabled == true and .action == "set_config" and .action_parameters.disable_rum == true and (.expression | contains("/curioid/games/spark-palace.html"))))
+          ' <<< "$rules_json" > /dev/null || {
+            echo "::error::Required CURIOID Rocket Loader and Spark Palace sandbox RUM safeguards are missing or changed."
+            exit 1
+          }
+          echo "Cloudflare strict-CSP controls verified: Browser Insights off; CURIOID Rocket Loader protection and sandbox RUM exception present."
+
       - name: Reject stale deployment before waiting for Cloudflare Pages
         timeout-minutes: 2
         shell: bash
