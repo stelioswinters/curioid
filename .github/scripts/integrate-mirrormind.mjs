@@ -40,6 +40,7 @@ if (styleMatches.length !== 1 || scriptMatches.length !== 1) {
 }
 let css = styleMatches[0][1].trim() + '\n';
 css += '\n#log:focus-visible { outline: 2px solid #d6ff69; outline-offset: 3px; }\n';
+css += '\n.mirrormind-a11y-heading { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }\n';
 const js = scriptMatches[0][1].trim() + '\n';
 if (!js.includes('const WORKER_SRC') || !js.includes('new Worker(workerUrl)')) {
   throw new Error('Mirrormind local worker engine is missing or malformed.');
@@ -61,6 +62,16 @@ let page = source
   .replace(styleMatches[0][0], '<link rel="stylesheet" href="/curioid/mirrormind.css?v=' + version + '">')
   .replace(scriptMatches[0][0], '<script is:inline src="/curioid/mirrormind.js?v=' + version + '" defer></script>');
 page = page.replace('<title>MIRRORMIND · CURIOID</title>', '<title>MIRRORMIND · CURIOID</title>');
+const bodyOpeningTag = page.match(/<body\\b[^>]*>/i)?.[0];
+if (!bodyOpeningTag) throw new Error('MIRRORMIND page source has no body element for its main landmark.');
+if (/<main\\b/i.test(page)) throw new Error('MIRRORMIND source already has a main landmark; do not generate a nested main element.');
+page = page.replace(bodyOpeningTag,
+  bodyOpeningTag + '\\n<main id="mirrormind-main" aria-label="MIRRORMIND experience">\\n' +
+  '<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>');
+page = page.replace(/<\\/body>/i, '</main>\\n</body>');
+if (!page.includes('<main id="mirrormind-main"') || !page.includes('<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>')) {
+  throw new Error('MIRRORMIND main landmark or level-one heading was not generated.');
+}
 if (!page.includes('tabindex=\"0\"') || !page.includes('MIRRORMIND conversation log')) {
   throw new Error('MIRRORMIND conversation log accessibility attributes are missing from the generated page.');
 }
