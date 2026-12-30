@@ -202,6 +202,11 @@ assert.ok(homepage.includes('id="intent-app-search"'), 'Intent search input was 
 assert.equal((homepage.match(/data-intent-category="/g) || []).length, 6, 'The homepage must expose exactly six action categories.');
 assert.ok(homepage.includes('class="hero-strange-word"') && (homepage.match(/class="strange-letter strange-letter-/g) || []).length === 7, 'The hero STRANGE word must use the uneven-letter treatment.');
 assert.ok(homepage.includes('data-intent-category="work"'), "WORK category was not generated.");
+const finalIntentOrder = [...homepage.matchAll(/data-intent-category="([^"]+)"/g)].map(match => match[1]);
+assert.deepEqual(finalIntentOrder, ['play', 'create', 'listen', 'read', 'work', 'experiment'],
+  'The six discovery categories must remain in their canonical order.');
+assert.ok(homepage.includes('PLAY, CREATE, LISTEN, READ, WORK or EXPERIMENT opens the matching collection.'),
+  'The first-visit guide must describe the six canonical discovery categories.');
 assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads assurance is missing.');
 assert.ok(homepage.includes('id="all-experiences"'), 'The top-bar ALL experiences shortcut is missing.');
 assert.ok(homepage.includes('58 PRIMARY EXPERIENCES / 15 STUDIO MODES'), 'The primary catalogue total must remain 58 experiences.');
