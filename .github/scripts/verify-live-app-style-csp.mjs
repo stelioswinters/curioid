@@ -38,9 +38,18 @@ assert.ok(!/style-src-attr[^;]*'unsafe-inline'/i.test(csp), 'Live app CSP uses u
 const allowlistRoutePath = pathname === '/curioid' || pathname.startsWith('/curioid/')
   ? pathname.slice('/curioid'.length) || '/'
   : pathname;
-const matching = allowlist.rules.filter(rule => rule.path.endsWith('/*')
-  ? allowlistRoutePath.startsWith(rule.path.slice(0, -1))
-  : allowlistRoutePath === rule.path);
+// Cloudflare Pages serves standalone *.html game documents through clean URLs
+// as well as explicit .html paths. Resolve both forms to the same exact
+// allowlist rule so a clean URL cannot silently fall back to global CSP.
+const allowlistRouteCandidates = new Set([allowlistRoutePath]);
+if (!allowlistRoutePath.endsWith('/') && !allowlistRoutePath.endsWith('.html')) {
+  allowlistRouteCandidates.add(allowlistRoutePath + '.html');
+}
+const matching = allowlist.rules.filter(rule => [...allowlistRouteCandidates].some(candidate =>
+  rule.path.endsWith('/*')
+    ? candidate.startsWith(rule.path.slice(0, -1))
+    : candidate === rule.path
+));
 if (matching.length > 1) {
   matching.sort((a, b) => b.path.length - a.path.length);
 }
