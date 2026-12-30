@@ -112,14 +112,16 @@ assert.ok(returnStart >= 0 && showStart > returnStart && renderStart > showStart
   'Intent result renderer boundaries were not found.');
 const resultFunctions = `function returnToIntentCategories(){
   if(!intentGrid||!intentResults)return;
+  const hadQuery=Boolean(intentInput?.value);
   if(intentInput)intentInput.value='';
   intentResults.hidden=true;
   intentResults.replaceChildren();
   intentResults.setAttribute('aria-label','Matching apps');
   intentInput?.setAttribute('aria-expanded','false');
   intentGrid.querySelectorAll('[data-intent-category]').forEach(button=>button.setAttribute('aria-pressed','false'));
+  if(hadQuery)intentInput?.dispatchEvent(new Event('input',{bubbles:true}));
 }
-function showIntentResults(label,matches,selectedCategory=''){
+function showIntentResults(label,matches,selectedCategory='',shouldScroll=false){
   if(!intentGrid||!intentResults)return;
   intentResults.hidden=false;
   intentResults.replaceChildren();
@@ -158,13 +160,24 @@ function showIntentResults(label,matches,selectedCategory=''){
     });
   }
   intentResults.append(grid);
+  if(shouldScroll)requestAnimationFrame(()=>intentResults.scrollIntoView({
+    behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
+    block:'start'
+  }));
 }`;
+
 refinement = refinement.slice(0, returnStart) + resultFunctions + refinement.slice(renderStart);
 refinement = replaceExactlyOne(
   refinement,
   /showIntentResults\(categoryLabels\[category\]\|\|'EXPERIENCES',matches\);/g,
-  "showIntentResults(categoryLabels[category]||'EXPERIENCES',matches,category);",
+  "showIntentResults(categoryLabels[category]||'EXPERIENCES',matches,category,true);",
   'category-result selection state',
+);
+refinement = replaceExactlyOne(
+  refinement,
+  /if\\(intentInput\\)intentInput\\.value='';\\s*renderIntentCategory\\(button\\.dataset\\.intentCategory\\);/g,
+  "if(intentInput){intentInput.value='';intentInput.dispatchEvent(new Event('input',{bubbles:true}));}\\n  renderIntentCategory(button.dataset.intentCategory);",
+  'clear catalogue search when switching to an intent category',
 );
 
 // Keep the new intent search inside Basic mode. The full expert catalogue search
