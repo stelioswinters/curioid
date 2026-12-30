@@ -124,25 +124,21 @@ assert.ok(!homepage.includes(oldIntentGuide), 'The first-visit guide contains ob
 // Sandbox workspace hosted by Doors98; Creative Workspaces includes 13 direct
 // cards and the two hosted entries (Doors98 + Sandbox).
 const canonicalCollectionTotal = '<span>58 PRIMARY EXPERIENCES / 15 STUDIO MODES</span>';
-const previousCollectionTotal = '<span>57 STANDALONE APPS / 1 HOSTED WORKSPACE / 15 STUDIO MODES</span>';
-if (homepage.includes(previousCollectionTotal)) {
-  homepage = homepage.replace(previousCollectionTotal, canonicalCollectionTotal);
-}
+const incorrectCollectionTotal = '<span>57 STANDALONE APPS / 1 HOSTED WORKSPACE / 15 STUDIO MODES</span>';
+homepage = homepage.replace(incorrectCollectionTotal, canonicalCollectionTotal);
 assert.ok(homepage.includes(canonicalCollectionTotal), 'The catalogue total must remain 58 primary experiences and 15 studio modes.');
 
 const canonicalWorkspaceCount = '<span>14 EXPERIENCES</span>';
-const previousWorkspaceCount = '<span>15 TOTAL · 10 CORE + 3 EXPERT + 2 HOSTED</span>';
-if (homepage.includes(previousWorkspaceCount)) {
-  homepage = homepage.replace(previousWorkspaceCount, canonicalWorkspaceCount);
-}
+const incorrectWorkspaceCount = '<span>15 TOTAL · 10 CORE + 3 EXPERT + 2 HOSTED</span>';
+homepage = homepage.replace(incorrectWorkspaceCount, canonicalWorkspaceCount);
 assert.ok(homepage.includes(canonicalWorkspaceCount), 'Creative Workspaces must report its 14 unique experiences.');
 
 // The top collection shortcut and expanded collection must agree.
-const previousWorkspaceShortcut = homepage.match(/(Creative Workspaces[\\s\\S]{0,180}?<(?:span|strong|b|small)\\b[^>]*>)15(<\\/(?:span|strong|b|small)>)/i);
-if (previousWorkspaceShortcut) {
-  homepage = homepage.replace(previousWorkspaceShortcut[0], previousWorkspaceShortcut[1] + '14' + previousWorkspaceShortcut[2]);
+const oldWorkspaceShortcut = homepage.match(/(Creative Workspaces[\s\S]{0,180}?<(?:span|strong|b|small)\b[^>]*>)15(<\/(?:span|strong|b|small)>)/i);
+if (oldWorkspaceShortcut) {
+  homepage = homepage.replace(oldWorkspaceShortcut[0], oldWorkspaceShortcut[1] + '14' + oldWorkspaceShortcut[2]);
 }
-assert.ok(/Creative Workspaces[\\s\\S]{0,180}?<(?:span|strong|b|small)\\b[^>]*>14<\\/(?:span|strong|b|small)>/i.test(homepage),
+assert.ok(/Creative Workspaces[\s\S]{0,180}?<(?:span|strong|b|small)\b[^>]*>14<\/(?:span|strong|b|small)>/i.test(homepage),
   'Creative Workspaces shortcut must agree with the 14-entry expanded collection.');
 const oldWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, Personal Workspaces hold project context, and developer tools solve technical jobs. Open Workbench for a guided home for these specialist experiences.';
 const newWorkspaceDescription = 'Deeper tools for making, organising and moving projects forward. Creative studios shape assets, Production Workflows handle longer media tasks, and Personal Workspaces hold project context. Specialist Developer & Utilities are grouped in Workbench and appear in Expert mode. Hosted tools stay with their environment instead of appearing as duplicate standalone cards.';
