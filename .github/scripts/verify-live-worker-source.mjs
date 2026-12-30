@@ -7,7 +7,9 @@ import os from 'node:os';
 import path from 'node:path';
 
 const sourcePath = path.resolve(process.argv[2] || '.github/edge-worker/worker.js');
-const base = new URL(process.argv[3] || 'https://stelioswinters.com/curioid/');
+const sourceOnly = process.argv.includes('--source-only');
+const baseArg = process.argv.slice(2).find(value => /^https:\/\//i.test(value));
+const base = new URL(baseArg || 'https://stelioswinters.com/curioid/');
 assert.equal(base.protocol, 'https:', 'Canonical Worker verification requires HTTPS.');
 assert.equal(base.hostname, 'stelioswinters.com', 'Worker drift verification must target the canonical production hostname.');
 assert.ok(base.pathname === '/curioid' || base.pathname.startsWith('/curioid/'),
@@ -28,6 +30,11 @@ assert.ok(source.includes('const POLICY_PATH_PREFIX = "/curioid/edge-security-po
   'Worker immutable policy path is not canonical.');
 assert.ok(!source.includes('curioid.pages.dev'),
   'Worker source must not depend on the auxiliary Pages alias.');
+
+if (sourceOnly) {
+  console.log('Approved Worker source fingerprint is internally consistent: ' + expectedFingerprint + '.');
+  process.exit(0);
+}
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'curioid-worker-drift-'));
 const headersPath = path.join(temp, 'response.headers');
