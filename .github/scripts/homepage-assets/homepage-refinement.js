@@ -119,6 +119,7 @@ document.querySelectorAll('[data-experience-card][data-experience-id]').forEach(
   if(!catalogueCardMap.has(card.dataset.experienceId))catalogueCardMap.set(card.dataset.experienceId,card);
 });
 const catalogueCards=[...catalogueCardMap.values()];
+const virtualCatalogueIds=[];
 
 // Sandbox is a real discoverable experience nested inside Doors98, not a second Doors98 card.
 const doors98Card=catalogueCards.find(card=>card.dataset.experienceId==='dead-interface');
@@ -146,7 +147,9 @@ if(sandboxLink&&!catalogueCardMap.has('sandbox-os')){
   sandboxCard.querySelector('.catalogue-card-meta')?.remove();
   sandboxCard.querySelector('.catalogue-favorite')?.remove();
   catalogueCards.push(sandboxCard);
+  virtualCatalogueIds.push('sandbox-os');
 }
+window.__CURIOID_VIRTUAL_CATALOGUE_IDS__=[...new Set(virtualCatalogueIds)];
 const declaredCatalogueCount=Number(document.querySelector('[data-catalogue-count]')?.getAttribute('data-catalogue-count'));
 const expectedCatalogueCount=Number.isSafeInteger(declaredCatalogueCount)&&declaredCatalogueCount>0
   ?declaredCatalogueCount

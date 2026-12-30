@@ -25,15 +25,17 @@ if (!health.includes(correctedMarker)) {
   }
   const replacement = [
     "        const expected = Number(document.querySelector('[data-catalogue-count]')?.getAttribute('data-catalogue-count') || 59);",
+    "        const virtualIds = Array.isArray(window.__CURIOID_VIRTUAL_CATALOGUE_IDS__) ? [...new Set(window.__CURIOID_VIRTUAL_CATALOGUE_IDS__.filter(id => typeof id === 'string' && id.trim()))] : [];",
+    "        const effectiveUnique = new Set([...unique, ...virtualIds]);",
     "        const additionalPlacements = Math.max(0, cards.length - unique.size);",
-    "        return { ok: unique.size === expected, warning: unique.size !== expected, detail: unique.size + ' unique app ID(s) verified across ' + cards.length + ' catalogue card placement(s); expected ' + expected + '; ' + additionalPlacements + ' additional cross-category placement(s) are intentional and counted only once.' };",
+    "        return { ok: effectiveUnique.size === expected, warning: effectiveUnique.size !== expected, detail: effectiveUnique.size + ' unique app ID(s) verified across ' + cards.length + ' catalogue card placement(s); ' + virtualIds.length + ' intentional virtual search result(s) included; expected ' + expected + '; ' + additionalPlacements + ' additional cross-category placement(s) counted once.' };",
   ].join('\n');
   health = health.slice(0, start) + replacement + health.slice(end);
 }
 const start = health.indexOf('const additionalPlacements', health.indexOf(marker));
 const end = health.indexOf("\n      }, 'Catalogue');", start);
 const corrected = health.slice(start, end);
-if (!corrected.includes('warning: unique.size !== expected') || corrected.includes('duplicateIds')) {
+if (!corrected.includes('warning: effectiveUnique.size !== expected') || !corrected.includes('window.__CURIOID_VIRTUAL_CATALOGUE_IDS__') || corrected.includes('duplicateIds')) {
   throw new Error('Unique catalogue identity diagnostic still flags expected cross-category placements.');
 }
 fs.writeFileSync(healthPath, health);
