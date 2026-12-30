@@ -28,9 +28,10 @@ permissions:
 
 concurrency:
   group: curioid-production-publish
-  # Only the newest verified release may publish. Prevent an older slow browser
-  # install or queued workflow from deploying over a newer commit.
-  cancel-in-progress: true
+  # Never interrupt an active production build/deploy. GitHub keeps only the
+  # newest pending run; a second stale-commit gate prevents obsolete releases
+  # from publishing after a long browser-acceptance run.
+  cancel-in-progress: false
 
 jobs:
   build:
