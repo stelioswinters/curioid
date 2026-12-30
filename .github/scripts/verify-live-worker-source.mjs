@@ -42,9 +42,9 @@ const markerPath = path.join(temp, 'release.json');
 try {
   const responseUrl = new URL('./', base);
   const status = execFileSync('curl', [
-    '--location', '--silent', '--show-error',
+    '--fail', '--location', '--silent', '--show-error',
     '--connect-timeout', '10', '--max-time', '25',
-    '--retry', '2', '--retry-all-errors', '--retry-delay', '1',
+    '--retry', '5', '--retry-all-errors', '--retry-delay', '2', '--retry-max-time', '120',
     '--proto', '=https', '--proto-redir', '=https',
     '--user-agent', 'CURIOID-Worker-Drift-Monitor/1.0',
     '--header', 'Accept: text/html,application/xhtml+xml,*/*',
@@ -57,7 +57,7 @@ try {
   execFileSync('curl', [
     '--fail', '--location', '--silent', '--show-error',
     '--connect-timeout', '10', '--max-time', '25',
-    '--retry', '2', '--retry-all-errors', '--retry-delay', '1',
+    '--retry', '5', '--retry-all-errors', '--retry-delay', '2', '--retry-max-time', '120',
     '--proto', '=https', '--proto-redir', '=https',
     '--user-agent', 'CURIOID-Worker-Drift-Monitor/1.0',
     '--header', 'Accept: application/json', '--header', 'Cache-Control: no-cache',
