@@ -993,9 +993,9 @@ try {
           !consoleErrors.some(function (message) { return /content security policy|violates the following/i.test(message); })) {
         const sandbox = await page.locator('#spark-palace-game').getAttribute('sandbox');
         const gameBody = await page.frameLocator('#spark-palace-game').locator('#app-root').innerText({timeout:5000});
-        if (sandbox && sandbox.split(/\\s+/).includes('allow-scripts') &&
-            sandbox.split(/\\s+/).includes('allow-downloads') &&
-            !sandbox.split(/\\s+/).includes('allow-same-origin') &&
+        if (sandbox && sandbox.split(/\s+/).includes('allow-scripts') &&
+            sandbox.split(/\s+/).includes('allow-downloads') &&
+            !sandbox.split(/\s+/).includes('allow-same-origin') &&
             item.sparkPalaceWalletHandshake.gameElements > 0 &&
             String(item.sparkPalaceWalletHandshake.gameHeading || '').trim() &&
             String(gameBody || '').trim().length > 80) {
@@ -1057,6 +1057,20 @@ try {
               ((doc.body && doc.body.innerText.trim().length > 180) ||
                doc.querySelectorAll('button,input,textarea,select').length > 10));
           }, null, {timeout:15000});
+        }
+        if(app.id==='spark-palace') {
+          await mobilePage.waitForFunction(() => /House Chips connected/i.test(document.getElementById('spark-palace-host-status')?.textContent || ''), null, {timeout:15000});
+          const sandbox = await mobilePage.locator('#spark-palace-game').getAttribute('sandbox');
+          const gameBody = await mobilePage.frameLocator('#spark-palace-game').locator('#app-root').innerText({timeout:5000});
+          if (sandbox && sandbox.split(/\s+/).includes('allow-scripts') &&
+              sandbox.split(/\s+/).includes('allow-downloads') &&
+              !sandbox.split(/\s+/).includes('allow-same-origin') &&
+              gameBody.trim().length > 80 &&
+              mobilePageErrors.length === 1 &&
+              /Failed to read a named property 'document' from 'Window': Blocked a frame with origin "null" from accessing a cross-origin frame/i.test(mobilePageErrors[0]) &&
+              mobileRequestFailures.length === 0 && mobileHttpFailures.length === 0) {
+            item.mobileExpectedIsolationEvents = mobilePageErrors.splice(0, mobilePageErrors.length);
+          }
         }
         const mobile = await inspect(mobilePage);
         item.mobile = {bodyChars:mobile.bodyChars,controls:mobile.controls,canvases:mobile.canvases,frames:mobile.frames,
@@ -1233,7 +1247,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
       (p.interactionP75Ms==null?'n/a':p.interactionP75Ms+'ms')+' | '+(p.longAnimationFrameCount||0)+' | '+
       (a.status==='complete'?a.violations.length:'n/a')+' | '+(x.ok?'PASS':x.inconclusive?'INCONCLUSIVE':'FAIL')+' |\n';
   });
-  if (report.inconclusive) summary += '\\n## Inconclusive due to Cloudflare protection\\n' + report.inconclusiveApps.map(function (x) { return '- **' + x.title + '**: ' + x.reason + ' (sample challenged resources: ' + ((x.protectionChallenge?.sampleResources || []).length) + ')'; }).join('\\n') + '\\n';
+  if (report.inconclusive) summary += '\n## Inconclusive due to Cloudflare protection\n' + report.inconclusiveApps.map(function (x) { return '- **' + x.title + '**: ' + x.reason + ' (sample challenged resources: ' + ((x.protectionChallenge?.sampleResources || []).length) + ')'; }).join('\n') + '\n';
   if (report.failed) summary += '\\n## Failures\\n' + results.filter(function (x) { return !x.ok && !x.inconclusive; }).map(function (x) { return '- **' + x.title + '**: ' + x.failure; }).join('\\n') + '\\n';
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
