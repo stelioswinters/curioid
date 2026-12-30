@@ -6,9 +6,13 @@ on:
     paths:
       - ".github/workflows/**"
       - ".github/scripts/build-curioid-pages.sh"
+      - ".github/scripts/verify-live-app-style-csp.mjs"
+      - ".github/scripts/live-app-style-csp-allowlist.json"
   pull_request:
     paths:
       - ".github/workflows/**"
+      - ".github/scripts/verify-live-app-style-csp.mjs"
+      - ".github/scripts/live-app-style-csp-allowlist.json"
       - ".github/scripts/build-curioid-pages.sh"
   workflow_dispatch:
 
@@ -40,6 +44,27 @@ jobs:
           grep -Fq 'install_cached_chromium() {' "$script"
           grep -Fq 'maximum 4 minutes each' "$script"
           echo "Cloudflare Pages build script syntax, logger order, and persistent Playwright cache passed."
+
+      - name: Regression-test safe app routes and query strings in CSP verification
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          headers="$(mktemp)"
+          trap 'rm -f "$headers"' EXIT
+          cat > "$headers" <<'HEADERS'
+          HTTP/2 200
+          content-security-policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; style-src-elem 'self'; style-src-attr 'none'
+          HEADERS
+          node .github/scripts/verify-live-app-style-csp.mjs "/curioid/apps/doors98/?workspace=sandbox-os" "$headers"
+          if node .github/scripts/verify-live-app-style-csp.mjs "/curioid/%2e%2e/apps/doors98/" "$headers" >/dev/null 2>&1; then
+            echo "::error::CSP verifier accepted an encoded path-traversal route."
+            exit 1
+          fi
+          if node .github/scripts/verify-live-app-style-csp.mjs "//example.invalid/curioid/" "$headers" >/dev/null 2>&1; then
+            echo "::error::CSP verifier accepted an external-origin route."
+            exit 1
+          fi
+          echo "CSP verifier accepts query-string workspace routes and rejects traversal/external-origin paths."
 
       - name: Lint every workflow with actionlint
         uses: docker://rhysd/actionlint:1.7.12
