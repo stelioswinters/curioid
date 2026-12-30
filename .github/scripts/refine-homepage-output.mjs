@@ -195,6 +195,49 @@ assert.ok(homepage.includes('id="all-experiences"'), 'The top-bar ALL experience
 assert.ok(homepage.includes('57 STANDALONE APPS / 1 HOSTED WORKSPACE / 15 STUDIO MODES'), 'The catalogue standalone/hosted total is inconsistent.');
 assert.ok(homepage.includes('15 TOTAL · 13 DIRECT + 2 HOSTED'), 'Creative Workspaces count does not include Doors98 and Sandbox consistently.');
 assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant featured instruction is still present.');
+
+// Merge the repeated five-story trail into its richer Expert-only spotlight.
+// Keep the factual fiction/local-storage note from the shorter duplicate.
+const duplicateStoryTrails = homepage.match(/<section\\b(?=[^>]*class="[^"]*\\bbasic-story-trail\\b[^"]*")[^>]*>[\\s\\S]*?<\\/section>/gi) || [];
+if (duplicateStoryTrails.length === 1) {
+  homepage = homepage.replace(duplicateStoryTrails[0], '');
+} else if (duplicateStoryTrails.length > 1 || homepage.includes('basic-story-trail')) {
+  throw new Error('Expected exactly one duplicate basic story trail to consolidate; found ' + duplicateStoryTrails.length + '.');
+}
+const storiesSpotlight = homepage.match(/<section\\b(?=[^>]*class="[^"]*\\bstories-spotlight\\b[^"]*")[^>]*>[\\s\\S]*?<\\/section>/i);
+assert.ok(storiesSpotlight, 'The richer Expert-only story spotlight must remain available.');
+if (!homepage.includes('stories-spotlight-note')) {
+  const mergedSpotlight = storiesSpotlight[0].replace(
+    /<\\/section>\\s*$/,
+    '<p class="stories-spotlight-note">These are fictional experiences, not real records or news. Your saved notes and items stay in this browser.</p></section>'
+  );
+  assert.notEqual(mergedSpotlight, storiesSpotlight[0], 'Could not append the fiction and local-storage note to the retained story spotlight.');
+  homepage = homepage.replace(storiesSpotlight[0], mergedSpotlight);
+}
+
+// Materials Workshop links directly to the Strata Loom mode, while Image
+// Workshop owns the single general Image Lab link. Avoid presenting that same
+// parent app twice in the connected-workshop collection.
+const materialsHeadingIndex = homepage.indexOf('<h3>Materials Workshop</h3>');
+if (materialsHeadingIndex >= 0) {
+  const materialsEnd = homepage.indexOf('</details>', materialsHeadingIndex);
+  if (materialsEnd < 0) throw new Error('Materials Workshop closing details element is missing.');
+  const materialsCard = homepage.slice(materialsHeadingIndex, materialsEnd);
+  const duplicateImageLabLink = materialsCard.match(/<a\\b(?=[^>]*href="\\/curioid\\/apps\\/texture-press\\/")[^>]*>[\\s\\S]*?<\\/a>/i);
+  if (duplicateImageLabLink) {
+    const cardStart = homepage.lastIndexOf('<details', materialsHeadingIndex);
+    if (cardStart < 0) throw new Error('Materials Workshop details opening tag is missing.');
+    const absoluteStart = cardStart + duplicateImageLabLink.index;
+    homepage = homepage.slice(0, absoluteStart) + homepage.slice(absoluteStart + duplicateImageLabLink[0].length);
+  }
+  const updatedMaterialsEnd = homepage.indexOf('</details>', homepage.indexOf('<h3>Materials Workshop</h3>'));
+  const updatedMaterials = homepage.slice(homepage.indexOf('<h3>Materials Workshop</h3>'), updatedMaterialsEnd);
+  assert.ok(!updatedMaterials.includes('Image Lab'), 'Materials Workshop must not duplicate the general Image Lab link.');
+  assert.ok(updatedMaterials.includes('strata-loom'), 'Materials Workshop must retain its focused Strata Loom mode.');
+}
+assert.ok(!homepage.includes('basic-story-trail'), 'The duplicate story trail was not removed.');
+assert.ok(homepage.includes('stories-spotlight-note'), 'The story disclaimer and local-storage note must be retained.');
+
 await writeFile(homepagePath, homepage, 'utf8');
 
 // Ship same-origin assets with content-hash URLs. Query versions bypass stale browser
