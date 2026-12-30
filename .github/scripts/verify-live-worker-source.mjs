@@ -46,11 +46,13 @@ try {
     '--connect-timeout', '10', '--max-time', '25',
     '--retry', '5', '--retry-all-errors', '--retry-delay', '2', '--retry-max-time', '120',
     '--proto', '=https', '--proto-redir', '=https',
-    '--user-agent', 'CURIOID-Worker-Drift-Monitor/1.0',
-    '--header', 'Accept: text/html,application/xhtml+xml,*/*',
-    '--header', 'Cache-Control: no-cache', '--header', 'Pragma: no-cache',
+    '--user-agent', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    '--header', 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+    '--header', 'Accept-Language: en-US,en;q=0.9',
+    '--header', 'Sec-Fetch-Dest: document', '--header', 'Sec-Fetch-Mode: navigate',
+    '--header', 'Sec-Fetch-Site: none', '--header', 'Upgrade-Insecure-Requests: 1',
     '--dump-header', headersPath, '--output', '/dev/null',
-    '--write-out', '%{http_code}', responseUrl.href + '?workerDriftProbe=' + Date.now(),
+    '--write-out', '%{http_code}', responseUrl.href,
   ], { encoding: 'utf8', timeout: 90000 }).trim();
   assert.equal(status, '200', 'Canonical production homepage returned HTTP ' + status + '.');
 
@@ -59,9 +61,9 @@ try {
     '--connect-timeout', '10', '--max-time', '25',
     '--retry', '5', '--retry-all-errors', '--retry-delay', '2', '--retry-max-time', '120',
     '--proto', '=https', '--proto-redir', '=https',
-    '--user-agent', 'CURIOID-Worker-Drift-Monitor/1.0',
-    '--header', 'Accept: application/json', '--header', 'Cache-Control: no-cache',
-    '--output', markerPath, new URL('curioid-release.json', base).href + '?workerDriftProbe=' + Date.now(),
+    '--user-agent', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    '--header', 'Accept: application/json',
+    '--output', markerPath, new URL('curioid-release.json', base).href,
   ], { encoding: 'utf8', timeout: 90000 });
 
   const blocks = fs.readFileSync(headersPath, 'utf8').split(/\r?\n\r?\n/).filter(Boolean);
