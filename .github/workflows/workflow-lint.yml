@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          mapfile -t scripts < <(find .github/scripts .github/fast-patch .github/edge-worker -type f \\( -name '*.mjs' -o -name '*.js' \\) -print | sort)
+          mapfile -t scripts < <(find .github/scripts .github/fast-patch .github/edge-worker -type f \( -name '*.mjs' -o -name '*.js' \) -print | sort)
           [[ "${#scripts[@]}" -gt 0 ]] || { echo "::error::No automation or edge scripts were found."; exit 1; }
           failed=0
           for script in "${scripts[@]}"; do
