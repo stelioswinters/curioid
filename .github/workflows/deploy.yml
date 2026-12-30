@@ -1075,7 +1075,8 @@ jobs:
           grep -Fq 'sidebar-personal-link' "$tmp_file" || { echo "::error::The personal website shortcut is missing from the sidebar."; exit 1; }
           node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA" --live
           echo "Verified cache-busted live top-bar order: RANDOM -> ALL -> Settings."
-          echo "Live website smoke tests passed at ${site_base}"
+          node .github/scripts/verify-live-worker-source.mjs .github/edge-worker/worker.js "$site_base"
+          echo "Live website and deployed Worker source checks passed at ${site_base}"
 
       - name: Prepare the last verified production release for rollback
         id: rollback_prepare
