@@ -227,7 +227,7 @@ if (materialsHeadingIndex >= 0) {
   if (duplicateImageLabLink) {
     const cardStart = homepage.lastIndexOf('<details', materialsHeadingIndex);
     if (cardStart < 0) throw new Error('Materials Workshop details opening tag is missing.');
-    const absoluteStart = cardStart + duplicateImageLabLink.index;
+    const absoluteStart = materialsHeadingIndex + duplicateImageLabLink.index;
     homepage = homepage.slice(0, absoluteStart) + homepage.slice(absoluteStart + duplicateImageLabLink[0].length);
   }
   const updatedMaterialsEnd = homepage.indexOf('</details>', homepage.indexOf('<h3>Materials Workshop</h3>'));
