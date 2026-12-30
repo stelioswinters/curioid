@@ -23,10 +23,11 @@ permissions:
   contents: read
 
 concurrency:
-  # Diagnostics are read-only. Keep only the newest live-release audit so
-  # successive deployments cannot produce overlapping mixed-version reports.
+  # Diagnostics are read-only and must not cancel a running all-app audit
+  # merely because a deployment-completion event arrives while it is running.
+  # Keep one shared group and queue the newest pending run instead.
   group: curioid-production-session-diagnostics
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   production-session:
