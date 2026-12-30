@@ -206,7 +206,7 @@ assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads ass
 assert.ok(homepage.includes('id="all-experiences"'), 'The top-bar ALL experiences shortcut is missing.');
 assert.ok(homepage.includes('58 PRIMARY EXPERIENCES / 15 STUDIO MODES'), 'The primary catalogue total must remain 58 experiences.');
 assert.ok(homepage.includes('14 EXPERIENCES'), 'Creative Workspaces must retain the 14-entry total.');
-assert.ok(/Creative Workspaces[\\s\\S]{0,180}?<(?:span|strong|b|small)\\b[^>]*>14<\\/(?:span|strong|b|small)>/i.test(homepage),
+assert.ok(/Creative Workspaces[\s\S]{0,180}?<(?:span|strong|b|small)\b[^>]*>14<\/(?:span|strong|b|small)>/i.test(homepage),
   'Creative Workspaces shortcut and expanded counts must agree.');
 assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant featured instruction is still present.');
 
