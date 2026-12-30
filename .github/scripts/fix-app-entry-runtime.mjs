@@ -174,5 +174,26 @@ function disableInvalidCrossDocumentViewTransitions() {
   console.log('Disabled ' + (replaced || 'already-disabled') + ' cross-document View Transition opt-in(s) across ' + filesChanged + ' shared stylesheet(s); in-page animations remain unchanged.');
 }
 
+function patchThresholdAccessibleGroup() {
+  const pagePath = path.join(distRoot, 'apps', 'threshold', 'index.html');
+  if (!fs.existsSync(pagePath)) throw new Error('Threshold page is missing: ' + pagePath);
+  let html = fs.readFileSync(pagePath, 'utf8');
+  const pattern = /<div\b(?=[^>]*\bclass=["'][^"']*\bthreshold-engine\b[^"']*["'])(?=[^>]*\baria-label=["']Threshold game["'])[^>]*>/gi;
+  const matches = [...html.matchAll(pattern)];
+  if (matches.length !== 1) throw new Error('Expected exactly one labelled Threshold game container; found ' + matches.length + '.');
+  const opening = matches[0][0];
+  const role = opening.match(/\brole=["']([^"']+)["']/i)?.[1] || '';
+  if (role && role !== 'group') throw new Error('Threshold game container has an unexpected role: ' + role);
+  if (!role) {
+    const updated = opening.replace(/>$/, ' role="group">');
+    html = html.slice(0, matches[0].index) + updated + html.slice(matches[0].index + opening.length);
+    fs.writeFileSync(pagePath, html, 'utf8');
+  }
+  const verified = fs.readFileSync(pagePath, 'utf8');
+  const valid = /<div\b(?=[^>]*\bclass=["'][^"']*\bthreshold-engine\b[^"']*["'])(?=[^>]*\baria-label=["']Threshold game["'])(?=[^>]*\brole=["']group["'])[^>]*>/i.test(verified);
+  if (!valid) throw new Error('Threshold game container did not retain its accessible group role.');
+  console.log('Threshold game container now exposes its accessible name on role=group.');
+}
 patchEchoNoiseMobile();
 disableInvalidCrossDocumentViewTransitions();
+patchThresholdAccessibleGroup();

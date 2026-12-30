@@ -66,6 +66,8 @@ run_logged "Check Site Control Panel overlay syntax" timeout --signal=TERM --kil
 run_logged "Apply Site Control Panel overlay (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node .github/scripts/apply-site-control-panel-overlay.mjs "$SITE_ROOT"
 run_logged "Check Health Check enhancement syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/enhance-health-check.mjs
 run_logged "Enhance Health Check (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node .github/scripts/enhance-health-check.mjs "$SITE_ROOT"
+run_logged "Check sidebar Health Check compatibility patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/patch-sidebar-health-diagnostics.mjs
+run_logged "Align Health Check diagnostics with the six sidebar intent buttons" timeout --signal=TERM --kill-after=20s 2m node .github/scripts/patch-sidebar-health-diagnostics.mjs "$SITE_ROOT"
 
 run_logged "Check human-copy cleanup syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/clean-human-copy.mjs"
 run_logged "Clean generated human copy (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node "$ROOT/.github/scripts/clean-human-copy.mjs" "$ROOT"
@@ -118,6 +120,8 @@ run_logged "Trust canonical Pages origin in Spark Palace wallet bridge" node "$R
 run_logged "Install dependencies (6-minute limit)" timeout --signal=TERM --kill-after=20s 6m npm install --save-dev @types/node@^26 --no-audit --no-fund
 run_logged "Dependency security audit (5-minute limit)" timeout --signal=TERM --kill-after=20s 5m npm audit --audit-level=low
 run_logged "Astro production build (10-minute limit)" timeout --signal=TERM --kill-after=20s 10m npm run build
+node --check "$ROOT/.github/scripts/verify-moth-census-stylesheet.mjs"
+run_logged "Verify Moth Census stylesheet assets before publication" node "$ROOT/.github/scripts/verify-moth-census-stylesheet.mjs" dist
 node --check "$ROOT/.github/scripts/patch-built-release-labels.mjs"
 run_logged "Normalize compiled release labels, including standalone STRATUM V" node "$ROOT/.github/scripts/patch-built-release-labels.mjs" dist
 node --check "$ROOT/.github/scripts/verify-spark-palace-pages-origin.mjs"

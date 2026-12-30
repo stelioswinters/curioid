@@ -153,7 +153,7 @@ try {
     }
   }
 
-  await visit('', 'What would you like to do?');
+  await visit('', 'Your matches');
   await page.waitForTimeout(250);
   const featuredLayoutMetrics = await page.locator('#featured-track').evaluate((track) => {
     const viewport = track.parentElement;
@@ -692,35 +692,39 @@ try {
     if (!discovery.settingsClosed) recordFailure('The ALL shortcut left the Settings popover open.');
   }
 
-  const firstSidebarCategory = page.locator('.sidebar-categories a[href^="#category-"]').first();
-  if (await firstSidebarCategory.count() !== 1) {
-    recordFailure('Sidebar category navigation is missing.');
+  const sidebarIntentButtons = page.locator('.sidebar-categories .sidebar-category-button[data-intent-category]');
+  const sidebarIntentCount = await sidebarIntentButtons.count();
+  if (sidebarIntentCount !== 6) {
+    recordFailure('The six sidebar intent buttons are missing or duplicated: found ' + sidebarIntentCount + '.');
   } else {
-    const categoryHref = await firstSidebarCategory.getAttribute('href') || '';
-    const sectionId = decodeURIComponent(categoryHref.slice(1));
-    if (!sectionId) recordFailure('Sidebar category link has no target section ID.');
-    await firstSidebarCategory.click();
-    // The homepage uses a scrollspy controller. It does not need to mutate the
-    // URL hash to navigate, so assert the active category and actual alignment.
-    await page.waitForFunction(expected => {
-      const link = [...document.querySelectorAll('.sidebar-categories a[href^="#category-"]')]
-        .find(item => decodeURIComponent((item.getAttribute('href') || '').slice(1)) === expected);
-      return link?.getAttribute('aria-current') === 'location';
-    }, sectionId, { timeout: 10000 });
-    const alignment = await page.evaluate(expected => {
-      const section = document.getElementById(expected);
-      const topbar = document.querySelector('.topbar');
-      const state = window.__CURIOID_NAV_SCROLLSPY__;
-      return {
-        sectionTop: section?.getBoundingClientRect().top ?? -1,
-        topbarBottom: topbar?.getBoundingClientRect().bottom ?? 0,
-        version: state?.version ?? 0,
-        sections: state?.observedSections ?? 0,
-        offset: state?.scrollOffset ?? 0,
-      };
-    }, sectionId);
-    if (alignment.version !== 2 || alignment.sections < 5 || alignment.offset < 64) recordFailure('Sidebar scrollspy state is incomplete: ' + JSON.stringify(alignment));
-    if (alignment.sectionTop < alignment.topbarBottom - 1) recordFailure('Sidebar navigation scrolled its category heading underneath the sticky topbar: ' + JSON.stringify(alignment));
+    const categories = await sidebarIntentButtons.evaluateAll(buttons => buttons.map(button => ({
+      id: button.dataset.intentCategory,
+      label: button.querySelectorAll('span')[1]?.textContent?.trim() || '',
+      pressed: button.getAttribute('aria-pressed'),
+    })));
+    const expected = ['play','create','listen','read','work','experiment'];
+    if (categories.map(item => item.id).join('|') !== expected.join('|') ||
+        categories.some(item => !item.label || !['true','false'].includes(item.pressed))) {
+      recordFailure('Sidebar intent buttons do not match the six expected categories and accessible pressed state: ' + JSON.stringify(categories));
+    }
+    await sidebarIntentButtons.first().click();
+    await page.waitForFunction(() => {
+      const results = document.querySelector('#intent-search-results');
+      const nav = document.querySelector('.sidebar-categories');
+      return Boolean(results && !results.hidden && results.querySelectorAll('.intent-search-card').length > 0 &&
+        nav && [...nav.querySelectorAll('[data-intent-category]')].some(button => button.getAttribute('aria-pressed') === 'true'));
+    }, null, { timeout: 10000 });
+    if (!(await page.locator('.sidebar-categories').isVisible())) {
+      recordFailure('Selecting an intent must keep the sidebar navigation visible.');
+    }
+    if (await page.locator('#intent-search-results .intent-search-card').count() < 1) {
+      recordFailure('Selecting an intent must populate the shared discovery results panel.');
+    }
+    await page.locator('#intent-search-results .intent-results-back').click();
+    if (await page.locator('#intent-search-results').isVisible() ||
+        !(await page.locator('.sidebar-categories').isVisible())) {
+      recordFailure('Returning from intent results must restore the sidebar choices and close the results panel.');
+    }
   }
 
   await page.keyboard.press('Tab');
