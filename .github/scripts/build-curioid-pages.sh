@@ -47,6 +47,11 @@ node "$ROOT/.github/scripts/audit-source-syntax.mjs" "$ROOT"
 
 cd "$SITE_ROOT"
 
+# Keep Playwright's browser binaries inside the dependency cache used by the
+# Cloudflare Pages build cache. GitHub Actions uses its own runner-level cache.
+export PLAYWRIGHT_BROWSERS_PATH="$SITE_ROOT/node_modules/.cache/ms-playwright"
+mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
+
 run_logged() {
   local label="$1"
   shift
@@ -67,6 +72,39 @@ run_logged() {
   return "$status"
 }
 
+install_cached_chromium() {
+  local attempt
+  local installed=0
+  for attempt in 1 2 3; do
+    echo "Playwright Chromium install attempt $attempt/3 (maximum 8 minutes each)."
+    if timeout --signal=TERM --kill-after=20s 8m npx playwright install chromium; then
+      if node --input-type=module <<'NODE'
+import { createRequire } from 'node:module';
+const require = createRequire(process.cwd() + '/package.json');
+const { chromium } = require('playwright');
+const browser = await chromium.launch({ headless: true });
+console.log('Cloudflare Pages Chromium ready: ' + browser.version());
+await browser.close();
+NODE
+      then
+        installed=1
+        break
+      else
+        echo "Chromium binary exists but the launch smoke test failed on attempt $attempt."
+      fi
+    else
+      echo "Playwright Chromium install failed or timed out on attempt $attempt."
+    fi
+    if [[ "$attempt" -lt 3 ]]; then
+      sleep "$((attempt * 5))"
+    fi
+  done
+  if [[ "$installed" -ne 1 ]]; then
+    echo "::error::Could not install and launch Playwright Chromium after three bounded attempts. The cached browser path is $PLAYWRIGHT_BROWSERS_PATH."
+    return 1
+  fi
+}
+
 node --check "$ROOT/.github/scripts/patch-spark-palace-pages-origin.mjs"
 run_logged "Trust canonical Pages origin in Spark Palace wallet bridge" node "$ROOT/.github/scripts/patch-spark-palace-pages-origin.mjs" "$ROOT/website/spark-palace.html"
 run_logged "Install dependencies" npm install --save-dev @types/node@^22
@@ -76,7 +114,7 @@ node --check "$ROOT/.github/scripts/patch-built-release-labels.mjs"
 run_logged "Normalize compiled release labels, including standalone STRATUM V" node "$ROOT/.github/scripts/patch-built-release-labels.mjs" dist
 node --check "$ROOT/.github/scripts/verify-spark-palace-pages-origin.mjs"
 run_logged "Verify Spark Palace wallet handshake origin and CSP pin" node "$ROOT/.github/scripts/verify-spark-palace-pages-origin.mjs" dist
-run_logged "Install Playwright Chromium" npx playwright install chromium
+run_logged "Install cached Playwright Chromium with retries and launch smoke test" install_cached_chromium
 run_logged "Capture app thumbnails" node ../../.github/scripts/capture-app-thumbnails.mjs
 run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-output.mjs dist
 run_logged "Export initial edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
