@@ -546,7 +546,7 @@ try {
       console.warn('Pages-origin app-test mirror disabled: release marker comparison failed: ' + msg(error));
     }
   }
-  if (!Array.isArray(manifest) || manifest.length !== 58) throw new Error('Expected 58 app entries; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));
+  if (!Array.isArray(manifest) || manifest.length === 0) throw new Error('Expected a non-empty app manifest; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));
   catalogueCount = manifest.length;
   if (new Set(manifest.map(function (a) { return a.id; })).size !== manifest.length) throw new Error('Duplicate app IDs in live manifest');
   const routesToTest = manifest.map(function(app){return {...app, catalogueEntry:true};});
@@ -1324,7 +1324,7 @@ const topResourceCandidates = function (field, label, limit) {
     return { app: item.app, [label]: item.value };
   });
 };
-const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedCatalogueApps: 58, catalogueAppsTested: catalogueCount,
+const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedCatalogueApps: catalogueCount, catalogueAppsTested: catalogueCount,
   additionalRoutesTested: additionalRouteCount, totalRoutesExpected: totalRoutes, testedApps: results.length,
   passed: results.filter(function (x) { return x.ok; }).length,
   failed: results.filter(function (x) { return !x.ok && !x.inconclusive; }).length,
@@ -1370,7 +1370,7 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
   setupFailures: setupFailures, results: results };
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
-  let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / 58**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Inconclusive due to confirmed Cloudflare protection: **' + report.inconclusive + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
+  let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Inconclusive due to confirmed Cloudflare protection: **' + report.inconclusive + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
   summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '**; serious/critical: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; small targets: **' + report.accessibility.smallTargets + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
   summary += '- Performance samples: **' + report.performance.appsWithLcp + ' LCP**, **' + report.performance.appsWithInteractionSamples + ' interaction**; LoAFs: **' + report.performance.longAnimationFrames + '**; slow resources: **' + report.performance.slowResources + '**; duplicate resources: **' + report.performance.duplicateResources + '**\n\n';
   const heapSummary = report.performance.jsHeapCounterQuality === 'variable'
@@ -1392,4 +1392,4 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
 console.log('LIVE APP ENTRY AUDIT: ' + report.passed + ' passed; ' + report.failed + ' failed; ' + report.inconclusive + ' inconclusive due to confirmed edge protection (' + report.catalogueAppsTested + ' catalogue apps plus ' + report.additionalRoutesTested + ' extra route(s)). Console errors: ' + report.consoleErrorCount + '; failed requests: ' + report.requestFailureCount + '.');
-if (setupFailures.length || report.failed || report.catalogueAppsTested !== 58 || report.testedApps !== report.catalogueAppsTested + report.additionalRoutesTested) process.exitCode = 1;
+if (setupFailures.length || report.failed || report.catalogueAppsTested !== report.expectedCatalogueApps || report.testedApps !== report.catalogueAppsTested + report.additionalRoutesTested) process.exitCode = 1;

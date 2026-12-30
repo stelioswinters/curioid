@@ -24,7 +24,7 @@ if (!health.includes(correctedMarker)) {
     throw new Error('Catalogue identity diagnostic does not match the reviewed false-positive condition.');
   }
   const replacement = [
-    "        const expected = Number(document.querySelector('[data-catalogue-count]')?.getAttribute('data-catalogue-count') || 57);",
+    "        const expected = Number(document.querySelector('[data-catalogue-count]')?.getAttribute('data-catalogue-count') || 58);",
     "        const additionalPlacements = Math.max(0, cards.length - unique.size);",
     "        return { ok: unique.size === expected, warning: unique.size !== expected, detail: unique.size + ' unique app ID(s) verified across ' + cards.length + ' catalogue card placement(s); expected ' + expected + '; ' + additionalPlacements + ' additional cross-category placement(s) are intentional and counted only once.' };",
   ].join('\n');

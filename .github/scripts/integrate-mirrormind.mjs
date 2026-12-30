@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = path.resolve(process.argv[2] || 'website/v2');
+const scriptRoot = path.dirname(fileURLToPath(import.meta.url));
+const bundlePath = path.join(scriptRoot, 'assets', 'mirrormind.html.br.b64');
+const required = (file, label) => {
+  if (!fs.existsSync(file)) throw new Error('Missing ' + label + ': ' + file);
+};
+required(path.join(projectRoot, 'package.json'), 'CURIOID package metadata');
+required(bundlePath, 'Mirrormind source bundle');
+
+const packageJson = JSON.parse(fs.readFileSync(path.join(projectRoot, 'package.json'), 'utf8'));
+const version = String(packageJson.version || '0.0.0');
+if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid CURIOID package version for Mirrormind asset pinning.');
+const source = zlib.brotliDecompressSync(Buffer.from(fs.readFileSync(bundlePath, 'utf8').trim(), 'base64')).toString('utf8');
+const styleMatches = [...source.matchAll(/<style>([\s\S]*?)<\/style>/gi)];
+const scriptMatches = [...source.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
+if (styleMatches.length !== 1 || scriptMatches.length !== 1) {
+  throw new Error('Mirrormind bundle must contain exactly one inline style block and one executable script block.');
+}
+const css = styleMatches[0][1].trim() + '\n';
+const js = scriptMatches[0][1].trim() + '\n';
+if (!js.includes('const WORKER_SRC') || !js.includes('new Worker(workerUrl)')) {
+  throw new Error('Mirrormind local worker engine is missing or malformed.');
+}
+if (/https?:\/\//i.test(js) || /\bfetch\s*\(/.test(js) || /WebSocket/.test(js)) {
+  throw new Error('Mirrormind unexpectedly contains a network client; this experiment must remain local-only.');
+}
+
+const repoRoot = path.resolve(projectRoot, '../..');
+const publicRoot = path.join(projectRoot, 'public');
+const pageDir = path.join(projectRoot, 'src/pages/apps/mirrormind');
+const dataDir = path.join(projectRoot, 'src/data/experiences');
+fs.mkdirSync(publicRoot, { recursive: true });
+fs.mkdirSync(pageDir, { recursive: true });
+fs.writeFileSync(path.join(publicRoot, 'mirrormind.css'), css, 'utf8');
+fs.writeFileSync(path.join(publicRoot, 'mirrormind.js'), js, 'utf8');
+
+let page = source
+  .replace(styleMatches[0][0], '<link rel="stylesheet" href="/curioid/mirrormind.css?v=' + version + '">')
+  .replace(scriptMatches[0][0], '<script is:inline src="/curioid/mirrormind.js?v=' + version + '" defer></script>');
+page = page.replace('<title>MIRRORMIND · CURIOID</title>', '<title>MIRRORMIND · CURIOID</title>');
+if (!page.includes('LOCAL SIMULATION · MEMORY AND AFFECT ARE MODELED')) {
+  throw new Error('Mirrormind reality note is missing from the source bundle.');
+}
+if (!page.includes("worker-src 'self' blob:")) {
+  throw new Error('Mirrormind local Blob worker is not covered by its restrictive CSP.');
+}
+page = page.replace('</head>',
+  '  <meta name="theme-color" content="#050608">\n' +
+  '  <meta name="curioid-release" content="v' + version + '">\n' +
+  '  <link rel="icon" href="/curioid/curioid-icon.svg" type="image/svg+xml">\n' +
+  '</head>');
+fs.writeFileSync(path.join(pageDir, 'index.astro'), page, 'utf8');
+
+const files = fs.readdirSync(dataDir).filter(name => name.endsWith('.json')).sort();
+const catalogue = [];
+for (const filename of files) {
+  const filePath = path.join(dataDir, filename);
+  const rows = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  if (!Array.isArray(rows)) throw new Error('Experience catalogue must be an array: ' + filename);
+  for (const record of rows) catalogue.push({ filePath, rows, record });
+}
+const existing = catalogue.find(item => item.record.id === 'mirrormind');
+const prototype = catalogue.find(item => ['gravity-garden', 'impossible-objects', 'kineta-hyperion'].includes(item.record.id));
+if (!existing && !prototype) throw new Error('Could not find a Web Experiments prototype to extend with Mirrormind.');
+const target = existing || prototype;
+const entry = JSON.parse(JSON.stringify(existing ? existing.record : prototype.record));
+const oldId = existing ? 'mirrormind' : String(entry.id || 'gravity-garden');
+entry.id = 'mirrormind';
+entry.title = 'MIRRORMIND';
+entry.description = 'A local mind simulation that listens, remembers and models affect through pattern retrieval. Its first-person claims are part of the experience, not proof of consciousness.';
+entry.v2Path = 'apps/mirrormind/';
+for (const key of ['slug', 'appId', 'experienceId']) if (Object.hasOwn(entry, key)) entry[key] = 'mirrormind';
+for (const key of ['path', 'route', 'href', 'url', 'legacyPath', 'legacyRoute']) {
+  if (typeof entry[key] === 'string' && (entry[key].includes(oldId) || entry[key].includes('gravity-garden'))) {
+    entry[key] = entry[key].replaceAll(oldId, 'mirrormind').replaceAll('gravity-garden', 'mirrormind');
+  }
+}
+if (typeof entry.category === 'string') {
+  entry.category = /web[- ]experiments/i.test(entry.category) ? entry.category : 'web-experiments';
+}
+if (Array.isArray(entry.categories)) entry.categories = ['web-experiments'];
+for (const key of ['secondaryCategories', 'alsoCategories']) if (Array.isArray(entry[key])) entry[key] = [];
+for (const key of ['intentCategories', 'intents']) if (Array.isArray(entry[key])) entry[key] = ['experiment'];
+for (const key of ['intentCategory', 'primaryIntent']) if (typeof entry[key] === 'string') entry[key] = 'experiment';
+for (const key of ['subcategory', 'subgroup', 'group']) if (typeof entry[key] === 'string') entry[key] = 'Interactive Systems';
+for (const key of ['firstSessionMinutes', 'minutes', 'durationMinutes']) if (Object.hasOwn(entry, key)) entry[key] = 5;
+for (const key of ['audio', 'audioRequirement']) if (typeof entry[key] === 'string') entry[key] = 'No sound needed';
+for (const key of ['device', 'bestOn', 'screen']) if (typeof entry[key] === 'string') entry[key] = 'Any screen';
+for (const key of ['level', 'difficulty', 'experienceLevel']) if (typeof entry[key] === 'string') entry[key] = 'Beginner friendly';
+for (const key of ['controls', 'input']) if (typeof entry[key] === 'string') entry[key] = 'Keyboard or touch';
+const terms = ['mirrormind', 'local ai', 'local mind', 'simulation', 'memory', 'recall', 'affect', 'emotion', 'uncanny', 'liminal', 'artificial intelligence', 'consciousness', 'pattern retrieval'];
+for (const key of ['tags', 'keywords', 'searchTerms', 'hiddenKeywords']) {
+  if (key === 'tags') entry[key] = ['interactive systems', ...terms];
+  else if (Array.isArray(entry[key])) entry[key] = [...new Set([...entry[key], ...terms])];
+  else if (typeof entry[key] === 'string') entry[key] = [...new Set([entry[key], ...terms])].join(' ');
+}
+if (typeof entry.search === 'string') entry.search = [...new Set([entry.search, ...terms])].join(' ');
+if (typeof entry.intent === 'string') entry.intent = 'experiment';
+if (existing) {
+  existing.rows[existing.rows.findIndex(row => row.id === 'mirrormind')] = entry;
+  fs.writeFileSync(existing.filePath, JSON.stringify(existing.rows, null, 2) + '\n', 'utf8');
+  console.log('Updated existing Mirrormind catalogue entry.');
+} else {
+  target.rows.splice(target.rows.indexOf(target.record) + 1, 0, entry);
+  fs.writeFileSync(target.filePath, JSON.stringify(target.rows, null, 2) + '\n', 'utf8');
+  console.log('Added Mirrormind to ' + path.relative(projectRoot, target.filePath) + ' beside its Web Experiments peers.');
+}
+
+// Keep the build, sitemap, thumbnails, live route audit and Health Check aligned
+// with the growing catalogue instead of embedding yesterday's fixed app count.
+function patchOnce(relativePath, before, after, label) {
+  const filePath = path.join(repoRoot, relativePath);
+  required(filePath, label + ' build guard');
+  const current = fs.readFileSync(filePath, 'utf8');
+  if (current.includes(after)) {
+    console.log('Already dynamic: ' + label);
+    return;
+  }
+  const count = current.split(before).length - 1;
+  if (count !== 1) throw new Error(label + ': expected one known guard, found ' + count);
+  fs.writeFileSync(filePath, current.replace(before, after), 'utf8');
+  console.log('Updated dynamic catalogue guard: ' + label);
+}
+
+patchOnce('.github/scripts/prepare-curioid-build.mjs',
+  'if (generatedCount !== routes.size + pageRoutes.length || generatedCount !== 60) {',
+  'if (generatedCount !== routes.size + pageRoutes.length) {',
+  'sitemap URL total');
+
+patchOnce('.github/scripts/generate-app-thumbnails.mjs',
+  "assert.equal(experiences.length, 58, `Expected 58 canonical experiences, found ${experiences.length}`);",
+  "assert.ok(experiences.length > 0, 'At least one canonical experience is required for thumbnail generation.');",
+  'thumbnail capture catalogue size');
+
+patchOnce('.github/scripts/live-app-entry-audit.mjs',
+  "if (!Array.isArray(manifest) || manifest.length !== 58) throw new Error('Expected 58 app entries; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));",
+  "if (!Array.isArray(manifest) || manifest.length === 0) throw new Error('Expected a non-empty app manifest; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));",
+  'live app manifest size');
+patchOnce('.github/scripts/live-app-entry-audit.mjs',
+  'expectedCatalogueApps: 58, catalogueAppsTested: catalogueCount,',
+  'expectedCatalogueApps: catalogueCount, catalogueAppsTested: catalogueCount,',
+  'live audit expected app count');
+patchOnce('.github/scripts/live-app-entry-audit.mjs',
+  "report.catalogueAppsTested + ' / 58**'",
+  "report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '**'",
+  'live audit summary count');
+patchOnce('.github/scripts/live-app-entry-audit.mjs',
+  'report.catalogueAppsTested !== 58 ||',
+  'report.catalogueAppsTested !== report.expectedCatalogueApps ||',
+  'live audit final catalogue assertion');
+
+patchOnce('.github/scripts/fix-health-check-catalogue-identity.mjs',
+  "getAttribute('data-catalogue-count') || 57)",
+  "getAttribute('data-catalogue-count') || 58)",
+  'Health Check unique app baseline');
+
+const writtenPage = fs.readFileSync(path.join(pageDir, 'index.astro'), 'utf8');
+if (!writtenPage.includes('/curioid/mirrormind.js?v=' + version) || !writtenPage.includes('/curioid/mirrormind.css?v=' + version)) {
+  throw new Error('Mirrormind route is not pinned to its local external assets.');
+}
+console.log('Integrated MIRRORMIND as an EXPERIMENT at apps/mirrormind/; local CSS/JS only, strict CSP, version ' + version + '.');

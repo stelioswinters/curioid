@@ -58,6 +58,9 @@ run_logged "Check shared text-flow patch syntax" timeout --signal=TERM --kill-af
 run_logged "Fix shared text flow (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node .github/scripts/fix-shared-text-flow.mjs "$ROOT/website"
 run_logged "Check release-version patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/bump-curioid-release.mjs
 run_logged "Bump CURIOID release version (3-minute limit)" timeout --signal=TERM --kill-after=20s 3m node .github/scripts/bump-curioid-release.mjs "$SITE_ROOT"
+run_logged "Assemble compressed MIRRORMIND source bundle" bash -c 'cat "$1"/.github/scripts/assets/mirrormind.html.br.b64.part-* > "$1"/.github/scripts/assets/mirrormind.html.br.b64' _ "$ROOT"
+run_logged "Check MIRRORMIND integration script syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/integrate-mirrormind.mjs
+run_logged "Integrate MIRRORMIND and synchronize catalogue audits" timeout --signal=TERM --kill-after=20s 3m node .github/scripts/integrate-mirrormind.mjs "$SITE_ROOT"
 run_logged "Check locked build preparation syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/prepare-curioid-build.mjs
 run_logged "Prepare locked CURIOID build (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node .github/scripts/prepare-curioid-build.mjs "$SITE_ROOT"
 run_logged "Check live polish patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check .github/scripts/apply-live-polish.mjs

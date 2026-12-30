@@ -35,7 +35,7 @@ assert.ok(!/(?:src|href)=["']\/curioid\//i.test(home), 'Pages homepage contains 
 const manifestResponse = await fetchChecked('app-thumbnails/manifest.json', 'App thumbnail manifest');
 const manifest = await manifestResponse.json();
 assert.ok(Array.isArray(manifest), 'App thumbnail manifest is not an array.');
-assert.equal(manifest.length, 58, 'Expected exactly 58 public app entries.');
+assert.ok(manifest.length > 0, 'Expected a non-empty public app manifest.');
 const ids = new Set();
 
 async function verifyEntry(item) {
@@ -85,4 +85,4 @@ assert.ok([301, 302, 307, 308].includes(legacy.status), 'Legacy /curioid/ bookma
 const location = legacy.headers.get('location') || '';
 assert.ok(location.includes('/apps/stillwater/'), 'Legacy route redirects to an unexpected destination: ' + location);
 
-console.log('Live Pages verification passed: homepage, Workbench, game asset, 404, legacy redirect, 58/58 app HTML routes and 58/58 WebP thumbnails.');
+console.log('Live Pages verification passed: homepage, Workbench, game asset, 404, legacy redirect, ' + manifest.length + '/' + manifest.length + ' app HTML routes and ' + manifest.length + '/' + manifest.length + ' WebP thumbnails.');

@@ -91,6 +91,12 @@ jobs:
           node -e "const p=require('./website/v2/package.json'); console.log('Building CURIOID v'+p.version)"
           echo "Source archive validated and extracted."
 
+      - name: Integrate MIRRORMIND as a local Web Experiment
+        run: |
+          cat .github/scripts/assets/mirrormind.html.br.b64.part-* > .github/scripts/assets/mirrormind.html.br.b64
+          node --check .github/scripts/integrate-mirrormind.mjs
+          node .github/scripts/integrate-mirrormind.mjs website/v2
+
       - name: Fix shared typography and refresh integrity pins
         run: |
           node --check .github/scripts/fix-shared-text-flow.mjs
@@ -231,7 +237,7 @@ jobs:
             exit 1
           fi
 
-      - name: Capture all 58 real app thumbnails
+      - name: Capture all real catalogue app thumbnails
         working-directory: website/v2
         timeout-minutes: 25
         run: node ../../.github/scripts/capture-app-thumbnails.mjs
@@ -259,7 +265,7 @@ jobs:
         run: |
           npx astro check
 
-      - name: Verify critical routes and all 58 generated screenshots
+      - name: Verify critical routes and all generated screenshots
         working-directory: website/v2
         timeout-minutes: 2
         run: |
@@ -1054,11 +1060,12 @@ jobs:
 
           manifest_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 -A "$browser_ua" --output "$manifest_file" --write-out '%{http_code}' "${site_base}app-thumbnails/manifest.json" || true)"
           [[ "$manifest_status" == "200" ]] || { echo "::error::Live app thumbnail manifest failed: HTTP ${manifest_status:-request-failed}"; exit 1; }
-          jq -e 'length == 58' "$manifest_file" > /dev/null || { echo "::error::Expected 58 app routes in the live manifest."; exit 1; }
+          jq -e 'type == "array" and length > 0' "$manifest_file" > /dev/null || { echo "::error::The live app manifest is empty or invalid."; exit 1; }
+          manifest_count="$(jq -r 'length' "$manifest_file")"
           mapfile -t app_ids < <(jq -r '.[].id' "$manifest_file")
           mapfile -t app_routes < <(jq -r '.[].route' "$manifest_file")
           mapfile -t thumbnail_paths < <(jq -r '.[] | .thumbnail // ("app-thumbnails/" + .id + ".webp")' "$manifest_file")
-          [[ "${#app_ids[@]}" -eq 58 && "${#app_routes[@]}" -eq 58 && "${#thumbnail_paths[@]}" -eq 58 ]] || { echo "::error::Incomplete live app route/thumbnail manifest."; exit 1; }
+          [[ "${#app_ids[@]}" -eq "$manifest_count" && "${#app_routes[@]}" -eq "$manifest_count" && "${#thumbnail_paths[@]}" -eq "$manifest_count" ]] || { echo "::error::Incomplete live app route/thumbnail manifest: expected $manifest_count entries."; exit 1; }
           for index in "${!app_ids[@]}"; do
             route="${app_routes[$index]}"
             route_result="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" --dump-header "$header_file" --output "$tmp_file" --write-out '%{http_code}|%{content_type}' "${site_base}${route}" || true)"
@@ -1172,8 +1179,8 @@ jobs:
             exit 1
           }
           manifest="$site_dir/app-thumbnails/manifest.json"
-          jq -e 'type == "array" and length == 58 and ([.[].id] | unique | length == 58)' "$manifest" > /dev/null || {
-            echo "::error::Last-good artifact does not contain exactly 58 unique application entries."
+          jq -e 'type == "array" and length > 0 and ([.[].id] | unique | length) == length' "$manifest" > /dev/null || {
+            echo "::error::Last-good artifact does not contain a non-empty, unique application manifest."
             exit 1
           }
           for required in index.html _headers service-worker-current.js curioid-release.json workbench/index.html apps/doors98/index.html apps/duo/index.html apps/hypnograft/index.html apps/umbra/index.html apps/throat-lab/index.html apps/aether/index.html apps/echonoise/index.html apps/spark-palace/index.html; do

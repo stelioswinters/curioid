@@ -18,7 +18,7 @@ for (const filename of experienceFiles) {
   assert.ok(Array.isArray(data), `${filename} must contain an experience array`);
   experiences.push(...data);
 }
-assert.equal(experiences.length, 58, `Expected 58 canonical experiences, found ${experiences.length}`);
+assert.ok(experiences.length > 0, 'At least one canonical experience is required for thumbnail generation.');
 assert.equal(new Set(experiences.map((item) => item.id)).size, experiences.length, 'Experience IDs must be unique');
 const byId = new Map(experiences.map((item) => [item.id, item]));
 

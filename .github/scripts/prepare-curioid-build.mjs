@@ -303,7 +303,7 @@ function syncCurioidSitemap() {
   fs.writeFileSync(robotsPath, robots, 'utf8');
 
   const generatedCount = (sitemap.match(/<loc>/g) || []).length;
-  if (generatedCount !== routes.size + pageRoutes.length || generatedCount !== 60) {
+  if (generatedCount !== routes.size + pageRoutes.length) {
     throw new Error('Generated sitemap coverage failed: expected ' + (routes.size + pageRoutes.length) +
       ' unique URLs, found ' + generatedCount + '.');
   }

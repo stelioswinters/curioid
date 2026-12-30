@@ -173,7 +173,7 @@ jobs:
           await browser.close();
           NODE
 
-      - name: Audit all 58 live apps, including mobile and accessibility
+      - name: Audit all live apps, including mobile and accessibility
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json
