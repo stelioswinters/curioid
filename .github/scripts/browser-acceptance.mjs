@@ -1,12 +1,20 @@
 #!/usr/bin/env node
 import path from 'node:path';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
 const require = createRequire(path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 const baseUrl = process.argv[2] || 'http://127.0.0.1:4321/curioid/';
 const basePathPrefix = new URL(baseUrl).pathname.replace(/\/+$/, '');
+const appManifestPath = path.join(process.cwd(), 'dist', 'app-thumbnails', 'manifest.json');
+const appManifest = JSON.parse(await readFile(appManifestPath, 'utf8'));
+if (!Array.isArray(appManifest) || appManifest.length === 0 || appManifest.some(item => typeof item?.id !== 'string')) {
+  throw new Error('Browser acceptance requires a non-empty app manifest with stable IDs.');
+}
+const manifestIds = new Set(appManifest.map(item => item.id));
+if (manifestIds.size !== appManifest.length) throw new Error('Browser acceptance found duplicate app manifest IDs.');
+const expectedStandaloneApps = appManifest.length - (manifestIds.has('sandbox-os') ? 1 : 0);
 const failures = [];
 const diagnostics = [];
 const recordFailure = (message) => failures.push(message);
@@ -256,7 +264,7 @@ try {
   const intentCategoryButtons = page.locator('.sidebar-categories .sidebar-category-button[data-intent-category]');
   const intentCategoryNav = page.locator('.sidebar-categories');
   const uniqueCatalogue = await page.locator('[data-experience-card][data-experience-id]').evaluateAll(cards => [...new Set(cards.map(card => card.dataset.experienceId))]);
-  if (uniqueCatalogue.length !== 57) recordFailure('The public catalogue should expose 57 unique main app cards before the nested Sandbox experience.');
+  if (uniqueCatalogue.length !== expectedStandaloneApps) recordFailure('The public catalogue should expose ' + expectedStandaloneApps + ' unique main app cards before the nested Sandbox experience; found ' + uniqueCatalogue.length + '.');
   if (await page.locator('.sidebar-categories .intent-card-count').count() !== 6) {
     recordFailure('All six final Intent categories must show their live unique-app counts.');
   }
@@ -391,8 +399,8 @@ try {
       };
     });
     console.log('ALL SHORTCUT FIRST PASS ' + JSON.stringify(firstAllState));
-    if (firstAllState.uniqueApps !== 57 || !firstAllState.noSearch) {
-      recordFailure('The ALL shortcut must clear search/category filters and restore all 57 unique public experiences: ' + JSON.stringify(firstAllState));
+    if (firstAllState.uniqueApps !== expectedStandaloneApps || !firstAllState.noSearch) {
+      recordFailure('The ALL shortcut must clear search/category filters and restore all ' + expectedStandaloneApps + ' unique public experiences: ' + JSON.stringify(firstAllState));
     }
   }
   if (!(await page.locator('body').innerText()).includes('NO DOWNLOADS · NO ACCOUNT · NO ADS')) {
@@ -685,7 +693,7 @@ try {
       };
     });
     if (!discovery.catalogueVisible) recordFailure('ALL did not reveal the full catalogue.');
-    if (discovery.uniqueApps !== 57) recordFailure('ALL exposed ' + discovery.uniqueApps + ' unique public apps instead of 57.');
+    if (discovery.uniqueApps !== expectedStandaloneApps) recordFailure('ALL exposed ' + discovery.uniqueApps + ' unique public apps instead of ' + expectedStandaloneApps + '.');
     if (discovery.listenCount < 7 || discovery.missingListen.length) recordFailure('LISTEN is incomplete: ' + discovery.listenCount + ' entries; missing ' + discovery.missingListen.join(', '));
     if (discovery.wrongSimulationCategories.length) recordFailure('Simulation apps remain incorrectly listed in PLAY or CREATE: ' + discovery.wrongSimulationCategories.join(', '));
     if (discovery.missingWorkTools.length) recordFailure('Specialist tools are missing from WORK: ' + discovery.missingWorkTools.join(', '));
