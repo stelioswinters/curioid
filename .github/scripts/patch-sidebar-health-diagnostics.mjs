@@ -116,6 +116,7 @@ const checks = [
   "        const ok = measured.length > 0 && percentage >= 60;",
   "        return { ok, warning: !ok, detail: compressed.length + '/' + measured.length + ' same-origin compressible text resource(s) show encoded-size savings' + (percentage === null ? '' : ' (' + percentage + '%)') + '; ' + (candidates.length - measured.length) + ' expose no usable encoded-size timing; excluded images, fonts, media, archives, and pre-compressed binaries. This is a browser timing estimate, not the wire-level compression probe.' };",
   "      }, 'Performance');",
+].join('\n');
 
 health = health.replace(anchor, checks + anchor);
 
