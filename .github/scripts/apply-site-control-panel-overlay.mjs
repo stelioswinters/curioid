@@ -146,7 +146,7 @@ if (!healthSource.includes(cardinalityMarker)) {
     "        const uniqueIds = new Set(ids);",
     "        const cardIds = [...new Set([...document.querySelectorAll('[data-experience-card][data-experience-id]')].map(node => (node.getAttribute('data-experience-id') || '').trim()).filter(Boolean))];",
     "        const countAttribute = Number(document.querySelector('[data-catalogue-count]')?.getAttribute('data-catalogue-count') || 0);",
-    "        const expected = countAttribute > 0 ? countAttribute : (cardIds.length ? cardIds.length : uniqueIds.size);",
+    "        const expected = cardIds.length ? cardIds.length : (countAttribute > 0 ? countAttribute : uniqueIds.size);",
     "        const duplicateIds = ids.length - uniqueIds.size;",
     "        const missingIds = cardIds.filter(id => !uniqueIds.has(id));",
     "        const extraIds = cardIds.length ? ids.filter(id => !cardIds.includes(id)) : [];",
