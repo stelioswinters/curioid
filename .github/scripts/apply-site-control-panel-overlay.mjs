@@ -114,6 +114,58 @@ if (healthSource.includes(rollbackReadBefore)) {
 } else {
   throw new Error('Could not locate the rollback verification read request in Health Check source.');
 }
+const cardinalityMarker = 'CURIOID_APP_MANIFEST_CARDINALITY_DYNAMIC_V1';
+if (!healthSource.includes(cardinalityMarker)) {
+  const cardinalityLabel = 'App manifest catalogue cardinality';
+  const labelIndex = healthSource.indexOf(cardinalityLabel);
+  if (labelIndex < 0) throw new Error('The App manifest catalogue cardinality diagnostic was not found in the restored Health Check.');
+  const runStart = healthSource.lastIndexOf('await run(', labelIndex);
+  const closeStart = healthSource.indexOf("\n      }, '", labelIndex);
+  if (runStart < 0 || closeStart < 0) throw new Error('Could not isolate the App manifest catalogue cardinality diagnostic block.');
+  const closeMatch = healthSource.slice(closeStart).match(/^\n\s*\},\s*(['"])(.*?)\1\);/);
+  if (!closeMatch) throw new Error('Could not identify the original catalogue diagnostic group closing marker.');
+  const oldEnd = closeStart + closeMatch[0].length;
+  const groupName = closeMatch[2];
+  const dynamicCheck = [
+    "      await run('App manifest catalogue cardinality', async () => {",
+    "        /* " + cardinalityMarker + " */",
+    "        const manifestUrl = new URL('app-thumbnails/manifest.json', deployment);",
+    "        let response;",
+    "        try {",
+    "          response = await fetch(manifestUrl, { method:'GET', cache:'no-store', credentials:'same-origin', headers:{Accept:'application/json'}, signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });",
+    "        } catch (error) {",
+    "          return { ok:false, warning:true, detail:'App manifest request was inconclusive: ' + safeError(error) };",
+    "        }",
+    "        if (!response.ok) return { ok:false, warning:true, detail:'App manifest returned HTTP ' + response.status + '; catalogue cardinality could not be verified.' };",
+    "        let manifest;",
+    "        try { manifest = await response.json(); } catch (error) {",
+    "          return { ok:false, warning:true, detail:'App manifest JSON could not be parsed: ' + safeError(error) };",
+    "        }",
+    "        if (!Array.isArray(manifest)) return { ok:false, warning:true, detail:'App manifest is not a JSON array.' };",
+    "        const ids = manifest.map(item => typeof item?.id === 'string' ? item.id.trim() : '').filter(Boolean);",
+    "        const uniqueIds = new Set(ids);",
+    "        const cardIds = [...new Set([...document.querySelectorAll('[data-experience-card][data-experience-id]')].map(node => (node.getAttribute('data-experience-id') || '').trim()).filter(Boolean))];",
+    "        const countAttribute = Number(document.querySelector('[data-catalogue-count]')?.getAttribute('data-catalogue-count') || 0);",
+    "        const expected = countAttribute > 0 ? countAttribute : (cardIds.length ? cardIds.length : uniqueIds.size);",
+    "        const duplicateIds = ids.length - uniqueIds.size;",
+    "        const missingIds = cardIds.filter(id => !uniqueIds.has(id));",
+    "        const extraIds = cardIds.length ? ids.filter(id => !cardIds.includes(id)) : [];",
+    "        const ok = manifest.length > 0 && manifest.length === expected && duplicateIds === 0 && missingIds.length === 0 && extraIds.length === 0;",
+    "        const details = 'Expected ' + expected + ' canonical experiences; manifest contains ' + manifest.length + ' entries (' + uniqueIds.size + ' unique IDs). ' + duplicateIds + ' duplicate ID(s), ' + missingIds.length + ' missing card ID(s), ' + extraIds.length + ' unexpected manifest ID(s).';",
+    "        window.__CURIOID_HEALTH_V2_MANIFEST_CARDINALITY = { expected, entries:manifest.length, unique:uniqueIds.size, duplicateIds, missingIds, extraIds };",
+    "        return { ok, warning:!ok, detail:details };",
+    "      }, '" + groupName + "');"
+  ].join(String.fromCharCode(10));
+  healthSource = healthSource.slice(0, runStart) + dynamicCheck + healthSource.slice(oldEnd);
+  console.log('Replaced the fixed catalogue cardinality diagnostic with manifest/card-ID reconciliation.');
+} else {
+  console.log('Manifest-derived catalogue cardinality diagnostic is already present.');
+}
+const cardinalityCheckAt = healthSource.indexOf(cardinalityMarker);
+if (cardinalityCheckAt < 0 || !healthSource.includes('const duplicateIds = ids.length - uniqueIds.size;')) {
+  throw new Error('Dynamic catalogue cardinality diagnostic integrity check failed.');
+}
+
 const patchedHealthBytes = Buffer.from(healthSource, 'utf8');
 rawAssets.set(healthAssetPath, patchedHealthBytes);
 write(healthAssetPath, healthSource);
