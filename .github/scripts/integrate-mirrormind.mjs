@@ -163,7 +163,7 @@ if (missingCardDetails.length || extraCardDetails.length) {
   throw new Error('Experience card details do not match primary catalogue IDs; missing=' +
     missingCardDetails.join(',') + '; extra=' + extraCardDetails.join(',') + '.');
 }
-fs.writeFileSync(cardDetailsPath, JSON.stringify(cardDetails, null, 2) + '\\n', 'utf8');
+fs.writeFileSync(cardDetailsPath, JSON.stringify(cardDetails, null, 2) + '\n', 'utf8');
 console.log('Registered visitor-friendly MIRRORMIND card details and verified all ' +
   primaryIds.length + ' primary experiences.');
 
