@@ -87,6 +87,35 @@ async function inspect(page) {
           durationMs:Math.round(script.duration||0),forcedLayoutMs:Math.round(script.forcedStyleAndLayoutDuration||0)};})};
     });
     const navigation=performance.getEntriesByType('navigation')[0]||null;
+    // Browser memory is reported as an optional measurement, never guessed.
+    // Chromium exposes performance.memory in some environments; other browsers
+    // return null. Canvas bytes are only the minimum RGBA backing-store estimate,
+    // not GPU allocation or total process RAM.
+    const rawHeap = performance.memory && typeof performance.memory.usedJSHeapSize === 'number'
+      ? performance.memory
+      : null;
+    const jsHeapUsedBytes = rawHeap ? rawHeap.usedJSHeapSize : null;
+    const jsHeapTotalBytes = rawHeap && typeof rawHeap.totalJSHeapSize === 'number'
+      ? rawHeap.totalJSHeapSize : null;
+    const jsHeapLimitBytes = rawHeap && typeof rawHeap.jsHeapSizeLimit === 'number'
+      ? rawHeap.jsHeapSizeLimit : null;
+    const canvasSurfaceRgbaBytesLowerBound = canvases.reduce(function (sum, canvas) {
+      return sum + Math.max(0, Number(canvas.width) || 0) * Math.max(0, Number(canvas.height) || 0) * 4;
+    }, 0);
+    const memoryInventory = {
+      jsHeapUsedBytes: jsHeapUsedBytes,
+      jsHeapTotalBytes: jsHeapTotalBytes,
+      jsHeapLimitBytes: jsHeapLimitBytes,
+      jsHeapUsedPercent: jsHeapUsedBytes != null && jsHeapLimitBytes > 0
+        ? Number((jsHeapUsedBytes / jsHeapLimitBytes * 100).toFixed(2))
+        : null,
+      domNodeCount: document.getElementsByTagName('*').length,
+      scriptElementCount: document.scripts.length,
+      canvasCount: canvases.length,
+      canvasSurfaceRgbaBytesLowerBound: canvasSurfaceRgbaBytesLowerBound,
+      mediaElementCount: document.querySelectorAll('audio,video').length,
+      iframeCount: frames.length
+    };
     const performanceSummary={
       lcpMs:lcp.length?Math.round(lcp[lcp.length-1].startTime):null,cls:Number(cls.toFixed(4)),
       layoutShiftAttributions:layoutShiftAttributions,
@@ -95,7 +124,7 @@ async function inspect(page) {
       worstFrames:worstFrames,sameOriginResourceCount:resources.length,
       sameOriginTransferBytes:resources.reduce(function(sum,entry){return sum+(entry.transferSize||0);},0),
       renderBlockingResources:resources.filter(function(entry){return entry.renderBlockingStatus==='blocking';}).length,
-      slowResources:slowResources,duplicateResources:duplicateResources,
+      slowResources:slowResources,duplicateResources:duplicateResources,memory:memoryInventory,
       navigationMs:navigation?Math.round(navigation.duration):null,domContentLoadedMs:navigation?Math.round(navigation.domContentLoadedEventEnd):null
     };
     const viewportWidth=document.documentElement.clientWidth;
@@ -1025,7 +1054,23 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
     appsWithInteractionSamples:results.filter(function(x){return (x.entry?.performance?.interactionSamples||0)>0;}).length,
     longAnimationFrames:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.longAnimationFrameCount||x.entry?.performance?.longAnimationFrameCount||0);},0),
     slowResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.slowResources?.length||x.entry?.performance?.slowResources?.length||0);},0),
-    duplicateResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.duplicateResources?.length||x.entry?.performance?.duplicateResources?.length||0);},0)
+    duplicateResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.duplicateResources?.length||x.entry?.performance?.duplicateResources?.length||0);},0),
+    appsWithJsHeapSamples:results.filter(function(x){
+      const m=x.performance?.afterInteraction?.memory||x.entry?.performance?.memory;
+      return m?.jsHeapUsedBytes!=null;
+    }).length,
+    maxJsHeapUsedBytes:results.reduce(function(max,x){
+      const m=x.performance?.afterInteraction?.memory||x.entry?.performance?.memory;
+      return Math.max(max,m?.jsHeapUsedBytes||0);
+    },0),
+    maxCanvasSurfaceRgbaBytesLowerBound:results.reduce(function(max,x){
+      const m=x.performance?.afterInteraction?.memory||x.entry?.performance?.memory;
+      return Math.max(max,m?.canvasSurfaceRgbaBytesLowerBound||0);
+    },0),
+    maxDomNodeCount:results.reduce(function(max,x){
+      const m=x.performance?.afterInteraction?.memory||x.entry?.performance?.memory;
+      return Math.max(max,m?.domNodeCount||0);
+    },0)
   },
   setupFailures: setupFailures, results: results };
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
@@ -1033,6 +1078,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / 58**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Total passed: **' + report.passed + ' / ' + report.testedApps + '**\n- Failed: **' + report.failed + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
   summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '**; serious/critical: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; small targets: **' + report.accessibility.smallTargets + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
   summary += '- Performance samples: **' + report.performance.appsWithLcp + ' LCP**, **' + report.performance.appsWithInteractionSamples + ' interaction**; LoAFs: **' + report.performance.longAnimationFrames + '**; slow resources: **' + report.performance.slowResources + '**; duplicate resources: **' + report.performance.duplicateResources + '**\n\n';
+  summary += '- Browser memory inventory: **' + report.performance.appsWithJsHeapSamples + ' JS-heap samples**; largest observed JS heap: **' + report.performance.maxJsHeapUsedBytes + ' bytes**; largest canvas RGBA backing-store lower bound: **' + report.performance.maxCanvasSurfaceRgbaBytesLowerBound + ' bytes**; maximum DOM nodes: **' + report.performance.maxDomNodeCount + '**. Missing heap counters remain unavailable rather than estimated.\\n\\n';
   summary += '| App | HTTP | Controls | LCP | CLS | INP~p75 | LoAF | Axe | Status |\n|---|---:|---:|---:|---:|---:|---:|---:|---|\n';
   results.forEach(function(x){
     const p=x.performance?.afterInteraction||x.entry?.performance||{},a=x.accessibilityAudit||{};
