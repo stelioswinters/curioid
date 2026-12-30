@@ -71,6 +71,8 @@ jobs:
           unzip -tq CURIOID.zip
           mkdir -p website
           unzip -q CURIOID.zip -d website
+          node --check .github/scripts/patch-hypnograft-career-sync.mjs
+          node .github/scripts/patch-hypnograft-career-sync.mjs website/hypnograft
           node --check .github/scripts/inspect-spark-palace-source.mjs
           node .github/scripts/inspect-spark-palace-source.mjs website
           node --check .github/scripts/restore-legacy-sidebar-link.mjs
