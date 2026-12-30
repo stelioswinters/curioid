@@ -80,6 +80,8 @@ jobs:
           node .github/scripts/restore-legacy-sidebar-link.mjs website
           node --check .github/scripts/optimize-app-critical-styles.mjs
           node .github/scripts/optimize-app-critical-styles.mjs website
+          node --check .github/scripts/patch-moth-census-global-css.mjs
+          node .github/scripts/patch-moth-census-global-css.mjs website
           test -f website/v2/package.json || { echo "::error::The archive does not contain v2/package.json."; exit 1; }
           test -f website/v2/package-lock.json || { echo "::error::The archive does not contain v2/package-lock.json."; exit 1; }
           test -f website/v2/astro.config.mjs || { echo "::error::The archive does not contain v2/astro.config.mjs."; exit 1; }
@@ -118,6 +120,8 @@ jobs:
         run: |
           node --check .github/scripts/enhance-health-check.mjs
           node .github/scripts/enhance-health-check.mjs website/v2
+          node --check .github/scripts/patch-sidebar-health-diagnostics.mjs
+          node .github/scripts/patch-sidebar-health-diagnostics.mjs website/v2
           node --check .github/scripts/verify-diagnostics-integrity.mjs
           node --check .github/fast-patch/enhance-performance-diagnostics.mjs
           node --check website/v2/public/runtime/diagnostics/health-check.js
@@ -154,6 +158,13 @@ jobs:
         working-directory: website/v2
         timeout-minutes: 15
         run: npm run build
+
+      - name: Verify the Moth Census stylesheet is emitted as a real CSS asset
+        working-directory: website/v2
+        timeout-minutes: 2
+        run: |
+          node --check ../../.github/scripts/verify-moth-census-stylesheet.mjs
+          node ../../.github/scripts/verify-moth-census-stylesheet.mjs dist
 
       - name: Normalize compiled release labels, including standalone STRATUM V
         working-directory: website/v2
