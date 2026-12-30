@@ -61,6 +61,26 @@ const newTag = oldTag.replace(/\bintegrity=(["'])[^"']+\1/i, 'integrity="' + app
 const index = originalIndex.replace(oldTag, newTag);
 assert.ok(index.includes('integrity="' + appIntegrity + '"'), 'HYPNOGRAFT app.js SRI was not updated.');
 
+// The protected source package remains 30 files. Its offline asset manifest
+// now intentionally contains 28 assets instead of 29 because the sync helper
+// is inlined into app.js and no longer needs a separate cached response.
+const builderPath = path.resolve(root, '../v2/scripts/build-hypnograft.mjs');
+assert.ok(fs.existsSync(builderPath), 'HYPNOGRAFT package builder is missing: ' + builderPath);
+let builder = fs.readFileSync(builderPath, 'utf8');
+const integrityCountPattern = /(assert\.(?:equal|strictEqual)\s*\([\s\S]{0,300}?),\s*29,\s*(['"])All 29 offline shell assets must have integrity pins\.\2\)/;
+const integrityCountMatches = builder.match(integrityCountPattern);
+if (integrityCountMatches) {
+  builder = builder.replace(integrityCountPattern, (_match, prefix, quote) =>
+    prefix + ', 28, ' + quote + 'All 28 offline shell assets must have integrity pins.' + quote + ')',
+  );
+} else {
+  assert.ok(builder.includes('All 28 offline shell assets must have integrity pins.'),
+    'Expected the original 29-asset integrity assertion exactly once, or an already-patched 28-asset assertion.');
+}
+assert.ok(builder.includes('All 28 offline shell assets must have integrity pins.'),
+  'HYPNOGRAFT package builder still expects 29 offline assets.');
+
+
 // Exercise the exact helpers that will be inlined. The merge may update career
 // fields and updatedAt only; unrelated local project edits must be preserved.
 const testContext = {};
@@ -97,6 +117,7 @@ assert.equal(testContext.mergeRemoteCareerIntoLocalStudioProject({id:'studio-a'}
 fs.writeFileSync(appPath, app, 'utf8');
 fs.writeFileSync(swPath, sw, 'utf8');
 fs.writeFileSync(indexPath, index, 'utf8');
+fs.writeFileSync(builderPath, builder, 'utf8');
 // Keep the original module in the protected 30-file source package for
 // rollback/forensics. It is no longer imported or fetched by the offline worker.
 
@@ -108,6 +129,7 @@ assert.ok(readApp.includes(marker) && !readApp.includes("from './studio-career-s
 assert.ok(readSw.includes('"app.js": "' + appHash + '"') && !readSw.includes('studio-career-sync.mjs'));
 assert.ok(readIndex.includes('integrity="' + appIntegrity + '"'));
 assert.ok(fs.existsSync(syncPath), 'The protected HYPNOGRAFT 30-file source package must retain its rollback copy.');
-console.log('HYPNOGRAFT Career Suite sync patched: 1 fewer runtime module request; original source module retained for rollback; app.js SHA-256=' + appHash + '; app.js SRI=' + appIntegrity + '.');
+assert.ok(fs.readFileSync(builderPath, 'utf8').includes('All 28 offline shell assets must have integrity pins.'));
+console.log('HYPNOGRAFT Career Suite sync patched: 1 fewer runtime module request; original source module retained for rollback; 28 offline assets pinned; app.js SHA-256=' + appHash + '; app.js SRI=' + appIntegrity + '.');
 console.log('Verified Career Suite conflict self-tests: career-only merge PASS; concurrent title rejection PASS; other-project edit rejection PASS; unsaved local fields preserved PASS; mismatched project rejection PASS.');
 console.log('Updated the embedded offline worker hash manifest; removed the separate studio-career-sync.mjs cache dependency.');
