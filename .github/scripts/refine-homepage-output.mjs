@@ -251,6 +251,17 @@ if (materialsHeadingIndex >= 0) {
 }
 assert.ok(!homepage.includes('basic-story-trail'), 'The duplicate story trail was not removed.');
 assert.ok(homepage.includes('stories-spotlight-note'), 'The story disclaimer and local-storage note must be retained.');
+const developerUtilitiesSections = [...homepage.matchAll(
+  /<section\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*>/gi
+)];
+assert.equal(developerUtilitiesSections.length, 1, 'Developer & Utilities must exist exactly once.');
+let developerUtilitiesTag = developerUtilitiesSections[0][0];
+if (!/\bdata-advanced-section\b/.test(developerUtilitiesTag)) {
+  developerUtilitiesTag = developerUtilitiesTag.replace(/>$/, ' data-advanced-section hidden>');
+} else if (!/\bhidden\b/.test(developerUtilitiesTag)) {
+  developerUtilitiesTag = developerUtilitiesTag.replace(/>$/, ' hidden>');
+}
+homepage = homepage.replace(developerUtilitiesSections[0][0], developerUtilitiesTag);
 assert.ok(/<section\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*data-advanced-section[^>]*hidden/i.test(homepage),
   'Developer & Utilities must stay hidden in Basic mode and reveal in Expert mode.');
 
