@@ -220,6 +220,7 @@ css += `
 .sidebar-categories .sidebar-category-button .intent-card-count{margin-left:auto;color:var(--ink-faint);font:9px/1 ui-monospace,monospace}
 .sidebar-categories .sidebar-category-button[aria-pressed=true] .intent-card-count{color:var(--acid)}
 .sidebar-search-hint:focus-within{border-color:var(--acid);color:var(--acid)}
+#intent-app-search{box-sizing:border-box;min-height:28px;line-height:1.35}
 #discover{scroll-margin-top:82px}
 #discover .intent-search-results{min-width:0}
 #discover .intent-results-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}

@@ -610,14 +610,24 @@ function applyAdvancedDiagnostics() {
         const entries = resources.filter(item => item.name && item.startTime >= 0);
         const transfer = entries.reduce((sum,item) => sum + (item.transferSize || 0),0);
         const slow = entries.filter(item => item.duration > 1500);
-        const counts = new Map();
-        for (const item of entries) counts.set(item.name,(counts.get(item.name)||0)+1);
-        const duplicates = [...counts].filter(([,count]) => count > 1).map(([name,count]) => ({path:safePath(name),count}));
+        const groups = new Map();
+        for (const item of entries) { const bucket = groups.get(item.name) || []; bucket.push(item); groups.set(item.name,bucket); }
+        const repeats = [...groups].filter(([,items]) => items.length > 1);
+        const repeatRows = repeats.map(([name,items]) => {
+          const repeated = items.slice(1);
+          const repeatTransfer = repeated.reduce((sum,item) => sum + (Number(item.transferSize) || 0),0);
+          const actualBodyTransfers = repeated.filter(item => Number(item.transferSize) > 512);
+          const cachedOrRevalidated = repeated.filter(item => Number(item.transferSize) <= 512);
+          return { path:safePath(name), count:items.length, repeatTransfer, actualBodyTransferCount:actualBodyTransfers.length, cachedOrRevalidatedCount:cachedOrRevalidated.length };
+        });
+        const actionableDuplicates = repeatRows.filter(item => item.actualBodyTransferCount > 0);
+        const cachedRepeats = repeatRows.filter(item => item.cachedOrRevalidatedCount === item.count - 1);
+        const duplicateBytes = repeatRows.reduce((sum,item) => sum + item.repeatTransfer,0);
         const warnings = [];
         if (transfer > 5 * 1024 * 1024) warnings.push('initial measurable transfer exceeds 5 MB');
         if (slow.length) warnings.push(slow.length + ' resource(s) exceed 1.5 s');
-        if (duplicates.length) warnings.push(duplicates.length + ' duplicate resource URL(s)');
-        return { ok: warnings.length === 0, warning: warnings.length > 0, detail: entries.length + ' initial resource entries; ' + formatBytes(transfer) + ' measurable transfer; ' + slow.length + ' slow resources; ' + duplicates.length + ' duplicate URLs. ' + (warnings.join('; ') || 'No candidates detected. Cross-origin byte sizes may be hidden unless Timing-Allow-Origin is exposed.') };
+        if (actionableDuplicates.length) warnings.push(actionableDuplicates.length + ' URL(s) repeated with a non-trivial response body');
+        return { ok: warnings.length === 0, warning: warnings.length > 0, detail: entries.length + ' initial resource entries; ' + formatBytes(transfer) + ' measurable transfer; ' + slow.length + ' slow resources; ' + actionableDuplicates.length + ' repeated URL(s) fetched a body again; ' + cachedRepeats.length + ' repeated URL(s) were cache/conditional revalidations only; ' + formatBytes(duplicateBytes) + ' total repeated transfer. Cached/304 revalidations under 512 B are reported but not classified as duplicate body downloads. ' + (warnings.join('; ') || 'No material duplicate body transfers or slow resources detected.') };
       }, 'Performance');
       await run('Back-forward cache eligibility evidence', () => {
         const nav = performance.getEntriesByType('navigation')[0];

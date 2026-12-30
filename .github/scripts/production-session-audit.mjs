@@ -942,6 +942,7 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = tru
   const page = await context.newPage();
   watchPage(page, 'health-check', targetBaseUrl.origin);
   await installSecurityPolicyObserver(page);
+  await installPerformanceObservers(page);
   await page.addInitScript(() => {
     const traces = new WeakMap();
     Object.defineProperty(window, '__CURIOID_IFRAME_CREATOR_TRACE__', {
@@ -1120,18 +1121,17 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = tru
     interactionStimulus.error = cleanError(interactionError.message || interactionError);
   }
   interactionStimulus.urlAfter = page.url();
+  await page.waitForTimeout(320);
   interactionStimulus.timing = await page.evaluate(() => {
-    const entries = performance.getEntriesByType('event').filter(entry =>
-      entry.interactionId > 0 && Number.isFinite(entry.duration)
-    );
+    const observed = window.__CURIOID_PRODUCTION_PERF__?.events || [];
+    const entries = observed.filter(entry => Number(entry.interactionId) > 0 && Number.isFinite(entry.duration));
     const durations = entries.map(entry => entry.duration).sort((a,b) => a-b);
     const interactionIds = [...new Set(entries.map(entry => entry.interactionId))];
     return {
       eventEntries: entries.length,
       interactions: interactionIds.length,
-      eventP75Ms: durations.length
-        ? Math.round(durations[Math.min(durations.length - 1, Math.ceil(durations.length * .75) - 1)])
-        : null,
+      eventP75Ms: durations.length ? Math.round(durations[Math.min(durations.length - 1, Math.ceil(durations.length * .75) - 1)]) : null,
+      measurement: 'PerformanceObserver Event Timing from deliberate browser interactions; not field INP',
     };
   });
   lastInteractionStimulusEvidence = interactionStimulus;
