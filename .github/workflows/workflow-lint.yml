@@ -172,7 +172,12 @@ jobs:
           fi
           grep -Fq 'pull_request:' "$mirror_qa"
           grep -Fq 'CF_PAGES: "1"' "$mirror_qa"
-          echo "Canonical release, fail-safe rollback, failure-triggered diagnostics and artifact-only preflight safeguards passed."
+          grep -Fq 'X-CURIOID-Worker-Source-Fingerprint' .github/edge-worker/worker.js
+          grep -Fq 'name: CURIOID Cloudflare Worker Drift Monitor' .github/workflows/worker-drift-monitor.yml
+          grep -Fq "cron: '13,43 * * * *'" .github/workflows/worker-drift-monitor.yml
+          grep -Fq 'verify-live-worker-source.mjs' .github/workflows/worker-drift-monitor.yml
+          grep -Fq 'verify-live-worker-source.mjs' .github/workflows/deploy.yml
+          echo "Canonical release, fail-safe rollback, failure-triggered diagnostics, artifact-only preflight and Worker drift monitoring safeguards passed."
 
       - name: Lint every workflow with actionlint
         uses: docker://rhysd/actionlint:1.7.12
