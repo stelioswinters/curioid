@@ -316,15 +316,13 @@ if (!doors98RestrictiveCsp) {
   throw new Error('The restrictive Doors98 isolated-frame CSP was not found while rebuilding the Pages root policy.');
 }
 if (lines.length && lines.at(-1).trim()) lines.push('');
+const doors98RootRuleIndex = lines.length;
 lines.push(
   '/doors98-v86-frame.html',
   '  ! Content-Security-Policy',
   '  Content-Security-Policy: ' + doors98RestrictiveCsp,
 );
-const doors98RootRuleIndex = lines.findIndex((line, index) =>
-  index === lines.length - 4 && line.trim() === '/doors98-v86-frame.html' && !/^\s/.test(line),
-);
-if (doors98RootRuleIndex < 0 ||
+if (lines[doors98RootRuleIndex]?.trim() !== '/doors98-v86-frame.html' ||
     !lines.slice(doors98RootRuleIndex + 1, doors98RootRuleIndex + 3)
       .some(line => /Content-Security-Policy:\s*default-src\s+'none'/i.test(line))) {
   throw new Error('The root Pages alias did not retain the restrictive Doors98 isolated-frame policy.');
