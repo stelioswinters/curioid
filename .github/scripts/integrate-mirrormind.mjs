@@ -174,17 +174,15 @@ function locatePromptComposer(html) {
   return commonContainer;
 }
 const promptContainer = locatePromptComposer(page);
-if (!/\brole\s*=\s*["']region["']/i.test(promptContainer.openingTag)) {
-  const withRole = promptContainer.openingTag.replace(/>$/, ' role="region">');
-  page = page.slice(0, promptContainer.start) + withRole + page.slice(promptContainer.end);
-  promptContainer.openingTag = withRole;
+let accessiblePromptContainerTag = promptContainer.openingTag;
+if (!/\brole\s*=\s*["']region["']/i.test(accessiblePromptContainerTag)) {
+  accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/>$/, ' role="region">');
 }
-if (!/\baria-label\s*=/i.test(promptContainer.openingTag) && !/\baria-labelledby\s*=/i.test(promptContainer.openingTag)) {
-  const withLabel = promptContainer.openingTag.replace(/>$/, ' aria-label="MIRRORMIND message composer">');
-  page = page.slice(0, promptContainer.start) + withLabel + page.slice(promptContainer.end);
-  promptContainer.openingTag = withLabel;
+if (!/\baria-label\s*=/i.test(accessiblePromptContainerTag) && !/\baria-labelledby\s*=/i.test(accessiblePromptContainerTag)) {
+  accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/>$/, ' aria-label="MIRRORMIND message composer">');
 }
-if (!page.includes('<main id="mirrormind-main"') || !page.includes('<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>')) {
+page = page.slice(0, promptContainer.start) + accessiblePromptContainerTag + page.slice(promptContainer.end);
+if (!/<main\b[^>]*>/.test(page) || !/<h1 class="mirrormind-a11y-heading">MIRRORMIND<\/h1>/.test(page) || !/role="region"[^>]*aria-label="MIRRORMIND message composer"/.test(page)) {
   throw new Error('MIRRORMIND main landmark or level-one heading was not generated.');
 }
 if (!page.includes('tabindex=\"0\"') || !page.includes('MIRRORMIND conversation log')) {
