@@ -5,6 +5,23 @@ ROOT="$(pwd)"
 SOURCE_ARCHIVE="$ROOT/CURIOID.zip"
 SITE_ROOT="$ROOT/website/v2"
 
+run_logged() {
+  local label="$1"
+  shift
+  local status=0
+  local started="$SECONDS"
+  echo "=== START: $label ==="
+  # Stream output as it happens. Buffering long commands in a temporary file
+  # made Cloudflare Pages builds look frozen and hid which step was running.
+  if "$@" 2>&1; then
+    echo "=== PASS: $label ($((SECONDS - started))s) ==="
+  else
+    status=$?
+    echo "=== FAIL: $label (exit $status; $((SECONDS - started))s) ==="
+  fi
+  return "$status"
+}
+
 command -v node >/dev/null 2>&1 || { echo "Node.js is required." >&2; exit 1; }
 run_logged "Validate the required Node.js runtime" timeout --signal=TERM --kill-after=20s 1m node -e 'const [major, minor, patch] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && (minor < 23 || (minor === 23 && patch < 5)))) throw new Error("CURIOID requires Node.js >=22.23.5; found " + process.versions.node);'
 test -f "$SOURCE_ARCHIVE" || { echo "CURIOID.zip is missing." >&2; exit 1; }
