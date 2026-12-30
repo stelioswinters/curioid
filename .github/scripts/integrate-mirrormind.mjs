@@ -150,7 +150,7 @@ patchOnce('.github/scripts/live-app-entry-audit.mjs',
   const auditPath = path.join(repoRoot, '.github/scripts/live-app-entry-audit.mjs');
   required(auditPath, 'live app audit');
   const audit = fs.readFileSync(auditPath, 'utf8');
-  if (!audit.includes("report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '**'")) {
+  if (!audit.includes("report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '")) {
     throw new Error('Live app audit summary must display its dynamically detected catalogue count.');
   }
   console.log('Verified dynamic live audit summary count.');
