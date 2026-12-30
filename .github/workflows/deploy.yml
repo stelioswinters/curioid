@@ -19,6 +19,7 @@ on:
       - '.github/overlays/**'
       - '.github/live-overrides/**'
       - '.github/release-version.txt'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
