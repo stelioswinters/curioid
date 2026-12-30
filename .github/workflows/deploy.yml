@@ -573,8 +573,8 @@ jobs:
           status=""
           for attempt in 1 2 3 4 5; do
             status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --dump-header "$header_file" --output "$body_file" --write-out '%{http_code}' "$canonical_url" || true)"
-            live_revision="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
-            live_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            live_revision="$(tr -d '\r' < "$header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
+            live_fingerprint="$(tr -d '\r' < "$header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
             live_policy="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
             if [[ "$status" == "200" && "$live_revision" == "$EXPECTED_COMMIT" && "$live_fingerprint" == "$EXPECTED_EDGE_POLICY_FINGERPRINT" && "$live_policy" == "v1" ]]; then
               echo "PASS: the already-live edge Worker is serving the candidate release commit and exact CSP fingerprint."
@@ -693,8 +693,8 @@ jobs:
 
           # Verify that the edge Worker uses this release's exact policy.
           expected_edge_fingerprint="$(jq -r '.edgePolicyFingerprint' "$release_marker_file")"
-          live_edge_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
-          live_edge_revision="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+          live_edge_fingerprint="$(tr -d '\r' < "$header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
+          live_edge_revision="$(tr -d '\r' < "$header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
           if [[ "$live_edge_fingerprint" != "$expected_edge_fingerprint" || "$live_edge_revision" != "$GITHUB_SHA" ]]; then
             echo "Worker policy cache has not converged yet; initial revision=$live_edge_revision fingerprint=$live_edge_fingerprint. The exact release-aware Worker policy will be checked again below."
           else
@@ -705,7 +705,7 @@ jobs:
           hypnograft_header_file="$(mktemp)"
           trap 'rm -f "$tmp_file" "$header_file" "$release_marker_file" "$manifest_file" "$policy_file" "$hypnograft_header_file"' EXIT
           hypnograft_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Cache-Control: no-cache' --dump-header "$hypnograft_header_file" --output /dev/null --write-out '%{http_code}' "https://stelioswinters.com/curioid/apps/hypnograft/")"
-          hypnograft_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$hypnograft_header_file")"
+          hypnograft_fingerprint="$(tr -d '\r' < "$hypnograft_header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
           hypnograft_csp="$(awk 'BEGIN { IGNORECASE=1 } /^content-security-policy:/ { sub(/\r$/, ""); sub(/^[^:]*:[[:space:]]*/, ""); value=$0 } END { print value }' "$hypnograft_header_file")"
           if [[ "$hypnograft_status" != "200" || "$hypnograft_fingerprint" != "$expected_edge_fingerprint" || "$hypnograft_csp" != *"'sha256-P1YPIOZAlreOytTOWOeecXF7uDjBFP6fbxuaCtsY0f8='"* ]]; then
             echo "::error::HYPNOGRAFT is missing its exact primary release CSP hash or matching edge fingerprint."
@@ -736,8 +736,8 @@ jobs:
           for attempt in $(seq 1 30); do
             edge_probe_url="${site_base}?curioidEdgeRevisionProbe=${GITHUB_SHA}-${attempt}"
             edge_probe_status="$(curl --location --silent --show-error --connect-timeout 8 --max-time 18 -A "$browser_ua" -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "$edge_probe_url" || true)"
-            live_edge_revision="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/\\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
-            live_edge_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            live_edge_revision="$(tr -d '\r' < "$header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
+            live_edge_fingerprint="$(tr -d '\r' < "$header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
             if [[ "$edge_probe_status" == "200" && "$live_edge_revision" == "$GITHUB_SHA" && "$live_edge_fingerprint" == "$expected_edge_fingerprint" ]]; then
               edge_revision_ready=true
               echo "PASS: live Worker policy cache converged to commit $GITHUB_SHA and fingerprint $expected_edge_fingerprint on attempt $attempt."
@@ -786,7 +786,7 @@ jobs:
             jq -e --arg fingerprint "$primary_fingerprint" '.version == 1 and .fingerprint == $fingerprint and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$versioned_policy_file" > /dev/null || { rm -f "$versioned_policy_file" "$primary_marker_file"; echo "::error::The immutable primary policy has no valid global CSP rule or fingerprint."; exit 1; }
             echo "Verifying canonical /curioid/ response against the primary policy path /curioid/."
             node .github/scripts/verify-live-worker-csp.mjs "$header_file" "$versioned_policy_file" /curioid/
-            live_policy_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            live_policy_fingerprint="$(tr -d '\r' < "$header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
             [[ "$live_policy_fingerprint" == "$primary_fingerprint" ]] || { echo "::error::Live edge fingerprint does not match the primary custom-domain policy."; exit 1; }
             rm -f "$versioned_policy_file" "$primary_marker_file"
             echo "Verified the live Worker against primary commit $GITHUB_SHA and fingerprint $primary_fingerprint."
