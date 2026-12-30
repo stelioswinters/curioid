@@ -206,7 +206,7 @@ assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'), 'No Ads ass
 assert.ok(homepage.includes('id="all-experiences"'), 'The top-bar ALL experiences shortcut is missing.');
 assert.ok(homepage.includes('58 PRIMARY EXPERIENCES / 15 STUDIO MODES'), 'The primary catalogue total must remain 58 experiences.');
 assert.ok(homepage.includes('14 EXPERIENCES'), 'Creative Workspaces must retain the 14-entry total.');
-assert.ok(/Creative Workspaces[\\s\\S]{0,180}?<(?:span|strong|b|small)\\b[^>]*>14<\\/(?:span|strong|b|small)>/i.test(homepage),
+assert.ok(/Creative Workspaces[\s\S]{0,180}?<(?:span|strong|b|small)\b[^>]*>14<\/(?:span|strong|b|small)>/i.test(homepage),
   'Creative Workspaces shortcut and expanded counts must agree.');
 assert.ok(!homepage.includes('Three larger previews per turn.'), 'The redundant featured instruction is still present.');
 
@@ -251,6 +251,17 @@ if (materialsHeadingIndex >= 0) {
 }
 assert.ok(!homepage.includes('basic-story-trail'), 'The duplicate story trail was not removed.');
 assert.ok(homepage.includes('stories-spotlight-note'), 'The story disclaimer and local-storage note must be retained.');
+const developerUtilitiesSections = [...homepage.matchAll(
+  /<section\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*>/gi
+)];
+assert.equal(developerUtilitiesSections.length, 1, 'Developer & Utilities must exist exactly once.');
+let developerUtilitiesTag = developerUtilitiesSections[0][0];
+if (!/\bdata-advanced-section\b/.test(developerUtilitiesTag)) {
+  developerUtilitiesTag = developerUtilitiesTag.replace(/>$/, ' data-advanced-section hidden>');
+} else if (!/\bhidden\b/.test(developerUtilitiesTag)) {
+  developerUtilitiesTag = developerUtilitiesTag.replace(/>$/, ' hidden>');
+}
+homepage = homepage.replace(developerUtilitiesSections[0][0], developerUtilitiesTag);
 assert.ok(/<section\b(?=[^>]*aria-labelledby="subgroup-developer-utilities")[^>]*data-advanced-section[^>]*hidden/i.test(homepage),
   'Developer & Utilities must stay hidden in Basic mode and reveal in Expert mode.');
 

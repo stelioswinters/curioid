@@ -23,14 +23,16 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
 concurrency:
   group: curioid-production-publish
-  # Only the newest verified release may publish. Prevent an older slow browser
-  # install or queued workflow from deploying over a newer commit.
-  cancel-in-progress: true
+  # Never interrupt an active production build/deploy. GitHub keeps only the
+  # newest pending run; a second stale-commit gate prevents obsolete releases
+  # from publishing after a long browser-acceptance run.
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -631,47 +633,6 @@ jobs:
           fi
           echo "::notice::Main advanced after this candidate only through files excluded by the live Cloudflare Pages project. The exact candidate policy remains valid; continuing deployment."
 
-      - name: Wait for matching Cloudflare Pages policy origin
-        timeout-minutes: 18
-        shell: bash
-        env:
-          EXPECTED_COMMIT: ${{ github.sha }}
-          EXPECTED_EDGE_POLICY_FINGERPRINT: ${{ needs.build.outputs.primary_edge_policy_fingerprint }}
-        run: |
-          set -Eeuo pipefail
-          marker_file="$(mktemp)"
-          policy_file="$(mktemp)"
-          trap 'rm -f "$marker_file" "$policy_file"' EXIT
-          browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-          marker_base='https://curioid.pages.dev/curioid-primary-release.json'
-          policy_base="https://curioid.pages.dev/edge-security-policy-primary-${EXPECTED_COMMIT}-${EXPECTED_EDGE_POLICY_FINGERPRINT}.json"
-          if [[ ! "$EXPECTED_EDGE_POLICY_FINGERPRINT" =~ ^[a-f0-9]{64}$ ]]; then
-            echo "::error::The primary build did not export a valid edge-policy fingerprint."
-            exit 1
-          fi
-          for attempt in $(seq 1 180); do
-            marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_base}?releaseProbe=${attempt}" || true)"
-            if [[ "$marker_status" == "200" ]] && jq -e --arg commit "$EXPECTED_COMMIT" --arg fingerprint "$EXPECTED_EDGE_POLICY_FINGERPRINT" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and .edgePolicyFingerprint == $fingerprint and (.version | type == "string")' "$marker_file" > /dev/null; then
-              policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$policy_file" --write-out '%{http_code}' "${policy_base}?releaseProbe=${attempt}" || true)"
-              if [[ "$policy_status" == "200" ]] && jq -e --arg fingerprint "$EXPECTED_EDGE_POLICY_FINGERPRINT" '.version == 1 and .fingerprint == $fingerprint and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null; then
-                version="$(jq -r '.version' "$marker_file")"
-                echo "Cloudflare Pages primary custom-domain policy is ready for exact commit ${EXPECTED_COMMIT} and fingerprint ${EXPECTED_EDGE_POLICY_FINGERPRINT} (CURIOID v${version}); canonical publish may proceed."
-                exit 0
-              fi
-            fi
-            if (( attempt % 12 == 0 )); then
-              observed_commit="$(jq -r '.commit // "missing"' "$marker_file" 2>/dev/null || echo invalid)"
-              observed_fingerprint="$(jq -r '.edgePolicyFingerprint // "missing"' "$marker_file" 2>/dev/null || echo invalid)"
-              observed_version="$(jq -r '.version // "missing"' "$marker_file" 2>/dev/null || echo invalid)"
-              observed_site="$(jq -r '.site // "missing"' "$marker_file" 2>/dev/null || echo invalid)"
-              observed_environment="$(jq -r '.environment // "missing"' "$marker_file" 2>/dev/null || echo invalid)"
-              echo "Waiting for curioid.pages.dev primary policy: HTTP=${marker_status:-request-failed}; observed commit=${observed_commit}; fingerprint=${observed_fingerprint}; version=${observed_version}; site=${observed_site}; environment=${observed_environment}; expected commit=${EXPECTED_COMMIT}; expected fingerprint=${EXPECTED_EDGE_POLICY_FINGERPRINT} (attempt ${attempt}/180)."
-            fi
-            sleep 5
-          done
-          echo "::error::Cloudflare Pages did not publish the exact primary custom-domain policy for ${EXPECTED_COMMIT}. The canonical hostname was not updated."
-          exit 1
-
       - name: Preflight the current live edge security baseline
         timeout-minutes: 3
         shell: bash
@@ -724,6 +685,44 @@ jobs:
       - name: Publish website
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Wait for matching canonical release marker and immutable policy
+        timeout-minutes: 5
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+          EXPECTED_EDGE_POLICY_FINGERPRINT: ${{ needs.build.outputs.primary_edge_policy_fingerprint }}
+        run: |
+          set -Eeuo pipefail
+          marker_file="$(mktemp)"
+          policy_file="$(mktemp)"
+          trap 'rm -f "$marker_file" "$policy_file"' EXIT
+          marker_url="https://stelioswinters.com/curioid/curioid-release.json"
+          policy_url="https://stelioswinters.com/curioid/edge-security-policy-${EXPECTED_COMMIT}-${EXPECTED_EDGE_POLICY_FINGERPRINT}.json"
+          [[ "$EXPECTED_EDGE_POLICY_FINGERPRINT" =~ ^[a-f0-9]{64}$ ]] || {
+            echo "::error::The build did not export a valid primary edge-policy fingerprint."
+            exit 1
+          }
+          marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 3 --retry-all-errors --retry-delay 2 -H 'Accept: application/json' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_url}?releaseProbe=${EXPECTED_COMMIT}" || true)"
+          [[ "$marker_status" == "200" ]] || {
+            echo "::error::The canonical release marker is not reachable after publication (HTTP ${marker_status:-request-failed})."
+            exit 1
+          }
+          jq -e --arg commit "$EXPECTED_COMMIT" --arg fingerprint "$EXPECTED_EDGE_POLICY_FINGERPRINT"             '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and .edgePolicyFingerprint == $fingerprint and (.version | type == "string" and length > 0)'             "$marker_file" > /dev/null || {
+              echo "::error::The canonical release marker does not identify this exact commit, version and CSP fingerprint."
+              cat "$marker_file"
+              exit 1
+            }
+          policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 3 --retry-all-errors --retry-delay 2 -H 'Accept: application/json' -H 'Cache-Control: no-cache' --output "$policy_file" --write-out '%{http_code}' "$policy_url" || true)"
+          [[ "$policy_status" == "200" ]] || {
+            echo "::error::The canonical immutable CSP policy is unavailable (HTTP ${policy_status:-request-failed})."
+            exit 1
+          }
+          jq -e --arg fingerprint "$EXPECTED_EDGE_POLICY_FINGERPRINT"             '.version == 1 and .fingerprint == $fingerprint and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))'             "$policy_file" > /dev/null || {
+              echo "::error::The canonical immutable policy does not match the release marker or has no global CSP."
+              exit 1
+            }
+          echo "Canonical release verified: commit=$EXPECTED_COMMIT fingerprint=$EXPECTED_EDGE_POLICY_FINGERPRINT version=$(jq -r '.version' "$marker_file")."
 
       - name: Deploy Cloudflare edge security proxy
         id: edge_proxy
@@ -887,13 +886,14 @@ jobs:
             if [[ "${EDGE_PROXY_DEPLOYED:-false}" != "true" ]]; then
               echo "::warning::The Worker upload was skipped, so its code revision was not refreshed. The currently deployed edge Worker must still pass every live security-header and CSP check below."
             fi
-            # The edge Worker reads its policy from this separate Pages origin. Compare the custom-domain response
-            # against that exact origin, not the policy file from the independent GitHub Pages build.
-            policy_origin='https://curioid.pages.dev'
+            # The edge Worker reads both the release marker and immutable policy
+            # from the canonical custom-domain origin. Verify the same files the
+            # deployed Worker actually requests, not a second Pages alias.
+            policy_origin="${site_base}"
             primary_marker_file="$(mktemp)"
-            primary_marker_url="${policy_origin}/curioid-primary-release.json"
+            primary_marker_url="${policy_origin}curioid-release.json"
             primary_marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$primary_marker_file" --write-out '%{http_code}' "${primary_marker_url}?releaseProbe=${GITHUB_SHA}" || true)"
-            echo "Primary-origin release marker probe: $primary_marker_url -> HTTP ${primary_marker_status:-request-failed}"
+            echo "Canonical release marker probe: $primary_marker_url -> HTTP ${primary_marker_status:-request-failed}"
             [[ "$primary_marker_status" == "200" ]] || { echo "::error::The primary custom-domain release marker is not reachable from the Pages policy origin."; exit 1; }
             primary_fingerprint="$(jq -r '.edgePolicyFingerprint // empty' "$primary_marker_file")"
             jq -e --arg commit "$GITHUB_SHA" --arg fingerprint "$primary_fingerprint" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and (.edgePolicyFingerprint | type == "string" and test("^[a-f0-9]{64}$")) and .edgePolicyFingerprint == $fingerprint' "$primary_marker_file" > /dev/null || { echo "::error::The primary Pages release marker does not identify this exact commit and policy fingerprint."; exit 1; }
@@ -908,7 +908,7 @@ jobs:
             live_policy_fingerprint="$(tr -d '\r' < "$header_file" | awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { gsub(/[[:space:]]+$/, "", value); print value }')"
             [[ "$live_policy_fingerprint" == "$primary_fingerprint" ]] || { echo "::error::Live edge fingerprint does not match the primary custom-domain policy."; exit 1; }
             rm -f "$versioned_policy_file" "$primary_marker_file"
-            echo "Verified the live Worker against primary commit $GITHUB_SHA and fingerprint $primary_fingerprint."
+            echo "Verified the live Worker against canonical commit $GITHUB_SHA and fingerprint $primary_fingerprint."
             require_edge_header 'X-CURIOID-Edge-Policy' 'v1'
             require_edge_header 'X-CURIOID-Edge-Policy-Mode' 'release-policy'
             require_edge_header 'X-CURIOID-Edge-Policy-Revision' "$GITHUB_SHA"
@@ -1052,12 +1052,11 @@ jobs:
               [[ "$game_status" == "200" ]] || { echo "::error::Spark Palace nested game route failed: ${game_probe}"; exit 1; }
               node .github/scripts/verify-live-app-style-csp.mjs "$game_probe" "$header_file"
             done
-            for game_probe in "/games/spark-palace" "/games/spark-palace.html"; do
-              game_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 2 --retry-all-errors --retry-delay 1 -A "$browser_ua" --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "https://curioid.pages.dev${game_probe}" || true)"
-              echo "Spark Palace Pages mirror CSP probe: ${game_probe} -> HTTP ${game_status:-request-failed}"
-              [[ "$game_status" == "200" ]] || { echo "::error::Spark Palace Pages mirror game route failed: ${game_probe}"; exit 1; }
-              node .github/scripts/verify-live-app-style-csp.mjs "$game_probe" "$header_file"
-            done
+            # curioid.pages.dev is an auxiliary root-path mirror, not the
+            # canonical production publisher or the Worker policy source.
+            # Its own QA runs separately; mirror drift must never block or roll
+            # back a healthy canonical /curioid/ production release.
+            echo "Canonical release verification complete; optional curioid.pages.dev mirror is checked by its separate build/QA workflow."
           fi
           echo "Verified all ${#app_ids[@]} live app HTML shells and real WebP thumbnail files, including exact route-scoped app and Spark Palace game CSP hashes."
 
@@ -1076,4 +1075,121 @@ jobs:
           grep -Fq 'sidebar-personal-link' "$tmp_file" || { echo "::error::The personal website shortcut is missing from the sidebar."; exit 1; }
           node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA" --live
           echo "Verified cache-busted live top-bar order: RANDOM -> ALL -> Settings."
-          echo "Live website smoke tests passed at ${site_base}"
+          node .github/scripts/verify-live-worker-source.mjs .github/edge-worker/worker.js "$site_base"
+          echo "Live website and deployed Worker source checks passed at ${site_base}"
+
+      - name: Prepare the last verified production release for rollback
+        id: rollback_prepare
+        if: ${{ failure() && steps.deployment.outcome == 'success' }}
+        timeout-minutes: 8
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -Eeuo pipefail
+          previous_run_id="$(gh run list --repo "$GH_REPO" --workflow deploy.yml --branch main --status success --limit 50 --json databaseId,headSha --jq '[.[] | select(.headSha != env.GITHUB_SHA)][0].databaseId // empty')"
+          [[ -n "$previous_run_id" ]] || {
+            echo "::error::Production verification failed after publish, but no earlier successful Deploy CURIOID run was found for rollback."
+            exit 1
+          }
+          previous_sha="$(gh run view "$previous_run_id" --repo "$GH_REPO" --json headSha --jq '.headSha')"
+          [[ "$previous_sha" =~ ^[a-f0-9]{40,64}$ ]] || {
+            echo "::error::The previous successful deployment has no valid source commit SHA."
+            exit 1
+          }
+          download_dir="$RUNNER_TEMP/curioid-last-good-download"
+          site_dir="$RUNNER_TEMP/curioid-last-good-site"
+          mkdir -p "$download_dir" "$site_dir"
+          gh run download "$previous_run_id" --repo "$GH_REPO" --name github-pages --dir "$download_dir"
+          test -s "$download_dir/artifact.tar" || {
+            echo "::error::The previous successful Pages artifact is missing artifact.tar; refusing an unverified rollback."
+            find "$download_dir" -maxdepth 2 -type f -print
+            exit 1
+          }
+          tar -xf "$download_dir/artifact.tar" -C "$site_dir"
+          marker="$site_dir/curioid-release.json"
+          test -s "$marker" || { echo "::error::Last-good artifact has no release marker."; exit 1; }
+          jq -e --arg sha "$previous_sha" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $sha and (.edgePolicyFingerprint | type == "string" and test("^[a-f0-9]{64}$"))' "$marker" > /dev/null || {
+            echo "::error::Last-good artifact marker does not match the previous successful GitHub deployment."
+            cat "$marker"
+            exit 1
+          }
+          old_fingerprint="$(jq -r '.edgePolicyFingerprint' "$marker")"
+          old_version="$(jq -r '.version' "$marker")"
+          policy="$site_dir/edge-security-policy-$previous_sha-$old_fingerprint.json"
+          test -s "$policy" || { echo "::error::Last-good immutable security policy is missing."; exit 1; }
+          jq -e --arg fp "$old_fingerprint" '.version == 1 and .fingerprint == $fp and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy" > /dev/null || {
+            echo "::error::Last-good immutable policy failed its fingerprint/schema validation."
+            exit 1
+          }
+          manifest="$site_dir/app-thumbnails/manifest.json"
+          jq -e 'type == "array" and length == 58 and ([.[].id] | unique | length == 58)' "$manifest" > /dev/null || {
+            echo "::error::Last-good artifact does not contain exactly 58 unique application entries."
+            exit 1
+          }
+          for required in index.html _headers service-worker-current.js curioid-release.json workbench/index.html apps/doors98/index.html apps/duo/index.html apps/hypnograft/index.html apps/umbra/index.html apps/throat-lab/index.html apps/aether/index.html apps/echonoise/index.html apps/spark-palace/index.html; do
+            test -s "$site_dir/$required" || { echo "::error::Last-good artifact is missing $required."; exit 1; }
+          done
+          {
+            echo "previous_run_id=$previous_run_id"
+            echo "previous_sha=$previous_sha"
+            echo "old_version=$old_version"
+            echo "old_fingerprint=$old_fingerprint"
+          } >> "$GITHUB_OUTPUT"
+          echo "Validated rollback target: version=$old_version commit=$previous_sha fingerprint=$old_fingerprint (run $previous_run_id)."
+
+      - name: Upload the verified last-good site artifact
+        id: rollback_upload
+        if: ${{ failure() && steps.rollback_prepare.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages-rollback
+          path: ${{ runner.temp }}/curioid-last-good-site
+
+      - name: Restore the last verified GitHub Pages release
+        id: rollback_deployment
+        if: ${{ failure() && steps.rollback_upload.outcome == 'success' }}
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-rollback
+
+      - name: Verify the rollback marker and exact edge policy on the canonical site
+        if: ${{ failure() && steps.rollback_deployment.outcome == 'success' }}
+        timeout-minutes: 4
+        shell: bash
+        env:
+          EXPECTED_ROLLBACK_COMMIT: ${{ steps.rollback_prepare.outputs.previous_sha }}
+          EXPECTED_ROLLBACK_FINGERPRINT: ${{ steps.rollback_prepare.outputs.old_fingerprint }}
+          EXPECTED_ROLLBACK_VERSION: ${{ steps.rollback_prepare.outputs.old_version }}
+        run: |
+          set -Eeuo pipefail
+          marker_file="$(mktemp)"
+          header_file="$(mktemp)"
+          trap 'rm -f "$marker_file" "$header_file"' EXIT
+          marker_url="https://stelioswinters.com/curioid/curioid-release.json"
+          marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 4 --retry-all-errors --retry-delay 2 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_url}?rollbackProbe=${EXPECTED_ROLLBACK_COMMIT}" || true)"
+          [[ "$marker_status" == "200" ]] || { echo "::error::Rollback was published, but the canonical release marker is unavailable (HTTP $marker_status)."; exit 1; }
+          jq -e --arg commit "$EXPECTED_ROLLBACK_COMMIT" --arg version "$EXPECTED_ROLLBACK_VERSION" --arg fp "$EXPECTED_ROLLBACK_FINGERPRINT" '.commit == $commit and .version == $version and .branch == "main" and .environment == "production" and .edgePolicyFingerprint == $fp' "$marker_file" > /dev/null || {
+            echo "::error::Canonical marker does not match the rollback target."
+            cat "$marker_file"
+            exit 1
+          }
+          converged=false
+          for attempt in $(seq 1 30); do
+            status="$(curl --location --silent --show-error --connect-timeout 8 --max-time 18 -A 'CURIOID-Rollback-Verification/1.0' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "https://stelioswinters.com/curioid/?rollbackEdgeProbe=${EXPECTED_ROLLBACK_COMMIT}-${attempt}" || true)"
+            revision="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            policy="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+            if [[ "$status" == "200" && "$revision" == "$EXPECTED_ROLLBACK_COMMIT" && "$fingerprint" == "$EXPECTED_ROLLBACK_FINGERPRINT" && "$policy" == "v1" ]]; then
+              converged=true
+              break
+            fi
+            sleep 3
+          done
+          [[ "$converged" == "true" ]] || {
+            echo "::error::Rollback content was published but the edge Worker did not converge to the restored commit/fingerprint."
+            sed -n '1,30p' "$header_file" || true
+            exit 1
+          }
+          echo "Automatic rollback verified: version=$EXPECTED_ROLLBACK_VERSION commit=$EXPECTED_ROLLBACK_COMMIT fingerprint=$EXPECTED_ROLLBACK_FINGERPRINT."

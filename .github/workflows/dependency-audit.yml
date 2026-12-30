@@ -1,0 +1,71 @@
+name: CURIOID Scheduled Dependency Security Audit
+
+on:
+  schedule:
+    - cron: '31 3 * * *'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CURIOID.zip'
+      - '.github/workflows/dependency-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'CURIOID.zip'
+      - '.github/workflows/dependency-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curioid-dependency-security-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Audit the packaged production dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out packaged source
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.13.0
+
+      - name: Validate and extract the exact site archive
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -s CURIOID.zip
+          unzip -tq CURIOID.zip
+          mkdir -p website
+          unzip -q CURIOID.zip -d website
+          test -s website/v2/package.json
+          test -s website/v2/package-lock.json
+
+      - name: Install build-time types and audit production dependencies
+        working-directory: website/v2
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          npm install --save-dev @types/node@^26 --no-audit --no-fund
+          set +e
+          npm audit --audit-level=low --json > ../../dependency-audit-report.json
+          audit_status=$?
+          set -e
+          echo "npm audit exit status: $audit_status"
+          node --input-type=module -e "import fs from 'node:fs'; const r=JSON.parse(fs.readFileSync('../../dependency-audit-report.json','utf8')); const v=r.metadata?.vulnerabilities||{}; console.log('Dependency audit summary: '+JSON.stringify(v));"
+          exit "$audit_status"
+
+      - name: Upload the dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: curioid-dependency-audit
+          path: dependency-audit-report.json
+          if-no-files-found: warn
+          retention-days: 30

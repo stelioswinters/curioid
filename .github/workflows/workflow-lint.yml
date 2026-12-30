@@ -53,6 +53,22 @@ jobs:
           grep -Fq 'maximum 4 minutes each' "$script"
           echo "Cloudflare Pages build script syntax, logger order, and persistent Playwright cache passed."
 
+      - name: Parse every maintained automation and build script
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mapfile -t scripts < <(find .github/scripts .github/fast-patch .github/edge-worker -type f \( -name '*.mjs' -o -name '*.js' \) -print | sort)
+          [[ "${#scripts[@]}" -gt 0 ]] || { echo "::error::No automation or edge scripts were found."; exit 1; }
+          failed=0
+          for script in "${scripts[@]}"; do
+            if ! node --check "$script"; then
+              echo "::error file=$script::JavaScript syntax validation failed."
+              failed=1
+            fi
+          done
+          [[ "$failed" -eq 0 ]] || exit 1
+          echo "Parsed ${#scripts[@]} maintained build, automation, and Worker scripts."
+
       - name: Check homepage and CSP tightening transform syntax
         shell: bash
         run: |
@@ -70,7 +86,7 @@ jobs:
           node --check .github/scripts/final-homepage-consistency.mjs
           node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const d=fs.readFileSync('.github/workflows/deploy.yml','utf8'); const labels=d.indexOf('patch-built-release-labels.mjs dist'); const consistency=d.indexOf('final-homepage-consistency.mjs dist'); const csp=d.indexOf('patch-inline-script-csp.mjs dist'); assert.ok(labels>=0 && consistency>labels && csp>consistency, 'Final homepage consistency must run after QOL/release-label transforms and before CSP resealing.');"
           grep -Fq '58 PRIMARY EXPERIENCES / 15 STUDIO MODES' .github/scripts/final-homepage-consistency.mjs
-          grep -Fq 'Creative Workspaces must report its 14 unique experiences.' .github/scripts/final-homepage-consistency.mjs
+          grep -Fq 'Creative Workspaces must continue to report its 14 unique experiences.' .github/scripts/final-homepage-consistency.mjs
           grep -Fq 'Developer & Utilities must be hidden in Basic mode.' .github/scripts/final-homepage-consistency.mjs
           echo "Final homepage consistency script is syntactically valid and runs before CSP resealing."
 
@@ -118,6 +134,51 @@ jobs:
             exit 1
           fi
           echo "CSP verifier accepts query-string workspace routes and rejects traversal/external-origin paths."
+
+      - name: Guard canonical publishing, rollback and failure diagnostics
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          deploy=".github/workflows/deploy.yml"
+          diagnostics=".github/workflows/production-session-diagnostics.yml"
+          mirror_qa=".github/workflows/pages-direct-release.yml"
+          grep -Fq 'cancel-in-progress: false' "$deploy"
+          grep -Fq 'Reject stale deployment before waiting for Cloudflare Pages' "$deploy"
+          grep -Fq 'name: Prepare the last verified production release for rollback' "$deploy"
+          grep -Fq 'name: Restore the last verified GitHub Pages release' "$deploy"
+          grep -Fq 'name: Verify the rollback marker and exact edge policy on the canonical site' "$deploy"
+          grep -Fq 'name: github-pages-rollback' "$deploy"
+          grep -Fq 'artifact_name: github-pages-rollback' "$deploy"
+          if grep -Fq 'https://curioid.pages.dev/curioid-primary-release.json' "$deploy" || grep -Fq 'edge-security-policy-primary-' "$deploy"; then
+            echo "::error::Canonical production still depends on the retired Pages-alias release-policy paths."
+            exit 1
+          fi
+          if grep -Fq 'curioid.pages.dev' .github/edge-worker/worker.js; then
+            echo "::error::The deployed Worker source must not read its release marker or CSP from the auxiliary Pages alias."
+            exit 1
+          fi
+          grep -Fq 'workflow_run:' "$diagnostics"
+          grep -Fq "types:" "$diagnostics"
+          grep -Fq "      - completed" "$diagnostics"
+          if grep -Fq "workflow.event.workflow_run.conclusion == 'success') }}" "$diagnostics"; then
+            echo "::error::Production diagnostics must not skip failed deployment completions."
+            exit 1
+          fi
+          grep -Fq 'CURIOID_DEPLOY_CONCLUSION' "$diagnostics"
+          grep -Fq 'Audit every live CURIOID app independently' "$diagnostics"
+          if grep -Fq 'actions/deploy-pages@' "$mirror_qa"; then
+            echo "::error::The root-path Pages preflight must remain non-publishing."
+            exit 1
+          fi
+          grep -Fq 'pull_request:' "$mirror_qa"
+          grep -Fq 'CF_PAGES: "1"' "$mirror_qa"
+          grep -Fq 'X-CURIOID-Worker-Source-Fingerprint' .github/edge-worker/worker.js
+          node .github/scripts/verify-live-worker-source.mjs .github/edge-worker/worker.js --source-only
+          grep -Fq 'name: CURIOID Cloudflare Worker Drift Monitor' .github/workflows/worker-drift-monitor.yml
+          grep -Fq "cron: '13,43 * * * *'" .github/workflows/worker-drift-monitor.yml
+          grep -Fq 'verify-live-worker-source.mjs' .github/workflows/worker-drift-monitor.yml
+          grep -Fq 'verify-live-worker-source.mjs' .github/workflows/deploy.yml
+          echo "Canonical release, fail-safe rollback, failure-triggered diagnostics, artifact-only preflight and Worker drift monitoring safeguards passed."
 
       - name: Lint every workflow with actionlint
         uses: docker://rhysd/actionlint:1.7.12
