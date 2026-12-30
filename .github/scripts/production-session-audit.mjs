@@ -1067,23 +1067,95 @@ try {
   const immutableEdgePolicy = await fetchEdgePolicy(
     new URL('edge-security-policy-' + release.record.commit + '.json', pagesOrigin),
   );
+  const primaryPolicyFingerprint = release.record.edgePolicyFingerprint || null;
+  const primaryPolicyUrl = primaryPolicyFingerprint
+    ? new URL(
+        'edge-security-policy-primary-' + release.record.commit + '-' + primaryPolicyFingerprint + '.json',
+        pagesOrigin,
+      )
+    : null;
+  const primaryEdgePolicy = primaryPolicyUrl
+    ? await fetchEdgePolicy(primaryPolicyUrl)
+    : { status: null, ok: false, error: 'The live release marker has no primary edge-policy fingerprint.' };
   const primaryDomainProbe = securityHeaderProbes.find(item => item.label === 'Primary custom domain');
-  const expectedPolicyFingerprint = immutableEdgePolicy.policy?.fingerprint || release.record.edgePolicyFingerprint || null;
+  const immutablePrimaryFingerprint = primaryEdgePolicy.policy?.fingerprint || null;
+  const actualEdgeFingerprint = primaryDomainProbe?.edge?.['x-curioid-edge-policy-fingerprint'] || null;
   const edgePolicyAlignment = {
     expectedRevision: release.record.commit,
-    expectedFingerprint: expectedPolicyFingerprint,
+    expectedFingerprint: primaryPolicyFingerprint,
+    primaryPolicyUrl: primaryPolicyUrl?.href || null,
+    primaryPolicyStatus: primaryEdgePolicy.status,
+    immutablePrimaryFingerprint,
     actualRevision: primaryDomainProbe?.edge?.['x-curioid-edge-policy-revision'] || null,
-    actualFingerprint: primaryDomainProbe?.edge?.['x-curioid-edge-policy-fingerprint'] || null,
+    actualFingerprint: actualEdgeFingerprint,
     actualPolicyVersion: primaryDomainProbe?.edge?.['x-curioid-edge-policy'] || null,
     ok: Boolean(
+      primaryEdgePolicy.ok &&
+      primaryEdgePolicy.policy?.version === 1 &&
+      immutablePrimaryFingerprint &&
+      immutablePrimaryFingerprint === primaryPolicyFingerprint &&
       primaryDomainProbe?.edge?.['x-curioid-edge-policy'] === 'v1' &&
-      expectedPolicyFingerprint &&
+      primaryPolicyFingerprint &&
       primaryDomainProbe.edge['x-curioid-edge-policy-revision'] === release.record.commit &&
-      primaryDomainProbe.edge['x-curioid-edge-policy-fingerprint'] === expectedPolicyFingerprint,
+      actualEdgeFingerprint === primaryPolicyFingerprint,
     ),
   };
   latestEdgePolicyAlignment = edgePolicyAlignment;
-  const health = await runHealthCheck();
+
+  // If the canonical hostname challenged this synthetic browser during route
+  // sampling, run the interactive Health Check on the Pages mirror only after
+  // proving that it is the exact same production commit and primary CSP policy.
+  const canonicalChallengeEvidence = diagnostics.cloudflareChallenges.filter(item => {
+    try { return new URL(item.url).origin === baseUrl.origin; } catch { return false; }
+  });
+  let health;
+  if (canonicalChallengeEvidence.length) {
+    const mirrorMarkerUrl = new URL('curioid-primary-release.json', pagesOrigin);
+    let mirrorMarker = null;
+    let mirrorStatus = null;
+    let mirrorError = null;
+    try {
+      const result = curlGetText(mirrorMarkerUrl.href, {
+        accept: 'application/json,text/plain,*/*',
+        maxBytes: 65536,
+      });
+      mirrorStatus = result.status;
+      if (result.status === 200) mirrorMarker = JSON.parse(result.body);
+    } catch (error) {
+      mirrorError = cleanError(error.message || error);
+    }
+    const mirrorMatches = mirrorStatus === 200 &&
+      mirrorMarker?.site === 'CURIOID' &&
+      mirrorMarker?.commit === release.record.commit &&
+      mirrorMarker?.edgePolicyFingerprint === release.record.edgePolicyFingerprint &&
+      mirrorMarker?.branch === 'main' &&
+      mirrorMarker?.environment === 'production';
+    if (!mirrorMatches) {
+      throw new Error('The custom-domain browser was challenged and the Pages mirror did not prove exact release identity. ' +
+        JSON.stringify({
+          markerUrl: mirrorMarkerUrl.href,
+          status: mirrorStatus,
+          error: mirrorError,
+          expectedCommit: release.record.commit,
+          actualCommit: mirrorMarker?.commit || null,
+          expectedFingerprint: release.record.edgePolicyFingerprint || null,
+          actualFingerprint: mirrorMarker?.edgePolicyFingerprint || null,
+        }));
+    }
+    const mirrorBaseUrl = new URL('/curioid/', pagesOrigin);
+    health = await runHealthCheck(mirrorBaseUrl, false);
+    health.browserOrigin = mirrorBaseUrl.origin;
+    health.usedExactReleaseMirror = true;
+    health.exactReleaseMirror = {
+      markerUrl: mirrorMarkerUrl.href,
+      commit: mirrorMarker.commit,
+      edgePolicyFingerprint: mirrorMarker.edgePolicyFingerprint,
+      matchedCanonicalRelease: true,
+    };
+    health.customDomainChallengeCount = canonicalChallengeEvidence.length;
+  } else {
+    health = await runHealthCheck();
+  }
   wireCompression = await probeTextAssetCompression();
   report = {
     generatedAt: new Date().toISOString(),
@@ -1098,6 +1170,7 @@ try {
     securityHeaderProbes,
     edgePolicy,
     immutableEdgePolicy,
+    primaryEdgePolicy,
     edgePolicyAlignment,
     health,
     wireCompression,
@@ -1197,6 +1270,9 @@ const lines = [
   '- Expected revision: ' + (report.edgePolicyAlignment?.expectedRevision || 'not available'),
   '- Actual revision: ' + (report.edgePolicyAlignment?.actualRevision || 'missing'),
   '- Expected fingerprint: ' + (report.edgePolicyAlignment?.expectedFingerprint || 'not available'),
+  '- Immutable primary policy fingerprint: ' + (report.edgePolicyAlignment?.immutablePrimaryFingerprint || 'not verified') +
+    ' (HTTP ' + (report.edgePolicyAlignment?.primaryPolicyStatus ?? 'no response') + ')',
+  '- Primary policy artifact: ' + (report.edgePolicyAlignment?.primaryPolicyUrl || 'not available'),
   '- Actual fingerprint: ' + (report.edgePolicyAlignment?.actualFingerprint || 'missing'),
   '- Policy version header: ' + (report.edgePolicyAlignment?.actualPolicyVersion || 'missing'),
   '- Speculation-Rules response header: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary custom domain')?.edge?.['speculation-rules'] || 'missing'),
