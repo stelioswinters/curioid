@@ -25,7 +25,7 @@ assert.equal(workspaceLinks.length, 1, 'Expected exactly one Creative Workspaces
 const workspaceLink = workspaceLinks[0][0];
 const correctedWorkspaceLink = workspaceLink.replace(
   /(<(?:span|small|strong|b|em)\b[^>]*>\s*)15(\s*<\/(?:span|small|strong|b|em)>)/i,
-  '$114$2'
+  (_match, prefix, suffix) => prefix + '14' + suffix
 );
 assert.notEqual(correctedWorkspaceLink, workspaceLink, 'Could not isolate the Creative Workspaces shortcut count.');
 homepage = homepage.replace(workspaceLink, correctedWorkspaceLink);
