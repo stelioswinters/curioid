@@ -1131,10 +1131,12 @@ jobs:
           for required in index.html _headers service-worker-current.js curioid-release.json workbench/index.html apps/doors98/index.html apps/duo/index.html apps/hypnograft/index.html apps/umbra/index.html apps/throat-lab/index.html apps/aether/index.html apps/echonoise/index.html apps/spark-palace/index.html; do
             test -s "$site_dir/$required" || { echo "::error::Last-good artifact is missing $required."; exit 1; }
           done
-          echo "previous_run_id=$previous_run_id" >> "$GITHUB_OUTPUT"
-          echo "previous_sha=$previous_sha" >> "$GITHUB_OUTPUT"
-          echo "old_version=$old_version" >> "$GITHUB_OUTPUT"
-          echo "old_fingerprint=$old_fingerprint" >> "$GITHUB_OUTPUT"
+          {
+            echo "previous_run_id=$previous_run_id"
+            echo "previous_sha=$previous_sha"
+            echo "old_version=$old_version"
+            echo "old_fingerprint=$old_fingerprint"
+          } >> "$GITHUB_OUTPUT"
           echo "Validated rollback target: version=$old_version commit=$previous_sha fingerprint=$old_fingerprint (run $previous_run_id)."
 
       - name: Upload the verified last-good site artifact
