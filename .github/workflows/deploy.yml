@@ -38,6 +38,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    outputs:
+      primary_edge_policy_fingerprint: ${{ steps.release_identity.outputs.edge_policy_fingerprint }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -274,6 +276,7 @@ jobs:
           node ../../.github/scripts/verify-curioid-release.mjs .
 
       - name: Stamp and verify the exact production release
+        id: release_identity
         working-directory: website/v2
         timeout-minutes: 3
         env:
@@ -285,7 +288,13 @@ jobs:
           node ../../.github/scripts/write-production-release-marker.mjs dist
           node --check ../../.github/scripts/finalize-edge-security-release.mjs
           node ../../.github/scripts/finalize-edge-security-release.mjs dist
-          node -e "const fs=require('node:fs'); for (const file of ['dist/curioid-release.json','dist/.well-known/curioid-release.json']) { const r=JSON.parse(fs.readFileSync(file,'utf8')); if (r.commit!==process.env.CF_PAGES_COMMIT_SHA || r.branch!=='main' || r.environment!=='production') throw new Error('Production release marker does not identify this exact commit: '+file); }"
+          edge_policy_fingerprint="$(node -p "require('./dist/edge-security-policy.json').fingerprint")"
+          if [[ ! "$edge_policy_fingerprint" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "::error::The primary custom-domain edge policy fingerprint is missing or invalid."
+            exit 1
+          fi
+          echo "edge_policy_fingerprint=$edge_policy_fingerprint" >> "$GITHUB_OUTPUT"
+          node -e "const fs=require('node:fs'); for (const file of ['dist/curioid-release.json','dist/.well-known/curioid-release.json']) { const r=JSON.parse(fs.readFileSync(file,'utf8')); if (r.commit!==process.env.CF_PAGES_COMMIT_SHA || r.branch!=='main' || r.environment!=='production' || !/^[a-f0-9]{64}$/.test(r.edgePolicyFingerprint||'')) throw new Error('Production release marker does not identify this exact commit and policy: '+file); }"
           node --check ../../.github/scripts/verify-live-homepage.mjs
           node --check ../../.github/scripts/verify-live-app-style-csp.mjs
           node ../../.github/scripts/verify-live-homepage.mjs dist/index.html dist/curioid-release.json "$CF_PAGES_COMMIT_SHA"
@@ -401,9 +410,9 @@ jobs:
           grep -Fq '[observability.logs]' .github/edge-worker/wrangler.toml
           grep -Fq '[observability.issues]' .github/edge-worker/wrangler.toml
           grep -Fq 'curioid.pages.dev' .github/edge-worker/worker.js
-          grep -Fq 'curioid-release.json' .github/edge-worker/worker.js
+          grep -Fq 'curioid-primary-release.json' .github/edge-worker/worker.js
           grep -Fq 'edgeRevisionProbe' .github/edge-worker/worker.js
-          grep -Fq 'const POLICY_PATH_PREFIX = "/edge-security-policy-"' .github/edge-worker/worker.js
+          grep -Fq 'const POLICY_PATH_PREFIX = "/edge-security-policy-primary-"' .github/edge-worker/worker.js
           grep -Fq 'new URL(POLICY_PATH_PREFIX + revision + "-" + fingerprint + ".json", STATIC_POLICY_ORIGIN)' .github/edge-worker/worker.js
           if grep -Fq 'searchParams.set("revision", revision)' .github/edge-worker/worker.js; then
             echo "::error::Cloudflare edge proxy still relies on a query-string-only policy cache key."
@@ -448,7 +457,7 @@ jobs:
               exit 1
             fi
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Worker upload is safely skipped because edge source/config is unchanged. The installed Worker follows curioid-release.json and refreshes the matching CSP policy automatically."
+            echo "::notice::Worker upload is safely skipped because edge source/config is unchanged. The installed Worker follows curioid-primary-release.json and refreshes the matching immutable custom-domain CSP policy automatically."
           fi
 
       - name: Wait for matching Cloudflare Pages policy origin
@@ -456,30 +465,35 @@ jobs:
         shell: bash
         env:
           EXPECTED_COMMIT: ${{ github.sha }}
+          EXPECTED_EDGE_POLICY_FINGERPRINT: ${{ needs.build.outputs.primary_edge_policy_fingerprint }}
         run: |
           set -Eeuo pipefail
           marker_file="$(mktemp)"
           policy_file="$(mktemp)"
           trap 'rm -f "$marker_file" "$policy_file"' EXIT
           browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-          marker_base='https://curioid.pages.dev/curioid-release.json'
-          policy_base="https://curioid.pages.dev/edge-security-policy-${EXPECTED_COMMIT}.json"
+          marker_base='https://curioid.pages.dev/curioid-primary-release.json'
+          policy_base="https://curioid.pages.dev/edge-security-policy-primary-${EXPECTED_COMMIT}-${EXPECTED_EDGE_POLICY_FINGERPRINT}.json"
+          if [[ ! "$EXPECTED_EDGE_POLICY_FINGERPRINT" =~ ^[a-f0-9]{64}$ ]]; then
+            echo "::error::The primary build did not export a valid edge-policy fingerprint."
+            exit 1
+          fi
           for attempt in $(seq 1 180); do
             marker_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$marker_file" --write-out '%{http_code}' "${marker_base}?releaseProbe=${attempt}" || true)"
-            if [[ "$marker_status" == "200" ]] && jq -e --arg commit "$EXPECTED_COMMIT" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and (.version | type == "string")' "$marker_file" > /dev/null; then
+            if [[ "$marker_status" == "200" ]] && jq -e --arg commit "$EXPECTED_COMMIT" --arg fingerprint "$EXPECTED_EDGE_POLICY_FINGERPRINT" '.site == "CURIOID" and .branch == "main" and .environment == "production" and .commit == $commit and .edgePolicyFingerprint == $fingerprint and (.version | type == "string")' "$marker_file" > /dev/null; then
               policy_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 25 --retry 1 --retry-all-errors --retry-delay 1 -A "$browser_ua" -H 'Accept: application/json,text/plain,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' --output "$policy_file" --write-out '%{http_code}' "${policy_base}?releaseProbe=${attempt}" || true)"
-              if [[ "$policy_status" == "200" ]] && jq -e '.version == 1 and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null; then
+              if [[ "$policy_status" == "200" ]] && jq -e --arg fingerprint "$EXPECTED_EDGE_POLICY_FINGERPRINT" '.version == 1 and .fingerprint == $fingerprint and (.rules | any(.pattern == "/*" and (.headers["Content-Security-Policy"] | type == "string")))' "$policy_file" > /dev/null; then
                 version="$(jq -r '.version' "$marker_file")"
-                echo "Cloudflare Pages policy origin is ready for exact commit ${EXPECTED_COMMIT} (CURIOID v${version}); canonical publish may proceed."
+                echo "Cloudflare Pages primary custom-domain policy is ready for exact commit ${EXPECTED_COMMIT} and fingerprint ${EXPECTED_EDGE_POLICY_FINGERPRINT} (CURIOID v${version}); canonical publish may proceed."
                 exit 0
               fi
             fi
             if (( attempt % 12 == 0 )); then
-              echo "Waiting for curioid.pages.dev to publish ${EXPECTED_COMMIT}; latest marker HTTP=${marker_status:-request-failed} (attempt ${attempt}/180)."
+              echo "Waiting for curioid.pages.dev to publish the matching primary policy for ${EXPECTED_COMMIT}; marker HTTP=${marker_status:-request-failed} (attempt ${attempt}/180)."
             fi
             sleep 5
           done
-          echo "::error::Cloudflare Pages did not publish the exact marker and edge policy for ${EXPECTED_COMMIT}. The canonical hostname was not updated, preventing a mixed-release CSP."
+          echo "::error::Cloudflare Pages did not publish the exact primary custom-domain policy for ${EXPECTED_COMMIT}. The canonical hostname was not updated."
           exit 1
 
       - name: Publish website
@@ -547,6 +561,28 @@ jobs:
           }
 
           node .github/scripts/verify-live-homepage.mjs "$tmp_file" "$release_marker_file" "$GITHUB_SHA" --live
+
+          # Verify that the edge Worker uses this release's exact policy.
+          expected_edge_fingerprint="$(jq -r '.edgePolicyFingerprint' "$release_marker_file")"
+          live_edge_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+          live_edge_revision="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
+          if [[ "$live_edge_fingerprint" != "$expected_edge_fingerprint" || "$live_edge_revision" != "$GITHUB_SHA" ]]; then
+            echo "::error::The live edge Worker is not applying the exact policy for the deployed release."
+            echo "Expected commit/fingerprint: $GITHUB_SHA / $expected_edge_fingerprint"
+            echo "Observed commit/fingerprint: $live_edge_revision / $live_edge_fingerprint"
+            exit 1
+          fi
+
+          # Confirm HYPNOGRAFT receives the exact inline bootstrap hash.
+          hypnograft_header_file="$(mktemp)"
+          trap 'rm -f "$tmp_file" "$header_file" "$release_marker_file" "$manifest_file" "$policy_file" "$hypnograft_header_file"' EXIT
+          hypnograft_status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 45 --retry 2 --retry-all-errors --retry-delay 2 -A "$browser_ua" -H 'Cache-Control: no-cache' --dump-header "$hypnograft_header_file" --output /dev/null --write-out '%{http_code}' "https://stelioswinters.com/curioid/apps/hypnograft/")"
+          hypnograft_fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$hypnograft_header_file")"
+          hypnograft_csp="$(awk 'BEGIN { IGNORECASE=1 } /^content-security-policy:/ { sub(/\r$/, ""); sub(/^[^:]*:[[:space:]]*/, ""); value=$0 } END { print value }' "$hypnograft_header_file")"
+          if [[ "$hypnograft_status" != "200" || "$hypnograft_fingerprint" != "$expected_edge_fingerprint" || "$hypnograft_csp" != *"'sha256-P1YPIOZAlreOytTOWOeecXF7uDjBFP6fbxuaCtsY0f8='"* ]]; then
+            echo "::error::HYPNOGRAFT is missing its exact primary release CSP hash or matching edge fingerprint."
+            exit 1
+          fi
 
           # Verify the exact release-versioned service worker that browsers register.
           sw_version="$(jq -r '.version' "$release_marker_file")"

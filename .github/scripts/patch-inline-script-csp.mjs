@@ -209,6 +209,20 @@ function runScriptElementOriginSelfTests() {
 }
 runScriptElementOriginSelfTests();
 
+const sameOriginConnectTest = extendSourceDirective(
+  "default-src 'none'; connect-src https://cloudflareinsights.com",
+  "connect-src",
+  ["'self'"],
+  "connect-src same-origin self-test",
+);
+const sameOriginConnectSources = sameOriginConnectTest.split(";")
+  .map(value => value.trim())
+  .find(value => value.startsWith("connect-src "))
+  ?.split(/\s+/).slice(1) || [];
+if (!sameOriginConnectSources.includes("'self'")) {
+  throw new Error("The connect-src same-origin allowlist self-test failed.");
+}
+
 function ensureScriptHashes(policyText, hashTokens, label) {
   const hasScriptDirective = /(?:^|;)\s*script-src(?:-elem)?\s+/i.test(policyText);
   if (hasScriptDirective) return extendScriptPolicy(policyText, hashTokens, label);
@@ -378,7 +392,7 @@ let totalMetaChanges = 0;
 let metaPoliciesUpdated = 0;
 let trustedMetaPolicies = 0;
 const trustedScriptOrigins = ['https://static.cloudflareinsights.com'];
-const trustedConnectOrigins = ['https://cloudflareinsights.com'];
+const trustedConnectOrigins = ["'self'", 'https://cloudflareinsights.com'];
 const sourceHeaderLines = fs.readFileSync(headersPath, 'utf8').split(/\r?\n/);
 const sourceHeaderSections = parseHeaderSections(sourceHeaderLines);
 const sourceGlobalSection = sourceHeaderSections.find(section => section.pattern === '/*');
@@ -598,4 +612,4 @@ console.log('Exact inline-script CSP repaired: ' + tokens.length + ' shared hash
   routeHashes.size + ' route-scoped CSP rules; ' + routeHeaderAdditions +
   ' response-header additions; ' + metaPoliciesUpdated + ' page meta policies updated (' +
   totalMetaChanges + ' exact hash additions).');
-console.log('Trusted Cloudflare Insights origins authorized explicitly; no unsafe-inline or unsafe-eval was added.');
+console.log('Cloudflare Insights and the same-origin RUM endpoint are authorized explicitly; no unsafe-inline or unsafe-eval was added.');

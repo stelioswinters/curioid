@@ -108,7 +108,7 @@ NODE
 
 node --check "$ROOT/.github/scripts/patch-spark-palace-pages-origin.mjs"
 run_logged "Trust canonical Pages origin in Spark Palace wallet bridge" node "$ROOT/.github/scripts/patch-spark-palace-pages-origin.mjs" "$ROOT/website/spark-palace.html"
-run_logged "Install dependencies (6-minute limit)" timeout --signal=TERM --kill-after=20s 6m npm install --save-dev @types/node@^22 --no-audit --no-fund
+run_logged "Install dependencies (6-minute limit)" timeout --signal=TERM --kill-after=20s 6m npm install --save-dev @types/node@^26 --no-audit --no-fund
 run_logged "Dependency security audit (5-minute limit)" timeout --signal=TERM --kill-after=20s 5m npm audit --audit-level=low
 run_logged "Astro production build (10-minute limit)" timeout --signal=TERM --kill-after=20s 10m npm run build
 node --check "$ROOT/.github/scripts/patch-built-release-labels.mjs"
@@ -205,11 +205,30 @@ node --check ../../.github/scripts/patch-live-health-check-report.mjs
 run_logged "Connect ALL shortcut and repair Health Check header probe" node ../../.github/scripts/patch-live-health-check-report.mjs dist
 node --check ../../.github/scripts/patch-service-worker-cache.mjs
 run_logged "Repair service-worker caches and unversioned script revalidation" node ../../.github/scripts/patch-service-worker-cache.mjs dist
+# Preserve the exact custom-domain CSP before transforming this Pages
+# build into its separate hostname-root alias. The deploy gate compares this
+# immutable policy fingerprint with the independent primary build.
+node --check ../../.github/scripts/patch-inline-script-csp.mjs
+run_logged "Finalize primary custom-domain inline-script CSP" node ../../.github/scripts/patch-inline-script-csp.mjs dist
+node --check ../../.github/scripts/export-edge-security-policy.mjs
+run_logged "Export primary custom-domain edge policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
+node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
+run_logged "Seal primary custom-domain app and Stillwater style CSP" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+run_logged "Export final primary custom-domain edge policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
+node --check ../../.github/scripts/write-production-release-marker.mjs
+run_logged "Stamp primary custom-domain release identity" node ../../.github/scripts/write-production-release-marker.mjs dist
+node --check ../../.github/scripts/finalize-edge-security-release.mjs
+run_logged "Bind primary custom-domain policy fingerprint" node ../../.github/scripts/finalize-edge-security-release.mjs dist
+node --check ../../.github/scripts/publish-primary-edge-policy.mjs
+run_logged "Validate and capture exact primary custom-domain policy" node ../../.github/scripts/publish-primary-edge-policy.mjs capture dist "$ROOT/.curioid-primary-policy"
+
 # Capture the nested custom-domain bootstrap only after every HTML mutation and
 # release-version alignment. The generated verifier then requires this exact hash
 # on every nested route before the alias can deploy.
 node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite final Pages HTML to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
+node --check ../../.github/scripts/publish-primary-edge-policy.mjs
+run_logged "Publish immutable primary custom-domain policy beside the Pages alias" node ../../.github/scripts/publish-primary-edge-policy.mjs publish dist "$ROOT/.curioid-primary-policy"
 node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
 run_logged "Restore Cloudflare edge compression after root rewrite" node "$ROOT/.github/scripts/patch-pages-text-compression.mjs" dist
 # Derive exact inline style hashes only after the hostname-root rewrite. The CSP
