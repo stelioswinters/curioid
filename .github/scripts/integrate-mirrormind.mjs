@@ -64,7 +64,7 @@ let page = source
 page = page.replace('<title>MIRRORMIND · CURIOID</title>', '<title>MIRRORMIND · CURIOID</title>');
 const mainOpeningTag = page.match(/<main\b[^>]*>/i)?.[0];
 if (mainOpeningTag) {
-  if (!/<h1\b/i.test(page)) {
+  if (!page.includes('<h1 class="mirrormind-a11y-heading">MIRRORMIND</h1>')) {
     const accessibleMainTag = /\baria-label\s*=|\baria-labelledby\s*=/.test(mainOpeningTag)
       ? mainOpeningTag
       : mainOpeningTag.replace(/>$/, ' aria-label="MIRRORMIND experience">');
@@ -175,15 +175,24 @@ function locatePromptComposer(html) {
 const promptContainer = locatePromptComposer(page);
 console.log('MIRRORMIND composer region selected: <' + promptContainer.tag + '> (' + (promptContainer.attrs.id || 'no id') + ').');
 let accessiblePromptContainerTag = promptContainer.openingTag;
-if (!/\brole\s*=\s*["']region["']/i.test(accessiblePromptContainerTag)) {
+if (/\brole\s*=/i.test(accessiblePromptContainerTag)) {
+  accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/\brole\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, 'role="region"');
+} else {
   accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/>$/, ' role="region">');
 }
-if (!/\baria-label\s*=/i.test(accessiblePromptContainerTag) && !/\baria-labelledby\s*=/i.test(accessiblePromptContainerTag)) {
+if (/\baria-label\s*=/i.test(accessiblePromptContainerTag)) {
+  accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/\baria-label\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, 'aria-label="MIRRORMIND message composer"');
+} else {
   accessiblePromptContainerTag = accessiblePromptContainerTag.replace(/>$/, ' aria-label="MIRRORMIND message composer">');
 }
 page = page.slice(0, promptContainer.start) + accessiblePromptContainerTag + page.slice(promptContainer.end);
-if (!/<main\b[^>]*>/.test(page) || !/<h1 class="mirrormind-a11y-heading">MIRRORMIND<\/h1>/.test(page) || !/role="region"[^>]*aria-label="MIRRORMIND message composer"/.test(page)) {
-  throw new Error('MIRRORMIND main landmark or level-one heading was not generated.');
+const mainAndHeadingPresent = /<main\b[^>]*>/i.test(page) &&
+  /<h1 class="mirrormind-a11y-heading">MIRRORMIND<\/h1>/i.test(page);
+const composerRegionPattern = /<([a-z][\w:-]*)\b(?=[^>]*\brole=["']region["'])(?=[^>]*\baria-label=["']MIRRORMIND message composer["'])[^>]*>/i;
+const composerRegionPresent = composerRegionPattern.test(page);
+if (!mainAndHeadingPresent || !composerRegionPresent || !/\bid=["']promptInput["']/i.test(page)) {
+  throw new Error('MIRRORMIND accessibility markup incomplete: mainAndHeading=' + mainAndHeadingPresent +
+    '; composerRegion=' + composerRegionPresent + '; promptInput=' + /\bid=["']promptInput["']/i.test(page) + '.');
 }
 if (!page.includes('tabindex=\"0\"') || !page.includes('MIRRORMIND conversation log')) {
   throw new Error('MIRRORMIND conversation log accessibility attributes are missing from the generated page.');
