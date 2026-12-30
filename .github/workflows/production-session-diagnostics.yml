@@ -1,6 +1,13 @@
 name: CURIOID Production Session Diagnostics
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/scripts/production-session-audit.mjs'
+      - '.github/scripts/live-app-entry-audit.mjs'
+      - '.github/workflows/production-session-diagnostics.yml'
   workflow_run:
     workflows:
       - Deploy CURIOID
