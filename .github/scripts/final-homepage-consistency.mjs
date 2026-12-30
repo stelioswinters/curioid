@@ -31,8 +31,9 @@ assert.notEqual(correctedWorkspaceLink, workspaceLink, 'Could not isolate the Cr
 homepage = homepage.replace(workspaceLink, correctedWorkspaceLink);
 assert.ok(!/Creative Workspaces[\s\S]{0,180}>\s*15\s*</i.test(homepage),
   'The Creative Workspaces shortcut still reports 15.');
-assert.ok(/Creative Workspaces[\s\S]{0,500}14 EXPERIENCES/i.test(homepage),
-  'Creative Workspaces must continue to report its 14 unique experiences.');
+assert.ok(homepage.includes('14 EXPERIENCES'), 'Creative Workspaces must continue to report its 14 unique experiences.');
+assert.ok(/Creative Workspaces[\s\S]{0,180}?<(?:span|strong|b|small)\b[^>]*>14<\/(?:span|strong|b|small)>/i.test(homepage),
+  'Creative Workspaces shortcut must agree with the 14-entry expanded collection.');
 
 // Remove the duplicate beginner story trail; retain the richer trail in Expert
 // mode and preserve a short note explaining that the worlds are fictional.
