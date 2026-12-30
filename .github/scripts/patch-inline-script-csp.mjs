@@ -364,7 +364,7 @@ function extendExactStyleHashDirective(policyText, directiveName, hashes, label)
   const validNames = new Set(['style-src-elem', 'style-src-attr']);
   if (!validNames.has(directiveName)) throw new Error('Unsupported exact style hash directive: ' + directiveName);
   const directives = policyText.split(';').map(value => value.trim()).filter(Boolean);
-  const index = directives.findIndex(value => value.split(/\\s+/, 1)[0].toLowerCase() === directiveName);
+  const index = directives.findIndex(value => value.split(/\s+/, 1)[0].toLowerCase() === directiveName);
   const tokens = [...new Set(hashes.map(hash => "'sha256-" + hash + "'"))];
   if (!tokens.length) return policyText;
   if (index < 0) {
@@ -375,7 +375,7 @@ function extendExactStyleHashDirective(policyText, directiveName, hashes, label)
     for (const token of tokens) if (!sources.includes(token)) sources.push(token);
     directives.push([directiveName, ...sources].join(' '));
   } else {
-    let sources = directives[index].split(/\\s+/).slice(1);
+    let sources = directives[index].split(/\s+/).slice(1);
     // Exact allowlisted hashes intentionally open a previously closed directive
     // only for these byte-for-byte matches. No host wildcards or inline bypasses.
     sources = sources.filter(token => token !== "'none'" && token !== "'unsafe-inline'");
@@ -386,7 +386,7 @@ function extendExactStyleHashDirective(policyText, directiveName, hashes, label)
     directives[index] = [directiveName, ...sources].join(' ');
   }
   const output = directives.join('; ');
-  if (new RegExp('(?:^|;)\\\\s*' + directiveName + '[^;]*' + "'unsafe-inline'", 'i').test(output)) {
+  if (new RegExp('(?:^|;)\\s*' + directiveName + '[^;]*' + "'unsafe-inline'", 'i').test(output)) {
     throw new Error(label + ' attempted to introduce unsafe-inline into ' + directiveName + '.');
   }
   return output;
