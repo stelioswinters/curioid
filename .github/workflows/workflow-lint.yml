@@ -186,7 +186,16 @@ jobs:
             echo "::error::Production diagnostics still use the Pages-alias primary policy as the canonical source."
             exit 1
           fi
-          echo "Canonical release, fail-safe rollback, failure-triggered diagnostics, artifact-only preflight and Worker drift monitoring safeguards passed."
+          grep -Fq 'name: Verify all HYPNOGRAFT shell modules and local imports' "$deploy"
+          grep -Fq 'verify-hypnograft-module-integrity.mjs dist' "$deploy"
+          node --check .github/scripts/verify-hypnograft-module-integrity.mjs
+          audit_script=".github/scripts/live-app-entry-audit.mjs"
+          grep -Fq "cfMitigated || '').toLowerCase() === 'challenge'" "$audit_script"
+          grep -Fq "item.inconclusive = true" "$audit_script"
+          grep -Fq "inconclusive: results.filter" "$audit_script"
+          grep -Fq "item.expectedIsolationEvents" "$audit_script"
+          grep -Fq "allow-same-origin" "$audit_script"
+          echo "Canonical release, fail-safe rollback, failure diagnostics, Worker drift, HYPNOGRAFT module integrity and sandbox audit safeguards passed."
 
       - name: Lint every workflow with actionlint
         uses: docker://rhysd/actionlint:1.7.12
