@@ -201,6 +201,8 @@ node --check "$ROOT/.github/scripts/fix-health-check-catalogue-identity.mjs"
 run_logged "Count unique catalogue apps without flagging cross-category placements" node "$ROOT/.github/scripts/fix-health-check-catalogue-identity.mjs" dist
 node --check "$ROOT/.github/scripts/fix-homepage-intent-categories.mjs"
 run_logged "Correct homepage LISTEN, WORK and EXPERIMENT intent metadata" node "$ROOT/.github/scripts/fix-homepage-intent-categories.mjs" dist
+node --check "$ROOT/.github/scripts/patch-sidebar-intent-navigation.mjs"
+run_logged "Consolidate six intent categories and keyword search in sidebar" node "$ROOT/.github/scripts/patch-sidebar-intent-navigation.mjs" dist
 node --check "$ROOT/.github/scripts/patch-homepage-pointer-targets.mjs"
 run_logged "Raise homepage settings checkbox targets to 24px" node "$ROOT/.github/scripts/patch-homepage-pointer-targets.mjs" dist
 
