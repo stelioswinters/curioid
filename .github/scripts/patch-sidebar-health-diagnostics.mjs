@@ -1,0 +1,91 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(process.argv[2] || 'website/v2');
+const healthPath = path.join(root, 'public/runtime/diagnostics/health-check.js');
+if (!fs.existsSync(healthPath)) throw new Error('Health Check source is missing: ' + healthPath);
+let health = fs.readFileSync(healthPath, 'utf8');
+const marker = 'CURIOID_SIDEBAR_HEALTH_DIAGNOSTICS_V1';
+if (health.includes(marker)) {
+  console.log('Health Check already audits the single-sidebar discovery model.');
+  process.exit(0);
+}
+function replacePatternOnce(source, pattern, replacement, label) {
+  const matches = [...source.matchAll(new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g'))];
+  if (matches.length !== 1) throw new Error(label + ': expected one block, found ' + matches.length);
+  return source.replace(pattern, replacement);
+}
+
+const intentBlock = [
+  "      /* " + marker + " */",
+  "      await run('Intent category coverage', () => {",
+  "        const buttons = [...document.querySelectorAll('.sidebar-categories .sidebar-category-button[data-intent-category]')];",
+  "        const expected = ['play','create','listen','read','work','experiment'];",
+  "        const ids = buttons.map(button => button.dataset.intentCategory);",
+  "        const missing = expected.filter(id => !ids.includes(id));",
+  "        const empty = buttons.filter(button => Number(button.querySelector('.intent-card-count')?.textContent || 0) === 0).map(button => button.dataset.intentCategory);",
+  "        const counts = buttons.map(button => button.dataset.intentCategory + ':' + (button.querySelector('.intent-card-count')?.textContent?.trim() || 'missing'));",
+  "        const ok = buttons.length === 6 && missing.length === 0 && empty.length === 0 && new Set(ids).size === 6;",
+  "        return { ok, warning: !ok, detail: buttons.length + ' sidebar intent button(s); ' + counts.join(' · ') + '; missing=' + (missing.join(', ') || 'none') + '; empty=' + (empty.join(', ') || 'none') + '. Cross-list placements are counted independently.' };",
+  "      }, 'Catalogue');"
+].join('\n');
+health = replacePatternOnce(
+  health,
+  /      await run\('Intent category coverage', \(\) => \{[\s\S]*?\n      \}, 'Catalogue'\);/,
+  intentBlock,
+  'Intent category coverage'
+);
+
+const oldListen = "const button = document.querySelector('.intent-grid [data-intent-category=\"listen\"]');";
+const newListen = "const button = document.querySelector('.sidebar-categories .sidebar-category-button[data-intent-category=\"listen\"]');";
+if (health.split(oldListen).length !== 2) throw new Error('LISTEN breadth selector must exist exactly once.');
+health = health.replace(oldListen, newListen);
+
+const destinationBlock = [
+  "      await run('Sidebar discovery destination coverage', () => {",
+  "        const nav = document.querySelector('.sidebar-categories');",
+  "        const buttons = [...(nav?.querySelectorAll('.sidebar-category-button[data-intent-category]') || [])];",
+  "        const search = document.querySelector('#intent-app-search');",
+  "        const results = document.querySelector('#intent-search-results');",
+  "        const expected = ['play','create','listen','read','work','experiment'];",
+  "        const ids = buttons.map(button => button.dataset.intentCategory);",
+  "        const ok = Boolean(nav && search instanceof HTMLInputElement && search.getAttribute('autocomplete') === 'off' && search.getAttribute('aria-controls') === 'intent-search-results' && !search.hasAttribute('aria-expanded') && results && results.id === search.getAttribute('aria-controls') && buttons.length === 6 && ids.every((id,index) => id === expected[index]));",
+  "        return { ok, warning: !ok, detail: buttons.length + ' sidebar category button(s); search=' + Boolean(search) + '; autocomplete=' + (search?.getAttribute('autocomplete') || 'missing') + '; shared results host=' + Boolean(results) + '; valid six-category order=' + ok + '. Category buttons filter this one results surface; they do not navigate to removed anchor sections.' };",
+  "      }, 'Navigation');"
+].join('\n');
+health = replacePatternOnce(
+  health,
+  /      await run\('Sidebar category destination coverage', \(\) => \{[\s\S]*?\n      \}, 'Navigation'\);/,
+  destinationBlock,
+  'Sidebar category destination coverage'
+);
+
+const syncBlock = [
+  "      await run('Sidebar intent state and results synchronization', () => {",
+  "        const nav = document.querySelector('.sidebar-categories');",
+  "        const buttons = [...(nav?.querySelectorAll('.sidebar-category-button[data-intent-category]') || [])];",
+  "        const results = document.querySelector('#intent-search-results');",
+  "        const pressed = buttons.filter(button => button.getAttribute('aria-pressed') === 'true');",
+  "        const malformed = buttons.filter(button => !['true','false'].includes(button.getAttribute('aria-pressed')));",
+  "        const ok = Boolean(nav && results && buttons.length === 6 && pressed.length <= 1 && malformed.length === 0);",
+  "        return { ok, warning: !ok, detail: buttons.length + ' sidebar intent control(s); ' + pressed.length + ' selected; ' + malformed.length + ' missing valid aria-pressed state; result panel=' + Boolean(results) + '. The current design filters one results panel and does not use anchor scrollspy.' };",
+  "      }, 'Navigation');"
+].join('\n');
+health = replacePatternOnce(
+  health,
+  /      await run\('Sidebar scroll synchronization', \(\) => \{[\s\S]*?\n      \}, 'Navigation'\);/,
+  syncBlock,
+  'Sidebar scroll synchronization'
+);
+
+if (health.includes('.intent-grid [data-intent-category]') ||
+    health.includes('.sidebar-categories a[href^="#category-"]') ||
+    health.includes('__CURIOID_NAV_SCROLLSPY__')) {
+  throw new Error('Retired intent-grid/anchor-scrollspy Health Check selectors remain.');
+}
+if (!health.includes(marker) || !health.includes('Sidebar intent state and results synchronization')) {
+  throw new Error('Updated sidebar Health Check markers are missing.');
+}
+fs.writeFileSync(healthPath, health, 'utf8');
+console.log('Health Check now validates the six sidebar buttons, shared search/results relationship and aria-pressed state; obsolete grid/anchor scrollspy checks removed.');
