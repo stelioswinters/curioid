@@ -12,16 +12,9 @@ if (!healthPath) throw new Error('Health Check source or compiled asset is missi
 let health = fs.readFileSync(healthPath, 'utf8');
 const marker = 'CURIOID_SIDEBAR_HEALTH_DIAGNOSTICS_V1';
 
-// Remove a prior injected block before rebuilding it. This makes the patch safe
-// in both source and compiled-output stages, even when later QOL transforms
-// have reintroduced legacy category checks.
-const markerStart = health.indexOf('/* ' + marker + ' */');
-if (markerStart >= 0) {
-  const stableAnchor = health.indexOf("await run('Positive tabindex sequence', () => {", markerStart);
-  if (stableAnchor < 0) throw new Error('Existing sidebar diagnostics block has no stable reinsertion anchor.');
-  const lineStart = health.lastIndexOf('\\n', markerStart) + 1;
-  health = health.slice(0, lineStart) + '      ' + health.slice(stableAnchor);
-}
+// Remove only a previous injected sidebar block's own named checks. Do not
+// truncate adjacent performance/security diagnostics inserted by other passes.
+
 
 function removeOptionalCheck(label) {
   const pattern = new RegExp(
@@ -39,7 +32,10 @@ for (const label of [
   'Intent category coverage',
   'Sidebar category destination coverage',
   'Sidebar scroll synchronization',
+  'Sidebar discovery destination coverage',
+  'Sidebar intent state and results synchronization',
 ]) removeOptionalCheck(label);
+health = health.replace('/* ' + marker + ' */', '');
 
 // Older Health Check builds may still contain the retired selectors in
 // secondary checks. Repoint those selectors to the current single-sidebar UI.
