@@ -18,7 +18,7 @@ const marker = 'CURIOID_SIDEBAR_HEALTH_DIAGNOSTICS_V1';
 
 function removeOptionalCheck(label) {
   const pattern = new RegExp(
-    "      await run\\('" + label + "', \\(\\) => \\{[\\s\\S]*?\\n      \\}, '(?:Catalogue|Navigation)'\\);",
+    "      await run\\('" + label + "', \\(\\) => \\{[\\s\\S]*?\\n      \\}, '[^']+'\\);",
     'g'
   );
   const matches = [...health.matchAll(pattern)];
