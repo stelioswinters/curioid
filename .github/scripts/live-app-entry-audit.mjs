@@ -692,7 +692,19 @@ try {
       try { entry.sameOrigin = new URL(request.url()).origin === new URL(baseUrl).origin; } catch { entry.sameOrigin = false; }
       requestFailures.push(entry);
     });
+    const stylesheetResponses = [];
     page.on('response', function (r) {
+      if (r.request().resourceType() === 'stylesheet') {
+        const headers = r.headers();
+        let stylesheetPath = '';
+        try { stylesheetPath = new URL(r.url()).pathname; } catch {}
+        stylesheetResponses.push({
+          path: stylesheetPath,
+          status: r.status(),
+          contentType: String(headers['content-type'] || '').split(';')[0].trim().toLowerCase(),
+          sameOrigin: (() => { try { return new URL(r.url()).origin === new URL(baseUrl).origin; } catch { return false; } })(),
+        });
+      }
       try {
         const u = new URL(r.url()), b = new URL(baseUrl);
         if (r.status() >= 400) {
@@ -718,7 +730,7 @@ try {
       } catch {}
     });
     page.on('dialog', function (d) { d.dismiss().catch(function () {}); });
-    const item = { id: app.id, title: app.title, route: app.route, url: url, httpStatus: null, ok: false, entry: null, interaction: null, diagnostics: [], pageErrors: pageErrors, pageErrorDetails: pageErrorDetails, localFailures: localFailures, consoleErrors: consoleErrors, requestFailures: requestFailures, nonLocalFailures: nonLocalFailures };
+    const item = { id: app.id, title: app.title, route: app.route, url: url, httpStatus: null, ok: false, entry: null, interaction: null, diagnostics: [], pageErrors: pageErrors, pageErrorDetails: pageErrorDetails, localFailures: localFailures, consoleErrors: consoleErrors, requestFailures: requestFailures, nonLocalFailures: nonLocalFailures, stylesheetResponses: stylesheetResponses };
     results.push(item);
     try {
       const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -827,18 +839,56 @@ try {
       item.entry = await inspect(page);
       item.accessibilityAudit={status:'unavailable',passes:0,incomplete:0,violations:[],serious:0,critical:0};
       try{
-        await page.addScriptTag({url:new URL('axe.min.js',baseUrl).href});
-        const axeResult=await page.evaluate(async function(){
-          const result=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}});
-          return {passes:result.passes.length,incomplete:result.incomplete.length,violations:result.violations.map(function(v){
-            return {id:v.id,impact:v.impact,help:v.help,helpUrl:v.helpUrl,nodes:v.nodes.length,
-              examples:v.nodes.slice(0,4).map(function(n){return {target:n.target,summary:n.failureSummary||''};})};
-          })};
+        const auditMarkup = await page.evaluate(() => {
+          const root = document.documentElement.cloneNode(true);
+          // Keep the rendered DOM and styles, but do not execute app code or
+          // navigate embedded documents in this detached accessibility copy.
+          root.querySelectorAll('script,iframe,object,embed').forEach(node => node.remove());
+          root.querySelectorAll('meta[http-equiv]').forEach(node => {
+            const directive = String(node.getAttribute('http-equiv') || '').trim().toLowerCase();
+            if (directive === 'content-security-policy' || directive === 'refresh') node.remove();
+          });
+          root.querySelectorAll('link[rel~="modulepreload"],link[rel="prefetch"],link[rel~="preload"][as="script"]')
+            .forEach(node => node.remove());
+          root.querySelectorAll('*').forEach(node => {
+            [...node.attributes].forEach(attribute => {
+              if (/^on/i.test(attribute.name)) node.removeAttribute(attribute.name);
+            });
+          });
+          const head = root.querySelector('head');
+          if (head) {
+            const base = document.createElement('base');
+            base.href = location.href;
+            head.insertBefore(base, head.firstChild);
+          }
+          return '<!doctype html>' + root.outerHTML;
         });
-        item.accessibilityAudit={status:'complete',passes:axeResult.passes,incomplete:axeResult.incomplete,violations:axeResult.violations,
-          serious:axeResult.violations.filter(function(v){return v.impact==='serious';}).length,
-          critical:axeResult.violations.filter(function(v){return v.impact==='critical';}).length};
+        const auditPage = await context.newPage();
+        try {
+          await auditPage.setContent(auditMarkup,{waitUntil:'domcontentloaded'});
+          await auditPage.addScriptTag({url:new URL('axe.min.js',baseUrl).href});
+          const axeResult=await auditPage.evaluate(async function(){
+            const result=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}});
+            return {passes:result.passes.length,incomplete:result.incomplete.length,violations:result.violations.map(function(v){
+              return {id:v.id,impact:v.impact,help:v.help,helpUrl:v.helpUrl,nodes:v.nodes.length,
+                examples:v.nodes.slice(0,4).map(function(n){return {target:n.target,summary:n.failureSummary||''};})};
+            })};
+          });
+          item.accessibilityAudit={status:'complete',passes:axeResult.passes,incomplete:axeResult.incomplete,violations:axeResult.violations,
+            serious:axeResult.violations.filter(function(v){return v.impact==='serious';}).length,
+            critical:axeResult.violations.filter(function(v){return v.impact==='critical';}).length,
+            scope:'Detached static DOM snapshot; production CSP and live page are not modified; embedded frame documents are reviewed separately.'};
+        } finally {
+          await auditPage.close().catch(function(){});
+        }
       }catch(axeError){item.accessibilityAudit={status:'unavailable',error:msg(axeError),passes:0,incomplete:0,violations:[],serious:0,critical:0};}
+      if (app.id === 'moth-census') {
+        item.htmlSnapshot = await page.evaluate(() => {
+          const root = document.documentElement.cloneNode(true);
+          root.querySelectorAll('script').forEach(node => node.remove());
+          return ('<!doctype html>' + root.outerHTML).slice(0,120000);
+        });
+      }
       item.screenshots = {};
       item.screenshots.entry = path.join(screenshotDir, app.id + '-entry.png');
       await page.screenshot({path:item.screenshots.entry,fullPage:false,animations:'disabled'});
@@ -854,6 +904,13 @@ try {
       if (entryA11y.smallTargetCount > 0) throw new Error('Undersized interactive targets: ' + JSON.stringify(entryA11y.smallTargets.slice(0,6)));
       if (entryA11y.unnamedControlCount > 0 || entryA11y.unlabeledFormControlCount > 0 || entryA11y.duplicateIdCount > 0) {
         throw new Error('Accessibility inventory regression: ' + JSON.stringify(entryA11y));
+      }
+      const invalidStylesheets = (item.stylesheetResponses || []).filter(function (asset) {
+        return asset.sameOrigin && asset.status === 200 && asset.contentType !== 'text/css';
+      });
+      if (invalidStylesheets.length) {
+        throw new Error('Stylesheet request returned HTTP 200 without a text/css content type: ' +
+          JSON.stringify(invalidStylesheets.slice(0, 5)));
       }
       if (item.entry.bodyChars < 18 && item.entry.canvases === 0 && item.entry.frames === 0) throw new Error('Empty entry screen: ' + item.entry.bodyChars + ' text chars and no canvas/frame');
       if (item.entry.controls === 0 && item.entry.canvases === 0 && item.entry.frames === 0 && item.entry.svgs === 0 && item.entry.bodyChars < 100) throw new Error('No visible usable interface on entry');

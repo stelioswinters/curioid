@@ -253,29 +253,39 @@ try {
     console.log('PERSONAL SIDEBAR LINK ' + JSON.stringify(personalLinkDetails));
   }
 
-  const legacyIntentCards = page.locator('.intent-grid .intent-card[data-intent-category]');
+  const intentCategoryButtons = page.locator('.sidebar-categories .sidebar-category-button[data-intent-category]');
+  const intentCategoryNav = page.locator('.sidebar-categories');
   const uniqueCatalogue = await page.locator('[data-experience-card][data-experience-id]').evaluateAll(cards => [...new Set(cards.map(card => card.dataset.experienceId))]);
   if (uniqueCatalogue.length !== 57) recordFailure('The public catalogue should expose 57 unique main app cards before the nested Sandbox experience.');
-  if (await page.locator('.intent-grid .intent-card .intent-card-count').count() !== 6) {
+  if (await page.locator('.sidebar-categories .intent-card-count').count() !== 6) {
     recordFailure('All six final Intent categories must show their live unique-app counts.');
   }
-  if (await legacyIntentCards.count() !== 6) {
-    recordFailure('The restored homepage must show all six v0.3.629 intent cards.');
+  if (await intentCategoryButtons.count() !== 6 || !(await intentCategoryNav.isVisible())) {
+    recordFailure('The six final PLAY/CREATE/LISTEN/READ/WORK/EXPERIMENT controls must stay visible in the discovery sidebar.');
   }
   if (await page.locator('.beginner-intent-grid').count()) {
-    recordFailure('The newer four-card beginner grid is still replacing the v0.3.629 six-card layout.');
+    recordFailure('The newer four-card beginner grid is still replacing the six final intent categories.');
   }
-  const intentColumns = await page.locator('.intent-grid').evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').filter(Boolean).length).catch(() => 0);
-  if (intentColumns !== 3) recordFailure('The desktop homepage intent grid should use the original three-column layout; found ' + intentColumns + ' columns.');
-  const intentTones = await legacyIntentCards.evaluateAll((cards) => cards.map((card) => card.getAttribute('data-tone')));
-  if (new Set(intentTones).size !== 6 || intentTones.some((tone) => !tone)) {
-    recordFailure('Each of the six intent cards must have its own colour tone.');
+  const intentTones = await intentCategoryButtons.evaluateAll(cards => cards.map(card => card.getAttribute('data-tone')));
+  if (new Set(intentTones).size !== 6 || intentTones.some(tone => !tone)) {
+    recordFailure('Each of the six sidebar intent categories must retain its own colour tone.');
   }
-  const intentCircle = await page.locator('.intent-card .intent-symbol').first().evaluate((element) => getComputedStyle(element).borderRadius);
-  if (intentCircle !== '50%') recordFailure('Intent symbols must retain the original circular design.');
-  const intentNames = await legacyIntentCards.evaluateAll(cards => cards.map(card => card.querySelector('strong')?.textContent?.trim()));
+  const intentIconCount = await intentCategoryNav.locator('.sidebar-category-icon').count();
+  if (intentIconCount !== 6) recordFailure('Each sidebar intent category must show its own icon.');
+  const intentNames = await intentCategoryButtons.evaluateAll(cards => cards.map(card =>
+    card.querySelectorAll('span')[1]?.textContent?.trim() || ''
+  ));
   if (intentNames.join('|') !== 'PLAY|CREATE|LISTEN|READ|WORK|EXPERIMENT') {
     recordFailure('Intent categories must use the exact six final names and order.');
+  }
+  const intentSearchMarkup = await page.locator('#intent-app-search').evaluate(input => ({
+    autocomplete: input.getAttribute('autocomplete'),
+    expanded: input.hasAttribute('aria-expanded'),
+    controls: input.getAttribute('aria-controls'),
+  }));
+  if (intentSearchMarkup.autocomplete !== 'off' || intentSearchMarkup.expanded ||
+      intentSearchMarkup.controls !== 'intent-search-results') {
+    recordFailure('The I WANT TO search must expose valid autocomplete and result relationships without unsupported ARIA state: ' + JSON.stringify(intentSearchMarkup));
   }
 
   const requiredWorkExperiences = ['devtoys','vanta-deck','curioid-exchange','espen-pro'];
@@ -300,7 +310,7 @@ try {
       liveListenMembership.length + ': ' + liveListenMembership.join(', ') +
       '. Missing: ' + missingListenExperiences.join(', ') + '.');
   }
-  if (await page.locator('.intent-grid [data-intent-category="work"]').count() !== 1) {
+  if (await page.locator('.sidebar-categories [data-intent-category="work"]').count() !== 1) {
     recordFailure('WORK must be one of the six category filters.');
   }
   if (await page.locator('.hero-strange-word .strange-letter').count() !== 7) {
@@ -413,7 +423,7 @@ try {
     await intentSearch.fill('music');
     await page.waitForTimeout(100);
     const musicResults = page.locator('#intent-search-results .intent-search-card');
-    if (await musicResults.count() < 1 || await page.locator('.intent-grid').isVisible()) {
+    if (await musicResults.count() < 1 || !(await page.locator('.sidebar-categories').isVisible())) {
       recordFailure('Intent search should show matching music app thumbnails instead of category cards.');
     }
     const resultImages = await musicResults.locator('img').evaluateAll(images => images.map(image => ({src:image.getAttribute('src')||'',loaded:image.complete&&image.naturalWidth>0})));
@@ -432,12 +442,12 @@ try {
       recordFailure('Intent search must replace only the Intent area and leave Featured and the sidebar intact.');
     }
     await intentSearch.press('Escape');
-    if (await intentSearch.inputValue() !== '' || !(await page.locator('.intent-grid').isVisible())) {
+    if (await intentSearch.inputValue() !== '' || !(await page.locator('.sidebar-categories').isVisible()) || await page.locator('#intent-search-results').isVisible()) {
       recordFailure('Escape should clear Intent search and restore the six category cards.');
     }
     for (const [category, expectedName] of [['play','PLAY'],['create','CREATE'],['listen','LISTEN'],['read','READ'],['work','WORK'],['experiment','EXPERIMENT']]) {
-      await page.locator('.intent-grid [data-intent-category="' + category + '"]').click();
-      if (await page.locator('.intent-grid').isVisible() || await page.locator('#intent-search-results .intent-search-card').count() < 1) {
+      await page.locator('.sidebar-categories [data-intent-category="' + category + '"]').click();
+      if (await page.locator('.sidebar-categories').isVisible() || await page.locator('#intent-search-results .intent-search-card').count() < 1) {
         recordFailure(expectedName + ' must replace the category circles with matching app thumbnails.');
       }
       if (!(await page.locator('#featured-track').isVisible()) || !(await page.locator('.sidebar-categories').isVisible())) {
@@ -480,8 +490,8 @@ try {
         }
       }
       await page.locator('#intent-search-results .intent-results-back').click();
-      if (!(await page.locator('.intent-grid').isVisible())) {
-        recordFailure('The BACK control must restore all six Intent categories.');
+      if (!(await page.locator('.sidebar-categories').isVisible()) || await page.locator('#intent-search-results').isVisible()) {
+        recordFailure('The BACK control must restore the six visible sidebar categories and close the result panel.');
       }
     }
   }
