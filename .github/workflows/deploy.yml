@@ -11,7 +11,6 @@ on:
       - '!.github/scripts/production-session-audit.mjs'
       - '!.github/scripts/live-app-entry-audit.mjs'
       - '!.github/scripts/audit-built-inline-scripts.mjs'
-      - '!.github/scripts/verify-live-app-style-csp.mjs'
       - '!.github/scripts/verify-spark-palace-pages-origin.mjs'
       - '!.github/scripts/inspect-spark-palace-source.mjs'
       - '!.github/scripts/audit-source-syntax.mjs'
