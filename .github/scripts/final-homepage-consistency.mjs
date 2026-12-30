@@ -102,7 +102,7 @@ assert.equal(new Set(appIds).size, appManifest.length,
   'Primary-app manifest IDs must be unique.');
 const primaryExperienceTotal = appManifest.length;
 const canonicalCatalogueTotal = primaryExperienceTotal + ' PRIMARY EXPERIENCES / 15 STUDIO MODES';
-homepage = homepage.replace(/\\d+ PRIMARY EXPERIENCES \\/ 15 STUDIO MODES/g, canonicalCatalogueTotal);
+homepage = homepage.replace(/\d+ PRIMARY EXPERIENCES \/ 15 STUDIO MODES/g, canonicalCatalogueTotal);
 assert.ok(homepage.includes(canonicalCatalogueTotal),
   'The canonical catalogue total must match ' + primaryExperienceTotal + ' primary experiences and 15 studio modes.');
 assert.ok(homepage.includes('14 EXPERIENCES'),
@@ -112,4 +112,4 @@ assert.ok(!homepage.includes('57 STANDALONE APPS / 1 HOSTED WORKSPACE'),
 assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'),
   'The primary no-download/no-account/no-ads promise is missing.');
 if (homepage !== original) await writeFile(homepagePath, homepage, 'utf8');
-console.log('Final homepage consistency: six intents aligned; 14-workspace count corrected; duplicate story and Image Lab links removed; Developer & Utilities Expert-gated; canonical catalogue total (${primaryExperienceTotal}/15) preserved.');
+console.log('Final homepage consistency: six intents aligned; 14-workspace count corrected; duplicate story and Image Lab links removed; Developer & Utilities Expert-gated; canonical catalogue total (' + primaryExperienceTotal + '/15) preserved.');
