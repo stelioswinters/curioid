@@ -217,8 +217,8 @@ patchOnce('.github/scripts/live-app-entry-audit.mjs',
   'live audit final catalogue assertion');
 
 patchOnce('.github/scripts/fix-health-check-catalogue-identity.mjs',
-  "getAttribute('data-catalogue-count') || 57)",
   "getAttribute('data-catalogue-count') || 58)",
+  "getAttribute('data-catalogue-count') || 59)",
   'Health Check unique app baseline');
 
 const writtenPage = fs.readFileSync(path.join(pageDir, 'index.astro'), 'utf8');

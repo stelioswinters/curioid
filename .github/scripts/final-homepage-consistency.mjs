@@ -90,11 +90,21 @@ assert.ok(
   'Developer & Utilities must be hidden in Basic mode.'
 );
 
-// Protect the canonical totals. The 58 primary experiences / 15 studio modes
-// count includes the existing hosted experience; it must not be rewritten as
-// 57 standalone apps or counted again as a duplicate workspace.
-assert.ok(homepage.includes('58 PRIMARY EXPERIENCES / 15 STUDIO MODES'),
-  'The canonical catalogue total must remain 58 primary experiences and 15 studio modes.');
+// The generated thumbnail manifest is the source of truth for primary app totals.
+const appManifestPath = path.join(dist, 'app-thumbnails', 'manifest.json');
+const appManifest = JSON.parse(await readFile(appManifestPath, 'utf8'));
+assert.ok(Array.isArray(appManifest) && appManifest.length > 0,
+  'The final primary-app manifest must be a non-empty array.');
+const appIds = appManifest.map(app => app?.id);
+assert.ok(appIds.every(id => typeof id === 'string' && id.length > 0),
+  'Every primary-app manifest item must have a stable ID.');
+assert.equal(new Set(appIds).size, appManifest.length,
+  'Primary-app manifest IDs must be unique.');
+const primaryExperienceTotal = appManifest.length;
+const canonicalCatalogueTotal = primaryExperienceTotal + ' PRIMARY EXPERIENCES / 15 STUDIO MODES';
+homepage = homepage.replace(/\\d+ PRIMARY EXPERIENCES \\/ 15 STUDIO MODES/g, canonicalCatalogueTotal);
+assert.ok(homepage.includes(canonicalCatalogueTotal),
+  'The canonical catalogue total must match ' + primaryExperienceTotal + ' primary experiences and 15 studio modes.');
 assert.ok(homepage.includes('14 EXPERIENCES'),
   'Creative Workspaces must remain at 14 unique entries.');
 assert.ok(!homepage.includes('57 STANDALONE APPS / 1 HOSTED WORKSPACE'),
@@ -102,4 +112,4 @@ assert.ok(!homepage.includes('57 STANDALONE APPS / 1 HOSTED WORKSPACE'),
 assert.ok(homepage.includes('NO DOWNLOADS · NO ACCOUNT · NO ADS'),
   'The primary no-download/no-account/no-ads promise is missing.');
 if (homepage !== original) await writeFile(homepagePath, homepage, 'utf8');
-console.log('Final homepage consistency: six intents aligned; 14-workspace count corrected; duplicate story and Image Lab links removed; Developer & Utilities Expert-gated; canonical 58/15 totals preserved.');
+console.log('Final homepage consistency: six intents aligned; 14-workspace count corrected; duplicate story and Image Lab links removed; Developer & Utilities Expert-gated; canonical catalogue total (${primaryExperienceTotal}/15) preserved.');
