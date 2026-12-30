@@ -135,6 +135,45 @@ jobs:
           fi
           echo "CSP verifier accepts query-string workspace routes and rejects traversal/external-origin paths."
 
+      - name: Guard canonical publishing, rollback and failure diagnostics
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          deploy=".github/workflows/deploy.yml"
+          diagnostics=".github/workflows/production-session-diagnostics.yml"
+          mirror_qa=".github/workflows/pages-direct-release.yml"
+          grep -Fq 'cancel-in-progress: false' "$deploy"
+          grep -Fq 'Reject stale deployment before waiting for Cloudflare Pages' "$deploy"
+          grep -Fq 'name: Prepare the last verified production release for rollback' "$deploy"
+          grep -Fq 'name: Restore the last verified GitHub Pages release' "$deploy"
+          grep -Fq 'name: Verify the rollback marker and exact edge policy on the canonical site' "$deploy"
+          grep -Fq 'name: github-pages-rollback' "$deploy"
+          grep -Fq 'artifact_name: github-pages-rollback' "$deploy"
+          if grep -Fq 'https://curioid.pages.dev/curioid-primary-release.json' "$deploy" || grep -Fq 'edge-security-policy-primary-' "$deploy"; then
+            echo "::error::Canonical production still depends on the retired Pages-alias release-policy paths."
+            exit 1
+          fi
+          if grep -Fq 'curioid.pages.dev' .github/edge-worker/worker.js; then
+            echo "::error::The deployed Worker source must not read its release marker or CSP from the auxiliary Pages alias."
+            exit 1
+          fi
+          grep -Fq 'workflow_run:' "$diagnostics"
+          grep -Fq "types:" "$diagnostics"
+          grep -Fq "      - completed" "$diagnostics"
+          if grep -Fq "workflow.event.workflow_run.conclusion == 'success') }}" "$diagnostics"; then
+            echo "::error::Production diagnostics must not skip failed deployment completions."
+            exit 1
+          fi
+          grep -Fq 'CURIOID_DEPLOY_CONCLUSION' "$diagnostics"
+          grep -Fq 'Audit every live CURIOID app independently' "$diagnostics"
+          if grep -Fq 'actions/deploy-pages@' "$mirror_qa"; then
+            echo "::error::The root-path Pages preflight must remain non-publishing."
+            exit 1
+          fi
+          grep -Fq 'pull_request:' "$mirror_qa"
+          grep -Fq 'CF_PAGES: "1"' "$mirror_qa"
+          echo "Canonical release, fail-safe rollback, failure-triggered diagnostics and artifact-only preflight safeguards passed."
+
       - name: Lint every workflow with actionlint
         uses: docker://rhysd/actionlint:1.7.12
         with:
