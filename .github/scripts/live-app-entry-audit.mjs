@@ -677,7 +677,14 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(7000);
     const pageErrors = [], localFailures = [], consoleErrors = [], requestFailures = [], nonLocalFailures = [];
-    page.on('pageerror', function (e) { pageErrors.push(msg(e)); });
+    const pageErrorDetails = [];
+    page.on('pageerror', function (e) {
+      pageErrors.push(msg(e));
+      pageErrorDetails.push({
+        message: msg(e),
+        stack: String(e && e.stack || '').slice(0, 3000)
+      });
+    });
     page.on('console', function (m) { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 2500)); });
     page.on('requestfailed', function (request) {
       const failure = request.failure();
@@ -689,14 +696,29 @@ try {
       try {
         const u = new URL(r.url()), b = new URL(baseUrl);
         if (r.status() >= 400) {
-          const failure = {status:r.status(),url:r.url(),type:r.request().resourceType(),sameOrigin:u.origin===b.origin};
+          const responseHeaders = r.headers();
+          const failure = {
+            status:r.status(),
+            url:r.url(),
+            type:r.request().resourceType(),
+            sameOrigin:u.origin===b.origin,
+            server:responseHeaders.server || '',
+            contentType:responseHeaders['content-type'] || '',
+            cfMitigated:responseHeaders['cf-mitigated'] || '',
+            cfRay:responseHeaders['cf-ray'] || '',
+            cfCacheStatus:responseHeaders['cf-cache-status'] || '',
+            edgePolicy:responseHeaders['x-curioid-edge-policy'] || '',
+            edgePolicyMode:responseHeaders['x-curioid-edge-policy-mode'] || '',
+            edgeFailure:responseHeaders['x-curioid-edge-failure'] || '',
+            edgeRevision:responseHeaders['x-curioid-edge-policy-revision'] || ''
+          };
           if (u.origin === b.origin && u.pathname.startsWith(b.pathname)) localFailures.push(failure);
           else nonLocalFailures.push(failure);
         }
       } catch {}
     });
     page.on('dialog', function (d) { d.dismiss().catch(function () {}); });
-    const item = { id: app.id, title: app.title, route: app.route, url: url, httpStatus: null, ok: false, entry: null, interaction: null, diagnostics: [], pageErrors: pageErrors, consoleErrors: consoleErrors, requestFailures: requestFailures, nonLocalFailures: nonLocalFailures };
+    const item = { id: app.id, title: app.title, route: app.route, url: url, httpStatus: null, ok: false, entry: null, interaction: null, diagnostics: [], pageErrors: pageErrors, pageErrorDetails: pageErrorDetails, localFailures: localFailures, consoleErrors: consoleErrors, requestFailures: requestFailures, nonLocalFailures: nonLocalFailures };
     results.push(item);
     try {
       const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
