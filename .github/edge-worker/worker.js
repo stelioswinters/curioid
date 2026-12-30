@@ -1,9 +1,11 @@
 const SITE_PREFIX = "/curioid";
-// Read the primary custom-domain release identity and matching policy from the
-// separate Pages alias. Its root-rewritten release policy is intentionally distinct.
-const STATIC_POLICY_ORIGIN = "https://curioid.pages.dev";
-const POLICY_PATH_PREFIX = "/edge-security-policy-primary-";
-const RELEASE_PATH = "/curioid-primary-release.json";
+// The Worker protects the primary custom-domain release, so read both its
+// marker and immutable policy from that same origin and path namespace.
+// Normal same-zone Worker global fetch reaches the configured origin; do not
+// enable global_fetch_strictly_public, which could route these requests back here.
+const PRIMARY_SITE_ORIGIN = "https://stelioswinters.com";
+const POLICY_PATH_PREFIX = "/curioid/edge-security-policy-";
+const RELEASE_PATH = "/curioid/curioid-release.json";
 const REQUIRED_HEADERS = [
   "Strict-Transport-Security",
   "X-Content-Type-Options",
@@ -230,7 +232,7 @@ async function loadReleaseIdentity(requestUrl) {
   if (cachedReleaseIdentity && Date.now() < cachedReleaseExpires) return cachedReleaseIdentity;
   if (releasePromise) return releasePromise;
   const promise = (async () => {
-    const releaseUrl = new URL(RELEASE_PATH, STATIC_POLICY_ORIGIN);
+    const releaseUrl = new URL(RELEASE_PATH, PRIMARY_SITE_ORIGIN);
     releaseUrl.searchParams.set("edgeRevisionProbe", String(Math.floor(Date.now() / 1_000)));
     let response = null;
     let lastFetchError = null;
@@ -289,7 +291,7 @@ async function loadPolicy(requestUrl, knownIdentity) {
   if (existing) return existing;
   const promise = (async () => {
     // The full commit and exact final policy fingerprint form the immutable CDN key.
-    const policyUrl = new URL(POLICY_PATH_PREFIX + revision + "-" + fingerprint + ".json", STATIC_POLICY_ORIGIN);
+    const policyUrl = new URL(POLICY_PATH_PREFIX + revision + "-" + fingerprint + ".json", PRIMARY_SITE_ORIGIN);
     let policyResponse = null;
     let lastFetchError = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
