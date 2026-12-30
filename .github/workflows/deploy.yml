@@ -462,6 +462,25 @@ jobs:
             echo "::notice::Worker upload is safely skipped because edge source/config is unchanged. The installed Worker follows curioid-primary-release.json and refreshes the matching immutable custom-domain CSP policy automatically."
           fi
 
+      - name: Reject stale deployment before waiting for Cloudflare Pages
+        timeout-minutes: 2
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CANDIDATE_COMMIT: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          latest_main_sha="$(curl --fail --silent --show-error --retry 2 --retry-delay 1 \
+            -H 'Accept: application/vnd.github+json' \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H 'X-GitHub-Api-Version: 2022-11-28' \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/main" | jq -r '.sha')"
+          if [[ "$latest_main_sha" != "$CANDIDATE_COMMIT" ]]; then
+            echo "::error::This deployment candidate is already stale. Candidate=$CANDIDATE_COMMIT current-main=$latest_main_sha. Stop before waiting for a marker that can no longer match."
+            exit 1
+          fi
+          echo "Candidate $CANDIDATE_COMMIT is current main; proceeding to wait for its Pages policy marker."
+
       - name: Wait for matching Cloudflare Pages policy origin
         timeout-minutes: 18
         shell: bash
