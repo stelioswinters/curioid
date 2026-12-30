@@ -90,7 +90,7 @@ jobs:
               continue;
             }
 
-            const ref = encodeURIComponent('heads/' + name);
+            const ref = 'heads/' + name;
             const result = await request('/git/refs/' + ref, { method: 'DELETE' });
             if (result.status === 204) deleted.push(name);
             else retained.push(name + ': already absent');
