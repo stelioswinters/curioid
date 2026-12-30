@@ -77,6 +77,9 @@ const edgeMetadataHeaderNames = [
   'x-curioid-edge-policy',
   'x-curioid-edge-policy-revision',
   'x-curioid-edge-policy-fingerprint',
+  'x-curioid-edge-policy-mode',
+  'x-curioid-edge-failure',
+  'x-curioid-csp-nonce-mode',
   'speculation-rules',
 ];
 
@@ -803,6 +806,17 @@ async function measureRoute(route, viewport, label) {
   await page.waitForTimeout(2200);
   const coldViolations = await collectSecurityPolicyViolations(page, label, 'cold');
   const coldSample = await collectMetrics(page, firstResponse, label, route, viewport, 'cold');
+  const coldHeaders = firstResponse.headers();
+  coldSample.edgeResponse = {
+    policy: coldHeaders['x-curioid-edge-policy'] || null,
+    policyMode: coldHeaders['x-curioid-edge-policy-mode'] || null,
+    policyFailure: coldHeaders['x-curioid-edge-failure'] || null,
+    policyRevision: coldHeaders['x-curioid-edge-policy-revision'] || null,
+    policyFingerprint: coldHeaders['x-curioid-edge-policy-fingerprint'] || null,
+    cspNonceMode: coldHeaders['x-curioid-csp-nonce-mode'] || null,
+    cacheControl: coldHeaders['cache-control'] || null,
+    cspHasNonce: /'nonce-[^']+'/.test(coldHeaders['content-security-policy'] || ''),
+  };
   coldSample.securityPolicyViolations = coldViolations;
   if (route === '/apps/stillwater/') {
     const csp = await verifyStillwaterCsp(page, firstResponse, 'cold');
@@ -816,6 +830,17 @@ async function measureRoute(route, viewport, label) {
   await page.waitForTimeout(1400);
   const warmViolations = await collectSecurityPolicyViolations(page, label, 'warm');
   const warmSample = await collectMetrics(page, warmResponse, label, route, viewport, 'warm');
+  const warmHeaders = warmResponse.headers();
+  warmSample.edgeResponse = {
+    policy: warmHeaders['x-curioid-edge-policy'] || null,
+    policyMode: warmHeaders['x-curioid-edge-policy-mode'] || null,
+    policyFailure: warmHeaders['x-curioid-edge-failure'] || null,
+    policyRevision: warmHeaders['x-curioid-edge-policy-revision'] || null,
+    policyFingerprint: warmHeaders['x-curioid-edge-policy-fingerprint'] || null,
+    cspNonceMode: warmHeaders['x-curioid-csp-nonce-mode'] || null,
+    cacheControl: warmHeaders['cache-control'] || null,
+    cspHasNonce: /'nonce-[^']+'/.test(warmHeaders['content-security-policy'] || ''),
+  };
   warmSample.securityPolicyViolations = warmViolations;
   if (route === '/apps/stillwater/') {
     const csp = await verifyStillwaterCsp(page, warmResponse, 'warm');
@@ -1045,6 +1070,9 @@ const lines = [
   '- Actual fingerprint: ' + (report.edgePolicyAlignment?.actualFingerprint || 'missing'),
   '- Policy version header: ' + (report.edgePolicyAlignment?.actualPolicyVersion || 'missing'),
   '- Speculation-Rules response header: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary custom domain')?.edge?.['speculation-rules'] || 'missing'),
+  '- Edge failure code: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary custom domain')?.edge?.['x-curioid-edge-failure'] || 'none reported'),
+  '- Edge policy mode: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary custom domain')?.edge?.['x-curioid-edge-policy-mode'] || 'missing'),
+  '- CSP nonce mode: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary custom domain')?.edge?.['x-curioid-csp-nonce-mode'] || 'missing'),
   '- Exact approved style hashes: ' + stillwaterStyleHashes.length,
   ...((report.stillwaterCsp?.audits || []).flatMap(item => [
     '- **' + item.loadType + '**: ' + (item.ok ? 'pass' : 'fail') +
