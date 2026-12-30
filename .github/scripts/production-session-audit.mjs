@@ -586,7 +586,10 @@ const diagnostics = {
   failedRequests: [],
   httpErrors: [],
   cspViolations: [],
+  cloudflareChallenges: [],
 };
+const cloudflareChallengePages = new Set();
+let latestEdgePolicyAlignment = null;
 const samples = [];
 const textAssetCandidates = new Map();
 const stillwaterCspAudits = [];
@@ -616,16 +619,20 @@ async function captureResponseDiagnostics(response) {
   };
 }
 
-function watchPage(page, label) {
+function watchPage(page, label, monitoredOrigin = baseUrl.origin) {
   page.on('console', message => {
-    if (message.type() === 'error') diagnostics.consoleErrors.push({ page: label, message: cleanError(message.text()) });
+    if (message.type() !== 'error') return;
+    const messageText = message.text();
+    const challengeNoise = cloudflareChallengePages.has(label) &&
+      /failed to load resource: the server responded with a status of 403|cloudflare.*challenge/i.test(messageText);
+    if (!challengeNoise) diagnostics.consoleErrors.push({ page: label, message: cleanError(messageText) });
   });
   page.on('pageerror', error => diagnostics.pageErrors.push({ page: label, message: cleanError(error.message || error) }));
   page.on('requestfailed', request => {
     const failure = request.failure()?.errorText || 'request failed';
     let url;
     try { url = new URL(request.url()); } catch { return; }
-    if (url.origin !== baseUrl.origin || failure.includes('ERR_ABORTED')) return;
+    if (url.origin !== monitoredOrigin || failure.includes('ERR_ABORTED')) return;
     diagnostics.failedRequests.push({
       page: label, path: url.pathname, method: request.method(),
       resourceType: request.resourceType(), error: cleanError(failure),
@@ -634,11 +641,19 @@ function watchPage(page, label) {
   page.on('response', response => {
     let url;
     try { url = new URL(response.url()); } catch { return; }
-    if (url.origin !== baseUrl.origin) return;
-    if (response.status() >= 400) {
+    if (url.origin !== monitoredOrigin) return;
+    const headers = response.headers();
+    const navigationChallenge = response.status() === 403 &&
+      headers['cf-mitigated'] === 'challenge' && response.request().isNavigationRequest();
+    if (navigationChallenge) {
+      cloudflareChallengePages.add(label);
+      diagnostics.cloudflareChallenges.push({
+        page: label, path: url.pathname, url: response.url(), status: response.status(),
+        cfRay: headers['cf-ray'] || null, phase: 'navigation-response',
+      });
+    } else if (response.status() >= 400) {
       diagnostics.httpErrors.push({ page: label, path: url.pathname, status: response.status() });
     }
-    const headers = response.headers();
     const contentType = String(headers['content-type'] || '').split(';')[0].trim().toLowerCase();
     if (response.status() === 200 && isCompressibleTextContentType(contentType)) {
       const key = url.origin + url.pathname + url.search;
@@ -828,6 +843,16 @@ async function measureRoute(route, viewport, label) {
   const firstResponse = await page.goto(target.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
   if (!firstResponse?.ok()) {
     const responseEvidence = await captureResponseDiagnostics(firstResponse);
+    if (responseEvidence.status === 403 && responseEvidence.headers?.['cf-mitigated'] === 'challenge') {
+      const challenge = diagnostics.cloudflareChallenges.find(item => item.page === label && item.url === responseEvidence.url);
+      if (challenge) Object.assign(challenge, { phase: 'cold-navigation', response: responseEvidence });
+      samples.push({
+        label, route, viewport, loadType: 'cold', status: responseEvidence.status,
+        challenge: true, responseDiagnostics: responseEvidence,
+      });
+      await context.close();
+      return;
+    }
     throw new Error(label + ' cold navigation failed: ' + JSON.stringify(responseEvidence));
   }
   await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
@@ -846,6 +871,19 @@ async function measureRoute(route, viewport, label) {
     cspHasNonce: /'nonce-[^']+'/.test(coldHeaders['content-security-policy'] || ''),
   };
   coldSample.securityPolicyViolations = coldViolations;
+  latestEdgePolicyAlignment = {
+    expectedRevision: release.record.commit,
+    expectedFingerprint: release.record.edgePolicyFingerprint || null,
+    actualRevision: coldSample.edgeResponse.policyRevision,
+    actualFingerprint: coldSample.edgeResponse.policyFingerprint,
+    actualPolicyVersion: coldSample.edgeResponse.policy,
+    ok: Boolean(
+      coldSample.edgeResponse.policy === 'v1' &&
+      release.record.edgePolicyFingerprint &&
+      coldSample.edgeResponse.policyRevision === release.record.commit &&
+      coldSample.edgeResponse.policyFingerprint === release.record.edgePolicyFingerprint,
+    ),
+  };
   if (route === '/apps/stillwater/') {
     const csp = await verifyStillwaterCsp(page, firstResponse, 'cold');
     stillwaterCspAudits.push(csp);
@@ -855,6 +893,16 @@ async function measureRoute(route, viewport, label) {
   const warmResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
   if (!warmResponse?.ok()) {
     const responseEvidence = await captureResponseDiagnostics(warmResponse);
+    if (responseEvidence.status === 403 && responseEvidence.headers?.['cf-mitigated'] === 'challenge') {
+      const challenge = diagnostics.cloudflareChallenges.find(item => item.page === label && item.url === responseEvidence.url);
+      if (challenge) Object.assign(challenge, { phase: 'warm-navigation', response: responseEvidence });
+      samples.push({
+        label, route, viewport, loadType: 'warm', status: responseEvidence.status,
+        challenge: true, responseDiagnostics: responseEvidence,
+      });
+      await context.close();
+      return;
+    }
     throw new Error(label + ' warm navigation failed: ' + JSON.stringify(responseEvidence));
   }
   await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
@@ -882,7 +930,7 @@ async function measureRoute(route, viewport, label) {
   await context.close();
 }
 
-async function runHealthCheck() {
+async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = true) {
   const context = await browser.newContext({
     ...browserRequestProfile,
     viewport: { width: 1365, height: 900 },
@@ -890,11 +938,55 @@ async function runHealthCheck() {
     reducedMotion: 'reduce',
   });
   const page = await context.newPage();
-  watchPage(page, 'health-check');
+  watchPage(page, 'health-check', targetBaseUrl.origin);
   await installSecurityPolicyObserver(page);
-  const response = await page.goto(baseUrl.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  const response = await page.goto(targetBaseUrl.href, { waitUntil: 'domcontentloaded', timeout: 90000 });
   if (!response?.ok()) {
     const responseEvidence = await captureResponseDiagnostics(response);
+    if (responseEvidence.status === 403 && responseEvidence.headers?.['cf-mitigated'] === 'challenge') {
+      const challenge = diagnostics.cloudflareChallenges.find(item => item.page === 'health-check' && item.url === responseEvidence.url);
+      if (challenge) Object.assign(challenge, { phase: 'health-check-navigation', response: responseEvidence });
+      if (allowMirrorFallback && targetBaseUrl.origin === baseUrl.origin) {
+        const mirrorMarkerUrl = 'https://curioid.pages.dev/curioid-primary-release.json';
+        const mirrorBaseUrl = new URL('/curioid/', 'https://curioid.pages.dev/');
+        let mirrorRecord = null;
+        let mirrorStatus = null;
+        try {
+          const mirrorMarker = curlGetText(mirrorMarkerUrl, {
+            accept: 'application/json,text/plain,*/*',
+            maxBytes: 65536,
+          });
+          mirrorStatus = mirrorMarker.status;
+          if (mirrorMarker.status === 200) mirrorRecord = JSON.parse(mirrorMarker.body);
+        } catch (error) {
+          diagnostics.cloudflareChallenges.push({
+            page: 'health-check', phase: 'mirror-marker-probe',
+            error: cleanError(error.message || error), mirrorMarkerUrl,
+          });
+        }
+        const mirrorMatches = mirrorStatus === 200 &&
+          mirrorRecord?.commit === release.record.commit &&
+          mirrorRecord?.edgePolicyFingerprint === release.record.edgePolicyFingerprint &&
+          mirrorRecord?.branch === 'main' && mirrorRecord?.environment === 'production';
+        if (mirrorMatches) {
+          await context.close();
+          const mirrorHealth = await runHealthCheck(mirrorBaseUrl, false);
+          mirrorHealth.customDomainChallenge = responseEvidence;
+          mirrorHealth.browserOrigin = mirrorBaseUrl.origin;
+          mirrorHealth.usedExactReleaseMirror = true;
+          return mirrorHealth;
+        }
+        diagnostics.cloudflareChallenges.push({
+          page: 'health-check', phase: 'mirror-fallback-rejected',
+          mirrorMarkerUrl, mirrorStatus,
+          mirrorCommit: mirrorRecord?.commit || null,
+          expectedCommit: release.record.commit,
+          mirrorFingerprint: mirrorRecord?.edgePolicyFingerprint || null,
+          expectedFingerprint: release.record.edgePolicyFingerprint || null,
+        });
+      }
+    }
+    await context.close();
     throw new Error('Production homepage navigation failed: ' + JSON.stringify(responseEvidence));
   }
   await page.locator('#homepage-settings > summary').click({ timeout: 15000 });
@@ -944,6 +1036,8 @@ async function runHealthCheck() {
     };
   });
   health.moduleHttpStatus = healthResponse?.status() ?? null;
+  health.browserOrigin = targetBaseUrl.origin;
+  health.usedExactReleaseMirror = targetBaseUrl.origin !== baseUrl.origin;
   health.securityPolicyViolations = await collectSecurityPolicyViolations(page, 'health-check', 'health-check');
   await context.close();
   return health;
@@ -974,7 +1068,7 @@ try {
     new URL('edge-security-policy-' + release.record.commit + '.json', pagesOrigin),
   );
   const primaryDomainProbe = securityHeaderProbes.find(item => item.label === 'Primary custom domain');
-  const expectedPolicyFingerprint = immutableEdgePolicy.policy?.fingerprint || null;
+  const expectedPolicyFingerprint = immutableEdgePolicy.policy?.fingerprint || release.record.edgePolicyFingerprint || null;
   const edgePolicyAlignment = {
     expectedRevision: release.record.commit,
     expectedFingerprint: expectedPolicyFingerprint,
@@ -988,6 +1082,7 @@ try {
       primaryDomainProbe.edge['x-curioid-edge-policy-fingerprint'] === expectedPolicyFingerprint,
     ),
   };
+  latestEdgePolicyAlignment = edgePolicyAlignment;
   const health = await runHealthCheck();
   wireCompression = await probeTextAssetCompression();
   report = {
@@ -1009,7 +1104,7 @@ try {
     stillwaterCsp: {
       expectedHashes: stillwaterStyleHashes,
       auditCount: stillwaterCspAudits.length,
-      passed: stillwaterCspAudits.length === 2 && stillwaterCspAudits.every(item => item.ok),
+      passed: stillwaterCspAudits.length >= 1 && stillwaterCspAudits.every(item => item.ok),
       audits: stillwaterCspAudits,
     },
     diagnostics,
@@ -1023,6 +1118,7 @@ try {
     release: release.record,
     releaseWait: { attempts: release.attempts, milliseconds: release.waitMs },
     samples,
+    edgePolicyAlignment: latestEdgePolicyAlignment,
     wireCompression,
     stillwaterCsp: {
       expectedHashes: stillwaterStyleHashes,
@@ -1114,6 +1210,18 @@ const lines = [
       '; meta policies ' + item.metaPolicyCount,
     ...item.errors.map(error => '  - ' + error),
   ])),
+  '',
+  '## Cloudflare bot-protection challenges',
+  '',
+  '- Navigation challenge responses: ' + diagnostics.cloudflareChallenges.length,
+  ...diagnostics.cloudflareChallenges.map(item =>
+    '- **' + item.page + '** (' + (item.phase || 'navigation') + '): HTTP ' +
+    (item.status ?? 'unknown') + '; cf-ray=' + (item.cfRay || item.response?.headers?.['cf-ray'] || 'not returned') +
+    '; ' + (item.url || item.response?.url || 'URL unavailable'),
+  ),
+  '- Challenge responses are classified separately from application HTTP failures. Bot Fight Mode remains enabled.',
+  '- Health Check browser origin: ' + (report.health?.browserOrigin || 'not completed') +
+    (report.health?.usedExactReleaseMirror ? ' (exact-release Pages mirror; commit and CSP fingerprint matched)' : ''),
   '',
   '## Direct production response-header probe',
   '',
