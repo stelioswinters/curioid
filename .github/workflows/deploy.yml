@@ -1206,7 +1206,7 @@ jobs:
           }
           converged=false
           for attempt in $(seq 1 30); do
-            status="$(curl --location --silent --show-error --connect-timeout 8 --max-time 18 -A 'CURIOID-Rollback-Verification/1.0' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "https://stelioswinters.com/curioid/?rollbackEdgeProbe=${EXPECTED_ROLLBACK_COMMIT}-${attempt}" || true)"
+            status="$(curl --location --silent --show-error --connect-timeout 8 --max-time 18 -A "$browser_ua" -H 'Accept: text/html,application/xhtml+xml,*/*' -H 'Accept-Language: en-US,en;q=0.9' -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' --dump-header "$header_file" --output /dev/null --write-out '%{http_code}' "https://stelioswinters.com/curioid/?rollbackEdgeProbe=${EXPECTED_ROLLBACK_COMMIT}-${attempt}" || true)"
             revision="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-revision:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
             fingerprint="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy-fingerprint:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
             policy="$(awk 'BEGIN { IGNORECASE=1 } /^x-curioid-edge-policy:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=tolower($0) } END { print value }' "$header_file")"
