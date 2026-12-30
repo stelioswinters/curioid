@@ -473,11 +473,25 @@ try {
         { encoding:'utf8', timeout:25000, maxBuffer:1024*1024 });
       const mirrorMarkerText = execFileSync('curl', curlArgs.concat(['https://curioid.pages.dev/curioid-primary-release.json']),
         { encoding:'utf8', timeout:25000, maxBuffer:1024*1024 });
-      const liveCommit = JSON.parse(liveMarkerText).commit;
-      const mirrorCommit = JSON.parse(mirrorMarkerText).commit;
-      mirrorReleaseAligned = typeof liveCommit === 'string' && /^[a-f0-9]{40,64}$/i.test(liveCommit) &&
-        liveCommit.toLowerCase() === String(mirrorCommit || '').toLowerCase();
-      console.log('Pages-origin app-test mirror release alignment: ' + (mirrorReleaseAligned ? 'PASS' : 'MISMATCH'));
+      const liveRecord = JSON.parse(liveMarkerText);
+      const mirrorRecord = JSON.parse(mirrorMarkerText);
+      const liveCommit = liveRecord.commit;
+      const mirrorCommit = mirrorRecord.commit;
+      const liveFingerprint = liveRecord.edgePolicyFingerprint;
+      const mirrorFingerprint = mirrorRecord.edgePolicyFingerprint;
+      mirrorReleaseAligned = liveRecord.site === 'CURIOID' &&
+        mirrorRecord.site === 'CURIOID' &&
+        liveRecord.branch === 'main' && mirrorRecord.branch === 'main' &&
+        liveRecord.environment === 'production' && mirrorRecord.environment === 'production' &&
+        typeof liveCommit === 'string' && /^[a-f0-9]{40,64}$/i.test(liveCommit) &&
+        liveCommit.toLowerCase() === String(mirrorCommit || '').toLowerCase() &&
+        typeof liveFingerprint === 'string' && /^[a-f0-9]{64}$/i.test(liveFingerprint) &&
+        liveFingerprint.toLowerCase() === String(mirrorFingerprint || '').toLowerCase() &&
+        typeof liveRecord.version === 'string' && liveRecord.version === mirrorRecord.version;
+      console.log('Pages-origin app-test mirror release alignment: ' +
+        (mirrorReleaseAligned ? 'PASS' : 'MISMATCH') +
+        ' (commit=' + String(liveCommit || 'missing').slice(0, 12) +
+        ', primary-fingerprint=' + String(liveFingerprint || 'missing').slice(0, 12) + ')');
     } catch (error) {
       mirrorReleaseAligned = false;
       console.warn('Pages-origin app-test mirror disabled: release marker comparison failed: ' + msg(error));
