@@ -1,0 +1,223 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const dist = path.resolve(process.argv[2] || 'website/v2/dist');
+const htmlPath = path.join(dist, 'index.html');
+const refinementPath = path.join(dist, 'homepage-refinement.js');
+const homepagePath = path.join(dist, 'homepage.js');
+const cssPath = path.join(dist, 'homepage-refinement.css');
+
+let html = fs.readFileSync(htmlPath, 'utf8');
+let refinement = fs.readFileSync(refinementPath, 'utf8');
+let homepage = fs.readFileSync(homepagePath, 'utf8');
+let css = fs.readFileSync(cssPath, 'utf8');
+
+function replaceExactlyOne(source, pattern, replacement, label) {
+  const matches = [...source.matchAll(pattern)];
+  assert.equal(matches.length, 1, label + ': expected one match, found ' + matches.length + '.');
+  return source.replace(pattern, replacement);
+}
+
+// Use the six data-backed intent cards after the catalogue-count repair as
+// the single source of truth for the sidebar counts.
+const discovery = html.match(/<section\b(?=[^>]*\bid=["']discover["'])[^>]*>[\s\S]*?<\/section>/i);
+assert.ok(discovery, 'The final homepage discovery section is missing.');
+const intentCardPattern = /<button\b(?=[^>]*\bclass=["'][^"']*\bintent-card\b[^"']*["'])[^>]*>[\s\S]*?<\/button>/gi;
+const intentCards = discovery[0].match(intentCardPattern) || [];
+assert.equal(intentCards.length, 6, 'The source discovery section must have exactly six verified intent cards.');
+
+const categories = [
+  { id: 'play', label: 'PLAY', icon: '▣', tone: 'play' },
+  { id: 'create', label: 'CREATE', icon: '✺', tone: 'make' },
+  { id: 'listen', label: 'LISTEN', icon: '〰', tone: 'listen' },
+  { id: 'read', label: 'READ', icon: '◈', tone: 'stories' },
+  { id: 'work', label: 'WORK', icon: '▤', tone: 'work' },
+  { id: 'experiment', label: 'EXPERIMENT', icon: '◉', tone: 'explore' },
+];
+
+const countByCategory = new Map();
+for (const card of intentCards) {
+  const category = card.match(/\bdata-intent-category=["']([^"']+)["']/i)?.[1];
+  const count = card.match(/<b\b[^>]*\bclass=["'][^"']*\bintent-card-count\b[^"']*["'][^>]*>\s*(\d{2})\s*<\/b>/i)?.[1];
+  assert.ok(categories.some(item => item.id === category), 'Unknown source intent category: ' + category);
+  assert.ok(count && Number(count) > 0, 'Missing verified count for ' + category);
+  assert.ok(!countByCategory.has(category), 'Duplicate source intent category: ' + category);
+  countByCategory.set(category, count);
+}
+assert.equal(countByCategory.size, 6, 'All six intent counts must be present.');
+
+const sidebarNav = '<nav class="sidebar-categories" aria-label="Choose what you would like to do">' +
+  categories.map(item =>
+    '<button type="button" class="sidebar-category-button" data-intent-category="' + item.id +
+    '" data-tone="' + item.tone + '" aria-pressed="false">' +
+    '<span class="sidebar-category-icon" aria-hidden="true">' + item.icon + '</span>' +
+    '<span>' + item.label + '</span>' +
+    '<small class="intent-card-count">' + countByCategory.get(item.id) + '</small></button>'
+  ).join('') +
+  '</nav>';
+
+html = replaceExactlyOne(
+  html,
+  /<p class="sidebar-heading">BROWSE COLLECTIONS<\/p>/g,
+  '<p class="sidebar-heading">I WANT TO</p>',
+  'sidebar discovery heading',
+);
+html = replaceExactlyOne(
+  html,
+  /<nav class="sidebar-categories" aria-label="Browse categories">[\s\S]*?<\/nav>/g,
+  sidebarNav,
+  'sidebar discovery categories',
+);
+const searchTag = html.match(/<input\b(?=[^>]*\bid=["']sidebar-search["'])[^>]*>/i)?.[0];
+assert.ok(searchTag, 'The existing sidebar search input is missing.');
+const newSearchTag = searchTag
+  .replace(/\bid=["']sidebar-search["']/i, 'id="intent-app-search"')
+  .replace(/\bplaceholder=["'][^"']*["']/i, 'placeholder="I want to…"')
+  .replace(/\baria-label=["'][^"']*["']/i, 'aria-label="Search apps by what you want to do"')
+  .replace(/\bautocomplete=["'][^"']*["']/i, 'autocomplete="off"');
+html = html.replace(searchTag, newSearchTag);
+
+// The sidebar owns discovery. The main column keeps one results host; category
+// buttons and keyword search both render the same thumbnail-result cards here.
+const resultsMarkup = '<section class="discovery-section" id="discover" aria-labelledby="discover-title">' +
+  '<div class="section-kicker">DISCOVERY RESULTS</div>' +
+  '<div class="discovery-heading"><div><h2 id="discover-title">Your matches</h2>' +
+  '<p>Choose an intent or search in the sidebar to see matching experiences.</p></div></div>' +
+  '<div class="intent-search-results" id="intent-search-results" hidden aria-label="Matching apps" aria-live="polite"></div>' +
+  '</section>';
+html = html.replace(discovery[0], resultsMarkup);
+
+// Keep the existing app-specific hidden keywords and thumbnail-card renderer,
+// but bind its controls to the single sidebar discovery surface.
+refinement = replaceExactlyOne(
+  refinement,
+  /const intentGrid=document\.querySelector\('\.intent-grid'\);/g,
+  "const intentGrid=document.querySelector('.sidebar-categories');",
+  'intent category container',
+);
+refinement = replaceExactlyOne(
+  refinement,
+  /const intentButtons=\[\.\.\.document\.querySelectorAll\('\.intent-grid \[data-intent-category\]'\)\];/g,
+  "const intentButtons=[...document.querySelectorAll('.sidebar-categories [data-intent-category]')];",
+  'intent count buttons',
+);
+
+const returnStart = refinement.indexOf('function returnToIntentCategories(){');
+const showStart = refinement.indexOf('function showIntentResults(', returnStart);
+const renderStart = refinement.indexOf('function renderIntentSearch()', showStart);
+assert.ok(returnStart >= 0 && showStart > returnStart && renderStart > showStart,
+  'Intent result renderer boundaries were not found.');
+const resultFunctions = `function returnToIntentCategories(){
+  if(!intentGrid||!intentResults)return;
+  if(intentInput)intentInput.value='';
+  intentResults.hidden=true;
+  intentResults.replaceChildren();
+  intentResults.setAttribute('aria-label','Matching apps');
+  intentInput?.setAttribute('aria-expanded','false');
+  intentGrid.querySelectorAll('[data-intent-category]').forEach(button=>button.setAttribute('aria-pressed','false'));
+}
+function showIntentResults(label,matches,selectedCategory=''){
+  if(!intentGrid||!intentResults)return;
+  intentResults.hidden=false;
+  intentResults.replaceChildren();
+  intentInput?.setAttribute('aria-expanded','true');
+  intentGrid.querySelectorAll('[data-intent-category]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.intentCategory===selectedCategory));
+  });
+  const toolbar=document.createElement('div');
+  toolbar.className='intent-results-toolbar';
+  const heading=document.createElement('div');
+  heading.className='intent-results-heading';
+  const title=document.createElement('strong');
+  title.textContent=label;
+  const count=document.createElement('small');
+  count.textContent=matches.length+' EXPERIENCES';
+  heading.append(title,count);
+  const back=document.createElement('button');
+  back.type='button';
+  back.className='intent-results-back';
+  back.textContent='← BACK';
+  back.setAttribute('aria-label','Clear discovery results and return to the six intent categories');
+  back.addEventListener('click',returnToIntentCategories);
+  toolbar.append(heading,back);
+  intentResults.append(toolbar);
+  const grid=document.createElement('div');
+  grid.className='intent-results-grid';
+  if(!matches.length){
+    const empty=document.createElement('p');
+    empty.className='intent-search-empty';
+    empty.textContent='No matches yet. Try music, drawing, stories, games or planning.';
+    grid.append(empty);
+  }else{
+    matches.forEach(source=>{
+      const result=buildSearchCard(source);
+      if(result)grid.append(result);
+    });
+  }
+  intentResults.append(grid);
+}`;
+refinement = refinement.slice(0, returnStart) + resultFunctions + refinement.slice(renderStart);
+refinement = replaceExactlyOne(
+  refinement,
+  /showIntentResults\(categoryLabels\[category\]\|\|'EXPERIENCES',matches\);/g,
+  "showIntentResults(categoryLabels[category]||'EXPERIENCES',matches,category);",
+  'category-result selection state',
+);
+
+// Keep the new intent search inside Basic mode. The full expert catalogue search
+// remains a separate control and keeps its existing mode-switch behaviour.
+homepage = replaceExactlyOne(
+  homepage,
+  /document\.querySelectorAll\('#catalogue-search, #sidebar-search'\)/g,
+  "document.querySelectorAll('#catalogue-search, #intent-app-search')",
+  'homepage search input inventory',
+);
+homepage = replaceExactlyOne(
+  homepage,
+  /if \(input\.value\.trim\(\) && homepageMode === 'basic'\) \{/g,
+  "if (input.id !== 'intent-app-search' && input.value.trim() && homepageMode === 'basic') {",
+  'Basic-mode discovery search behaviour',
+);
+homepage = replaceExactlyOne(
+  homepage,
+  /document\.querySelector\('#sidebar-search'\)/g,
+  "document.querySelector('#intent-app-search')",
+  'slash shortcut discovery input',
+);
+
+css += `
+/* Single-sidebar intent navigation and accessible result states. */
+.sidebar-categories{gap:4px}
+.sidebar-categories .sidebar-category-button{width:100%;min-width:0;min-height:39px;display:flex;align-items:center;gap:10px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--ink-muted);text-align:left;font:650 12px/1.35 system-ui,sans-serif;cursor:pointer;transition:background .16s,color .16s}
+.sidebar-categories .sidebar-category-button:hover,.sidebar-categories .sidebar-category-button[aria-pressed=true]{background:var(--acid-soft);color:var(--acid)}
+.sidebar-categories .sidebar-category-button:focus-visible{outline:2px solid var(--acid);outline-offset:2px}
+.sidebar-categories .sidebar-category-button .sidebar-category-icon{flex:0 0 17px}
+.sidebar-categories .sidebar-category-button .intent-card-count{margin-left:auto;color:var(--ink-faint);font:9px/1 ui-monospace,monospace}
+.sidebar-categories .sidebar-category-button[aria-pressed=true] .intent-card-count{color:var(--acid)}
+.sidebar-search-hint:focus-within{border-color:var(--acid);color:var(--acid)}
+#discover{scroll-margin-top:82px}
+#discover .intent-search-results{min-width:0}
+#discover .intent-results-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+#discover .intent-search-card{min-width:0}
+@media(max-width:900px){#discover .intent-results-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#discover .intent-results-grid{grid-template-columns:1fr}}
+`;
+
+assert.equal((html.match(/id="intent-app-search"/g)||[]).length,1,'Sidebar discovery must contain exactly one intent search input.');
+assert.equal((html.match(/id="intent-search-results"/g)||[]).length,1,'Homepage must contain exactly one intent results host.');
+assert.equal((html.match(/data-intent-category=/g)||[]).length,6,'Sidebar must contain exactly six intent category controls.');
+assert.ok(!html.includes('BROWSE COLLECTIONS'),'The old duplicate collection navigation must be removed.');
+assert.ok(!html.includes('class="intent-grid"'),'The duplicate main-column intent grid must be removed.');
+assert.ok(homepage.includes("#intent-app-search"),'Homepage shell does not bind the new intent search input.');
+assert.ok(refinement.includes("querySelector('.sidebar-categories')"),'Intent runtime is not bound to the sidebar categories.');
+assert.ok(!refinement.includes("intentGrid.hidden=true")&&!refinement.includes("intentGrid.hidden=false"),
+  'Sidebar navigation must remain visible while result cards replace the main results region.');
+assert.ok(css.includes('.sidebar-categories .sidebar-category-button'),'Sidebar category button styling was not applied.');
+
+fs.writeFileSync(htmlPath, html, 'utf8');
+fs.writeFileSync(refinementPath, refinement, 'utf8');
+fs.writeFileSync(homepagePath, homepage, 'utf8');
+fs.writeFileSync(cssPath, css, 'utf8');
+console.log('Single discovery surface verified: six sidebar intents, one “I want to…” search, hidden app keywords, and thumbnail results in the main content area.');
