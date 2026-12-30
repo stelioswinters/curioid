@@ -120,7 +120,23 @@ run_logged "Capture app thumbnails (12-minute limit)" timeout --signal=TERM --ki
 run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-output.mjs dist
 run_logged "Export initial edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
 run_logged "Fix canonical routes" node ../../.github/scripts/fix-curioid-canonical.mjs dist
-run_logged "Astro type and accessibility checks (8-minute limit)" timeout --signal=TERM --kill-after=20s 8m npx astro check
+run_logged "Astro type and accessibility checks (8-minute limit)" bash -c '
+  report="$(mktemp)"
+  trap '\''rm -f "$report"'\'' EXIT
+  set +e
+  timeout --signal=TERM --kill-after=20s 8m npx astro check >"$report" 2>&1
+  status=$?
+  set -e
+  echo "Astro diagnostics summary:"
+  grep -Ei "Result|[0-9]+ errors?|[0-9]+ warnings?|error TS[0-9]+|\berror:" "$report" | tail -n 180 || true
+  if [[ "$status" -ne 0 ]]; then
+    echo "::error::Astro type/accessibility check failed with exit code $status. Fatal diagnostics follow."
+    grep -Ei -B 2 -A 3 "error TS[0-9]+|\berror:|Error:" "$report" | tail -n 260 || true
+    echo "Last 100 lines of the full Astro report:"
+    tail -n 100 "$report"
+  fi
+  exit "$status"
+'
 run_logged "Fix Doors98 chunk base" node ../../.github/scripts/fix-doors98-build-chunk-base.mjs dist
 run_logged "Fix standalone app entry runtime" node ../../.github/scripts/fix-app-entry-runtime.mjs dist
 node --input-type=module -e "import fs from 'node:fs'; import zlib from 'node:zlib'; fs.writeFileSync('/tmp/patch-stratum-v-audio.mjs', zlib.gunzipSync(fs.readFileSync('../../.github/scripts/patch-stratum-v-audio.mjs.gz')))"
