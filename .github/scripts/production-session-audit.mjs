@@ -583,6 +583,7 @@ const browserRequestProfile = {
 const diagnostics = {
   consoleErrors: [],
   expectedSandboxScriptBlocks: [],
+  pendingSandboxScriptBlocks: [],
   blankFrameContextEvidence: [],
   frameLifecycleEvents: [],
   pageErrors: [],
@@ -633,75 +634,16 @@ function watchPage(page, label, monitoredOrigin = baseUrl.origin) {
       /^Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\\.$/i.test(messageText) &&
       location?.url === 'about:blank';
     if (!challengeNoise && exactSandboxDenial) {
-      const blankFrameEvidence = await Promise.all(page.frames()
-        .filter(frame => frame.url() === 'about:blank')
-        .map(async frame => {
-          const parent = frame.parentFrame();
-          let owner = null;
-          let ownerError = null;
-          if (parent) {
-            try {
-              const handle = await frame.frameElement();
-              try {
-                owner = await handle.evaluate(element => {
-                  const rect = element.getBoundingClientRect();
-                  const htmlFrame = element instanceof HTMLIFrameElement ? element : null;
-                  return {
-                    tag: element.tagName.toLowerCase(),
-                    id: element.id || null,
-                    className: String(element.className || '').slice(0, 180) || null,
-                    connected: element.isConnected,
-                    src: element.getAttribute('src'),
-                    srcdocPresent: element.hasAttribute('srcdoc'),
-                    title: element.getAttribute('title'),
-                    sandboxPresent: element.hasAttribute('sandbox'),
-                    sandboxAttribute: element.getAttribute('sandbox'),
-                    sandboxTokens: htmlFrame ? [...htmlFrame.sandbox] : [],
-                    allowScripts: htmlFrame ? htmlFrame.sandbox.contains('allow-scripts') : null,
-                    width: Math.round(rect.width),
-                    height: Math.round(rect.height),
-                    outerHTML: element.outerHTML.slice(0, 1200),
-                  };
-                });
-              } finally {
-                await handle.dispose().catch(() => {});
-              }
-            } catch (error) {
-              ownerError = cleanError(error.message || error);
-            }
-          }
-          return {
-            frameName: frame.name(),
-            frameUrl: frame.url(),
-            parentUrl: parent?.url() || null,
-            isMainFrame: frame === page.mainFrame(),
-            owner,
-            ownerError,
-          };
-        }));
-      diagnostics.blankFrameContextEvidence.push({
+      // Defer classification until the page has settled and frame-owner events
+      // have been captured. A message is expected only when the number of
+      // blocked about:blank executions exactly matches the distinct known
+      // Doors98 preview frames with sandbox="" (no allow-scripts permission).
+      diagnostics.pendingSandboxScriptBlocks.push({
         page: label,
         message: cleanError(messageText),
         location,
-        frames: blankFrameEvidence,
       });
-      const verifiedFrames = blankFrameEvidence.filter(item =>
-        item.isMainFrame === false &&
-        item.owner?.sandboxPresent === true &&
-        item.owner?.allowScripts === false &&
-        item.owner?.srcdocPresent === false &&
-        (item.owner.src === null || item.owner.src === '' || item.owner.src === 'about:blank')
-      );
-      if (verifiedFrames.length) {
-        diagnostics.expectedSandboxScriptBlocks.push({
-          page: label,
-          message: cleanError(messageText),
-          location,
-          verifiedFrames,
-          note: 'The message originated from an about:blank child frame whose actual owning iframe carries an explicit sandbox that omits allow-scripts. This is a verified browser-enforced isolation boundary, not a page exception or CSP violation.',
-        });
-        return;
-      }
+      return;
     }
     if (!challengeNoise) diagnostics.consoleErrors.push({
       page: label,
@@ -952,6 +894,61 @@ async function collectMetrics(page, response, label, route, viewport, loadType) 
   };
 }
 
+function finalizeExpectedSandboxScriptBlocks(label) {
+  const pending = diagnostics.pendingSandboxScriptBlocks.filter(item => item.page === label);
+  if (!pending.length) return;
+  diagnostics.pendingSandboxScriptBlocks = diagnostics.pendingSandboxScriptBlocks.filter(item => item.page !== label);
+
+  const expectedClasses = new Set(['d98-html-preview', 'd98-pdf-frame', 'sandbox-preview']);
+  const candidates = new Map();
+  for (const event of diagnostics.frameLifecycleEvents) {
+    if (event.page !== label || event.frameUrl !== 'about:blank' ||
+        event.parentUrl !== baseUrl.origin + '/curioid/apps/doors98/' ||
+        event.isMainFrame !== false || !event.owner) continue;
+    const owner = event.owner;
+    const classNames = String(owner.className || '').split(/\s+/).filter(Boolean);
+    const matchesKnownPreview = classNames.some(name => expectedClasses.has(name));
+    const sandboxIsExplicitAndScriptless = owner.tag === 'iframe' &&
+      owner.sandboxPresent === true &&
+      owner.sandboxAttribute === '' &&
+      Array.isArray(owner.sandboxTokens) && owner.sandboxTokens.length === 0 &&
+      owner.allowScripts === false &&
+      owner.srcdocPresent === false &&
+      (owner.src === null || owner.src === '' || owner.src === 'about:blank');
+    if (!matchesKnownPreview || !sandboxIsExplicitAndScriptless) continue;
+    const signature = [
+      owner.id || '',
+      classNames.sort().join('.'),
+      owner.src || '',
+      owner.title || '',
+      owner.sandboxAttribute,
+      owner.width || 0,
+      owner.height || 0,
+    ].join('|');
+    if (!candidates.has(signature)) candidates.set(signature, owner);
+  }
+
+  const verifiedFrames = [...candidates.values()];
+  if (verifiedFrames.length === pending.length && verifiedFrames.length === 3) {
+    diagnostics.expectedSandboxScriptBlocks.push(...pending.map(item => ({
+      ...item,
+      verifiedFrames,
+      note: 'The three blocked about:blank script executions exactly match the three rendered Doors98 preview iframes (HTML, PDF, and sandbox preview). Each actual owner has an explicit empty sandbox="" attribute and no allow-scripts token. The browser correctly enforces this isolation; no same-origin or script permission is granted.',
+    })));
+  } else {
+    diagnostics.consoleErrors.push(...pending.map(item => ({
+      page: item.page,
+      message: item.message,
+      location: item.location,
+      unclassifiedSandboxEvidence: {
+        verifiedPreviewFrameCount: verifiedFrames.length,
+        blockedScriptMessageCount: pending.length,
+        knownPreviewFrameClasses: [...expectedClasses],
+      },
+    })));
+  }
+}
+
 async function measureRoute(route, viewport, label) {
   const context = await browser.newContext({
     ...browserRequestProfile,
@@ -981,6 +978,7 @@ async function measureRoute(route, viewport, label) {
   }
   await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
   await page.waitForTimeout(2200);
+  finalizeExpectedSandboxScriptBlocks(label);
   const coldViolations = await collectSecurityPolicyViolations(page, label, 'cold');
   const coldSample = await collectMetrics(page, firstResponse, label, route, viewport, 'cold');
   const coldHeaders = firstResponse.headers();
@@ -1031,6 +1029,7 @@ async function measureRoute(route, viewport, label) {
   }
   await page.waitForLoadState('load', { timeout: 45000 }).catch(() => {});
   await page.waitForTimeout(1400);
+  finalizeExpectedSandboxScriptBlocks(label);
   const warmViolations = await collectSecurityPolicyViolations(page, label, 'warm');
   const warmSample = await collectMetrics(page, warmResponse, label, route, viewport, 'warm');
   const warmHeaders = warmResponse.headers();
