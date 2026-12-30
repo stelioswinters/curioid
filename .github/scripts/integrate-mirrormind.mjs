@@ -124,7 +124,7 @@ if (existingRole && existingRole !== 'standalone') {
   throw new Error('MIRRORMIND must use the standalone presentation role; found ' + existingRole + '.');
 }
 presentationRoles.experienceRoles.mirrormind = 'standalone';
-const primaryIds = [...new Set(catalogue.map(item => item.record.id))];
+const primaryIds = [...new Set([...catalogue.map(item => item.record.id), 'mirrormind'])];
 const missingRoles = primaryIds.filter(id => !presentationRoles.experienceRoles[id]);
 const extraRoles = Object.keys(presentationRoles.experienceRoles).filter(id => !primaryIds.includes(id));
 if (missingRoles.length || extraRoles.length) {
