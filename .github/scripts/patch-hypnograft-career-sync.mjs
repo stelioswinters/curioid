@@ -97,7 +97,8 @@ assert.equal(testContext.mergeRemoteCareerIntoLocalStudioProject({id:'studio-a'}
 fs.writeFileSync(appPath, app, 'utf8');
 fs.writeFileSync(swPath, sw, 'utf8');
 fs.writeFileSync(indexPath, index, 'utf8');
-fs.rmSync(syncPath, { force: true });
+// Keep the original module in the protected 30-file source package for
+// rollback/forensics. It is no longer imported or fetched by the offline worker.
 
 // Read-back integrity checks for every modified surface.
 const readApp = fs.readFileSync(appPath, 'utf8');
@@ -106,6 +107,7 @@ const readIndex = fs.readFileSync(indexPath, 'utf8');
 assert.ok(readApp.includes(marker) && !readApp.includes("from './studio-career-sync.mjs'"));
 assert.ok(readSw.includes('"app.js": "' + appHash + '"') && !readSw.includes('studio-career-sync.mjs'));
 assert.ok(readIndex.includes('integrity="' + appIntegrity + '"'));
-console.log('HYPNOGRAFT Career Suite sync patched: 1 fewer runtime module request; app.js SHA-256=' + appHash + '; app.js SRI=' + appIntegrity + '.');
+assert.ok(fs.existsSync(syncPath), 'The protected HYPNOGRAFT 30-file source package must retain its rollback copy.');
+console.log('HYPNOGRAFT Career Suite sync patched: 1 fewer runtime module request; original source module retained for rollback; app.js SHA-256=' + appHash + '; app.js SRI=' + appIntegrity + '.');
 console.log('Verified Career Suite conflict self-tests: career-only merge PASS; concurrent title rejection PASS; other-project edit rejection PASS; unsaved local fields preserved PASS; mismatched project rejection PASS.');
 console.log('Updated the embedded offline worker hash manifest; removed the separate studio-career-sync.mjs cache dependency.');
