@@ -178,6 +178,14 @@ jobs:
           grep -Fq "cron: '13,43 * * * *'" .github/workflows/worker-drift-monitor.yml
           grep -Fq 'verify-live-worker-source.mjs' .github/workflows/worker-drift-monitor.yml
           grep -Fq 'verify-live-worker-source.mjs' .github/workflows/deploy.yml
+          audit=".github/scripts/production-session-audit.mjs"
+          grep -Fq "new URL('edge-security-policy-' + release.record.commit + '-' + primaryPolicyFingerprint + '.json'," "$audit"
+          grep -Fq "probeResponseHeaders('Canonical custom domain, Range GET', baseUrl.href, true)" "$audit"
+          grep -Fq "phase: 'mirror-fallback-skipped'" "$audit"
+          if grep -Fq "edge-security-policy-primary-" "$audit"; then
+            echo "::error::Production diagnostics still use the Pages-alias primary policy as the canonical source."
+            exit 1
+          fi
           echo "Canonical release, fail-safe rollback, failure-triggered diagnostics, artifact-only preflight and Worker drift monitoring safeguards passed."
 
       - name: Lint every workflow with actionlint
