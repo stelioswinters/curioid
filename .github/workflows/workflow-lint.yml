@@ -53,6 +53,22 @@ jobs:
           grep -Fq 'maximum 4 minutes each' "$script"
           echo "Cloudflare Pages build script syntax, logger order, and persistent Playwright cache passed."
 
+      - name: Parse every maintained automation and build script
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mapfile -t scripts < <(find .github/scripts .github/fast-patch .github/edge-worker -type f \\( -name '*.mjs' -o -name '*.js' \\) -print | sort)
+          [[ "${#scripts[@]}" -gt 0 ]] || { echo "::error::No automation or edge scripts were found."; exit 1; }
+          failed=0
+          for script in "${scripts[@]}"; do
+            if ! node --check "$script"; then
+              echo "::error file=$script::JavaScript syntax validation failed."
+              failed=1
+            fi
+          done
+          [[ "$failed" -eq 0 ]] || exit 1
+          echo "Parsed ${#scripts[@]} maintained build, automation, and Worker scripts."
+
       - name: Check homepage and CSP tightening transform syntax
         shell: bash
         run: |
