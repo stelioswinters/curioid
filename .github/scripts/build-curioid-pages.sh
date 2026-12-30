@@ -67,9 +67,10 @@ run_logged "Audit source syntax (4-minute limit)" timeout --signal=TERM --kill-a
 
 cd "$SITE_ROOT"
 
-# Keep Playwright's browser binaries inside the dependency cache used by the
-# Cloudflare Pages build cache. GitHub Actions uses its own runner-level cache.
-export PLAYWRIGHT_BROWSERS_PATH="$SITE_ROOT/node_modules/.cache/ms-playwright"
+# Cloudflare Pages caches the project-level .npm directory between builds.
+# Keep the Playwright browser binaries there, outside website/ because the source
+# archive is re-extracted on each build and would otherwise delete the cache.
+export PLAYWRIGHT_BROWSERS_PATH="$ROOT/.npm/ms-playwright"
 mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
 
 install_cached_chromium() {
