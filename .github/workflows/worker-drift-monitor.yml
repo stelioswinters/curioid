@@ -10,6 +10,12 @@ on:
       - completed
     branches:
       - main
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/edge-worker/worker.js'
+      - '.github/scripts/verify-live-worker-source.mjs'
+      - '.github/workflows/worker-drift-monitor.yml'
   push:
     branches: [main]
     paths:
