@@ -80,6 +80,84 @@ if (integrityCountMatches) {
 assert.ok(builder.includes('All 28 offline shell assets must have integrity pins.'),
   'HYPNOGRAFT package builder still expects 29 offline assets.');
 
+// The source package retains studio-career-sync.mjs for rollback, but app.js no
+// longer imports it and the offline worker no longer fetches it. Keep the
+// protected source-file assertion intact and exclude only this retired runtime
+// asset from the offline-cache coverage assertion.
+const cacheCoverageMessage = 'The offline cache manifest must cover every app file except its worker source.';
+const cacheCoverageMessageIndex = builder.indexOf(cacheCoverageMessage);
+assert.ok(cacheCoverageMessageIndex >= 0, 'HYPNOGRAFT offline cache coverage assertion is missing.');
+const deepEqualCalls = [
+  builder.lastIndexOf('assert.deepStrictEqual(', cacheCoverageMessageIndex),
+  builder.lastIndexOf('assert.deepEqual(', cacheCoverageMessageIndex),
+].filter(index => index >= 0).sort((a, b) => b - a);
+assert.ok(deepEqualCalls.length, 'HYPNOGRAFT offline cache coverage assertion is not a deep equality check.');
+const cacheCoverageCallStart = deepEqualCalls[0];
+const cacheCoverageOpen = builder.indexOf('(', cacheCoverageCallStart);
+function splitCallArguments(source, openIndex) {
+  const separators = [];
+  const stack = [')'];
+  let quote = null;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+  for (let index = openIndex + 1; index < source.length; index += 1) {
+    const char = source[index];
+    const next = source[index + 1];
+    if (lineComment) {
+      if (char === '\\n') lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (char === '*' && next === '/') { blockComment = false; index += 1; }
+      continue;
+    }
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (char === '\\\\') { escaped = true; continue; }
+      if (char === quote) quote = null;
+      continue;
+    }
+    if (char === '/' && next === '/') { lineComment = true; index += 1; continue; }
+    if (char === '/' && next === '*') { blockComment = true; index += 1; continue; }
+    if (char === "'" || char === '"' || char === '`') { quote = char; continue; }
+    if (char === '(') stack.push(')');
+    else if (char === '[') stack.push(']');
+    else if (char === '{') stack.push('}');
+    else if (char === stack[stack.length - 1]) {
+      stack.pop();
+      if (!stack.length) return { separators, closeIndex: index };
+    } else if (char === ',' && stack.length === 1) {
+      separators.push(index);
+    }
+  }
+  throw new Error('Unterminated HYPNOGRAFT offline cache assertion.');
+}
+const callParts = splitCallArguments(builder, cacheCoverageOpen);
+const argumentRanges = [];
+let argumentStart = cacheCoverageOpen + 1;
+for (const separator of callParts.separators) {
+  argumentRanges.push({ start: argumentStart, end: separator });
+  argumentStart = separator + 1;
+}
+argumentRanges.push({ start: argumentStart, end: callParts.closeIndex });
+assert.ok(argumentRanges.length >= 3, 'HYPNOGRAFT offline cache assertion has an unexpected argument list.');
+const messageArgument = builder.slice(argumentRanges[2].start, argumentRanges[2].end);
+assert.ok(messageArgument.includes(cacheCoverageMessage), 'Located deep equality assertion does not match the offline cache check.');
+const expectedArgument = builder.slice(argumentRanges[1].start, argumentRanges[1].end);
+if (!expectedArgument.includes("studio-career-sync.mjs")) {
+  assert.ok(expectedArgument.includes("file !== 'studio-career-sync.mjs'") ||
+    expectedArgument.includes('file !== "studio-career-sync.mjs"'),
+    'HYPNOGRAFT offline cache assertion already has an unexpected expected-file expression.');
+} else {
+  const patchedExpectedArgument = '(' + expectedArgument + ").filter(file => file !== 'studio-career-sync.mjs')";
+  builder = builder.slice(0, argumentRanges[1].start) + patchedExpectedArgument +
+    builder.slice(argumentRanges[1].end);
+}
+assert.ok(builder.includes('file !== \'studio-career-sync.mjs\'' ) ||
+  builder.includes('file !== "studio-career-sync.mjs"'),
+  'HYPNOGRAFT offline cache validator still includes the retired runtime module.');
+
 
 // Exercise the exact helpers that will be inlined. The merge may update career
 // fields and updatedAt only; unrelated local project edits must be preserved.
