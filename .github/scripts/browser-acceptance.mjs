@@ -447,7 +447,7 @@ try {
     }
     for (const [category, expectedName] of [['play','PLAY'],['create','CREATE'],['listen','LISTEN'],['read','READ'],['work','WORK'],['experiment','EXPERIMENT']]) {
       await page.locator('.sidebar-categories [data-intent-category="' + category + '"]').click();
-      if (await page.locator('.sidebar-categories').isVisible() || await page.locator('#intent-search-results .intent-search-card').count() < 1) {
+      if (!(await page.locator('.sidebar-categories').isVisible()) || await page.locator('#intent-search-results .intent-search-card').count() < 1) {
         recordFailure(expectedName + ' must replace the category circles with matching app thumbnails.');
       }
       if (!(await page.locator('#featured-track').isVisible()) || !(await page.locator('.sidebar-categories').isVisible())) {
