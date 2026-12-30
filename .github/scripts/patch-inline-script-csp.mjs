@@ -180,48 +180,27 @@ function assertEffectiveScriptOrigins(policyText, origins, label) {
   }
 }
 
-// CURIOID_CSP_SCRIPT_SRC_ELEM_PRECEDENCE_SELFTEST_V1
-function runScriptElementOriginSelfTests() {
-  const trusted = 'https://static.cloudflareinsights.com';
-  const explicitPolicy = "default-src 'self'; script-src 'self' 'nonce-test'; script-src-elem 'self'";
-  const explicitResult = extendEffectiveScriptElementOrigins(explicitPolicy, [trusted], 'script-src-elem self-test');
-  const getSources = (policy, name) => {
-    const directive = policy.split(';').map(value => value.trim()).find(value => value.split(/\s+/, 1)[0].toLowerCase() === name);
-    return directive ? directive.split(/\s+/).slice(1) : [];
-  };
-  if (!getSources(explicitResult, 'script-src-elem').includes(trusted)) {
-    throw new Error('Effective script-src-elem did not receive the explicitly trusted telemetry origin.');
-  }
-  if (getSources(explicitResult, 'script-src').includes(trusted)) {
-    throw new Error('Trusted telemetry origin was unnecessarily added to script-src when script-src-elem overrides it.');
-  }
-  const fallbackPolicy = "default-src 'self'; script-src 'self'";
-  const fallbackResult = extendEffectiveScriptElementOrigins(fallbackPolicy, [trusted], 'script-src fallback self-test');
-  if (!getSources(fallbackResult, 'script-src').includes(trusted)) {
-    throw new Error('Trusted telemetry origin was not added to script-src when script-src-elem is absent.');
-  }
-  const closedPolicy = "default-src 'self'; script-src 'self'; script-src-elem 'none'";
-  const closedResult = extendEffectiveScriptElementOrigins(closedPolicy, [trusted], 'closed script-src-elem self-test');
-  const closedSources = getSources(closedResult, 'script-src-elem');
-  if (closedSources.includes("'none'") || !closedSources.includes(trusted) || closedSources.some(token => token !== trusted)) {
-    throw new Error('Explicitly trusted script-src-elem origin did not replace the closed directive with only the trusted origin.');
+// CURIOID_NO_CLOUDFLARE_RUM_CSP_SELFTEST_V1
+function runNoTelemetryCspSelfTest() {
+  const policies = [
+    "default-src 'self'; script-src 'self'; script-src-elem 'self'; connect-src 'self'",
+    "default-src 'self'; script-src 'self' 'nonce-test'; connect-src 'self'",
+  ];
+  for (const policy of policies) {
+    const scriptResult = extendEffectiveScriptElementOrigins(policy, trustedScriptOrigins, 'no-RUM script self-test');
+    const connectResult = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, 'same-origin connect self-test');
+    for (const forbidden of ['https://static.cloudflareinsights.com', 'https://cloudflareinsights.com']) {
+      if (scriptResult.includes(forbidden) || connectResult.includes(forbidden)) {
+        throw new Error('Retired Cloudflare Insights origin re-entered a CSP self-test policy: ' + forbidden);
+      }
+    }
+    if (!connectResult.split(';').map(value => value.trim()).some(value =>
+      value.startsWith('connect-src ') && value.split(/\s+/).includes("'self'"))) {
+      throw new Error('Same-origin connect permission was lost while removing telemetry origins.');
+    }
   }
 }
-runScriptElementOriginSelfTests();
-
-const sameOriginConnectTest = extendSourceDirective(
-  "default-src 'none'; connect-src https://cloudflareinsights.com",
-  "connect-src",
-  ["'self'"],
-  "connect-src same-origin self-test",
-);
-const sameOriginConnectSources = sameOriginConnectTest.split(";")
-  .map(value => value.trim())
-  .find(value => value.startsWith("connect-src "))
-  ?.split(/\s+/).slice(1) || [];
-if (!sameOriginConnectSources.includes("'self'")) {
-  throw new Error("The connect-src same-origin allowlist self-test failed.");
-}
+runNoTelemetryCspSelfTest();
 
 function ensureScriptHashes(policyText, hashTokens, label) {
   const hasScriptDirective = /(?:^|;)\s*script-src(?:-elem)?\s+/i.test(policyText);
@@ -487,8 +466,8 @@ function routePatternsWithCleanHtmlAliases(relativePath) {
 let totalMetaChanges = 0;
 let metaPoliciesUpdated = 0;
 let trustedMetaPolicies = 0;
-const trustedScriptOrigins = ['https://static.cloudflareinsights.com'];
-const trustedConnectOrigins = ["'self'", 'https://cloudflareinsights.com'];
+const trustedScriptOrigins = [];
+const trustedConnectOrigins = ["'self'"];
 const sourceHeaderLines = fs.readFileSync(headersPath, 'utf8').split(/\r?\n/);
 const sourceHeaderSections = parseHeaderSections(sourceHeaderLines);
 const sourceGlobalSection = sourceHeaderSections.find(section => section.pattern === '/*');
@@ -506,7 +485,6 @@ for (const [file, hashes] of fileHashes) {
   const relative = path.relative(dist, file).split(path.sep).join('/');
   const localHashes = [...hashes].filter(hash => !observedHashes.includes(hash));
   const metaTokens = [...new Set([...tokens, ...[...hashes].map(hash => "'" + hash + "'")])];
-  const includeInsights = relative !== 'doors98-v86-frame.html';
   const responsePoliciesForPage = routePatternsWithCleanHtmlAliases(relative)
     .map(route => effectiveEdgePolicyCsp(previousPolicy.rules, route, sourceGlobalCsp));
   const before = fs.readFileSync(file, 'utf8');
@@ -541,11 +519,6 @@ for (const [file, hashes] of fileHashes) {
           }
         }
       }
-      if (includeInsights) {
-        policy = extendEffectiveScriptElementOrigins(policy, trustedScriptOrigins, relative + ' meta CSP');
-        policy = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, relative + ' meta CSP');
-        trustedMetaPolicies += 1;
-      }
       policy = removeUnsafeInlineStyleSources(policy);
       return prefix + quote + encodeHtmlAttribute(policy, quote) + quote;
     });
@@ -562,8 +535,7 @@ for (const [file, hashes] of fileHashes) {
       if (!routeMetaPolicies.has(pattern)) routeMetaPolicies.set(pattern, []);
       routeMetaPolicies.get(pattern).push(...pageMetaPolicies);
       if (!routeHashes.has(pattern)) routeHashes.set(pattern, new Set());
-      if (includeInsights) routeInsights.set(pattern, true);
-      else if (!routeInsights.has(pattern)) routeInsights.set(pattern, false);
+      if (!routeInsights.has(pattern)) routeInsights.set(pattern, false);
     }
   }
 
@@ -611,8 +583,7 @@ for (const [file, hashes] of fileHashes) {
     for (const pattern of routePatternsWithCleanHtmlAliases(relative)) {
       if (!routeHashes.has(pattern)) routeHashes.set(pattern, new Set());
       for (const hash of localHashes) routeHashes.get(pattern).add(hash);
-      if (includeInsights) routeInsights.set(pattern, true);
-      else if (!routeInsights.has(pattern)) routeInsights.set(pattern, false);
+      if (!routeInsights.has(pattern)) routeInsights.set(pattern, false);
     }
   }
 }
@@ -699,6 +670,27 @@ for (const [pattern, hashes] of routeHashes) {
   }
   routeHeaderAdditions += updated.added;
   upsertHeaderCsp(headerLines, pattern, policy);
+}
+
+
+const retiredTelemetrySources = [
+  'https://static.cloudflareinsights.com',
+  'https://cloudflareinsights.com',
+  "'sha256-J6y3x5sLGOlW8cPRlboXoy1W18PRqJJThnvymemVq+Y='",
+];
+const finalHeadersText = headerLines.join('\n');
+for (const source of retiredTelemetrySources) {
+  if (finalHeadersText.includes(source)) {
+    throw new Error('Retired Cloudflare Insights source remains in final _headers CSP: ' + source);
+  }
+}
+for (const file of htmlFiles) {
+  const html = fs.readFileSync(file, 'utf8');
+  for (const source of retiredTelemetrySources) {
+    if (html.includes(source)) {
+      throw new Error(path.relative(dist, file) + ' retains retired Cloudflare Insights CSP source: ' + source);
+    }
+  }
 }
 
 fs.writeFileSync(headersPath, headerLines.join('\n'), 'utf8');
