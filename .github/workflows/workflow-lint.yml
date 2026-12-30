@@ -5,9 +5,11 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/**"
+      - ".github/scripts/build-curioid-pages.sh"
   pull_request:
     paths:
       - ".github/workflows/**"
+      - ".github/scripts/build-curioid-pages.sh"
   workflow_dispatch:
 
 permissions:
@@ -21,6 +23,22 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+
+      - name: Lint Cloudflare Pages build shell script
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          script=".github/scripts/build-curioid-pages.sh"
+          bash -n "$script"
+          definitions="$(grep -c '^run_logged() {' "$script")"
+          [[ "$definitions" == "1" ]] || { echo "::error::Expected exactly one streamed run_logged function; found $definitions."; exit 1; }
+          definition_line="$(grep -n '^run_logged() {' "$script" | cut -d: -f1)"
+          first_call_line="$(grep -n '^run_logged "' "$script" | head -n 1 | cut -d: -f1)"
+          [[ -n "$first_call_line" && "$definition_line" -lt "$first_call_line" ]] || { echo "::error::The streamed logger must be defined before its first use."; exit 1; }
+          grep -Fq 'PLAYWRIGHT_BROWSERS_PATH="$ROOT/.npm/ms-playwright"' "$script"
+          grep -Fq 'install_cached_chromium() {' "$script"
+          grep -Fq 'maximum 4 minutes each' "$script"
+          echo "Cloudflare Pages build script syntax, logger order, and persistent Playwright cache passed."
 
       - name: Lint every workflow with actionlint
         uses: docker://rhysd/actionlint:1.7.12
