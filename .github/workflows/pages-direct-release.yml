@@ -16,7 +16,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: curioid-pages-artifact-verification
+  group: curioid-pages-artifact-verification-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
