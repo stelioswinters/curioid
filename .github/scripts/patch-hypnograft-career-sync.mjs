@@ -145,11 +145,8 @@ assert.ok(argumentRanges.length >= 3, 'HYPNOGRAFT offline cache assertion has an
 const messageArgument = builder.slice(argumentRanges[2].start, argumentRanges[2].end);
 assert.ok(messageArgument.includes(cacheCoverageMessage), 'Located deep equality assertion does not match the offline cache check.');
 const expectedArgument = builder.slice(argumentRanges[1].start, argumentRanges[1].end);
-if (!expectedArgument.includes("studio-career-sync.mjs")) {
-  assert.ok(expectedArgument.includes("file !== 'studio-career-sync.mjs'") ||
-    expectedArgument.includes('file !== "studio-career-sync.mjs"'),
-    'HYPNOGRAFT offline cache assertion already has an unexpected expected-file expression.');
-} else {
+const retiredAssetFilter = /\.filter\s*\(\s*file\s*=>\s*file\s*!==\s*['"]studio-career-sync\.mjs['"]\s*\)/;
+if (!retiredAssetFilter.test(expectedArgument)) {
   const patchedExpectedArgument = '(' + expectedArgument + ").filter(file => file !== 'studio-career-sync.mjs')";
   builder = builder.slice(0, argumentRanges[1].start) + patchedExpectedArgument +
     builder.slice(argumentRanges[1].end);
