@@ -7,6 +7,7 @@ on:
       - ".github/workflows/**"
       - ".github/scripts/build-curioid-pages.sh"
       - ".github/scripts/refine-homepage-output.mjs"
+      - ".github/scripts/patch-inline-script-csp.mjs"
       - ".github/scripts/verify-site-control-panel-browser.mjs"
       - ".github/scripts/verify-live-app-style-csp.mjs"
       - ".github/scripts/live-app-style-csp-allowlist.json"
@@ -18,6 +19,7 @@ on:
       - ".github/scripts/build-curioid-pages.sh"
       - ".github/scripts/verify-site-control-panel-browser.mjs"
       - ".github/scripts/refine-homepage-output.mjs"
+      - ".github/scripts/patch-inline-script-csp.mjs"
   workflow_dispatch:
 
 permissions:
@@ -58,6 +60,20 @@ jobs:
           grep -Fq "https://cloudflareinsights.com" .github/scripts/refine-homepage-output.mjs
           grep -Fq "Generated response CSP must not introduce unsafe-inline." .github/scripts/refine-homepage-output.mjs
           echo "Homepage transform and least-privilege CSP cleanup parse and retain strict-CSP assertions."
+
+      - name: Check final CSP resealer and retired telemetry removal
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check .github/scripts/patch-inline-script-csp.mjs
+          grep -Fq 'const trustedScriptOrigins = [];' .github/scripts/patch-inline-script-csp.mjs
+          grep -Fq 'const trustedConnectOrigins =' .github/scripts/patch-inline-script-csp.mjs
+          grep -Fq 'Retired Cloudflare Insights source remains in final _headers CSP:' .github/scripts/patch-inline-script-csp.mjs
+          if grep -Fq 'const includeInsights' .github/scripts/patch-inline-script-csp.mjs; then
+            echo "::error::The final CSP resealer still has a broad Insights allowlist switch."
+            exit 1
+          fi
+          echo "Final CSP resealer excludes retired Cloudflare Insights, retains same-origin connect-src, and preserves exact-hash validation."
 
       - name: Check specialist-mode browser acceptance test syntax
         shell: bash
