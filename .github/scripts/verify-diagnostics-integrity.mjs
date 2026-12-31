@@ -144,7 +144,7 @@ for (const requiredEvidence of [
   'unique interaction(s) from',
   'Browser capability availability matrix (no permissions requested)',
   'Missing optional APIs are informational, not site failures.',
-  'GPU-adapter permissions requested.',
+  'GPU-adapter permission request was made.',
   'thresholds (good <=200 ms, poor >500 ms) are applied only after at least',
 ]) {
   if (!healthSource.includes(requiredEvidence)) {
