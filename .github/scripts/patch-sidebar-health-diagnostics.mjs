@@ -18,7 +18,7 @@ const marker = 'CURIOID_SIDEBAR_HEALTH_DIAGNOSTICS_V1';
 
 function removeOptionalCheck(label) {
   const pattern = new RegExp(
-    "      await run\\('" + label + "', \\(\\) => \\{[\\s\\S]*?\\n      \\}, '[^']+'\\);",
+    "\\bawait run\\('" + label + "',\\s*(?:async\\s*)?\\([^)]*\\)\\s*=>\\s*\\{[\\s\\S]*?\\n\\s*\\},\\s*'[^']+'\\);",
     'g'
   );
   const matches = [...health.matchAll(pattern)];
@@ -133,6 +133,11 @@ const checks = [
 
 health = health.replace(anchor, checks + anchor);
 
+for (const retiredLabel of ['Intent category coverage', 'Sidebar category destination coverage']) {
+  if (new RegExp("await run\\('" + retiredLabel + "'").test(health)) {
+    throw new Error('Retired single-sidebar diagnostic remains after replacement: ' + retiredLabel + '.');
+  }
+}
 if (!health.includes(marker) ||
     !health.includes('Sidebar collection category state and results synchronization') ||
     !health.includes('LISTEN category breadth') ||
