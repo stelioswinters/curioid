@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/scripts/production-session-audit.mjs'
       - '.github/scripts/live-app-entry-audit.mjs'
+      - '.github/workflows/production-session-diagnostics.yml'
   workflow_run:
     workflows:
       - Deploy CURIOID
@@ -30,7 +31,7 @@ concurrency:
 
 jobs:
   production-session:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event_name == 'workflow_run' }}
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event_name == 'workflow_run' }}
     name: Measure live production and run Health Check
     runs-on: ubuntu-latest
     timeout-minutes: 35
