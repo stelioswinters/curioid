@@ -1,5 +1,5 @@
 const SITE_PREFIX = "/curioid";
-const WORKER_SOURCE_FINGERPRINT = "15c928557c5a398baa8e13a300547892e00ae25cd6dce1a5a6a622faf5499719";
+const WORKER_SOURCE_FINGERPRINT = "ba9e7d993d795118bf73a059f068e85490f03d7859d001e8b431c9cb7b3b1230";
 // The Worker protects the primary custom-domain release, so read both its
 // marker and immutable policy from that same origin and path namespace.
 // Normal same-zone Worker global fetch reaches the configured origin; do not
@@ -264,8 +264,25 @@ async function loadReleaseIdentity(requestUrl) {
       throw error;
     }
     let release;
-    try { release = await response.json(); }
-    catch { const error = new Error("Production release marker JSON could not be parsed."); error.code = "release-marker-json-parse"; throw error; }
+    try { release = await response.clone().json(); }
+    catch (cause) {
+      // A malformed cached body must not poison every request in this isolate.
+      const recoveryUrl = new URL(releaseUrl);
+      recoveryUrl.searchParams.set("curioid-release-recovery", "v1");
+      try {
+        const recoveryResponse = await fetch(new Request(recoveryUrl.toString(), { method:"GET", headers:{ Accept:"application/json", "Cache-Control":"no-cache" } }), {
+          cf: { cacheTtl: 0, cacheEverything: true, cacheTtlByStatus: { "200-299": 0, "300-399": 0, "400-499": 0, "500-599": 0 } }
+        });
+        if (!recoveryResponse.ok) throw new Error("Recovery marker returned HTTP " + recoveryResponse.status);
+        release = await recoveryResponse.json();
+      } catch (recoveryCause) {
+        const error = new Error("Production release marker JSON could not be parsed and the uncached recovery request failed.");
+        error.code = "release-marker-json-parse";
+        error.retryable = true;
+        error.cause = recoveryCause || cause;
+        throw error;
+      }
+    }
     if (!release || typeof release !== "object" || Array.isArray(release)) {
       const error = new Error("Production release marker is not a JSON object."); error.code = "release-marker-json-shape"; throw error;
     }
@@ -311,6 +328,9 @@ async function loadPolicy(requestUrl, knownIdentity) {
   const promise = (async () => {
     // The full commit and exact final policy fingerprint form the immutable CDN key.
     const policyUrl = new URL(POLICY_PATH_PREFIX + revision + "-" + fingerprint + ".json", PRIMARY_SITE_ORIGIN);
+    // Keep the immutable commit/fingerprint path and isolate the cache key
+    // from any previously cached malformed response at the bare asset URL.
+    policyUrl.searchParams.set("curioid-policy-fingerprint", fingerprint);
     let policyResponse = null;
     let lastFetchError = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -334,8 +354,33 @@ async function loadPolicy(requestUrl, knownIdentity) {
       error.code = "edge-policy-http"; error.retryable = policyResponse.status === 429 || policyResponse.status >= 500;
       throw error;
     }
-    const policy = await policyResponse.json();
-    if (policy?.version !== 1 || !Array.isArray(policy.rules) || !policy.rules.length) throw new Error("Published edge policy has an unsupported schema.");
+    let policy;
+    try {
+      policy = await policyResponse.clone().json();
+    } catch (cause) {
+      // Retry the same immutable object with a distinct cache key if its first
+      // cached representation is malformed or truncated.
+      const recoveryUrl = new URL(policyUrl);
+      recoveryUrl.searchParams.set("curioid-policy-recovery", "v1");
+      try {
+        const recoveryResponse = await fetch(new Request(recoveryUrl.toString(), { method:"GET", headers:{ Accept:"application/json", "Cache-Control":"no-cache" } }), {
+          cf: { cacheTtl: 86_400, cacheEverything: true, cacheTtlByStatus: { "200-299": 86_400, "300-399": 0, "400-499": 0, "500-599": 0 } }
+        });
+        if (!recoveryResponse.ok) throw new Error("Immutable policy recovery returned HTTP " + recoveryResponse.status);
+        policy = await recoveryResponse.json();
+      } catch (recoveryCause) {
+        const error = new Error("Published edge policy JSON could not be parsed; the separate immutable cache-key recovery also failed.");
+        error.code = "edge-policy-json-parse";
+        error.retryable = true;
+        error.cause = recoveryCause || cause;
+        throw error;
+      }
+    }
+    if (policy?.version !== 1 || !Array.isArray(policy.rules) || !policy.rules.length) {
+      const error = new Error("Published edge policy has an unsupported schema.");
+      error.code = "edge-policy-schema";
+      throw error;
+    }
     if (typeof policy.fingerprint !== "string" || policy.fingerprint.toLowerCase() !== fingerprint) {
       const error = new Error("Published edge policy fingerprint does not match the release marker.");
       error.code = "edge-policy-fingerprint";
@@ -409,6 +454,7 @@ export default {
 
     let originResponse = null;
     let policyIdentity = null;
+    let failureStage = "origin-fetch";
     try {
       // For a Worker Route, fetch(request) reaches the configured origin server
       // directly. It does not recursively invoke this same-zone Route Worker.
@@ -419,6 +465,7 @@ export default {
         error.code = "origin-fetch";
         throw error;
       }
+      failureStage = "release-marker";
       policyIdentity = await loadReleaseIdentity(request.url);
       if (policyIdentity.stale === true) {
         // Never apply an older release CSP to a potentially newer document. If
@@ -432,6 +479,7 @@ export default {
         throw error;
       }
       let policy;
+      failureStage = "edge-policy-fetch";
       try {
         policy = await loadPolicy(request.url, policyIdentity);
       } catch (error) {
@@ -445,6 +493,7 @@ export default {
           cachedPolicyFingerprint === policyIdentity.fingerprint &&
           Date.now() < cachedPolicyStaleExpires
         ) {
+          failureStage = "verified-stale-policy-apply";
           const staleResponse = await applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), cachedPolicy, policyIdentity.revision, request, incoming.pathname);
           const headers = new Headers(staleResponse.headers);
           headers.set("X-CURIOID-Edge-Policy-Mode", "verified-stale-policy");
@@ -457,6 +506,7 @@ export default {
         }
         throw error;
       }
+      failureStage = "policy-apply";
       const appliedResponse = await applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyIdentity.revision, request, incoming.pathname);
       if (policyIdentity.stale === true) {
         const headers = new Headers(appliedResponse.headers);
@@ -466,7 +516,23 @@ export default {
       }
       return appliedResponse;
     } catch (error) {
-      const failureCode = edgeFailureCode(error);
+      const reportedCode = edgeFailureCode(error);
+      const failureCode = reportedCode === "edge-request-failed" ? "edge-" + failureStage : reportedCode;
+      const cause = error && error.cause;
+      console.error("CURIOID_EDGE_FAILURE", JSON.stringify({
+        stage: failureStage,
+        failureCode,
+        errorName: String(error && error.name || "Error").slice(0, 100),
+        errorMessage: String(error && error.message || error || "Unknown error").slice(0, 500),
+        causeName: String(cause && cause.name || "").slice(0, 100),
+        causeMessage: String(cause && cause.message || "").slice(0, 500),
+        path: incoming.pathname,
+        method: request.method,
+        ray: request.headers.get("cf-ray") || "",
+        originStatus: originResponse ? originResponse.status : null,
+        originContentType: originResponse ? originResponse.headers.get("content-type") || "" : "",
+        releaseRevision: policyIdentity && policyIdentity.revision || cachedReleaseIdentity && cachedReleaseIdentity.revision || ""
+      }));
       // The Pages origin also serves the release's _headers policy. If the
       // metadata subrequest is temporarily unavailable, keep the site online
       // only when this exact origin response already carries every required
@@ -484,6 +550,8 @@ export default {
           "X-CURIOID-Edge-Policy": "unavailable",
           "X-CURIOID-Edge-Policy-Mode": "unavailable",
           "X-CURIOID-Edge-Failure": failureCode,
+          "X-CURIOID-Edge-Failure-Stage": failureStage,
+          "X-CURIOID-Edge-Worker-Error": String(error && error.name || "Error").slice(0, 100),
           "X-CURIOID-Worker-Source-Fingerprint": WORKER_SOURCE_FINGERPRINT,
         },
       });
