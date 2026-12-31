@@ -462,8 +462,9 @@ try {
           (scrollAfterCategory - scrollBeforeCategory) + 'px).');
       }
       const anchorModeDuringResults = await page.locator('.app-shell').evaluate(element => getComputedStyle(element).overflowAnchor);
-      if (anchorModeDuringResults !== 'none') {
-        recordFailure(expectedName + ' results did not disable native scroll anchoring while active.');
+      const rootAnchorModeDuringResults = await page.locator('html').evaluate(element => getComputedStyle(element).overflowAnchor);
+      if (anchorModeDuringResults !== 'none' || rootAnchorModeDuringResults !== 'none') {
+        recordFailure(expectedName + ' results did not disable native scroll anchoring on both the app shell and document scroll root.');
       }
       if (!(await page.locator('.sidebar-categories').isVisible()) || await page.locator('#intent-search-results .intent-search-card').count() < 1) {
         recordFailure(expectedName + ' must replace the category circles with matching app thumbnails.');
