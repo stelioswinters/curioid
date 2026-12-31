@@ -156,8 +156,11 @@ const renderStart = refinement.indexOf('function renderIntentSearch()', showStar
 assert.ok(returnStart >= 0 && showStart > returnStart && renderStart > showStart,
   'Intent result renderer boundaries were not found.');
 const resultFunctions = `const curioidIntentRoot=document.documentElement;
+const curioidIntentBody=document.body;
 function setDiscoveryRootScrollAnchoring(active){
-  curioidIntentRoot.classList.toggle('curioid-intent-results-scroll-guard',Boolean(active));
+  const guard=Boolean(active);
+  curioidIntentRoot.classList.toggle('curioid-intent-results-scroll-guard',guard);
+  curioidIntentBody?.classList.toggle('curioid-intent-results-scroll-guard',guard);
 }
 function returnToIntentCategories(){
   if(!intentGrid||!intentResults)return;
@@ -315,6 +318,8 @@ css += `
 @keyframes curioid-logo-eye-blink{0%,90%,100%{clip-path:inset(0)}91%,93%{clip-path:inset(49.2% 0)}94%{clip-path:inset(0)}}
 @media(prefers-reduced-motion:reduce){.sidebar-brand>img{animation:none!important;clip-path:inset(0)!important}}
 html.curioid-reduced-motion .sidebar-brand>img{animation:none!important;clip-path:inset(0)!important}
+/* Disable native anchoring on both document roots while discovery results reflow. */
+body.curioid-intent-results-scroll-guard{overflow-anchor:none!important}
 /* Single-sidebar intent navigation and accessible result states. */
 .sidebar-categories{gap:4px}
 .sidebar-categories .sidebar-category-button{width:100%;min-width:0;min-height:39px;display:flex;align-items:center;gap:10px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--ink-muted);text-align:left;font:650 12px/1.35 system-ui,sans-serif;cursor:pointer;transition:background .16s,color .16s}
