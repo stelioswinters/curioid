@@ -121,14 +121,14 @@ if (!health.includes(marker)) {
   ].join('\n');
   health = block(health, cardStart, cardEnd, cardinality, 'manifest cardinality block');
 
-  // Default-cache, two-attempt helper for all ordinary Health Check asset probes.
+  // No-store, bounded two-attempt helper for all ordinary Health Check asset probes.
   const assetFetch = [
     '  const fetchDiagnosticAsset = async input => {',
     '    if (curioidEdgeCircuitOpen()) throw curioidEdgeCircuitError();',
     '    let lastError = null;',
     '    for (let attempt = 0; attempt < 2; attempt++) {',
     '      try {',
-    "        const response = await fetch(input, { cache:'default', credentials:'same-origin', redirect:'follow', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });",
+    "        const response = await fetch(input, { cache:'no-store', credentials:'same-origin', redirect:'follow', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });",
     '        if (curioidObserveEdgeUnavailable(response)) return response;',
     '        if ((response.status === 408 || response.status === 429 || response.status >= 500) && attempt < 1) { try { await response.body?.cancel(); } catch { } await sleep(350); continue; }',
     '        return response;',
@@ -169,7 +169,7 @@ if (!health.includes(marker)) {
   const thumbStart = '} catch (error) { result.error = safeError(error); }\n          try {\n            const thumbPath';
   const thumbStartNew = '} catch (error) { result.error = safeError(error); }\n          if (curioidEdgeCircuitOpen()) { result.edgeUnavailable=true; result.error=result.error || curioidEdgeCircuitDetail(); return result; }\n          try {\n            const thumbPath';
   health = once(health, thumbStart, thumbStartNew, 'skip thumbnail after route circuit');
-  const thumbFetch = "                result.thumbResponse = await fetch(thumbUrl, { method: 'GET', cache: attempt ? 'reload' : 'default', credentials: 'same-origin', redirect: 'follow', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });";
+  const thumbFetch = "                result.thumbResponse = await fetch(thumbUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin', redirect: 'follow', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });";
   health = once(health, thumbFetch,
     thumbFetch + "\n                if (curioidObserveEdgeUnavailable(result.thumbResponse)) { result.edgeUnavailable=true; result.thumbError=curioidEdgeCircuitDetail(); try { await result.thumbResponse.body?.cancel(); } catch { } result.thumbResponse=null; return result; }",
     'thumbnail Worker 503 detection');
@@ -201,7 +201,7 @@ if (!health.includes(marker)) {
     "        if (!edge?.open) return { ok:true, detail:'No shared Cloudflare edge-policy unavailability response was observed. Catalogue probes stayed within the bounded request budget.' };",
     "        return { ok:false, warning:false, detail:'Cloudflare edge Worker returned HTTP ' + (edge.status || 503) + ' with failure code ' + (edge.failureCode || 'edge-policy-unavailable') + '. The route and thumbnail matrix stopped after the first shared failure; remaining assets were inconclusive and no repeated requests were sent.' };",
     "      }, 'Network and release');",
-    "      await run('Production delivery verification gate', () => {",
+    "      await run('Browser-session delivery evidence gate', () => {",
     '        const audit = window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY;',
     '        const expected = Math.max(0, Number(audit?.expected) || 0);',
     '        const routes = Math.max(0, Number(audit?.routeResponsesOk) || 0);',
@@ -214,15 +214,15 @@ if (!health.includes(marker)) {
     '        const thumbnailFailures = Math.max(0, Number(audit?.thumbnailFailures) || 0);',
     '        const failureRecords = Array.isArray(audit?.failures) ? audit.failures.length : 0;',
     '        const inconclusiveRecords = Array.isArray(audit?.inconclusive) ? audit.inconclusive.length : 0;',
-    '        const complete = Boolean(audit) && expected > 0 && routes === expected && html === expected && titles === expected && thumbnails === expected && routeInconclusive === 0 && thumbnailInconclusive === 0 && routeFailures === 0 && thumbnailFailures === 0 && failureRecords === 0 && inconclusiveRecords === 0 && !curioidEdgeCircuitOpen();',
-    "        const detail = 'Expected ' + expected + ' app routes. Verified route responses=' + routes + ', HTML shells=' + html + ', page titles=' + titles + ', and valid thumbnails=' + thumbnails + '. Inconclusive routes=' + routeInconclusive + ', inconclusive thumbnails=' + thumbnailInconclusive + ', confirmed route failures=' + routeFailures + ', confirmed thumbnail failures=' + thumbnailFailures + '. Missing or incomplete evidence is a production failure, not a pass.';",
-    '        return { ok:complete, warning:false, detail };',
+    '        const serviceWorkerControlled = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);\n        const browserEvidenceComplete = Boolean(audit) && expected > 0 && routes === expected && html === expected && titles === expected && thumbnails === expected && routeInconclusive === 0 && thumbnailInconclusive === 0 && routeFailures === 0 && thumbnailFailures === 0 && failureRecords === 0 && inconclusiveRecords === 0 && !curioidEdgeCircuitOpen();\n        const complete = browserEvidenceComplete && !serviceWorkerControlled;\n        const serviceWorkerOnlyWarning = browserEvidenceComplete && serviceWorkerControlled;',
+    "        const detail = 'Expected ' + expected + ' app routes. Browser-visible route responses=' + routes + ', HTML shells=' + html + ', page titles=' + titles + ', and thumbnails=' + thumbnails + '. Inconclusive routes=' + routeInconclusive + ', inconclusive thumbnails=' + thumbnailInconclusive + ', confirmed route failures=' + routeFailures + ', confirmed thumbnail failures=' + thumbnailFailures + '. Service worker controls this tab=' + (serviceWorkerControlled ? 'yes' : 'no') + '. When controlled, these browser results are not independent origin-delivery proof; the network-only production audit is authoritative.';",
+    '        return { ok:complete, warning:serviceWorkerOnlyWarning, detail };',
     "      }, 'Production readiness');",
     ''
   ].join('\n');
   health = once(health, '      window.__CURIOID_HEALTH_V2_UI_AUDIT_COMPLETE = true;', edgeRow + '      window.__CURIOID_HEALTH_V2_UI_AUDIT_COMPLETE = true;', 'shared edge summary row');
 
-  // Deep checks share the same circuit and use default-cache requests only.
+  // Deep checks share the same circuit and bypass the browser HTTP cache.
   const deepStart = '      const curioidDeepFetch = async (input, attempts = 3, timeoutMs = 7000) => {';
   const deepEnd = '      let curioidDeepCatalogue = null;';
   const deepFetch = [
@@ -233,7 +233,7 @@ if (!health.includes(marker)) {
     '          const controller = new AbortController();',
     '          const timer = window.setTimeout(() => controller.abort(), timeoutMs);',
     '          try {',
-    "            const response = await fetch(input, { cache:'default', credentials:'same-origin', redirect:'follow', signal:controller.signal });",
+    "            const response = await fetch(input, { cache:'no-store', credentials:'same-origin', redirect:'follow', signal:controller.signal });",
     '            if (curioidObserveEdgeUnavailable(response)) return { response, attempts:attempt + 1, error:null, edgeUnavailable:true };',
     '            if (response.ok || (response.status < 500 && response.status !== 429) || attempt === 1) return { response, attempts:attempt + 1, error:null };',
     "            lastError = new Error('HTTP ' + response.status);",
