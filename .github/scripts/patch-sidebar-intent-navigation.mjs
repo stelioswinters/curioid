@@ -29,26 +29,21 @@ const intentCards = discovery[0].match(intentCardPattern) || [];
 assert.equal(intentCards.length, 6, 'The source discovery section must have exactly six verified intent cards.');
 
 const categories = [
-  { id: 'games', label: 'GAMES', icon: '▣', tone: 'play' },
-  { id: 'digital-art', label: 'DIGITAL ART', icon: '✺', tone: 'make' },
-  { id: 'audio-music', label: 'AUDIO &amp; MUSIC', icon: '〰', tone: 'listen' },
-  { id: 'web-experiments', label: 'WEB EXPERIMENTS', icon: '◉', tone: 'explore' },
-  { id: 'stories', label: 'STORIES', icon: '◈', tone: 'stories' },
-  { id: 'creative-workspaces', label: 'CREATIVE WORKSPACES', icon: '⌘', tone: 'build' },
+  { id: 'games', label: 'GAMES', intent: 'play', icon: '▣', tone: 'play' },
+  { id: 'digital-art', label: 'DIGITAL ART', intent: 'create', icon: '✺', tone: 'make' },
+  { id: 'audio-music', label: 'AUDIO &amp; MUSIC', intent: 'listen', icon: '〰', tone: 'listen' },
+  { id: 'web-experiments', label: 'WEB EXPERIMENTS', intent: 'experiment', icon: '◉', tone: 'explore' },
+  { id: 'stories', label: 'STORIES', intent: 'read', icon: '◈', tone: 'stories' },
+  { id: 'creative-workspaces', label: 'CREATIVE WORKSPACES', intent: 'work', icon: '⌘', tone: 'build' },
 ];
-const catalogueTags = html.match(/<[^>]*\bdata-experience-card\b[^>]*>/gi) || [];
-const normalizeCategory = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const countByCategory = new Map(categories.map(item => {
-  const aliases = item.id === 'audio-music' ? ['audio-music', 'listen'] : [item.id];
-  const count = catalogueTags.filter(tag => {
-    const category = tag.match(/\bdata-category=["']([^"']+)["']/i)?.[1] || '';
-    return aliases.includes(normalizeCategory(category));
-  }).length;
-  return [item.id, String(count).padStart(2, '0')];
+  const sourceCard = intentCards.find(card =>
+    card.match(/\bdata-intent-category=["']([^"']+)["']/i)?.[1] === item.intent
+  );
+  const sourceCount = Number(sourceCard?.match(/<b\b[^>]*\bclass=["'][^"']*\bintent-card-count\b[^"']*["'][^>]*>\s*(\d{1,2})\s*<\/b>/i)?.[1] || 0);
+  assert.ok(sourceCount > 0, 'Missing verified catalogue count for ' + item.label);
+  return [item.id, String(sourceCount).padStart(2, '0')];
 }));
-for (const item of categories) {
-  assert.ok(Number(countByCategory.get(item.id)) > 0, 'No catalogue entries found for ' + item.label);
-}
 const sidebarNav = '<nav class="sidebar-categories" aria-label="Browse collections">' +
   categories.map(item =>
     '<button type="button" class="sidebar-category-button" data-collection-category="' + item.id +
@@ -111,10 +106,10 @@ const countEndMarker = '\n});';
 const countEnd = refinement.indexOf(countEndMarker, countStart);
 assert.ok(countStart >= 0 && countEnd > countStart, 'Original intent count updater was not found.');
 const collectionCountUpdater = [
+  'const collectionIntentById={games:"play","digital-art":"create","audio-music":"listen","web-experiments":"experiment",stories:"read","creative-workspaces":"work"};',
   'intentButtons.forEach(button=>{',
-  "  const category=button.dataset.collectionCategory;",
-  "  const aliases=category==='audio-music'?['audio-music','listen']:[category];",
-  "  const count=catalogueCards.filter(card=>aliases.includes(String(card.dataset.category||'').toLowerCase().replace(/[^a-z0-9]+/g,'-'))).length;",
+  '  const intent=collectionIntentById[button.dataset.collectionCategory];',
+  "  const count=catalogueCards.filter(card=>(card.dataset.intentCategories||'').split(/\\s+/).includes(intent)).length;",
   "  const countElement=button.querySelector('.sidebar-category-count');",
   "  if(countElement)countElement.textContent=String(count).padStart(2,'0');",
   '});',
@@ -192,9 +187,10 @@ const collectionRuntime = [
   "  stories:'STORIES',",
   "  'creative-workspaces':'CREATIVE WORKSPACES'",
   '};',
+  'const collectionIntentById={games:"play","digital-art":"create","audio-music":"listen","web-experiments":"experiment",stories:"read","creative-workspaces":"work"};',
   'function renderIntentCategory(category){',
-  "  const aliases=category==='audio-music'?['audio-music','listen']:[category];",
-  "  const matches=catalogueCards.filter(card=>aliases.includes(String(card.dataset.category||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')));",
+  '  const intent=collectionIntentById[category];',
+  "  const matches=catalogueCards.filter(card=>intent&&(card.dataset.intentCategories||'').split(/\\s+/).includes(intent));",
   "  showIntentResults(collectionLabels[category]||'COLLECTION',matches,category);",
   '}',
   "intentGrid?.addEventListener('click',event=>{",

@@ -455,7 +455,7 @@ try {
     }
     for (const [category, expectedName] of [['games','GAMES'],['digital-art','DIGITAL ART'],['audio-music','AUDIO & MUSIC'],['web-experiments','WEB EXPERIMENTS'],['stories','STORIES'],['creative-workspaces','CREATIVE WORKSPACES']]) {
       const scrollBeforeCategory = await page.evaluate(() => window.scrollY);
-      await page.locator('.sidebar-categories [data-collection-category="' + category + '"]').click();
+      await page.locator('.sidebar-categories [data-collection-category="' + category + '"]').evaluate(button => button.click());
       const scrollAfterCategory = await page.evaluate(() => window.scrollY);
       if (Math.abs(scrollAfterCategory - scrollBeforeCategory) > 2) {
         recordFailure(expectedName + ' selection unexpectedly changed the page scroll position.');

@@ -39,6 +39,7 @@ for (const label of [
   'Sidebar intent state and results synchronization',
   'Sidebar collection category coverage',
   'Sidebar collection category state and results synchronization',
+  'LISTEN category breadth',
   'Interactive target size candidates',
 ]) removeOptionalCheck(label);
 health = health.replace('/* ' + marker + ' */', '');
@@ -83,6 +84,14 @@ const checks = [
   "        const ok = Boolean(nav && search instanceof HTMLInputElement && search.getAttribute('autocomplete') === 'off' && search.getAttribute('aria-controls') === 'intent-search-results' && results && results.id === search.getAttribute('aria-controls') && buttons.length === 6 && ids.every((id,index) => id === expected[index]));",
   "        return { ok, warning: !ok, detail: buttons.length + ' real collection button(s); search=' + Boolean(search) + '; autocomplete=' + (search?.getAttribute('autocomplete') || 'missing') + '; shared results host=' + Boolean(results) + '; collection order=' + ok + '. Category selection filters the main results panel and does not trigger programmatic scrolling.' };",
   "      }, 'Navigation');",
+  "      await run('LISTEN category breadth', () => {
+        const expected = ['frequency-garden','resonance','stratum-v','dark-looper','echonoise-os','throat-lab','pendulum-choir'];
+        const cards = [...document.querySelectorAll('[data-experience-card][data-experience-id]')];
+        const ids = [...new Set(cards.filter(card => (card.dataset.intentCategories || '').split(/\\s+/).includes('listen')).map(card => card.dataset.experienceId))];
+        const missing = expected.filter(id => !ids.includes(id));
+        const ok = ids.length === expected.length && missing.length === 0;
+        return { ok, warning: !ok, detail: 'LISTEN exposes ' + ids.length + ' unique experience(s); expected ' + expected.length + '; missing=' + (missing.join(', ') || 'none') + '. Membership is read from the canonical intent taxonomy.' };
+      }, 'Catalogue');
   "      await run('Sidebar collection category state and results synchronization', () => {",
   "        const nav = document.querySelector('.sidebar-categories');",
   "        const buttons = [...(nav?.querySelectorAll('.sidebar-category-button[data-collection-category]') || [])];",
