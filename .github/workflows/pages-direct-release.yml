@@ -60,6 +60,9 @@ jobs:
           node --check .github/fast-patch/enhance-performance-diagnostics.mjs
           node --check .github/scripts/apply-live-overrides.mjs
           node --check .github/scripts/verify-live-pages-deployment.mjs
+          node --check .github/edge-worker/worker.js
+          node --check .github/scripts/verify-live-worker-source.mjs
+          node .github/scripts/verify-live-worker-source.mjs .github/edge-worker/worker.js --source-only
 
       - name: Store the verified root-output artifact
         uses: actions/upload-artifact@v7
