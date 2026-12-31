@@ -349,4 +349,4 @@ fs.writeFileSync(htmlPath, html, 'utf8');
 fs.writeFileSync(refinementPath, refinement, 'utf8');
 fs.writeFileSync(homepagePath, homepage, 'utf8');
 fs.writeFileSync(cssPath, css, 'utf8');
-console.log('Single discovery results surface verified: six sidebar filters plus six main-page intent shortcuts.');
+console.log('Single discovery surface verified: six sidebar intents; six main-page intent cards are also visible and clickable.');
