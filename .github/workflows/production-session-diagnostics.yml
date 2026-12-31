@@ -28,10 +28,10 @@ permissions:
   contents: read
 
 concurrency:
-  # Diagnostics are read-only and must not cancel a running all-app audit
-  # merely because a deployment-completion event arrives while it is running.
-  # Keep one shared group and queue the newest pending run instead.
-  group: curioid-production-session-diagnostics
+  # Isolate each exact production commit so an audit waiting on a skipped or superseded
+  # release cannot block diagnostics for the current deployment. Push and deploy-completion
+  # events for the same commit remain serialized without cancelling an active audit.
+  group: curioid-production-session-diagnostics-${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
