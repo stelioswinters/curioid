@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'CURIOID.zip'
+      - '.github/release-version.txt'
       - '.github/scripts/**'
       - '.github/fast-patch/**'
       - '.github/workflows/pages-direct-release.yml'

@@ -9,6 +9,7 @@ on:
       - '.github/scripts/live-app-entry-audit.mjs'
       - '.github/scripts/enhance-health-check.mjs'
       - '.github/scripts/verify-live-pages-deployment.mjs'
+      - '.github/release-version.txt'
       - '.github/scripts/patch-sidebar-intent-navigation.mjs'
       - '.github/scripts/patch-service-worker-cache.mjs'
       - '.github/scripts/homepage-assets/homepage-refinement.css'
