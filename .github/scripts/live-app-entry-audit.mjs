@@ -1422,7 +1422,7 @@ const axeIncompleteByRule=[...axeIncompleteByRuleMap.values()].map(function(row)
 const performanceFor=function(item){return item.performance?.afterInteraction||item.entry?.performance||{};};
 const loafAttributionFor=function(item){return performanceFor(item).longFrameAttribution||{};};
 const auditOrigin = new URL(baseUrl);
-const firstPartyBlockingLoafApps = results.map(function (item) {
+const firstPartyLoafApps = results.map(function (item) {
   const performance = performanceFor(item);
   const attribution = loafAttributionFor(item);
   const examples = (Array.isArray(performance.worstFrames) ? performance.worstFrames : [])
@@ -1432,10 +1432,10 @@ const firstPartyBlockingLoafApps = results.map(function (item) {
         if (!rawSource) return false;
         try {
           const parsed = new URL(rawSource, auditOrigin);
-          return parsed.origin === auditOrigin.origin && parsed.pathname.startsWith(auditOrigin.pathname);
+          return parsed.origin === auditOrigin.origin && parsed.pathname.startsWith('/curioid/');
         } catch { return false; }
       });
-      if (Number(frame.blockingMs || 0) < 50 || !scripts.length) return null;
+      if (!scripts.length) return null;
       return {
         durationMs: Math.round(Number(frame.durationMs) || 0),
         blockingMs: Math.round(Number(frame.blockingMs) || 0),
@@ -1448,17 +1448,40 @@ const firstPartyBlockingLoafApps = results.map(function (item) {
           };
         })
       };
-    }).filter(Boolean).sort(function (a, b) { return b.blockingMs - a.blockingMs; });
+    }).filter(Boolean).sort(function (a, b) {
+      return b.durationMs - a.durationMs || b.blockingMs - a.blockingMs;
+    });
+  const firstPartyFrameCount = Number(attribution.firstParty || 0);
+  if (!firstPartyFrameCount) return null;
   const blockingFrameCount = Number(attribution.blockingFirstParty || 0);
-  if (!blockingFrameCount) return null;
   return {
     app: item.id || item.app?.id || 'unknown',
     title: item.title || item.id || 'Unknown app',
+    firstPartyFrameCount: firstPartyFrameCount,
     blockingFrameCount: blockingFrameCount,
-    maxObservedBlockingMs: examples.length ? examples[0].blockingMs : null,
-    examples: examples.slice(0, 3)
+    maxObservedFrameDurationMs: examples.length ? examples[0].durationMs : null,
+    maxObservedBlockingMs: examples.length
+      ? Math.max.apply(null, examples.map(function (frame) { return frame.blockingMs; }))
+      : null,
+    examples: examples.slice(0, 4)
   };
 }).filter(Boolean).sort(function (a, b) {
+  return (b.maxObservedFrameDurationMs || 0) - (a.maxObservedFrameDurationMs || 0);
+});
+const firstPartyBlockingLoafApps = firstPartyLoafApps.filter(function (app) {
+  return app.blockingFrameCount > 0;
+}).map(function (app) {
+  const blockingExamples = app.examples.filter(function (frame) { return frame.blockingMs >= 50; });
+  return {
+    app: app.app,
+    title: app.title,
+    blockingFrameCount: app.blockingFrameCount,
+    maxObservedBlockingMs: blockingExamples.length
+      ? Math.max.apply(null, blockingExamples.map(function (frame) { return frame.blockingMs; }))
+      : app.maxObservedBlockingMs,
+    examples: blockingExamples.slice(0, 3)
+  };
+}).sort(function (a, b) {
   return (b.maxObservedBlockingMs || 0) - (a.maxObservedBlockingMs || 0);
 });
 const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedCatalogueApps: catalogueCount, catalogueAppsTested: catalogueCount,
