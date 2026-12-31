@@ -155,7 +155,7 @@ jobs:
           grep -Fq 'artifact_name: github-pages-rollback' "$deploy"
           # shellcheck disable=SC2016
           grep -Fq 'baseline_inconclusive=true' "$deploy"
-          grep -Fq 'echo "inconclusive=true" >> "$GITHUB_OUTPUT"' "$deploy"
+          grep -Fq "echo \"inconclusive=true\" >> \"\$GITHUB_OUTPUT\"" "$deploy"
           grep -Fq "error code:[[:space:]]*1027" "$deploy"
           # shellcheck disable=SC2016
           grep -Fq -- '--retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 120' "$deploy"

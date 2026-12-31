@@ -707,14 +707,12 @@ jobs:
           body_file="$(mktemp)"
           trap 'rm -f "$header_file" "$body_file"' EXIT
           browser_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-          baseline_inconclusive=false
           status="$(curl --location --silent --show-error --connect-timeout 10 --max-time 35 --retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 120 \
             -A "$browser_ua" -H 'Accept: text/html,application/xhtml+xml,*/*' -H 'Accept-Language: en-US,en;q=0.9' \
             -H 'Sec-Fetch-Dest: document' -H 'Sec-Fetch-Mode: navigate' -H 'Sec-Fetch-Site: none' \
             --dump-header "$header_file" --output "$body_file" --write-out '%{http_code}' \
             'https://stelioswinters.com/curioid/' || true)"
           if [[ "$status" == "429" ]] && grep -Eiq 'error code:[[:space:]]*1027' "$body_file"; then
-            baseline_inconclusive=true
             echo "inconclusive=true" >> "$GITHUB_OUTPUT"
             ray="$(awk 'BEGIN { IGNORECASE=1 } /^cf-ray:/ { sub(/\r$/, ""); sub(/^[^:]+:[[:space:]]*/, ""); value=$0 } END { print value }' "$header_file")"
             echo "::warning::GitHub-hosted runner was rate-limited by the existing Cloudflare edge (HTTP 429 / error 1027; cf-ray=${ray:-missing}). This is an edge-probe limitation, not evidence of an unhealthy page or changed Worker. The candidate's generated CSP, route, accessibility and browser checks passed; the release marker and immutable policy will be verified from the Pages origin after publication."
