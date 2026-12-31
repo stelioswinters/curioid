@@ -39,39 +39,53 @@ if (source.includes(marker) && !source.includes(newBranch)) throw new Error('Ver
 source = source.replace(cacheNamePattern, "const CACHE_NAME = '" + cacheName + "';");
 
 const cacheAssetMarker = 'CURIOID_PRECACHE_UNKNOWN_LENGTH_SAFE_V1';
-if (!source.includes(cacheAssetMarker)) {
-  const startToken = 'async function cacheSafeAsset(cache, asset) {';
-  const endToken = 'function isProtectedCacheEntry(request) {';
-  const start = source.indexOf(startToken);
-  const end = source.indexOf(endToken, start);
-  if (start < 0 || end < 0 || source.indexOf(startToken, start + 1) >= 0) {
-    throw new Error('Could not isolate the unique shell asset cache helper.');
-  }
-  const safeHelper = [
-    'async function cacheSafeAsset(cache, asset) {',
-    '  // ' + cacheAssetMarker + ': validate decoded bytes instead of trusting an optional Content-Length header.',
-    '  const url = new URL(asset, self.location.origin);',
-    "  const request = new Request(url.href, { cache: 'no-store' });",
-    '  const response = await fetch(request);',
-    "  if (!response || !response.ok || response.type !== 'basic') {",
-    "    throw new Error('Shell asset response is not a same-origin success: ' + url.pathname + ' (' + (response?.status || 'no response') + ').');",
-    '  }',
-    "  const policy = String(response.headers.get('Cache-Control') || '').toLowerCase();",
-    "  if (/(?:^|,)\\s*(?:private|no-store)\\b/.test(policy) || String(response.headers.get('Vary') || '').trim() === '*') {",
-    "    throw new Error('Shell asset response is prohibited from safe caching: ' + url.pathname);",
-    '  }',
-    '  const bodyBytes = await response.clone().arrayBuffer();',
-    '  if (!bodyBytes.byteLength || bodyBytes.byteLength > MAX_CACHE_RESPONSE_BYTES) {',
-    "    throw new Error('Shell asset body is empty or exceeds the cache size limit: ' + url.pathname + ' (' + bodyBytes.byteLength + ' bytes).');",
-    '  }',
-    '  await cache.put(request, response.clone());',
-    '}',
-    '',
-  ].join('\n');
-  source = source.slice(0, start) + safeHelper + source.slice(end);
+const cacheRetryMarker = 'CURIOID_PRECACHE_RETRY_BACKOFF_V2';
+const startToken = 'async function cacheSafeAsset(cache, asset) {';
+const endToken = 'function isProtectedCacheEntry(request) {';
+const start = source.indexOf(startToken);
+const end = source.indexOf(endToken, start);
+if (start < 0 || end < 0 || source.indexOf(startToken, start + 1) >= 0) {
+  throw new Error('Could not isolate the unique shell asset cache helper.');
 }
-if (!source.includes(cacheAssetMarker) || !source.includes(cacheName) || source.includes(oldBranch)) {
-  throw new Error('Service worker release and offline-cache verification failed.');
+const safeHelper = [
+  'async function cacheSafeAsset(cache, asset) {',
+  '  // ' + cacheAssetMarker + ': validate decoded bytes instead of trusting an optional Content-Length header.',
+  '  // ' + cacheRetryMarker + ': retry transient origin/edge failures before the new worker install can fail.',
+  '  const url = new URL(asset, self.location.origin);',
+  "  const cacheRequest = new Request(url.href, { cache: 'no-store' });",
+  '  let response = null;',
+  '  let lastError = null;',
+  '  for (let attempt = 0; attempt < 3; attempt += 1) {',
+  "    try { response = await fetch(new Request(url.href, { cache: 'no-store', signal: AbortSignal.timeout(8000) })); lastError = null; }",
+  '    catch (error) { lastError = error; response = null; }',
+  '    const retryable = !response || response.status === 429 || response.status >= 500;',
+  '    if (retryable && attempt < 2) {',
+  '      try { await response?.body?.cancel(); } catch { }',
+  '      await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));',
+  '      response = null;',
+  '      continue;',
+  '    }',
+  '    if (!response || !response.ok || response.type !== "basic") {',
+  '      throw lastError || new Error("Shell asset response is not a same-origin success: " + url.pathname + " (" + (response?.status || "no response") + ").");',
+  '    }',
+  '    break;',
+  '  }',
+  '  if (!response?.ok) throw lastError || new Error("Shell asset fetch failed after retries: " + url.pathname);',
+  "  const policy = String(response.headers.get('Cache-Control') || '').toLowerCase();",
+  "  if (/(?:^|,)\\s*(?:private|no-store)\\b/.test(policy) || String(response.headers.get('Vary') || '').trim() === '*') {",
+  '    throw new Error("Shell asset response is prohibited from safe caching: " + url.pathname);',
+  '  }',
+  '  const bodyBytes = await response.clone().arrayBuffer();',
+  '  if (!bodyBytes.byteLength || bodyBytes.byteLength > MAX_CACHE_RESPONSE_BYTES) {',
+  '    throw new Error("Shell asset body is empty or exceeds the cache size limit: " + url.pathname + " (" + bodyBytes.byteLength + " bytes).");',
+  '  }',
+  '  await cache.put(cacheRequest, response.clone());',
+  '}',
+  ''
+].join('\n');
+source = source.slice(0, start) + safeHelper + source.slice(end);
+if (!source.includes(cacheAssetMarker) || !source.includes(cacheRetryMarker) || !source.includes(cacheName) || source.includes(oldBranch)) {
+  throw new Error('Service worker release and retry-backed offline-cache verification failed.');
 }
 
 const scopeMatch = source.match(/^const SCOPE_PATH = (["'])([^"']+)\1;$/m);
@@ -121,6 +135,40 @@ if (!shellMatch[1].includes(shellMarker)) {
 // The browser checks for a new worker on launch, on tab focus/return, when the
 // network comes back, and periodically while visible. updateViaCache:none
 // prevents a stale HTTP-cached worker script from masking a deployed release.
+const requiredShellMarker = 'CURIOID_REQUIRED_SHELL_ASSETS_V1';
+if (!source.includes(requiredShellMarker)) {
+  const shellStart = source.indexOf('const SHELL_ASSETS = [');
+  const shellEnd = source.indexOf('];', shellStart);
+  if (shellStart < 0 || shellEnd < 0) throw new Error('Could not locate the worker shell asset list.');
+  const requiredShell = [
+    '// ' + requiredShellMarker + ': keep the homepage and automatic release updater required; optional icons/styles cannot strand an update.',
+    'const REQUIRED_SHELL_ASSETS = new Set([',
+    '  SCOPE_PATH,',
+    "  SCOPE_PATH + 'homepage.js',",
+    "  SHELL_ASSETS.find(asset => asset.includes('release-update.js?v=')),",
+    '].filter(Boolean));',
+    ''
+  ].join('\n');
+  source = source.slice(0, shellEnd + 2) + '\n' + requiredShell + source.slice(shellEnd + 2);
+}
+
+const installPrecacheMarker = 'CURIOID_RETRYABLE_SHELL_PRECACHE_V1';
+if (!source.includes(installPrecacheMarker)) {
+  const oldInstall = '    for (const asset of SHELL_ASSETS) await cacheSafeAsset(cache, asset);';
+  const newInstall = [
+    '    // ' + installPrecacheMarker + ': transient optional asset failures must not strand the whole release update.',
+    '    for (const asset of SHELL_ASSETS) {',
+    '      try {',
+    '        await cacheSafeAsset(cache, asset);',
+    '      } catch (error) {',
+    '        if (REQUIRED_SHELL_ASSETS.has(asset)) throw error;',
+    '      }',
+    '    }'
+  ].join('\n');
+  if (source.split(oldInstall).length - 1 !== 1) throw new Error('Expected exactly one worker shell install loop.');
+  source = source.replace(oldInstall, newInstall);
+}
+
 const updaterSource = [
   '/* CURIOID_AUTOMATIC_RELEASE_UPDATES_V1 */',
   '(() => {',
@@ -313,5 +361,17 @@ if (!updaterSource.includes('updateViaCache:') || !updaterSource.includes("updat
     !updaterSource.includes('registration.update()') || !updaterSource.includes('navigator.serviceWorker')) {
   throw new Error('Automatic release polling is missing a required update-check safeguard.');
 }
+const requiredWorkerMarkers = [
+  'CURIOID_PRECACHE_UNKNOWN_LENGTH_SAFE_V1',
+  'CURIOID_PRECACHE_RETRY_BACKOFF_V2',
+  'CURIOID_REQUIRED_SHELL_ASSETS_V1',
+  'CURIOID_RETRYABLE_SHELL_PRECACHE_V1',
+];
+const missingWorkerMarkers = requiredWorkerMarkers.filter(marker => !source.includes(marker));
+if (missingWorkerMarkers.length) throw new Error('Service-worker install resilience markers are missing: ' + missingWorkerMarkers.join(', '));
+if (!source.includes('AbortSignal.timeout(8000)') || !source.includes('attempt < 3') || !source.includes('REQUIRED_SHELL_ASSETS.has(asset)')) {
+  throw new Error('Service-worker bounded precache retries or required/optional asset classification are incomplete.');
+}
+
 fs.writeFileSync(workerPath, source, 'utf8');
 console.log('Service worker release ' + version + ' verified: network-first unversioned scripts, complete shell cache, automatic skipWaiting activation, old CURIOID-only cache cleanup, and update checks on ' + updaterPages + ' site/app pages.');

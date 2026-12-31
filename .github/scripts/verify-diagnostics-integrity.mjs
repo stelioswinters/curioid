@@ -243,6 +243,9 @@ if (!headerProbe.includes("method: 'GET'")
   throw new Error('Health Check must inspect security headers using a same-origin GET without a Range request or canonical URL.');
 }
 if (!workerSource.includes('CURIOID_CACHE_FIRST_STATIC_V1')) throw new Error('Service worker does not contain the tested cache-first static asset strategy.');
+if (!workerSource.includes('CURIOID_PRECACHE_RETRY_BACKOFF_V2') || !workerSource.includes('CURIOID_RETRYABLE_SHELL_PRECACHE_V1')) throw new Error('Service worker shell installation has no bounded retry and optional-asset recovery policy.');
+if (!workerSource.includes('CURIOID_REQUIRED_SHELL_ASSETS_V1') || !workerSource.includes('REQUIRED_SHELL_ASSETS.has(asset)')) throw new Error('Service worker does not protect the required offline shell while allowing optional assets to fail safely.');
+if (!workerSource.includes('AbortSignal.timeout(8000)') || !workerSource.includes('attempt < 3')) throw new Error('Service worker shell fetches are missing bounded timeouts or three-attempt retries.');
 if (!workerSource.includes('CURIOID_NETWORK_FIRST_UNVERSIONED_SCRIPTS_V1')
   || !workerSource.includes('function isCacheFirstRequest(request, url)')
   || workerSource.includes('if (CACHE_FIRST_DESTINATIONS.has(request.destination)) {')) {
