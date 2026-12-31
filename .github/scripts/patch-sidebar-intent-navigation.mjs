@@ -121,13 +121,9 @@ const showStart = refinement.indexOf('function showIntentResults(', returnStart)
 const renderStart = refinement.indexOf('function renderIntentSearch()', showStart);
 assert.ok(returnStart >= 0 && showStart > returnStart && renderStart > showStart,
   'Intent result renderer boundaries were not found.');
-const resultFunctions = `const discoveryRoot=document.documentElement;
-const originalDiscoveryRootAnchor=discoveryRoot.style.getPropertyValue('overflow-anchor');
-const originalDiscoveryRootAnchorPriority=discoveryRoot.style.getPropertyPriority('overflow-anchor');
+const resultFunctions = `const curioidIntentRoot=document.documentElement;
 function setDiscoveryRootScrollAnchoring(active){
-  if(active){discoveryRoot.style.setProperty('overflow-anchor','none');return;}
-  if(originalDiscoveryRootAnchor)discoveryRoot.style.setProperty('overflow-anchor',originalDiscoveryRootAnchor,originalDiscoveryRootAnchorPriority);
-  else discoveryRoot.style.removeProperty('overflow-anchor');
+  curioidIntentRoot.classList.toggle('curioid-intent-results-scroll-guard',Boolean(active));
 }
 function returnToIntentCategories(){
   if(!intentGrid||!intentResults)return;
@@ -266,6 +262,7 @@ css += `
 #discover{scroll-margin-top:82px}
 #discover .intent-search-results{min-width:0}
 .app-shell.is-intent-results{overflow-anchor:none}
+.curioid-intent-results-scroll-guard{overflow-anchor:none}
 #discover .intent-results-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 #discover .intent-search-card{min-width:0}
 @media(max-width:900px){#discover .intent-results-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
