@@ -129,6 +129,8 @@ for (const requiredEvidence of [
   'const scriptEntries = entries.filter(item => item.initiatorType === \'script\')',
   'CURIOID_HEALTH_RESOURCE_DUPLICATE_EXEMPTIONS_V1',
   'Catalogue identity and route uniqueness',
+  'distinct hosted workspace route variants',
+  'Workspace IDs are part of route identity',
   'Origin storage headroom and quota estimate',
   'Interactive target size candidates - WCAG 2.2 exception-aware',
   'exception/review candidates',
