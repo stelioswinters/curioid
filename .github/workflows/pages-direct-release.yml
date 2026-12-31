@@ -22,7 +22,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: curioid-pages-artifact-verification-${{ github.ref }}
+  # A slow or superseded artifact build must not block QA for the exact current commit.
+  group: curioid-pages-artifact-verification-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
