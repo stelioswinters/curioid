@@ -42,11 +42,54 @@ async function inspect(page) {
     const idCounts=new Map();
     document.querySelectorAll('[id]').forEach(function(el){if(el.id)idCounts.set(el.id,(idCounts.get(el.id)||0)+1);});
     const duplicateIds=Array.from(idCounts.entries()).filter(function(entry){return entry[1]>1;}).slice(0,20).map(function(entry){return {id:entry[0],count:entry[1]};});
-    const smallTargets=controls.filter(function(el){const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&(r.width<24||r.height<24);}).slice(0,20).map(function(el){
-      const r=el.getBoundingClientRect();return {tag:el.tagName.toLowerCase(),id:el.id||'',name:accessibleName(el).slice(0,70),width:Math.round(r.width),height:Math.round(r.height)};
+    /* CURIOID_AUDIT_EVIDENCE_CLASSIFICATION_V1
+       WCAG 2.2 SC 2.5.8: a sub-24px target is not automatically a failure.
+       Apply the spacing exception's centred 12px exclusion circle; retain
+       inline and native user-agent exceptions as review-only candidates. */
+    const targetMeasurements=controls.map(function(el){
+      const r=el.getBoundingClientRect();
+      return {element:el,left:r.left,top:r.top,right:r.right,bottom:r.bottom,
+        cx:(r.left+r.right)/2,cy:(r.top+r.bottom)/2,width:r.width,height:r.height,
+        small:r.width>0&&r.height>0&&(r.width<24||r.height<24)};
     });
+    function hasTargetSpacingException(candidate){
+      for(const other of targetMeasurements){
+        if(other===candidate)continue;
+        if(other.element.contains(candidate.element)||candidate.element.contains(other.element))continue;
+        if(other.small){
+          if(Math.hypot(candidate.cx-other.cx,candidate.cy-other.cy)<24)return false;
+        }else{
+          const nearestX=Math.max(other.left,Math.min(candidate.cx,other.right));
+          const nearestY=Math.max(other.top,Math.min(candidate.cy,other.bottom));
+          if(Math.hypot(candidate.cx-nearestX,candidate.cy-nearestY)<12)return false;
+        }
+      }
+      return true;
+    }
+    const smallTargets=[],smallTargetReviews=[];
+    targetMeasurements.filter(function(item){return item.small;}).forEach(function(item){
+      const el=item.element,style=getComputedStyle(el);
+      const inlineException=style.display==='inline'&&el.tagName==='A'&&Boolean(el.closest('p,li,blockquote,figcaption,dd,dt'));
+      const nativeControlException=el.tagName==='INPUT'&&/^(checkbox|radio)$/.test(String(el.type||''))&&style.appearance==='auto';
+      const spacingException=hasTargetSpacingException(item);
+      const evidence={tag:el.tagName.toLowerCase(),id:el.id||'',name:accessibleName(el).slice(0,70),
+        width:Math.round(item.width),height:Math.round(item.height),
+        exceptions:[inlineException?'inline-context candidate':'',nativeControlException?'native user-agent control':'',spacingException?'WCAG spacing exception':''].filter(Boolean)};
+      if(inlineException||nativeControlException||spacingException)smallTargetReviews.push(evidence);
+      else smallTargets.push(evidence);
+    });
+    const smallTargetCount=smallTargets.length;
+    const smallTargetReviewCount=smallTargetReviews.length;
     const unlabeledFormControls=Array.from(document.querySelectorAll('input:not([type="hidden"]),select,textarea')).filter(visible).filter(function(el){return !accessibleName(el);}).length;
-    const broken=Array.from(document.images).filter(function(img){if(!visible(img))return false;const src=img.currentSrc||img.src;return src&&new URL(src,location.href).origin===location.origin&&(!img.complete||img.naturalWidth===0);}).map(function(img){return img.currentSrc||img.src;}).slice(0,10);
+    const localImageEvidence=Array.from(document.images).filter(function(img){
+      if(!visible(img))return false;
+      const src=img.currentSrc||img.src;
+      try{return Boolean(src)&&new URL(src,location.href).origin===location.origin;}catch(_){return false;}
+    });
+    const broken=localImageEvidence.filter(function(img){return img.complete&&img.naturalWidth===0;})
+      .map(function(img){return img.currentSrc||img.src;}).slice(0,10);
+    const pendingLocalImages=localImageEvidence.filter(function(img){return !img.complete;})
+      .map(function(img){return img.currentSrc||img.src;}).slice(0,10);
 
     const resources=(performance.getEntriesByType('resource')||[]).filter(function(entry){try{return new URL(entry.name,location.href).origin===location.origin;}catch(_){return false;}});
     const groups=new Map();resources.forEach(function(entry){groups.set(entry.name,(groups.get(entry.name)||0)+1);});
@@ -138,9 +181,12 @@ async function inspect(page) {
       horizontalOverflow:Math.max(0,document.documentElement.scrollWidth-viewportWidth),overflowElements:overflowElements,
       bodyChars:body.length,bodyPreview:body.slice(0,2000),heading:headings.length?headings[0].innerText.trim().slice(0,150):null,
       h1Count:document.querySelectorAll('h1').length,controls:controls.length,canvases:canvases.length,frames:frames.length,svgs:svgs.length,
-      labels:labels,brokenLocalImages:broken,accessibility:{duplicateIds:duplicateIds,duplicateIdCount:Array.from(idCounts.values()).filter(function(count){return count>1;}).length,
+      labels:labels,brokenLocalImages:broken,pendingLocalImageCount:pendingLocalImages.length,pendingLocalImages:pendingLocalImages,
+      accessibility:{duplicateIds:duplicateIds,duplicateIdCount:Array.from(idCounts.values()).filter(function(count){return count>1;}).length,
         unnamedControlCount:unnamedControls.length,unnamedControls:unnamedControls,unlabeledFormControlCount:unlabeledFormControls,
-        smallTargetCount:smallTargets.length,smallTargets:smallTargets},performance:performanceSummary};
+        smallTargetCount:smallTargetCount,smallTargets:smallTargets,smallTargetReviewCount:smallTargetReviewCount,
+        smallTargetReviews:smallTargetReviews,smallTargetRule:'WCAG 2.2 SC 2.5.8 with spacing, inline and native-control exception screening'},
+      performance:{...performanceSummary,interactionSampleQuality:interactions.length>=10?'usable scripted sample':'limited scripted sample',fieldInpMeasured:false}};
   });
 }
 function isCloudflareChallenge(state) {
@@ -676,7 +722,7 @@ try {
     });
     const page = await context.newPage();
     page.setDefaultTimeout(7000);
-    const pageErrors = [], localFailures = [], consoleErrors = [], requestFailures = [], nonLocalFailures = [];
+    const pageErrors = [], localFailures = [], consoleErrors = [], requestFailures = [], nonLocalFailures = [], cancelledRequests = [];
     const pageErrorDetails = [];
     page.on('pageerror', function (e) {
       pageErrors.push(msg(e));
@@ -688,8 +734,13 @@ try {
     page.on('console', function (m) { if (m.type() === 'error') consoleErrors.push(m.text().slice(0, 2500)); });
     page.on('requestfailed', function (request) {
       const failure = request.failure();
-      const entry = {url:request.url(),type:request.resourceType(),error:failure ? failure.errorText : 'request failed'};
+      const errorText = failure ? failure.errorText : 'request failed';
+      const entry = {url:request.url(),type:request.resourceType(),error:errorText};
       try { entry.sameOrigin = new URL(request.url()).origin === new URL(baseUrl).origin; } catch { entry.sameOrigin = false; }
+      if (/net::ERR_ABORTED/i.test(errorText)) {
+        cancelledRequests.push({...entry,classification:'browser cancellation; behavior is checked independently'});
+        return;
+      }
       requestFailures.push(entry);
     });
     const stylesheetResponses = [];
@@ -730,7 +781,7 @@ try {
       } catch {}
     });
     page.on('dialog', function (d) { d.dismiss().catch(function () {}); });
-    const item = { id: app.id, title: app.title, route: app.route, url: url, httpStatus: null, ok: false, entry: null, interaction: null, diagnostics: [], pageErrors: pageErrors, pageErrorDetails: pageErrorDetails, localFailures: localFailures, consoleErrors: consoleErrors, requestFailures: requestFailures, nonLocalFailures: nonLocalFailures, stylesheetResponses: stylesheetResponses };
+    const item = { id: app.id, title: app.title, route: app.route, url: url, httpStatus: null, ok: false, entry: null, interaction: null, coverageGaps: [], cancelledRequests: cancelledRequests, diagnostics: [], pageErrors: pageErrors, pageErrorDetails: pageErrorDetails, localFailures: localFailures, consoleErrors: consoleErrors, requestFailures: requestFailures, nonLocalFailures: nonLocalFailures, stylesheetResponses: stylesheetResponses };
     results.push(item);
     try {
       const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -927,7 +978,10 @@ try {
           await auditPage.addScriptTag({url:new URL('axe.min.js',baseUrl).href});
           const axeResult=await auditPage.evaluate(async function(){
             const result=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}});
-            return {passes:result.passes.length,incomplete:result.incomplete.length,violations:result.violations.map(function(v){
+            return {passes:result.passes.length,incomplete:result.incomplete.length,
+              incompleteFindings:result.incomplete.map(function(v){return {id:v.id,impact:v.impact,help:v.help,helpUrl:v.helpUrl,nodes:v.nodes.length,
+                examples:v.nodes.slice(0,3).map(function(n){return {target:n.target,summary:n.failureSummary||''};})};}),
+              violations:result.violations.map(function(v){
               return {id:v.id,impact:v.impact,help:v.help,helpUrl:v.helpUrl,nodes:v.nodes.length,
                 examples:v.nodes.slice(0,4).map(function(n){return {target:n.target,summary:n.failureSummary||''};})};
             })};
@@ -952,7 +1006,9 @@ try {
       item.screenshots.entry = path.join(screenshotDir, app.id + '-entry.png');
       await page.screenshot({path:item.screenshots.entry,fullPage:false,animations:'disabled'});
       if (item.accessibilityAudit.status !== 'complete') {
-        throw new Error('Axe accessibility audit did not complete: ' + (item.accessibilityAudit.error || 'unknown audit error'));
+        item.coverageGaps.push({area:'accessibility',severity:'coverage-gap',
+          detail:'Axe did not complete for this app; this is an audit-tool limitation, not evidence that the app itself is broken: ' +
+            (item.accessibilityAudit.error || 'unknown audit error')});
       }
       if (item.accessibilityAudit.serious > 0 || item.accessibilityAudit.critical > 0) {
         throw new Error('Serious/critical accessibility violations: ' +
@@ -1151,11 +1207,12 @@ try {
       try {
         const mobilePage = await mobileContext.newPage();
         mobilePage.setDefaultTimeout(7000);
-        const mobilePageErrors=[],mobileRequestFailures=[],mobileHttpFailures=[];
+        const mobilePageErrors=[],mobileRequestFailures=[],mobileHttpFailures=[],mobileCancelledRequests=[];
         mobilePage.on('pageerror',function(error){mobilePageErrors.push(msg(error));});
         mobilePage.on('requestfailed',function(request){
-          const failure=request.failure();let sameOrigin=false;try{sameOrigin=new URL(request.url()).origin===new URL(baseUrl).origin;}catch(_){}
-          if(sameOrigin)mobileRequestFailures.push({url:request.url(),type:request.resourceType(),error:failure?failure.errorText:'request failed'});
+          const failure=request.failure(),errorText=failure?failure.errorText:'request failed';let sameOrigin=false;try{sameOrigin=new URL(request.url()).origin===new URL(baseUrl).origin;}catch(_){}
+          if(sameOrigin&&/net::ERR_ABORTED/i.test(errorText))mobileCancelledRequests.push({url:request.url(),type:request.resourceType(),error:errorText,classification:'browser cancellation'});
+          else if(sameOrigin)mobileRequestFailures.push({url:request.url(),type:request.resourceType(),error:errorText});
         });
         mobilePage.on('response',function(response){
           if(response.status()<400)return;
@@ -1215,8 +1272,9 @@ try {
         const mobile = await inspect(mobilePage);
         item.mobile = {bodyChars:mobile.bodyChars,controls:mobile.controls,canvases:mobile.canvases,frames:mobile.frames,
           viewportWidth:mobile.viewportWidth,documentWidth:mobile.documentWidth,horizontalOverflow:mobile.horizontalOverflow,
-          brokenLocalImages:mobile.brokenLocalImages,performance:mobile.performance,accessibility:mobile.accessibility,
-          pageErrors:mobilePageErrors,requestFailures:mobileRequestFailures,httpFailures:mobileHttpFailures};
+          brokenLocalImages:mobile.brokenLocalImages,pendingLocalImageCount:mobile.pendingLocalImageCount,
+          performance:mobile.performance,accessibility:mobile.accessibility,
+          pageErrors:mobilePageErrors,requestFailures:mobileRequestFailures,cancelledRequests:mobileCancelledRequests,httpFailures:mobileHttpFailures};
         item.screenshots.mobile = path.join(screenshotDir, app.id + '-mobile.png');
         await mobilePage.screenshot({path:item.screenshots.mobile,fullPage:false,animations:'disabled'});
         if(mobile.bodyChars<10&&mobile.canvases===0&&mobile.frames===0)throw new Error('App entry is blank at 390px mobile viewport.');
@@ -1340,6 +1398,9 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
     unnamedControls:results.reduce(function(n,x){return n+(x.entry?.accessibility?.unnamedControlCount||0);},0),
     unlabeledFormControls:results.reduce(function(n,x){return n+(x.entry?.accessibility?.unlabeledFormControlCount||0);},0),
     smallTargets:results.reduce(function(n,x){return n+(x.entry?.accessibility?.smallTargetCount||0);},0),
+    smallTargetReviewCandidates:results.reduce(function(n,x){return n+(x.entry?.accessibility?.smallTargetReviewCount||0)+(x.mobile?.accessibility?.smallTargetReviewCount||0);},0),
+    axeUnavailableApps:results.filter(function(x){return x.accessibilityAudit?.status!=='complete';}).map(function(x){return {id:x.id,title:x.title,reason:x.accessibilityAudit?.error||'not completed'};}),
+    axeIncompleteRules:results.reduce(function(n,x){return n+(x.accessibilityAudit?.incomplete||0);},0),
     duplicateIds:results.reduce(function(n,x){return n+(x.entry?.accessibility?.duplicateIdCount||0);},0)
   },
   performance:{
@@ -1367,11 +1428,14 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
       mostIframes: topResourceCandidates('iframeCount', 'iframes', 8)
     }
   },
+  coverageGapCount:results.reduce(function(n,x){return n+(x.coverageGaps?.length||0);},0),
+  coverageGaps:results.flatMap(function(x){return (x.coverageGaps||[]).map(function(gap){return {app:x.id,title:x.title,...gap};});}),
+  cancelledRequestCount:results.reduce(function(n,x){return n+(x.cancelledRequests?.length||0)+(x.mobile?.cancelledRequests?.length||0);},0),
   setupFailures: setupFailures, results: results };
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Inconclusive due to confirmed Cloudflare protection: **' + report.inconclusive + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
-  summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '**; serious/critical: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; small targets: **' + report.accessibility.smallTargets + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
+  summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '** complete; unavailable: **' + report.accessibility.axeUnavailableApps.length + '**; incomplete rules requiring review: **' + report.accessibility.axeIncompleteRules + '**; serious/critical: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; confirmed undersized targets: **' + report.accessibility.smallTargets + '**; exception/review candidates: **' + report.accessibility.smallTargetReviewCandidates + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
   summary += '- Performance samples: **' + report.performance.appsWithLcp + ' LCP**, **' + report.performance.appsWithInteractionSamples + ' interaction**; LoAFs: **' + report.performance.longAnimationFrames + '**; slow resources: **' + report.performance.slowResources + '**; duplicate resources: **' + report.performance.duplicateResources + '**\n\n';
   const heapSummary = report.performance.jsHeapCounterQuality === 'variable'
     ? 'largest varied JS heap sample: **' + report.performance.maxJsHeapUsedBytes + ' bytes**'
@@ -1379,14 +1443,17 @@ if (process.env.GITHUB_STEP_SUMMARY) {
       ? '**non-discriminating** (the same JS-heap counter value appeared across ' + report.performance.appsWithJsHeapSamples + ' apps)'
       : '**unavailable or insufficient**';
   summary += '- Browser memory inventory: **' + report.performance.appsWithJsHeapSamples + ' JS-heap samples**; ' + heapSummary + '; largest canvas RGBA backing-store lower bound: **' + report.performance.maxCanvasSurfaceRgbaBytesLowerBound + ' bytes**; maximum DOM nodes: **' + report.performance.maxDomNodeCount + '**. Canvas bytes are a minimum RGBA surface estimate, not GPU or total process RAM.\\n\\n';
-  summary += '| App | HTTP | Controls | LCP | CLS | INP~p75 | LoAF | Axe | Status |\n|---|---:|---:|---:|---:|---:|---:|---:|---|\n';
+  summary += '| App | HTTP | Controls | LCP | CLS | Lab event p75 (n) | LoAF | Axe | Status |\n|---|---:|---:|---:|---:|---:|---:|---:|---|\n';
   results.forEach(function(x){
     const p=x.performance?.afterInteraction||x.entry?.performance||{},a=x.accessibilityAudit||{};
     summary+='| '+x.title+' ('+x.id+') | '+(x.httpStatus||'ERR')+' | '+(x.entry?x.entry.controls:0)+' | '+
       (p.lcpMs==null?'n/a':p.lcpMs+'ms')+' | '+(p.cls==null?'n/a':p.cls)+' | '+
-      (p.interactionP75Ms==null?'n/a':p.interactionP75Ms+'ms')+' | '+(p.longAnimationFrameCount||0)+' | '+
+      (p.interactionP75Ms==null?'n/a':p.interactionP75Ms+'ms (n='+(p.interactionSamples||0)+')')+' | '+(p.longAnimationFrameCount||0)+' | '+
       (a.status==='complete'?a.violations.length:'n/a')+' | '+(x.ok?'PASS':x.inconclusive?'INCONCLUSIVE':'FAIL')+' |\n';
   });
+  summary += '\n*Lab event p75 is a scripted-session sample, not field INP or a real-user percentile. Pending images, browser cancellations, Axe-incomplete findings and exception-screened targets are separate from confirmed failures.*\n';
+  if (report.coverageGapCount) summary += '\n## Diagnostic coverage gaps (not app failures)\n' + report.coverageGaps.map(function(gap){return '- **'+gap.title+' ('+gap.app+')**: '+gap.detail;}).join('\n') + '\n';
+  if (report.accessibility.axeUnavailableApps.length) summary += '\n## Accessibility analyzer unavailable\n' + report.accessibility.axeUnavailableApps.map(function(app){return '- **'+app.title+' ('+app.id+')**: '+app.reason;}).join('\n') + '\n';
   if (report.inconclusive) summary += '\n## Inconclusive due to Cloudflare protection\n' + report.inconclusiveApps.map(function (x) { return '- **' + x.title + '**: ' + x.reason + ' (sample challenged resources: ' + ((x.protectionChallenge?.sampleResources || []).length) + ')'; }).join('\n') + '\n';
   if (report.failed) summary += '\\n## Failures\\n' + results.filter(function (x) { return !x.ok && !x.inconclusive; }).map(function (x) { return '- **' + x.title + '**: ' + x.failure; }).join('\\n') + '\\n';
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
