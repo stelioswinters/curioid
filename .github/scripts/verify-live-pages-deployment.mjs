@@ -44,7 +44,7 @@ const edgeSecurityHeaders = [
   ['X-Frame-Options', value => /^(?:DENY|SAMEORIGIN)$/i.test(value)],
   ['Referrer-Policy', value => value.toLowerCase() === 'strict-origin-when-cross-origin'],
   ['Permissions-Policy', value => value.length > 0],
-  ['Content-Security-Policy', value => /frame-ancestors\\s+'self'/i.test(value) && !/style-src(?:-elem|-attr)?[^;]*'unsafe-inline'/i.test(value)],
+  ['Content-Security-Policy', value => /frame-ancestors\s+'self'/i.test(value) && !/style-src(?:-elem|-attr)?[^;]*'unsafe-inline'/i.test(value)],
 ];
 for (const [name, validate] of edgeSecurityHeaders) {
   const value = homeResponse.headers.get(name) || '';

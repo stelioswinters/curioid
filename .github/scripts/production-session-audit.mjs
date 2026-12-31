@@ -813,7 +813,7 @@ async function installPerformanceObservers(page) {
 }
 
 async function collectMetrics(page, response, label, route, viewport, loadType) {
-  const metrics = await page.evaluate(() => {
+  const metrics = await page.evaluate((auditRoute) => {
     const nav = performance.getEntriesByType('navigation')[0];
     const roundMetric = value => Number.isFinite(value) ? Math.round(value * 10) / 10 : null;
     const paints = Object.fromEntries(performance.getEntriesByType('paint').map(entry => [
@@ -883,8 +883,37 @@ async function collectMetrics(page, response, label, route, viewport, loadType) 
       domNodes: document.getElementsByTagName('*').length,
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: document.documentElement.clientWidth,
+      homepageLayout: auditRoute === '/' ? (() => {
+        const featuredTrack = document.getElementById('featured-track');
+        const featuredSection = featuredTrack?.closest('section') || null;
+        const intentSection = document.querySelector('.main-intent-section');
+        const featuredBottom = featuredSection ? featuredSection.getBoundingClientRect().bottom + scrollY : null;
+        const intentTop = intentSection ? intentSection.getBoundingClientRect().top + scrollY : null;
+        const brand = document.querySelector('.topbar-identity');
+        const brandRect = brand?.getBoundingClientRect();
+        const brandStyle = brand ? getComputedStyle(brand) : null;
+        const intentCards = document.querySelectorAll('.main-intent-grid [data-main-intent="true"]').length;
+        const mobile = document.documentElement.clientWidth <= 850;
+        const mobileBrandVisible = !mobile || Boolean(
+          brand && brandRect && brandStyle &&
+          brandStyle.display !== 'none' &&
+          brandStyle.visibility !== 'hidden' &&
+          Number.parseFloat(brandStyle.opacity || '1') > 0 &&
+          brandRect.width >= 24 && brandRect.height >= 20
+        );
+        return {
+          featuredTrackFound: Boolean(featuredTrack),
+          featuredSectionFound: Boolean(featuredSection),
+          intentSectionFound: Boolean(intentSection),
+          intentAfterFeatured: Number.isFinite(featuredBottom) && Number.isFinite(intentTop) && intentTop >= featuredBottom - 2,
+          intentCardCount: intentCards,
+          horizontalOverflowPx: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+          mobileBrandVisible,
+          mobileBrandRect: mobile && brandRect ? { width: Math.round(brandRect.width), height: Math.round(brandRect.height) } : null,
+        };
+      })() : null,
     };
-  });
+  }, route);
   const inlineScriptEvidence = await page.locator('script:not([src])').evaluateAll(nodes =>
     nodes.map((node, index) => {
       const type = (node.getAttribute('type') || '').trim().toLowerCase().split(';', 1)[0].trim();
@@ -1714,6 +1743,17 @@ const lines = [
   '| Route/session | Load | TTFB ms | FCP ms | LCP ms | CLS | Same-origin transfer bytes | Long tasks |',
   '|---|---|---:|---:|---:|---:|---:|---:|',
   ...metricRows,
+  '',
+  '## Homepage layout verification',
+  '',
+  ...report.samples.filter(sample => sample.label.startsWith('homepage-')).flatMap(sample => {
+    const layout = sample.metrics?.homepageLayout;
+    if (!layout) return ['- **' + sample.label + '**: homepage layout evidence unavailable.'];
+    return [
+      '- **' + sample.label + '**: FEATURED before INTENT=' + (layout.intentAfterFeatured ? 'yes' : 'no') +
+        '; intent cards=' + layout.intentCardCount + '/6; horizontal overflow=' + layout.horizontalOverflowPx + 'px; mobile brand visible=' + (layout.mobileBrandVisible ? 'yes' : 'no') + '.',
+    ];
+  }),
   '',
   '## Homepage discovery interaction coverage',
   '',
