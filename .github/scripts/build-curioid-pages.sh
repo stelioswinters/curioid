@@ -225,6 +225,10 @@ node --check ../../.github/scripts/apply-interaction-fixes.mjs
 run_logged "Reapply Basic/Expert and dismissal fixes after all QOL output transforms" node ../../.github/scripts/apply-interaction-fixes.mjs dist
 node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
 run_logged "Reapply idempotent diagnostics after all content mutations" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
+node --check "$ROOT/.github/scripts/patch-sidebar-health-diagnostics.mjs"
+run_logged "Remove retired sidebar diagnostics after final transforms" node "$ROOT/.github/scripts/patch-sidebar-health-diagnostics.mjs" dist
+node --check "$ROOT/.github/scripts/fix-health-check-catalogue-identity.mjs"
+run_logged "Refresh final Health Check integrity after sidebar cleanup" node "$ROOT/.github/scripts/fix-health-check-catalogue-identity.mjs" dist
 node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
 run_logged "Re-seal Stillwater CSP after final output cleanup" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
 node --check ../../.github/scripts/patch-built-release-labels.mjs
