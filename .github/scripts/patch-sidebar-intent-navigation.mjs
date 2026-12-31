@@ -121,8 +121,17 @@ const showStart = refinement.indexOf('function showIntentResults(', returnStart)
 const renderStart = refinement.indexOf('function renderIntentSearch()', showStart);
 assert.ok(returnStart >= 0 && showStart > returnStart && renderStart > showStart,
   'Intent result renderer boundaries were not found.');
-const resultFunctions = `function returnToIntentCategories(){
+const resultFunctions = \`const discoveryRoot=document.documentElement;
+const originalDiscoveryRootAnchor=discoveryRoot.style.getPropertyValue('overflow-anchor');
+const originalDiscoveryRootAnchorPriority=discoveryRoot.style.getPropertyPriority('overflow-anchor');
+function setDiscoveryRootScrollAnchoring(active){
+  if(active){discoveryRoot.style.setProperty('overflow-anchor','none');return;}
+  if(originalDiscoveryRootAnchor)discoveryRoot.style.setProperty('overflow-anchor',originalDiscoveryRootAnchor,originalDiscoveryRootAnchorPriority);
+  else discoveryRoot.style.removeProperty('overflow-anchor');
+}
+function returnToIntentCategories(){
   if(!intentGrid||!intentResults)return;
+  setDiscoveryRootScrollAnchoring(false);
   const hadQuery=Boolean(intentInput?.value);
   if(intentInput)intentInput.value='';
   appShell?.classList.remove('is-intent-results');
@@ -134,6 +143,7 @@ const resultFunctions = `function returnToIntentCategories(){
 }
 function showIntentResults(label,matches,selectedCategory=''){
   if(!intentGrid||!intentResults)return;
+  setDiscoveryRootScrollAnchoring(true);
   appShell?.classList.add('is-intent-results');
   intentResults.hidden=false;
   intentResults.replaceChildren();
