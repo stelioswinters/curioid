@@ -69,6 +69,11 @@ if (distMode) {
 
 
 if (distMode) {
+  const chromaticSource = requireFile(path.join(assetRoot, 'games/digital-art/legacy-category.js'), 'Chromatic Fossils runtime').toString('utf8');
+  const requiredChromaticMarkers = ['CURIOID_CHROMATIC_FOSSILS_PERFORMANCE_V1', 'const sampleStep=Math.max(4,Math.ceil(w/240));', 'new Path2D()', 'cancelAnimationFrame(redrawFrame)'];
+  const missingChromaticMarkers = requiredChromaticMarkers.filter(marker => !chromaticSource.includes(marker));
+  if (missingChromaticMarkers.length) throw new Error('Chromatic Fossils production optimization is missing: ' + missingChromaticMarkers.join(', '));
+  if (chromaticSource.includes('reroll();return()=>sim.stop();')) throw new Error('Chromatic Fossils still performs a duplicate first-paint redraw.');
   const homepageCss = requireFile(path.join(assetRoot, 'homepage-refinement.css'), 'Homepage refinement stylesheet').toString('utf8');
   if (!homepageCss.includes('CURIOID_ALL_BUTTON_COMPACT_PADDING_V1') || !homepageCss.includes('#all-experiences')) {
     throw new Error('The ALL shortcut horizontal-padding refinement is missing from the published homepage stylesheet.');

@@ -30,6 +30,8 @@ run_logged "Validate CURIOID source archive (4-minute limit)" timeout --signal=T
 run_logged "Remove previous extracted website (2-minute limit)" timeout --signal=TERM --kill-after=20s 2m rm -rf "$ROOT/website"
 mkdir -p "$ROOT/website"
 run_logged "Extract CURIOID website archive (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m unzip -q "$SOURCE_ARCHIVE" -d "$ROOT/website"
+run_logged "Check Chromatic Fossils performance patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs"
+run_logged "Optimize Chromatic Fossils startup and grain rendering" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs" "$ROOT/website"
 
 run_logged "Check HYPNOGRAFT Career Suite module consolidation syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/patch-hypnograft-career-sync.mjs"
 run_logged "Inline HYPNOGRAFT Career Suite sync and refresh SRI/offline hashes" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-hypnograft-career-sync.mjs" "$ROOT/website/hypnograft"

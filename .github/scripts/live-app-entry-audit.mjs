@@ -236,140 +236,126 @@ async function waitForCloudflareChallenge(page) {
   };
 }
 async function interactInLaunchedApp(page) {
-  const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|focus game|resume|grow|add bloom|new|mix|record|render|new project|new game)\b/i;
-  const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export|restore|backup|import)\b/i;
-  const buttons = page.locator('button:visible:not([disabled]):not([type=submit]),[role=button]:visible:not([aria-disabled=true])');
-  let chosen=null,label='';
-  for(let i=0,n=Math.min(await buttons.count(),100);i<n;i++){
-    const b=buttons.nth(i);
-    const t=((await b.innerText().catch(function(){return '';}))||(await b.getAttribute('aria-label').catch(function(){return '';}))||(await b.getAttribute('title').catch(function(){return '';}))).trim().replace(/\s+/g,' ');
-    if(!t||unsafe.test(t))continue;
-    if(preferred.test(t)){chosen=b;label=t;break;}
-    if(!chosen){chosen=b;label=t;}
+  /* CURIOID_SAFE_INTERACTION_COVERAGE_V1 */
+  const goal=3, preferred=/^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|resume|grow|add bloom|new|mix|record|render|new project|new game|excavate|mutate|stranger|weird|create|build|paint)\b/i;
+  const unsafe=/\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|close project|format|purchase|buy|subscribe|publish|send|payment|export|download|save file|submit|discard|cancel|share|restore|backup|import)\b/i;
+  const origin=new URL(page.url()).origin,frames=[];
+  for(const [index,frame] of page.frames().entries()){
+    const main=frame===page.mainFrame();let url='';
+    try{url=frame.url();const u=new URL(url);if(!main&&(u.origin!==origin||/\/cdn-cgi\//i.test(u.pathname)))continue;}catch{if(!main)continue;}
+    try{
+      const buttons=frame.locator('button:visible:not([disabled]):not([type="submit"]),[role="button"]:visible:not([aria-disabled="true"])');
+      const fields=frame.locator('input[type="search"]:visible:not([disabled]),input[type="text"]:visible:not([disabled]),input:not([type]):visible:not([disabled]),textarea:visible:not([disabled]),[contenteditable="true"]:visible');
+      const selects=frame.locator('select:visible:not([disabled])'),ranges=frame.locator('input[type="range"]:visible:not([disabled])');
+      const toggles=frame.locator('input[type="checkbox"]:visible:not([disabled]),input[type="radio"]:visible:not([disabled])'),canvases=frame.locator('canvas:visible');
+      const [b,f,s,r,t,c]=await Promise.all([buttons.count(),fields.count(),selects.count(),ranges.count(),toggles.count(),canvases.count()]);
+      if(b+f+s+r+t+c)frames.push({frame,index,url,main,b,f,s,r,t,c,score:(main?0:1000)+c*22+b*7+f*8+s*7+r*6+t*4});
+    }catch{}
   }
-  if(chosen){
-    const before=await inspect(page);
-    await chosen.click({timeout:3000});
-    await page.waitForTimeout(350);
-    const after=await inspect(page);
-    return {method:'launched-app-click',label:label.slice(0,90),bodyChanged:after.bodyPreview!==before.bodyPreview,urlChanged:page.url()!==before.url,bodyChars:after.bodyChars,controls:after.controls,ok:after.bodyChars>=10||after.canvases>0||after.frames>0};
+  frames.sort((a,b)=>b.score-a.score);let target=frames[0];
+  if(!target)return {method:'none',ok:false,actionCount:0,actions:[],coverageMet:false,error:'No safe interaction targets in the app document or same-origin embedded frames.'};
+  let frame=target.frame;const actions=[],failures=[],used=new Set();
+  async function snapshot(){return frame.evaluate(()=>({bodyChars:String(document.body?document.body.innerText:'').trim().length,
+    controls:document.querySelectorAll('button:not([disabled]),[role="button"]:not([aria-disabled="true"]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[contenteditable="true"]').length,
+    canvases:document.querySelectorAll('canvas').length,url:location.href}));}
+  async function act(type,label,fn){if(actions.length>=goal)return false;try{const before=await snapshot();await fn();await page.waitForTimeout(140);const after=await snapshot();
+    actions.push({sequence:actions.length+1,type,label:String(label||type).replace(/\s+/g,' ').slice(0,100),
+      bodyChanged:after.bodyChars!==before.bodyChars,controlsChanged:after.controls!==before.controls,urlChanged:after.url!==before.url,ok:after.bodyChars>=10||after.canvases>0});
+    return true;}catch(error){failures.push({type,label:String(label||type).slice(0,70),error:msg(error)});return false;}}
+  const btns=frame.locator('button:visible:not([disabled]):not([type="submit"]),[role="button"]:visible:not([aria-disabled="true"])'),safeButtons=[];
+  for(let i=0,n=Math.min(await btns.count(),100);i<n;i++){
+    const button=btns.nth(i),label=((await button.innerText().catch(()=>''))||(await button.getAttribute('aria-label').catch(()=>''))||(await button.getAttribute('title').catch(()=>''))).trim().replace(/\s+/g,' ');
+    if(!label||unsafe.test(label)||used.has(label.toLowerCase()))continue;used.add(label.toLowerCase());safeButtons.push({button,label});
   }
-  const fields=page.locator('input:visible:not([disabled]):not([type=file]):not([type=password]),textarea:visible:not([disabled]),[contenteditable=true]:visible');
-  if(await fields.count()){
-    await fields.first().fill('CURIOID interaction check',{timeout:3000});
-    await page.waitForTimeout(200);
-    return {method:'launched-app-fill',ok:true};
+  safeButtons.sort((a,b)=>Number(preferred.test(b.label))-Number(preferred.test(a.label)));
+  if(safeButtons.length)await act('button',safeButtons[0].label,()=>safeButtons[0].button.click({timeout:3000}));
+
+  // A launch button can reveal the actual app iframe after the initial frame scan.
+  if(frame===page.mainFrame()&&actions.length){
+    let best=null;
+    for(const [index,candidate] of page.frames().entries()){
+      if(candidate===page.mainFrame())continue;
+      try{
+        const u=new URL(candidate.url());if(u.origin!==origin||/\/cdn-cgi\//i.test(u.pathname))continue;
+        const buttons=candidate.locator('button:visible:not([disabled]):not([type="submit"]),[role="button"]:visible:not([aria-disabled="true"])');
+        const fields=candidate.locator('input[type="search"]:visible:not([disabled]),input[type="text"]:visible:not([disabled]),input:not([type]):visible:not([disabled]),textarea:visible:not([disabled]),[contenteditable="true"]:visible');
+        const selects=candidate.locator('select:visible:not([disabled])'),ranges=candidate.locator('input[type="range"]:visible:not([disabled])');
+        const toggles=candidate.locator('input[type="checkbox"]:visible:not([disabled]),input[type="radio"]:visible:not([disabled])'),canvases=candidate.locator('canvas:visible');
+        const [b,f,s,r,t,c]=await Promise.all([buttons.count(),fields.count(),selects.count(),ranges.count(),toggles.count(),canvases.count()]);
+        const score=1000+c*22+b*7+f*8+s*7+r*6+t*4;
+        if((b+f+s+r+t+c)&&(!best||score>best.score))best={frame:candidate,index,url:candidate.url(),main:false,b,f,s,r,t,c,score};
+      }catch{}
+    }
+    if(best){target=best;frame=best.frame;}
   }
-  const links=page.locator('a[href]:visible');
-  for(let i=0,n=Math.min(await links.count(),60);i<n;i++){
-    const link=links.nth(i);
-    const label=((await link.innerText().catch(function(){return '';}))||
-      (await link.getAttribute('aria-label').catch(function(){return '';}))||
-      (await link.getAttribute('title').catch(function(){return '';}))).trim().replace(/\s+/g,' ');
-    if(!label||unsafe.test(label)||!preferred.test(label))continue;
-    const before=await inspect(page);
-    const href=await link.getAttribute('href');
-    await link.click({timeout:3000});
-    await page.waitForTimeout(400);
-    const after=await inspect(page);
-    return {method:'launched-app-link',label:label.slice(0,90),href:href,
-      bodyChanged:after.bodyPreview!==before.bodyPreview,urlChanged:page.url()!==before.url,
-      controls:after.controls,bodyChars:after.bodyChars,
-      ok:after.bodyChars>=10||after.canvases>0||after.frames>0};
+
+  if(actions.length<goal){
+    const fields=frame.locator('input[type="search"]:visible:not([disabled]),input[type="text"]:visible:not([disabled]),input:not([type]):visible:not([disabled]),textarea:visible:not([disabled]),[contenteditable="true"]:visible');
+    for(let i=0,n=Math.min(await fields.count(),30);i<n&&actions.length<goal;i++){
+      const field=fields.nth(i),type=await field.getAttribute('type').catch(()=>''),label=(await field.getAttribute('aria-label').catch(()=>''))||(await field.getAttribute('placeholder').catch(()=>''))||'text entry';
+      if(/password|email|tel|url|file|hidden|date|time|color|number/i.test(type)||unsafe.test(label))continue;
+      if(await act('text-entry',label,()=>field.fill('CURIOID interaction check',{timeout:3000})))break;
+    }
   }
-  const canvas=page.locator('canvas:visible').first();
-  if(await canvas.count()){
-    const bounds=await canvas.boundingBox();
-    if(bounds)await page.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
-    return {method:'launched-app-canvas-click',ok:true};
+  if(actions.length<goal){
+    const selects=frame.locator('select:visible:not([disabled])');
+    for(let i=0,n=Math.min(await selects.count(),30);i<n&&actions.length<goal;i++){
+      const select=selects.nth(i),label=(await select.getAttribute('aria-label').catch(()=>''))||(await select.getAttribute('name').catch(()=>''))||'select option';
+      if(unsafe.test(label))continue;
+      const options=await select.locator('option:not([disabled])').evaluateAll(xs=>xs.map(x=>({value:x.value,label:x.label,disabled:x.disabled}))).catch(()=>[]);
+      const current=await select.inputValue().catch(()=>''),option=options.find(x=>!x.disabled&&x.value&&x.value!==current);
+      if(option&&await act('select',label+': '+option.label,()=>select.selectOption({value:option.value},{timeout:3000})))break;
+    }
   }
-  // Some hosted desktop experiences expose their real controls inside a same-origin app frame.
-  // Inspect and activate only the same safe, non-destructive controls used by the top-level page.
-  for (const frame of page.frames()) {
-    if (frame === page.mainFrame()) continue;
-    try {
-      const frameButtons = frame.locator('button:visible:not([disabled]):not([type=submit]),[role=button]:visible:not([aria-disabled=true])');
-      for (let i = 0, n = Math.min(await frameButtons.count(), 100); i < n; i++) {
-        const button = frameButtons.nth(i);
-        const label = ((await button.innerText().catch(function(){return '';})) ||
-          (await button.getAttribute('aria-label').catch(function(){return '';})) ||
-          (await button.getAttribute('title').catch(function(){return '';}))).trim().replace(/\s+/g,' ');
-        if (!label || unsafe.test(label)) continue;
-        await button.click({timeout:3000});
-        await page.waitForTimeout(350);
-        return {method:'launched-app-frame-click',label:label.slice(0,90),ok:true};
+  if(actions.length<goal){
+    const ranges=frame.locator('input[type="range"]:visible:not([disabled])');
+    for(let i=0,n=Math.min(await ranges.count(),25);i<n&&actions.length<goal;i++){
+      const range=ranges.nth(i),label=(await range.getAttribute('aria-label').catch(()=>''))||(await range.getAttribute('name').catch(()=>''))||(await range.getAttribute('data-range').catch(()=>''))||'range control';
+      if(!unsafe.test(label)&&await act('range-keyboard',label+' ArrowRight',()=>range.press('ArrowRight',{timeout:3000})))break;
+    }
+  }
+  if(actions.length<goal){
+    const toggles=frame.locator('input[type="checkbox"]:visible:not([disabled]),input[type="radio"]:visible:not([disabled])');
+    for(let i=0,n=Math.min(await toggles.count(),25);i<n&&actions.length<goal;i++){
+      const toggle=toggles.nth(i),label=(await toggle.getAttribute('aria-label').catch(()=>''))||(await toggle.getAttribute('name').catch(()=>''))||'toggle';
+      if(unsafe.test(label)||await toggle.isChecked().catch(()=>false))continue;
+      if(await act('toggle',label,()=>toggle.check({timeout:3000})))break;
+    }
+  }
+  if(actions.length<goal){
+    const canvases=frame.locator('canvas:visible'),count=await canvases.count(),bounds=count?await canvases.first().boundingBox().catch(()=>null):null;
+    if(bounds&&bounds.width>12&&bounds.height>12){
+      for(const p of [{x:.34,y:.48,label:'canvas pointer / upper-left'},{x:.67,y:.55,label:'canvas pointer / lower-right'},{x:.51,y:.30,label:'canvas pointer / upper-middle'}]){
+        if(actions.length>=goal)break;await act('canvas-pointer',p.label,()=>page.mouse.click(bounds.x+bounds.width*p.x,bounds.y+bounds.height*p.y));
       }
-      const frameFields = frame.locator('input:visible:not([disabled]):not([type=file]):not([type=password]),textarea:visible:not([disabled]),[contenteditable=true]:visible');
-      if (await frameFields.count()) {
-        await frameFields.first().fill('CURIOID interaction check',{timeout:3000});
-        await page.waitForTimeout(200);
-        return {method:'launched-app-frame-fill',ok:true};
-      }
-      const frameCanvas = frame.locator('canvas:visible').first();
-      if (await frameCanvas.count()) {
-        const bounds=await frameCanvas.boundingBox();
-        if(bounds) await frame.mouse.click(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
-        return {method:'launched-app-frame-canvas-click',ok:true};
-      }
-    } catch {}
+    }
   }
-  return {method:'none',ok:false,error:'Launched app exposed no safe button, field, canvas, or frame interaction.'};
+  if(actions.length<goal)for(const candidate of safeButtons.slice(1)){if(actions.length>=goal)break;await act('button',candidate.label,()=>candidate.button.click({timeout:3000}));}
+  const final=await snapshot().catch(()=>null);
+  return {method:'multi-action-app-exercise',ok:actions.length>0&&Boolean(final)&&(final.bodyChars>=10||final.canvases>0),
+    actionCount:actions.length,targetActionCount:goal,coverageMet:actions.length>=goal,actions,failures:failures.slice(0,8),
+    targetFrameUrl:target.url,targetFrameIndex:target.index,targetFrameType:target.main?'main-document':'embedded-app-frame',
+    candidateCounts:{buttons:target.b,textFields:target.f,selects:target.s,ranges:target.r,toggles:target.toggles||target.t,canvases:target.c},
+    error:actions.length?'':'Fewer than three safe actions were available in the selected app surface.'};
+}
+function safeInteractionEvidence(value){
+  const options=[value,value&&value.popupInteraction,value&&value.popupInteraction&&value.popupInteraction.interaction,value&&value.mirrorFallback&&value.mirrorFallback.interaction].filter(Boolean);
+  const found=options.find(function(x){return Array.isArray(x.actions);});
+  if(!found)return {actionCount:0,targetActionCount:3,coverageMet:false,actions:[],targetFrameUrl:'',targetFrameType:'unknown'};
+  return {actionCount:Number(found.actionCount||found.actions.length||0),targetActionCount:Number(found.targetActionCount||3),
+    coverageMet:Boolean(found.coverageMet||(found.actions.length>=3)),actions:found.actions,targetFrameUrl:found.targetFrameUrl||'',
+    targetFrameType:found.targetFrameType||'unknown',candidateCounts:found.candidateCounts||{}};
 }
 async function interact(page, popupScreenshotPath, context) {
-  const before = await inspect(page);
-  const preferred = /^(start|enter|launch|begin|play|open|continue|explore|next|try|load|draw|compose|focus game|resume|grow|add bloom|first project|new project|new game)\b/i;
-  const unsafe = /\b(delete|remove|erase|reset|clear|wipe|logout|log out|quit|close app|format|purchase|buy|subscribe|publish|send|payment|export|restore|backup|import)\b/i;
-  const nativeButtons = page.locator('button:visible:not([disabled]):not([type="submit"])');
-  const roleButtons = page.locator('[role="button"]:visible:not([aria-disabled="true"])');
-  const buttons = (await nativeButtons.count()) ? nativeButtons : roleButtons;
-  let chosen = null, label = '';
-  for (let i = 0, n = Math.min(await buttons.count(), 100); i < n; i++) {
-    const b = buttons.nth(i);
-    const t = ((await b.innerText().catch(function () { return ''; })) || (await b.getAttribute('aria-label').catch(function () { return ''; })) || (await b.getAttribute('title').catch(function () { return ''; }))).trim().replace(/\s+/g, ' ');
-    if (!t || unsafe.test(t)) continue;
-    if (preferred.test(t)) { chosen = b; label = t; break; }
-    if (!chosen) { chosen = b; label = t; }
-  }
-  if (chosen) {
-    await chosen.click({ timeout: 3000 });
-    await page.waitForTimeout(350);
-    const after = await inspect(page);
-    return { method: 'click', label: label.slice(0, 90), bodyChars: after.bodyChars, controls: after.controls,
-      bodyChanged: after.bodyPreview !== before.bodyPreview, urlChanged: page.url() !== before.url,
-      controlsChanged: after.controls !== before.controls,
-      ok: after.bodyChars >= 10 || after.canvases > 0 || after.frames > 0 };
-  }
-  const fields = page.locator('input:visible:not([disabled]):not([type="file"]):not([type="password"]),textarea:visible:not([disabled]),[contenteditable="true"]:visible');
-  if (await fields.count()) {
-    await fields.first().fill('CURIOID startup check', { timeout: 2500 });
-    await page.waitForTimeout(200);
-    return { method: 'fill', ok: true };
-  }
-  const canvas = page.locator('canvas:visible').first();
-  if (await canvas.count()) {
-    const box = await canvas.boundingBox();
-    if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    return { method: 'canvas-click', ok: true };
-  }
-  // Embedded app iframes are the actual first-use surface for several
-  // experiences (including HYPNOGRAFT, Chroma Loom and Spark Palace). Test
-  // their safe controls before treating an optional standalone-tab link as
-  // the app's primary interaction.
-  const embeddedInteraction = await interactInLaunchedApp(page).catch(function (error) {
-    return { method: 'embedded-app-error', ok: false, error: msg(error) };
-  });
-  if (embeddedInteraction && embeddedInteraction.ok) {
-    const after = await inspect(page);
-    return {
-      method: 'embedded-' + embeddedInteraction.method,
-      label: embeddedInteraction.label || '',
-      bodyChars: after.bodyChars,
-      controls: after.controls,
-      bodyChanged: after.bodyPreview !== before.bodyPreview,
-      urlChanged: page.url() !== before.url,
-      controlsChanged: after.controls !== before.controls,
-      ok: true
-    };
+  const before=await inspect(page);
+  const launched=await interactInLaunchedApp(page).catch(function(error){return {method:'app-interaction-error',ok:false,actionCount:0,actions:[],coverageMet:false,error:msg(error)};});
+  if(launched&&launched.ok){
+    const after=await inspect(page);
+    return {method:'deep-app-interaction',label:(launched.actions||[]).map(function(action){return action.label;}).slice(0,3).join(' → '),
+      actionCount:launched.actionCount||0,targetActionCount:launched.targetActionCount||3,coverageMet:Boolean(launched.coverageMet),actions:launched.actions||[],
+      targetFrameUrl:launched.targetFrameUrl||page.url(),targetFrameType:launched.targetFrameType||'unknown',candidateCounts:launched.candidateCounts||{},
+      bodyChars:after.bodyChars,controls:after.controls,bodyChanged:after.bodyPreview!==before.bodyPreview,
+      urlChanged:page.url()!==before.url,controlsChanged:after.controls!==before.controls,ok:true};
   }
   const links = page.locator('a[href]:visible');
   let chosenLink = null, chosenLabel = '';
@@ -1118,6 +1104,7 @@ try {
         };
       }
       item.interaction = await interact(page, path.join(screenshotDir, app.id + '-launched-app.png'), context);
+      item.safeInteractionCoverage = safeInteractionEvidence(item.interaction);
       item.cspEvidence = await Promise.all(context.pages().flatMap(function (observedPage) {
         return observedPage.frames().map(async function (frame) {
           return frame.evaluate(function () {
@@ -1484,12 +1471,25 @@ const firstPartyBlockingLoafApps = firstPartyLoafApps.filter(function (app) {
 }).sort(function (a, b) {
   return (b.maxObservedBlockingMs || 0) - (a.maxObservedBlockingMs || 0);
 });
+const safeInteractionApps=results.map(function(item){
+  const evidence=item.safeInteractionCoverage||safeInteractionEvidence(item.interaction);
+  return {app:item.id||item.app?.id||'unknown',title:item.title||item.id||'Unknown app',actionCount:Number(evidence.actionCount||0),
+    targetActionCount:Number(evidence.targetActionCount||3),coverageMet:Boolean(evidence.coverageMet),targetFrameType:evidence.targetFrameType||'unknown',
+    targetFrameUrl:evidence.targetFrameUrl||'',candidateCounts:evidence.candidateCounts||{},
+    actions:(evidence.actions||[]).map(function(action){return {sequence:action.sequence,type:action.type,label:action.label,ok:action.ok};})};
+});
+const safeInteractionTypeCounts={};
+safeInteractionApps.forEach(function(app){app.actions.forEach(function(action){safeInteractionTypeCounts[action.type]=(safeInteractionTypeCounts[action.type]||0)+1;});});
 const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedCatalogueApps: catalogueCount, catalogueAppsTested: catalogueCount,
   additionalRoutesTested: additionalRouteCount, totalRoutesExpected: totalRoutes, testedApps: results.length,
   passed: results.filter(function (x) { return x.ok; }).length,
   failed: results.filter(function (x) { return !x.ok && !x.inconclusive; }).length,
   inconclusive: results.filter(function (x) { return x.inconclusive; }).length,
   inconclusiveApps: results.filter(function (x) { return x.inconclusive; }).map(function (x) { return {id:x.id,title:x.title,reason:x.inconclusiveReason,protectionChallenge:x.protectionChallenge}; }),
+  interactionCoverage:{targetActionsPerApp:3,appsWithAtLeastOneAction:safeInteractionApps.filter(function(app){return app.actionCount>0;}).length,
+    appsMeetingThreeActionTarget:safeInteractionApps.filter(function(app){return app.actionCount>=3;}).length,
+    appsBelowThreeActions:safeInteractionApps.filter(function(app){return app.actionCount<3;}),totalSafeActions:safeInteractionApps.reduce(function(sum,app){return sum+app.actionCount;},0),
+    actionTypeCounts:safeInteractionTypeCounts,perApp:safeInteractionApps},
   consoleErrorCount: results.reduce(function(n,x){return n+(x.consoleErrors ? x.consoleErrors.length : 0);},0),
   requestFailureCount: results.reduce(function(n,x){return n+(x.requestFailures ? x.requestFailures.length : 0);},0),
   accessibility:{
@@ -1552,6 +1552,7 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Inconclusive due to confirmed Cloudflare protection: **' + report.inconclusive + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
+  summary += '- Safe interaction coverage: **' + report.interactionCoverage.appsMeetingThreeActionTarget + ' / ' + report.testedApps + '** apps completed at least three distinct non-destructive actions; **' + report.interactionCoverage.totalSafeActions + '** actions total. Interaction types: ' + Object.entries(report.interactionCoverage.actionTypeCounts).map(function(entry){return entry[0] + '=' + entry[1];}).join(', ') + '. Separate from Event Timing samples and field INP.\\n';
   summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '** complete; unavailable: **' + report.accessibility.axeUnavailableApps.length + '**; incomplete/manual-review instances: **' + report.accessibility.axeIncompleteInstances + '** across **' + report.accessibility.axeIncompleteRules + ' unique rules** (not violations); serious/critical violations: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; unresolved small-target manual-review candidates: **' + report.accessibility.unresolvedTargetSizeCandidates + '**; detected exception candidates: **' + report.accessibility.detectedTargetSizeExceptionCandidates + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
   summary += '- Performance samples: **' + report.performance.appsWithLcp + ' synthetic LCP**, **' + report.performance.appsWithInteractionSamples + ' apps with scripted interaction samples**; sample coverage ≥3 unique interactions: **' + report.performance.appsWithAtLeastThreeScriptedInteractions + '**; limited samples: **' + report.performance.appsWithLimitedScriptedInteractionSamples + '**; not field INP. LoAFs: **' + report.performance.longAnimationFrames + '** (first-party **' + report.performance.firstPartyLongAnimationFrames + '**, Cloudflare edge instrumentation **' + report.performance.cloudflareEdgeLongAnimationFrames + '**, third-party **' + report.performance.thirdPartyLongAnimationFrames + '**, mixed **' + report.performance.mixedLongAnimationFrames + '**, unattributed **' + report.performance.unattributedLongAnimationFrames + '**); first-party blocking LoAFs: **' + report.performance.firstPartyBlockingLongAnimationFrames + '** across **' + report.performance.firstPartyBlockingLoafApps.length + ' app(s)**; slow-resource candidates: **' + report.performance.slowResources + '**; duplicate-resource candidates: **' + report.performance.duplicateResources + '**. Browser-aborted requests are counted separately from failed deliveries.\\n\\n';
   const heapSummary = report.performance.jsHeapCounterQuality === 'variable'
@@ -1560,10 +1561,11 @@ if (process.env.GITHUB_STEP_SUMMARY) {
       ? '**non-discriminating** (the same JS-heap counter value appeared across ' + report.performance.appsWithJsHeapSamples + ' apps)'
       : '**unavailable or insufficient**';
   summary += '- Browser memory inventory: **' + report.performance.appsWithJsHeapSamples + ' JS-heap samples**; ' + heapSummary + '; largest canvas RGBA backing-store lower bound: **' + report.performance.maxCanvasSurfaceRgbaBytesLowerBound + ' bytes**; maximum DOM nodes: **' + report.performance.maxDomNodeCount + '**. Canvas bytes are a minimum RGBA surface estimate, not GPU or total process RAM.\\n\\n';
-  summary += '| App | HTTP | Controls | LCP | CLS | Lab event p75 (n) | LoAF | Axe | Status |\n|---|---:|---:|---:|---:|---:|---:|---:|---|\n';
+  summary += '| App | HTTP | Controls | Safe actions | LCP | CLS | Lab event p75 (n) | LoAF | Axe | Status |\n|---|---:|---:|---:|---:|---:|---:|---:|---:|---|\n';
   results.forEach(function(x){
     const p=x.performance?.afterInteraction||x.entry?.performance||{},a=x.accessibilityAudit||{};
-    summary+='| '+x.title+' ('+x.id+') | '+(x.httpStatus||'ERR')+' | '+(x.entry?x.entry.controls:0)+' | '+
+    const safeActions=x.safeInteractionCoverage?.actionCount||0;
+    summary+='| '+x.title+' ('+x.id+') | '+(x.httpStatus||'ERR')+' | '+(x.entry?x.entry.controls:0)+' | '+safeActions+' / 3 | '+
       (p.lcpMs==null?'n/a':p.lcpMs+'ms')+' | '+(p.cls==null?'n/a':p.cls)+' | '+
       (p.interactionP75Ms==null?'n/a':p.interactionP75Ms+'ms (n='+(p.interactionSamples||0)+')')+' | '+(p.longAnimationFrameCount||0)+' | '+
       (a.status==='complete'?a.violations.length:'n/a')+' | '+(x.ok?'PASS':x.inconclusive?'INCONCLUSIVE':'FAIL')+' |\n';
@@ -1605,6 +1607,14 @@ if (process.env.GITHUB_STEP_SUMMARY) {
            (app.maxObservedBlockingMs == null ? 'not available' : app.maxObservedBlockingMs + ' ms') +
            '; script evidence: ' + (scripts.length ? scripts.join(', ') : 'source unavailable');
        }).join('\n') + '\n';
+   }
+   if(report.interactionCoverage.appsBelowThreeActions.length) {
+     summary += '\\n## Apps below three safe scripted interactions (coverage gaps, not defects)\\n' +
+       report.interactionCoverage.appsBelowThreeActions.map(function(app) {
+         return '- **' + app.title + ' (' + app.app + ')**: ' + app.actionCount +
+           '/3 safe actions; candidates: ' + JSON.stringify(app.candidateCounts) +
+           '; exercised: ' + (app.actions.map(function(action){return action.type + ' / ' + action.label;}).join(', ') || 'none');
+       }).join('\\n') + '\\n';
    }
    if(report.manualReviewCount) summary += '\n## Manual review items (not confirmed failures)\n' + report.manualReviewItems.map(function(item){return '- **'+item.title+' ('+item.app+')** ['+item.criterion+']: '+item.detail;}).join('\n') + '\n';
   if (report.coverageGapCount) summary += '\n## Diagnostic coverage gaps (not app failures)\n' + report.coverageGaps.map(function(gap){return '- **'+gap.title+' ('+gap.app+')**: '+gap.detail;}).join('\n') + '\n';
