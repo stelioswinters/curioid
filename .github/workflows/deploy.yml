@@ -73,8 +73,6 @@ jobs:
           unzip -tq CURIOID.zip
           mkdir -p website
           unzip -q CURIOID.zip -d website
-          node --check .github/scripts/patch-chromatic-fossils-performance.mjs
-          node .github/scripts/patch-chromatic-fossils-performance.mjs website
           node --check .github/scripts/patch-hypnograft-career-sync.mjs
           node .github/scripts/patch-hypnograft-career-sync.mjs website/hypnograft
           node --check .github/scripts/inspect-spark-palace-source.mjs
@@ -167,6 +165,16 @@ jobs:
         working-directory: website/v2
         timeout-minutes: 15
         run: npm run build
+
+      - name: Optimize Chromatic Fossils compiled runtime
+        working-directory: website/v2
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check ../../.github/scripts/patch-chromatic-fossils-performance.mjs
+          node ../../.github/scripts/patch-chromatic-fossils-performance.mjs dist
+          node --check dist/games/digital-art/legacy-category.js
 
       - name: Verify the Moth Census stylesheet is emitted as a real CSS asset
         working-directory: website/v2

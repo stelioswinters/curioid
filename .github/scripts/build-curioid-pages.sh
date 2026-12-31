@@ -31,7 +31,6 @@ run_logged "Remove previous extracted website (2-minute limit)" timeout --signal
 mkdir -p "$ROOT/website"
 run_logged "Extract CURIOID website archive (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m unzip -q "$SOURCE_ARCHIVE" -d "$ROOT/website"
 run_logged "Check Chromatic Fossils performance patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs"
-run_logged "Optimize Chromatic Fossils startup and grain rendering" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs" "$ROOT/website"
 
 run_logged "Check HYPNOGRAFT Career Suite module consolidation syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/patch-hypnograft-career-sync.mjs"
 run_logged "Inline HYPNOGRAFT Career Suite sync and refresh SRI/offline hashes" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-hypnograft-career-sync.mjs" "$ROOT/website/hypnograft"
@@ -125,6 +124,8 @@ run_logged "Trust canonical Pages origin in Spark Palace wallet bridge" node "$R
 run_logged "Install dependencies (6-minute limit)" timeout --signal=TERM --kill-after=20s 6m npm install --save-dev @types/node@^26 --no-audit --no-fund
 run_logged "Dependency security audit (5-minute limit)" timeout --signal=TERM --kill-after=20s 5m npm audit --audit-level=low
 run_logged "Astro production build (10-minute limit)" timeout --signal=TERM --kill-after=20s 10m npm run build
+run_logged "Optimize Chromatic Fossils compiled runtime (2-minute limit)" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs" dist
+run_logged "Syntax-check optimized Chromatic Fossils runtime" node --check dist/games/digital-art/legacy-category.js
 node --check "$ROOT/.github/scripts/verify-moth-census-stylesheet.mjs"
 run_logged "Verify Moth Census stylesheet assets before publication" node "$ROOT/.github/scripts/verify-moth-census-stylesheet.mjs" dist
 node --check "$ROOT/.github/scripts/patch-built-release-labels.mjs"
