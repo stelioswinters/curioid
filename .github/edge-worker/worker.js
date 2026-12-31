@@ -418,6 +418,17 @@ export default {
         throw error;
       }
       policyIdentity = await loadReleaseIdentity(request.url);
+      if (policyIdentity.stale === true) {
+        // Never apply an older release CSP to a potentially newer document. If
+        // the origin independently serves the complete strict policy, preserve
+        // availability using those exact headers and visibly mark the fallback.
+        if (hasStrictOriginPolicy(originResponse)) {
+          return await applyOriginPolicyFallback(originResponse, policyIdentity.failureCode || "release-marker-unavailable", request);
+        }
+        const error = new Error("Release marker is temporarily unavailable and the origin response does not independently prove the strict policy.");
+        error.code = "release-marker-stale-origin-unverified";
+        throw error;
+      }
       let policy;
       try {
         policy = await loadPolicy(request.url, policyIdentity);
