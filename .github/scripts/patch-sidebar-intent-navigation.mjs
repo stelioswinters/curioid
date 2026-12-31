@@ -66,18 +66,6 @@ html = replaceExactlyOne(
   sidebarNav,
   'sidebar discovery categories',
 );
-const logoImage = html.match(/<img\b(?=[^>]*\bsrc=["'][^"']*curioid-icon\.svg(?:\?[^"']*)?["'])[^>]*>/i)?.[0];
-assert.ok(logoImage, 'The CURIOID eye logo image is missing.');
-const animatedEyeLogo = '<svg class="curioid-logo-eye" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
-  '<rect width="48" height="48" fill="#101014"/>' +
-  '<g class="curioid-logo-eye__aperture" stroke="#d6ff69" fill="none" stroke-linejoin="round">' +
-  '<path d="M4.5 24C9.3 13.7 17.1 8.5 24 8.5S38.7 13.7 43.5 24C38.7 34.3 30.9 39.5 24 39.5S9.3 34.3 4.5 24Z" stroke-width="3.2"/>' +
-  '<circle cx="24" cy="24" r="8.1" stroke-width="2.5"/>' +
-  '<circle cx="24" cy="24" r="3.6" fill="#d6ff69" stroke="none"/>' +
-  '<path d="M15.5 14.5 11 10M32.5 14.5 37 10" stroke-width="2.3" stroke-linecap="round"/>' +
-  '</g></svg>';
-html = html.replace(logoImage, animatedEyeLogo);
-
 const searchTag = html.match(/<input\b(?=[^>]*\bid=["']sidebar-search["'])[^>]*>/i)?.[0];
 assert.ok(searchTag, 'The existing sidebar search input is missing.');
 const newSearchTag = searchTag
@@ -302,12 +290,11 @@ css += `
 .main-intent-grid .intent-card[aria-pressed=true]{border-color:var(--acid);box-shadow:0 0 0 1px var(--acid-soft)}
 @media(max-width:1000px){.main-intent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.main-intent-section{padding:24px 0 20px}.main-intent-heading{align-items:flex-start;display:grid;gap:8px}.main-intent-heading>p{margin:0}.main-intent-grid{grid-template-columns:1fr;gap:9px}}
-/* Restore the familiar idle eye blink; never animate when either reduced-motion preference is active. */
-.curioid-logo-eye{display:block;flex:0 0 35px;width:35px;height:35px}
-.curioid-logo-eye__aperture{transform-box:fill-box;transform-origin:50% 50%;animation:curioid-logo-eye-blink 4.8s ease-in-out infinite}
-@keyframes curioid-logo-eye-blink{0%,90%,100%{transform:scaleY(1)}91%,93%{transform:scaleY(.035)}94%{transform:scaleY(1)}}
-@media(prefers-reduced-motion:reduce){.curioid-logo-eye__aperture{animation:none!important;transform:none!important}}
-html.curioid-reduced-motion .curioid-logo-eye__aperture{animation:none!important;transform:none!important}
+/* Restore the familiar idle eye blink while preserving the original decorative image and word-only link. */
+.sidebar-brand>img{animation:curioid-logo-eye-blink 4.8s ease-in-out infinite;clip-path:inset(0)}
+@keyframes curioid-logo-eye-blink{0%,90%,100%{clip-path:inset(0)}91%,93%{clip-path:inset(49.2% 0)}94%{clip-path:inset(0)}}
+@media(prefers-reduced-motion:reduce){.sidebar-brand>img{animation:none!important;clip-path:inset(0)!important}}
+html.curioid-reduced-motion .sidebar-brand>img{animation:none!important;clip-path:inset(0)!important}
 /* Single-sidebar intent navigation and accessible result states. */
 .sidebar-categories{gap:4px}
 .sidebar-categories .sidebar-category-button{width:100%;min-width:0;min-height:39px;display:flex;align-items:center;gap:10px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--ink-muted);text-align:left;font:650 12px/1.35 system-ui,sans-serif;cursor:pointer;transition:background .16s,color .16s}
@@ -337,7 +324,13 @@ assert.ok(html.includes('GAMES')&&html.includes('DIGITAL ART')&&html.includes('A
 assert.equal((html.match(/data-main-intent="true"/g)||[]).length,6,'Exactly six primary intent shortcuts must remain on the main homepage.');
 assert.equal((html.match(/class="intent-grid main-intent-grid"/g)||[]).length,1,'Main-page intent shortcuts must share one grid.');
 assert.ok(html.includes('main-intent-title')&&html.includes('What are you in the mood for?'),'The main intent section heading is missing.');
-assert.ok(html.includes('class="curioid-logo-eye"'),'The animated inline eye logo is missing.');
+const sidebarBrandWrapper = html.match(/<div\b(?=[^>]*\bclass=["'][^"']*\bsidebar-brand\b[^"']*["'])[^>]*>[\s\S]*?<\/div>/i)?.[0] || '';
+const sidebarBrandImage = sidebarBrandWrapper.match(/<img\b(?=[^>]*\bsrc=["'][^"']*curioid-icon\.svg(?:\?[^"']*)?["'])[^>]*>/i)?.[0] || '';
+const sidebarBrandLink = sidebarBrandWrapper.match(/<a\b(?=[^>]*\bclass=["'][^"']*\bsidebar-brand-link\b[^"']*["'])[^>]*>[\s\S]*?<\/a>/i)?.[0] || '';
+assert.ok(sidebarBrandImage && sidebarBrandLink && !sidebarBrandLink.includes(sidebarBrandImage),
+  'The animated decorative logo image must remain outside the clickable sidebar wordmark.');
+assert.ok(css.includes('.sidebar-brand>img{animation:curioid-logo-eye-blink'),
+  'The original CURIOID eye image must receive the idle blink animation.');
 assert.ok(homepage.includes("#intent-app-search"),'Homepage shell does not bind the new intent search input.');
 assert.ok(refinement.includes("querySelector('.sidebar-categories')")&&refinement.includes('[data-collection-category]'),'Collection runtime is not bound to the sidebar categories.');
 assert.ok(!refinement.includes('intentResults.scrollIntoView'),'Selecting a collection must not force automatic page scrolling.');
