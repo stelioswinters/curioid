@@ -117,7 +117,7 @@ for (const requiredEvidence of [
   'long animation frame(s) with >=50 ms main-thread blocking',
   'Duplicate evidence:',
   'Image decode and layout stability',
-  'completed image loads are broken',
+  'completed image loads are confirmed broken',
   'with >=50 ms main-thread blocking',
   'forced layout)',
   'Unexpected hidden or unreachable controls',

@@ -414,6 +414,21 @@ function rawHttpsGet(target, acceptEncoding, bypassCache = false) {
   });
 }
 
+function classifyDecodedBodyEquivalence(contentType, pathName, compressed, identity) {
+  if (!compressed?.decodedHash || !identity?.decodedHash) return 'unverified';
+  if (compressed.decodedHash === identity.decodedHash) return 'identical';
+  const type=String(contentType||compressed.contentType||identity.contentType||'').toLowerCase();
+  const lengthsEqual=compressed.decodedBytes!=null&&compressed.decodedBytes===identity.decodedBytes;
+  if (type.includes('html')&&lengthsEqual&&compressed.status===200&&identity.status===200) {
+    return 'request-variant-html';
+  }
+  const headers=[compressed.responseHeaders?.cacheControl||'',identity.responseHeaders?.cacheControl||''].join(' ');
+  const immutable=/\\bimmutable\\b/i.test(headers)||
+    /(?:^|\\/)[^/]*\\.[a-f0-9]{6,}\\.(?:css|js|mjs|json|svg|woff2?)$/i.test(pathName||'');
+  if (immutable) return 'immutable-asset-body-mismatch';
+  return 'non-identical-response-body';
+}
+
 async function probeTextAssetCompression() {
   const candidates = [...textAssetCandidates.values()];
   if (!candidates.some(item => new URL(item.url).pathname === baseUrl.pathname)) {
@@ -478,6 +493,9 @@ async function probeTextAssetCompression() {
       decodedBodiesMatch: compressed.decodedHash && identity.decodedHash
         ? compressed.decodedHash === identity.decodedHash
         : null,
+      decodedBodyClassification: classifyDecodedBodyEquivalence(compressed.contentType||identity.contentType,item.path,compressed,identity),
+      compressionDecodeSucceeded: compressed.status===200&&Boolean(compressed.decodedHash)&&!compressed.decodeError&&
+        ['br','gzip','deflate'].includes(compressed.contentEncoding),
       cacheBypass: {
         compressed: bypassCompressed,
         identity: bypassIdentity,
@@ -487,9 +505,19 @@ async function probeTextAssetCompression() {
         decodedBodiesMatch: bypassCompressed.decodedHash && bypassIdentity.decodedHash
           ? bypassCompressed.decodedHash === bypassIdentity.decodedHash
           : null,
+        decodedBodyClassification: classifyDecodedBodyEquivalence(bypassCompressed.contentType||bypassIdentity.contentType,item.path,bypassCompressed,bypassIdentity),
+        compressionDecodeSucceeded: bypassCompressed.status===200&&Boolean(bypassCompressed.decodedHash)&&!bypassCompressed.decodeError&&
+          ['br','gzip','deflate'].includes(bypassCompressed.contentEncoding),
       },
     };
   }));
+  const contentEquivalence = {
+    identical: results.filter(item=>item.decodedBodyClassification==='identical').length,
+    requestVariantHtml: results.filter(item=>item.decodedBodyClassification==='request-variant-html').length,
+    immutableAssetMismatches: results.filter(item=>item.decodedBodyClassification==='immutable-asset-body-mismatch').length,
+    otherNonIdenticalResponses: results.filter(item=>item.decodedBodyClassification==='non-identical-response-body').length,
+    unverified: results.filter(item=>item.decodedBodyClassification==='unverified').length,
+  };
   const comparableRows = results.filter(item => item.comparable);
   const identityBytes = comparableRows.reduce((sum, item) => sum + item.identity.bytes, 0);
   const compressedBytes = comparableRows.reduce((sum, item) => sum + item.compressed.bytes, 0);
@@ -509,6 +537,7 @@ async function probeTextAssetCompression() {
     cacheBypassCompressedResponseCount: bypassRows.filter(item => item.cacheBypass.compressed.contentEncoding !== 'identity').length,
     cacheBypassSavingsPercent: bypassIdentityBytes ? round(((bypassIdentityBytes - bypassCompressedBytes) / bypassIdentityBytes) * 100) : null,
     decodedBodiesMatch: comparableRows.filter(item => item.decodedBodiesMatch === true).length,
+    contentEquivalence,
     results,
   };
 }
@@ -1206,43 +1235,124 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = tru
     attempted: [],
     categoryButtonsFound: 0,
     searchControlFound: false,
+    categoryFlow: { status:'not-run', transitions:[], backRestored:null, reason:null },
+    searchFlow: { status:'not-run', resultCount:null, cleared:false, reason:null },
+    coverageGaps: [],
     urlBefore: page.url(),
     timing: null,
   };
-  try {
-    const categoryButtons = page.locator('.sidebar-categories .sidebar-category-button[data-intent-category]:visible');
-    interactionStimulus.categoryButtonsFound = await categoryButtons.count();
-    if (interactionStimulus.categoryButtonsFound >= 2) {
-      await categoryButtons.nth(0).click({ timeout: 5000 });
-      interactionStimulus.attempted.push('select first sidebar intent');
-      await page.waitForTimeout(120);
-
-      await categoryButtons.nth(1).click({ timeout: 5000 });
-      interactionStimulus.attempted.push('switch to second sidebar intent');
-      await page.waitForTimeout(120);
-
-      const back = page.locator('#intent-search-results .intent-results-back:visible');
-      if (await back.count()) {
-        await back.first().click({ timeout: 5000 });
-        interactionStimulus.attempted.push('return from intent results');
-        await page.waitForTimeout(120);
+  const categoryButtons = page.locator('.sidebar-categories .sidebar-category-button[data-collection-category]:visible');
+  interactionStimulus.categoryButtonsFound = await categoryButtons.count();
+  if (interactionStimulus.categoryButtonsFound < 2) {
+    interactionStimulus.categoryFlow.status = 'inconclusive';
+    interactionStimulus.categoryFlow.reason = 'Fewer than two current sidebar collection controls were found; category behavior was not exercised.';
+    interactionStimulus.coverageGaps.push({area:'homepage-discovery',severity:'coverage-gap',detail:interactionStimulus.categoryFlow.reason});
+  } else {
+    interactionStimulus.categoryFlow.status = 'passed';
+    for (let index=0; index<2; index++) {
+      const button = categoryButtons.nth(index);
+      const category = await button.getAttribute('data-collection-category');
+      const label = (await button.locator('.sidebar-category-label').textContent().catch(()=>''))?.trim() || category;
+      try {
+        await button.click({ timeout: 5000 });
+        interactionStimulus.attempted.push('select sidebar collection '+label);
+      } catch (error) {
+        interactionStimulus.categoryFlow.status = 'inconclusive';
+        interactionStimulus.categoryFlow.reason = 'Playwright could not dispatch the category interaction: '+cleanError(error?.message||error);
+        break;
+      }
+      const updated = await page.waitForFunction(expected => {
+        const nav=document.querySelector('.sidebar-categories');
+        const buttons=[...(nav?.querySelectorAll('.sidebar-category-button[data-collection-category]')||[])];
+        const selected=buttons.filter(item=>item.getAttribute('aria-pressed')==='true');
+        const results=document.querySelector('#intent-search-results');
+        const grid=results?.querySelector('.intent-results-grid');
+        const cards=grid?.querySelectorAll('.intent-search-card').length||0;
+        return Boolean(nav&&nav.getClientRects().length&&results&&!results.hidden&&
+          selected.length===1&&selected[0].dataset.collectionCategory===expected&&cards>0);
+      }, category, {timeout:5000}).then(()=>true).catch(()=>false);
+      interactionStimulus.categoryFlow.transitions.push({category,label,updated});
+      if(!updated){
+        interactionStimulus.categoryFlow.status='failed';
+        interactionStimulus.categoryFlow.reason='The category click was dispatched, but the selected state, visible results, sidebar persistence or matching cards did not update for '+label+'.';
+        break;
+      }
+      await page.waitForTimeout(80);
+    }
+    if(interactionStimulus.categoryFlow.status==='passed'){
+      const back=page.locator('#intent-search-results .intent-results-back:visible');
+      if(await back.count()!==1){
+        interactionStimulus.categoryFlow.status='failed';
+        interactionStimulus.categoryFlow.reason='The shared results view did not expose exactly one Back control after category selection.';
+      }else{
+        try{
+          await back.first().click({timeout:5000});
+          interactionStimulus.attempted.push('return to Browse Collections');
+        }catch(error){
+          interactionStimulus.categoryFlow.status='inconclusive';
+          interactionStimulus.categoryFlow.reason='The Back control could not be activated by the browser test: '+cleanError(error?.message||error);
+        }
+        if(interactionStimulus.categoryFlow.status==='passed'){
+          const restored=await page.waitForFunction(()=>{
+            const nav=document.querySelector('.sidebar-categories');
+            const buttons=[...(nav?.querySelectorAll('.sidebar-category-button[data-collection-category]')||[])];
+            const selected=buttons.filter(item=>item.getAttribute('aria-pressed')==='true');
+            const results=document.querySelector('#intent-search-results');
+            return Boolean(nav&&nav.getClientRects().length&&results?.hidden&&selected.length===0);
+          },null,{timeout:5000}).then(()=>true).catch(()=>false);
+          interactionStimulus.categoryFlow.backRestored=restored;
+          if(!restored){
+            interactionStimulus.categoryFlow.status='failed';
+            interactionStimulus.categoryFlow.reason='The Back action did not restore the Browse Collections state and clear the active category.';
+          }
+        }
       }
     }
-
-    const searchControl = page.locator(
-      '#intent-app-search:visible, #sidebar-search:visible, #catalogue-search:visible, input[type="search"]:visible, input[aria-label*="search" i]:visible'
-    ).first();
-    interactionStimulus.searchControlFound = await searchControl.count() > 0;
-    if (interactionStimulus.searchControlFound) {
-      await searchControl.fill('music', { timeout: 5000 });
-      interactionStimulus.attempted.push('filter discovery using a real search input');
-      await page.waitForTimeout(180);
-      await searchControl.fill('', { timeout: 5000 });
-      interactionStimulus.attempted.push('clear discovery search');
-      await page.waitForTimeout(120);
+    if(interactionStimulus.categoryFlow.status==='inconclusive'){
+      interactionStimulus.coverageGaps.push({area:'homepage-discovery',severity:'coverage-gap',detail:interactionStimulus.categoryFlow.reason});
     }
-  } catch (interactionError) {
-    interactionStimulus.error = cleanError(interactionError.message || interactionError);
+  }
+
+  const searchControl = page.locator(
+    '#intent-app-search:visible, #sidebar-search:visible, #catalogue-search:visible, input[type="search"]:visible, input[aria-label*="search" i]:visible'
+  ).first();
+  interactionStimulus.searchControlFound = await searchControl.count() > 0;
+  if(!interactionStimulus.searchControlFound){
+    interactionStimulus.searchFlow.status='inconclusive';
+    interactionStimulus.searchFlow.reason='No visible discovery search input was available for an interaction probe.';
+    interactionStimulus.coverageGaps.push({area:'homepage-search',severity:'coverage-gap',detail:interactionStimulus.searchFlow.reason});
+  }else{
+    try{
+      await searchControl.fill('music',{timeout:5000});
+      interactionStimulus.attempted.push('filter discovery using a real search input');
+      const searched=await page.waitForFunction(()=>{
+        const input=document.querySelector('#intent-app-search, #sidebar-search, #catalogue-search');
+        const results=document.querySelector('#intent-search-results');
+        const grid=results?.querySelector('.intent-results-grid');
+        return Boolean(input&&input.value.toLowerCase()==='music'&&results&&!results.hidden&&grid&&grid.children.length>0);
+      },null,{timeout:5000}).then(()=>true).catch(()=>false);
+      interactionStimulus.searchFlow.resultCount=await page.locator('#intent-search-results .intent-search-card').count().catch(()=>0);
+      if(!searched){
+        interactionStimulus.searchFlow.status='failed';
+        interactionStimulus.searchFlow.reason='The search input accepted a query, but the shared results surface did not update.';
+      }else{
+        await searchControl.fill('',{timeout:5000});
+        interactionStimulus.attempted.push('clear discovery search');
+        const cleared=await page.waitForFunction(()=>{
+          const input=document.querySelector('#intent-app-search, #sidebar-search, #catalogue-search');
+          const results=document.querySelector('#intent-search-results');
+          const nav=document.querySelector('.sidebar-categories');
+          return Boolean(input&&input.value===''&&results?.hidden&&nav&&nav.getClientRects().length);
+        },null,{timeout:5000}).then(()=>true).catch(()=>false);
+        interactionStimulus.searchFlow.cleared=cleared;
+        interactionStimulus.searchFlow.status=cleared?'passed':'failed';
+        if(!cleared)interactionStimulus.searchFlow.reason='Clearing the search did not restore the collection list.';
+      }
+    }catch(error){
+      interactionStimulus.searchFlow.status='inconclusive';
+      interactionStimulus.searchFlow.reason='The browser test could not complete the search interaction: '+cleanError(error?.message||error);
+      interactionStimulus.coverageGaps.push({area:'homepage-search',severity:'coverage-gap',detail:interactionStimulus.searchFlow.reason});
+    }
   }
   interactionStimulus.urlAfter = page.url();
   await page.waitForTimeout(320);
@@ -1582,6 +1692,17 @@ const lines = [
   '|---|---|---:|---:|---:|---:|---:|---:|',
   ...metricRows,
   '',
+  '## Homepage discovery interaction coverage',
+  '',
+  '- Category controls found: ' + (report.interactionStimulus?.categoryButtonsFound ?? 0),
+  '- Category flow: ' + (report.interactionStimulus?.categoryFlow?.status || 'not observed') +
+    (report.interactionStimulus?.categoryFlow?.reason ? ' (' + report.interactionStimulus.categoryFlow.reason + ')' : ''),
+  '- Tested transitions: ' + ((report.interactionStimulus?.categoryFlow?.transitions || []).filter(item=>item.updated).length) + ' passed',
+  '- Back restored collection list: ' + (report.interactionStimulus?.categoryFlow?.backRestored === null ? 'not tested' : report.interactionStimulus.categoryFlow.backRestored ? 'yes' : 'no'),
+  '- Search flow: ' + (report.interactionStimulus?.searchFlow?.status || 'not observed') +
+    (report.interactionStimulus?.searchFlow?.reason ? ' (' + report.interactionStimulus.searchFlow.reason + ')' : ''),
+  ...((report.interactionStimulus?.coverageGaps || []).map(item=>'- Coverage gap (not a site failure): ' + item.detail)),
+  '',
   '## Stillwater CSP verification',
   '',
   '- Result: ' + (report.stillwaterCsp?.passed ? 'PASS' : 'FAIL'),
@@ -1649,10 +1770,24 @@ const lines = [
     (item.cacheBypass.savingsPercent ?? 'n/a') + '%; cache-bypass Cache-Control=' +
     (item.cacheBypass.compressed.responseHeaders?.cacheControl || '(none)') +
     '; decoded bodies match: ' +
-    (item.decodedBodiesMatch === null ? 'unverified' : item.decodedBodiesMatch ? 'yes' : 'no') +
+    (item.decodedBodyClassification === 'request-variant-html'
+      ? 'request-variant HTML (not treated as a compression defect)'
+      : item.decodedBodyClassification === 'immutable-asset-body-mismatch'
+        ? 'non-identical immutable asset body (review required)'
+        : item.decodedBodyClassification === 'non-identical-response-body'
+          ? 'non-identical response body (review evidence)'
+          : item.decodedBodyClassification === 'identical' ? 'identical' : 'unverified') +
     (item.compressed.decodeError ? '; compressed decode: ' + item.compressed.decodeError : '') +
     (item.identity.decodeError ? '; identity decode: ' + item.identity.decodeError : '')
   )),
+  '',
+  '## Wire-level decoded-body equivalence',
+  '',
+  '- Identical decoded response bodies: ' + (report.wireCompression?.contentEquivalence?.identical ?? 0),
+  '- Request-variant HTML bodies (not treated as compression failures): ' + (report.wireCompression?.contentEquivalence?.requestVariantHtml ?? 0),
+  '- Non-identical immutable asset bodies requiring review: ' + (report.wireCompression?.contentEquivalence?.immutableAssetMismatches ?? 0),
+  '- Other non-identical response bodies requiring review: ' + (report.wireCompression?.contentEquivalence?.otherNonIdenticalResponses ?? 0),
+  '- Unverified body comparisons: ' + (report.wireCompression?.contentEquivalence?.unverified ?? 0),
   '',
   '## Health Check result',
   '',
@@ -1702,7 +1837,9 @@ const stillwaterCspViolationCount = diagnostics.cspViolations.filter(item => ite
 if (report.fatalError || !health?.summary || health.summary.failures > 0 ||
     !report.stillwaterCsp?.passed || !report.edgePolicyAlignment?.ok ||
     stillwaterCspViolationCount > 0 || unexpectedCspViolations.length > 0 ||
-    diagnostics.pageErrors.length || diagnostics.failedRequests.length || diagnostics.httpErrors.length) {
+    diagnostics.pageErrors.length || diagnostics.failedRequests.length || diagnostics.httpErrors.length ||
+    report.interactionStimulus?.categoryFlow?.status === 'failed' ||
+    report.interactionStimulus?.searchFlow?.status === 'failed') {
   process.exitCode = 1;
 }
 console.log('Saved production diagnostics to ' + jsonPath + ' and ' + markdownPath + '.');
