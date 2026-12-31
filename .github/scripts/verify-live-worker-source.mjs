@@ -31,6 +31,20 @@ assert.ok(source.includes('const POLICY_PATH_PREFIX = "/curioid/edge-security-po
 assert.ok(!source.includes('curioid.pages.dev'),
   'Worker source must not depend on the auxiliary Pages alias.');
 
+assert.ok(!source.includes('edgeRevisionProbe'),
+  'Worker release marker must not use a timestamp query cache-buster.');
+assert.ok(!source.includes('headers:{"Cache-Control":"no-cache"') &&
+  !source.includes('headers: {"Cache-Control":"no-cache"'),
+  'Worker metadata subrequests must not force a cache bypass.');
+assert.ok(source.includes('cacheTtl: 5') && source.includes('cacheEverything: true'),
+  'Release marker must use a short shared Cloudflare edge cache.');
+assert.ok(source.includes('cacheTtl: 86_400') && source.includes('cachedReleaseStaleExpires'),
+  'Immutable policy cache and bounded verified release fallback are required.');
+assert.ok(source.includes('policyIdentity.stale === true') &&
+  source.includes('hasStrictOriginPolicy(originResponse)'),
+  'A stale identity must never apply an old policy to a newer unverified document.');
+
+
 if (sourceOnly) {
   console.log('Approved Worker source fingerprint is internally consistent: ' + expectedFingerprint + '.');
   process.exit(0);
