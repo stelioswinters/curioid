@@ -1,5 +1,5 @@
 const SITE_PREFIX = "/curioid";
-const WORKER_SOURCE_FINGERPRINT = "f885fc46d77d1eafee97a7af8abd592de9f16fd1974cf8156e4cb231a29eecd8";
+const WORKER_SOURCE_FINGERPRINT = "cdd73a4ab090bb4401a8f4803cf00771f0d345cc32e9697a5165f44475c52275";
 // The Worker protects the primary custom-domain release, so read both its
 // marker and immutable policy from that same origin and path namespace.
 // Normal same-zone Worker global fetch reaches the configured origin; do not
