@@ -298,6 +298,8 @@ const updaterSource = [
   "      return null;",
   "    }",
   "    if (!latest) return null;",
+  "    // CURIOID_ALWAYS_RETIRE_STALE_PATH_SCOPE_V1: remove the obsolete nested registration even when this root page is current.",
+  "    await retireLegacyCurioidScope();",
   "",
   "    const metaVersion = document.querySelector('meta[name=\"curioid-release\"]')?.content?.replace(/^v/i, '') || RELEASE;",
   "    const staleRelease = compareVersions(latest.version, RELEASE) > 0 ||",
@@ -317,7 +319,6 @@ const updaterSource = [
   "",
   "    // Never interrupt an open app, game, Workbench, unsaved form, or active media session.",
   "    if (!canRefreshThisPage()) return latest;",
-  "    await retireLegacyCurioidScope();",
   "",
   "    const target = new URL(location.href);",
   "    target.pathname = currentSitePath();",
@@ -492,6 +493,15 @@ if (!updaterSource.includes('updateViaCache:') || !updaterSource.includes("updat
     !updaterSource.includes('registration.update()') || !updaterSource.includes('navigator.serviceWorker')) {
   throw new Error('Automatic release polling is missing a required update-check safeguard.');
 }
+const legacyRetirementIndex = updaterSource.indexOf('await retireLegacyCurioidScope();');
+const releaseFastPathIndex = updaterSource.indexOf('const metaVersion');
+if (legacyRetirementIndex < 0 || releaseFastPathIndex < 0 || legacyRetirementIndex > releaseFastPathIndex) {
+  throw new Error('Legacy /curioid/ service-worker retirement must run before the current-release fast path.');
+}
+if (!updaterSource.includes('CURIOID_ALWAYS_RETIRE_STALE_PATH_SCOPE_V1')) {
+  throw new Error('Always-on legacy service-worker registration retirement marker is missing.');
+}
+
 if (!updaterSource.includes('CURIOID_AUTHORITATIVE_RELEASE_MIGRATION_V1') ||
     !updaterSource.includes('curioid-release-check') ||
     !updaterSource.includes('retireLegacyCurioidScope()') ||
