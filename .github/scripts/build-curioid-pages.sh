@@ -237,8 +237,6 @@ node --check ../../.github/scripts/verify-curioid-release.mjs
 run_logged "Verify all final release labels including standalone STRATUM V" node ../../.github/scripts/verify-curioid-release.mjs .
 run_logged "Check production release marker script syntax" node --check "$ROOT/.github/scripts/write-production-release-marker.mjs"
 run_logged "Stamp exact production release marker" node "$ROOT/.github/scripts/write-production-release-marker.mjs" dist
-# Pages middleware is generated only after the final root rewrite, CSP hashes,
-# cache policy and immutable policy have been exported below.
 run_logged "Final production output syntax and text audit" node ../../.github/scripts/audit-source-syntax.mjs dist
 node --check ../../.github/scripts/patch-live-health-check-report.mjs
 run_logged "Connect ALL shortcut and repair Health Check header probe" node ../../.github/scripts/patch-live-health-check-report.mjs dist
@@ -278,22 +276,17 @@ run_logged "Derive exact CSP style hashes from final Pages HTML" node ../../.git
 node --check ../../.github/scripts/patch-inline-script-csp.mjs
 run_logged "Allow only browser-observed inline script hashes in CSP" node ../../.github/scripts/patch-inline-script-csp.mjs dist
 # Refresh the exported policy from the final root-based _headers file before
-# validating Cache-Control and generating the Pages middleware. The earlier
-# pre-rewrite policy still describes /curioid/* and is intentionally stale.
 node --check ../../.github/scripts/export-edge-security-policy.mjs
-run_logged "Export final root-based CSP and cache headers before middleware generation" node ../../.github/scripts/export-edge-security-policy.mjs dist
-run_logged "Regenerate and test Pages security middleware with final CSP" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
+run_logged "Export final root-based CSP and cache headers for Advanced Mode" node ../../.github/scripts/export-edge-security-policy.mjs dist
 node --check ../../.github/scripts/export-edge-security-policy.mjs
 run_logged "Publish immutable edge policy from final CSP headers" node ../../.github/scripts/export-edge-security-policy.mjs dist
 node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
 run_logged "Restore exact Stillwater and app style hashes after final export" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
-run_logged "Regenerate final Pages middleware with complete edge policy" node "$ROOT/.github/scripts/write-pages-security-middleware.mjs" dist
 node --check ../../.github/scripts/finalize-edge-security-release.mjs
 run_logged "Bind immutable CSP policy to the exact release fingerprint" node ../../.github/scripts/finalize-edge-security-release.mjs dist
 node -e 'const fs=require("node:fs"); const commit=process.env.CF_PAGES_COMMIT_SHA||""; if(!/^[a-f0-9]{40,64}$/i.test(commit)) throw new Error("Cloudflare Pages commit SHA is unavailable for immutable security-policy verification."); const stable=JSON.parse(fs.readFileSync("dist/edge-security-policy.json","utf8")); const immutablePath="dist/edge-security-policy-"+commit.toLowerCase()+".json"; if(!fs.existsSync(immutablePath)) throw new Error("Exact immutable release security policy is missing: "+immutablePath); const immutable=JSON.parse(fs.readFileSync(immutablePath,"utf8")); if(stable.version!==1||immutable.version!==1||stable.fingerprint!==immutable.fingerprint||JSON.stringify(stable.rules)!==JSON.stringify(immutable.rules)) throw new Error("Immutable release policy does not exactly match the final stable security policy."); console.log("Verified immutable edge policy for "+commit+" with fingerprint "+stable.fingerprint+".");'
 node --check "$ROOT/.github/scripts/verify-published-script-csp.mjs"
 run_logged "Verify nested custom-domain script CSP and immutable route policies" node "$ROOT/.github/scripts/verify-published-script-csp.mjs" dist
-run_logged "Verify final Pages middleware syntax" node --check "$ROOT/functions/_middleware.js"
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
 run_logged "Reapply Chromatic Fossils optimization after all output transforms" node "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs" dist
 run_logged "Syntax-check final Chromatic Fossils runtime" node --check dist/games/digital-art/legacy-category.js
@@ -323,11 +316,9 @@ for file in \
   dist/apps/duo/index.html \
   dist/workbench/index.html \
   dist/interaction-dismissals.js \
-  dist/_routes.json \
   dist/_worker.js \
   dist/curioid-release.json \
   dist/.well-known/curioid-release.json \
-  "$ROOT/functions/_middleware.js"; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
 done
 
