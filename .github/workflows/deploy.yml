@@ -328,6 +328,10 @@ jobs:
           node ../../.github/scripts/patch-sidebar-health-diagnostics.mjs dist
           node --check ../../.github/scripts/patch-live-health-check-report.mjs
           node ../../.github/scripts/patch-live-health-check-report.mjs dist
+          node --check ../../.github/scripts/apply-health-edge-circuit-breaker.mjs
+          node ../../.github/scripts/apply-health-edge-circuit-breaker.mjs dist
+          node --check dist/runtime/diagnostics/health-check.js
+          node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
           node --check dist/service-worker-current.js
           node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 
