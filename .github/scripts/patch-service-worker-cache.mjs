@@ -98,6 +98,7 @@ if (!scopePath.startsWith('/') || !scopePath.endsWith('/')) {
 // The release-scoped cache is disposable runtime data only. Retire only old
 // CURIOID shell caches after the new worker has installed and activated.
 const cleanupMarker = 'CURIOID_RELEASE_CACHE_CLEANUP_V1';
+const legacyCleanupMarker = 'CURIOID_LEGACY_SHELL_CACHE_CLEANUP_V1';
 if (!source.includes(cleanupMarker)) {
   const oldCleanup = [
     'const names = await caches.keys();',
@@ -106,26 +107,39 @@ if (!source.includes(cleanupMarker)) {
   if (source.split(oldCleanup).length === 2) {
     const newCleanup = [
       'const names = await caches.keys();',
-      '    // ' + cleanupMarker + ': remove only obsolete CURIOID runtime-shell caches.',
-      "    await Promise.all(names.filter(name => name !== CACHE_NAME &&",
-      "      (OBSOLETE_CACHE_NAMES.has(name) || name.startsWith('curioid-v2-runtime-shell-release-'))",
-      '    ).map(name => caches.delete(name)));',
+      '    // ' + cleanupMarker + ': retire old CURIOID runtime-shell caches only.',
+      '    // ' + legacyCleanupMarker + ': remove older CURIOID shell caches after the new worker activates.',
+      "    await Promise.all(names.filter(name => name !== CACHE_NAME && (",
+      "      OBSOLETE_CACHE_NAMES.has(name) ||",
+      "      name.startsWith('curioid-v2-runtime-shell-release-') ||",
+      "      name.startsWith('curioid-shell-v1.') ||",
+      "      name.startsWith('curioid-shell:%2Fcurioid%2F:')",
+      '    )).map(name => caches.delete(name)));',
     ].join('\n');
     source = source.replace(oldCleanup, newCleanup);
   } else {
-    const existingCleanup = "    // CURIOID_LEGACY_SHELL_CACHE_CLEANUP_V1: remove only caches known to belong to old CURIOID app shells.
-    await Promise.all(names.filter(name =>
-      (name.startsWith('curioid-v2-runtime-shell-') && name !== CACHE_NAME) ||
-      name.startsWith('curioid-shell-v1.') ||
-      name.startsWith('curioid-shell:%2Fcurioid%2F:')
-    ).map(name => caches.delete(name)));";
+    const existingCleanup = "    await Promise.all(names.filter(name => name.startsWith('curioid-v2-runtime-shell-') && name !== CACHE_NAME).map(name => caches.delete(name)));";
     if (source.split(existingCleanup).length !== 2) {
       throw new Error('Expected a safe CURIOID runtime-shell cache cleanup block.');
     }
     source = source.replace(existingCleanup, '    // ' + cleanupMarker + ': retire old CURIOID runtime-shell caches only.\n' + existingCleanup);
   }
 }
-
+if (!source.includes(legacyCleanupMarker)) {
+  const existingCleanup = "    await Promise.all(names.filter(name => name.startsWith('curioid-v2-runtime-shell-') && name !== CACHE_NAME).map(name => caches.delete(name)));";
+  if (source.split(existingCleanup).length !== 2) {
+    throw new Error('Expected one existing CURIOID runtime-shell cleanup block for legacy-cache expansion.');
+  }
+  const expandedCleanup = [
+    '    // ' + legacyCleanupMarker + ': remove legacy CURIOID caches after the new worker has activated.',
+    '    await Promise.all(names.filter(name =>',
+    "      (name.startsWith('curioid-v2-runtime-shell-') && name !== CACHE_NAME) ||",
+    "      name.startsWith('curioid-shell-v1.') ||",
+    "      name.startsWith('curioid-shell:%2Fcurioid%2F:')",
+    '    ).map(name => caches.delete(name)));',
+  ].join('\n');
+  source = source.replace(existingCleanup, expandedCleanup);
+}
 // Cache the updater as part of the small offline shell. It contains no app or
 // user data, and it is replaced atomically with the release-specific worker.
 const shellMarker = "SCOPE_PATH + 'release-update.js?v=" + version + "'";
