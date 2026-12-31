@@ -320,6 +320,9 @@ jobs:
           node ../../.github/scripts/apply-protected-output-copy-cleanup.mjs .
           node --check ../../.github/scripts/apply-interaction-fixes.mjs
           node ../../.github/scripts/apply-interaction-fixes.mjs dist
+          node --check ../../.github/scripts/patch-chromatic-fossils-performance.mjs
+          node ../../.github/scripts/patch-chromatic-fossils-performance.mjs dist
+          node --check dist/games/digital-art/legacy-category.js
 
       - name: Re-seal final diagnostics and CSP policies
         working-directory: website/v2
