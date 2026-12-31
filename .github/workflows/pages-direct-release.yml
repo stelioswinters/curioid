@@ -1,6 +1,14 @@
 name: CURIOID Pages Build and QA
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'CURIOID.zip'
+      - '.github/scripts/**'
+      - '.github/fast-patch/**'
+      - '.github/edge-worker/**'
+      - '.github/workflows/pages-direct-release.yml'
   pull_request:
     branches: [main]
     paths:
@@ -71,5 +79,5 @@ jobs:
             echo "- Source commit: $GITHUB_SHA"
             echo "- Output: website/v2/dist"
             echo "- Full Astro build and local browser acceptance completed."
-            echo "- This workflow is build and QA only; it never publishes. Canonical production is published by Deploy CURIOID through GitHub Pages. The curioid.pages.dev root-path endpoint is an auxiliary mirror, not the Worker policy source."
+            echo "- This workflow is build and QA only; it never publishes. Canonical production is published by the Cloudflare Pages project curioid at https://curioid.pages.dev/. This workflow is build and QA only; it never publishes."
           } >> "$GITHUB_STEP_SUMMARY"
