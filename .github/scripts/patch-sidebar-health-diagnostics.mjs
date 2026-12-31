@@ -31,20 +31,16 @@ const categoryByLabel = new Map([
   ['Interactive target size candidates', 'Accessibility'],
 ]);
 
-function escapePattern(value) {
-  return value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
-}
-
 function removeOptionalCheck(label) {
   const category = categoryByLabel.get(label);
   if (!category) throw new Error('No exact category is registered for optional Health Check: ' + label);
   let removed = 0;
   for (const quote of ["'", '"']) {
     // Match the named run() call through its actual category terminator.
-    // Do not stop at an inner callback's `});` terminator.
+    // Do not stop at an inner callback's close-parenthesis terminator.
     const pattern = new RegExp(
-      "(?:await\\\\s+)?run\\\\(\\\\s*" + quote + escapePattern(label) + quote +
-      "\\\\s*,[\\\\s\\\\S]*?\\\\n\\\\s*\\\\},\\\\s*['\\\\\"]" + escapePattern(category) + "['\\\\\"]\\\\s*\\\\);",
+      "(?:await\\s+)?run\\(\\s*" + quote + label + quote +
+      "\\s*,[\\s\\S]*?\\n\\s*\\},\\s*['\"]" + category + "['\"]\\s*\\);",
       'g'
     );
     const matches = [...health.matchAll(pattern)];
