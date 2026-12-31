@@ -20,6 +20,7 @@ on:
       - '.github/live-overrides/**'
       - '.github/release-version.txt'
       - '.github/workflows/deploy.yml'
+      - '.github/workflows/workflow-lint.yml'
   workflow_dispatch:
 
 permissions:
