@@ -388,7 +388,11 @@ const rootHomepage = await readFile(path.join(dist, 'index.html'), 'utf8');
  if (/rel=["']canonical["'][^>]*href=["']https:\/\/stelioswinters\.com\/curioid/i.test(rootHomepage)) {
    throw new Error('Legacy custom-domain canonical URL remains in the Pages-root homepage.');
  }
- const rootManifest = JSON.parse(await readFile(path.join(dist, 'manifest.webmanifest'), 'utf8'));
+ const rootManifestPath = path.join(dist, 'manifest.webmanifest');
+ const rootManifest = JSON.parse(await readFile(rootManifestPath, 'utf8'));
+ rootManifest.start_url = '/';
+ rootManifest.scope = '/';
+ await writeFile(rootManifestPath, JSON.stringify(rootManifest, null, 2) + '\n', 'utf8');
  if (rootManifest.start_url !== '/' || rootManifest.scope !== '/') {
    throw new Error('PWA manifest must use start_url and scope at the Pages hostname root.');
  }
