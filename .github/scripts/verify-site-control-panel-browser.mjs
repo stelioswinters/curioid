@@ -325,9 +325,41 @@ try {
   for (const label of ['Image decode and layout stability','Control Panel and Health Check loader integrity','Dangerous executable URL schemes','HTTPS mixed-content resource references','Form submission and password transport safety','Third-party stylesheet integrity','CSP directive strength and risky allowances','Observed Content Security Policy violations','Browser storage sensitive-key names','Service worker registration inventory','Service worker script and scope safety','Service worker cache-policy static review','Web app manifest and install metadata','PWA raster icon integrity','Cross-origin isolation and embedder policy','SEO and social metadata integrity','Robots and sitemap integrity','Current-session paint and interaction signals','Resource transfer and duplicate-load budget','Back-forward cache eligibility evidence','Published release and service-worker alignment','Retry-backed critical asset delivery','Full catalogue route and thumbnail delivery','Network phase attribution and transfer efficiency','Interaction phase attribution and responsiveness','WCAG text contrast candidates']) {
     assert(report.checkLabels.includes(label), 'Missing advanced Health Check: ' + label);
   }
-  console.log('Health Check browser run: ' + report.rows + ' detailed checks in ' + report.visibleGroups + ' visible groups; ' + report.controlDetails + ' controls grouped into ' + report.controlKinds + ' kinds; ' + report.state + '; summary=' +
+  // This suite uses the uncompressed localhost static preview. It does not
+  // emulate the production Cloudflare compression layer, and it may not install
+  // the production-scoped offline worker in a short-lived test context. Keep the
+  // raw warnings visible, but do not label those preview-only limitations as
+  // live-site problems. Production health is independently audited on the real
+  // custom domain after deployment.
+  const previewHost = new URL(baseUrl).hostname;
+  const isLocalPreview = ['127.0.0.1', 'localhost', '::1'].includes(previewHost);
+  const previewServiceWorkerLabels = new Set([
+    'Service worker registration inventory',
+    'Service worker page scope',
+    'Service worker script and scope safety',
+    'Published release and service-worker alignment',
+    'Service worker lifecycle',
+  ]);
+  const expectedPreviewWarnings = isLocalPreview ? report.warningChecks.filter(item => {
+    const detail = String(item.detail || '');
+    if (item.label === 'Same-origin resource compression evidence') {
+      return /network-transferred same-origin compressible text resource\\(s\\)/i.test(detail) &&
+        (/0\\/\\d+/.test(detail) || /0%/.test(detail));
+    }
+    if (previewServiceWorkerLabels.has(item.label)) {
+      return /registrations=\\[\\]|No service-worker registration|controller=none|active=none|0 registration\\(s\\)/i.test(detail);
+    }
+    return false;
+  }) : [];
+  const expectedPreviewWarningSet = new Set(expectedPreviewWarnings);
+  const unexpectedWarnings = report.warningChecks.filter(item => !expectedPreviewWarningSet.has(item));
+  const qaStatus = report.summary?.failures === 0 && unexpectedWarnings.length === 0
+    ? (expectedPreviewWarnings.length ? 'PASS (LOCAL PREVIEW LIMITATIONS ISOLATED)' : 'PASS')
+    : report.state;
+  console.log('Health Check browser run: ' + report.rows + ' detailed checks in ' + report.visibleGroups + ' visible groups; ' + report.controlDetails + ' controls grouped into ' + report.controlKinds + ' kinds; ' + qaStatus + ' (raw health state=' + report.state + '); summary=' +
     JSON.stringify(report.summary) + '; failed=' + JSON.stringify(report.failedChecks) +
-    '; warnings=' + JSON.stringify(report.warningChecks) + '; performance=' + JSON.stringify(report.performanceEvidence) + '; ' +
+    '; unexpectedWarnings=' + JSON.stringify(unexpectedWarnings) +
+    '; expectedLocalPreviewLimitations=' + JSON.stringify(expectedPreviewWarnings) + '; performance=' + JSON.stringify(report.performanceEvidence) + '; ' +
     report.routeSummary.routeResponsesOk + '/' + report.routeSummary.expected + ' app routes and ' +
     report.routeSummary.thumbnailResponsesOk + '/' + report.routeSummary.expected + ' thumbnails passed; TXT report available.');
 
