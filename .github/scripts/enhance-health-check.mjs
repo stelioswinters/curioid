@@ -927,7 +927,7 @@ function applyDiagnosticCoveragePatch() {
           : stale.length + ' obsolete same-origin /curioid/ service-worker registration(s) remain: ' + JSON.stringify(stale.slice(0,4)) + '. This is a genuine migration warning, even when the root controller reports the current release.'};
       }, 'Offline');
 `;
-  health = one(health, inventoryAnchor, legacyWorkerCheck + inventoryAnchor, 'detect obsolete nested service-worker registrations');
+
   const inventoryAnchor = "      await run('Service worker page scope', async () => {";
   const inventoryCheck = `      await run('Service worker registration inventory', async () => {
         if (!('serviceWorker' in navigator)) return { ok:false, warning:true, detail:'Service Worker API is unavailable.' };
@@ -944,6 +944,7 @@ function applyDiagnosticCoveragePatch() {
       }, 'Offline');
 `;
   health = one(health, inventoryAnchor, inventoryCheck + inventoryAnchor, "add explicit worker registration inventory");
+  health = one(health, inventoryAnchor, legacyWorkerCheck + inventoryAnchor, 'detect obsolete nested service-worker registrations');
 
   const seoAnchor = "      await run('Web app manifest and install metadata', async () => {";
   const seoChecks = `      await run('SEO and social metadata integrity', () => {
