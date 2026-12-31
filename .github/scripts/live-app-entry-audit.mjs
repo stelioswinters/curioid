@@ -1499,6 +1499,7 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
     mixedLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).mixed||0);},0),
     unattributedLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).unattributed||0);},0),
     firstPartyBlockingLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).blockingFirstParty||0);},0),
+    firstPartyLoafApps:firstPartyLoafApps,
     firstPartyBlockingLoafApps:firstPartyBlockingLoafApps,
     slowResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.slowResources?.length||x.entry?.performance?.slowResources?.length||0);},0),
     duplicateResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.duplicateResources?.length||x.entry?.performance?.duplicateResources?.length||0);},0),
@@ -1546,6 +1547,25 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   });
   summary += '\n*Lab event p75 is a scripted-session sample, not field INP or a real-user percentile. Pending images, browser cancellations, Axe-incomplete findings and exception-screened targets are separate from confirmed failures. Sub-24px target candidates are manual-review items, not automated WCAG violations, because Equivalent and Essential exceptions require context.*\n';
   if(report.accessibility.axeIncompleteByRule.length) summary += '\\n## Axe incomplete findings (manual review, not violations)\\n' + report.accessibility.axeIncompleteByRule.slice(0,30).map(function(rule){return '- **'+rule.id+'** ('+rule.appCount+' app(s), '+rule.nodeCount+' node(s)): '+rule.help+'; example '+(rule.examples[0]?.app||'')+' '+(rule.examples[0]?.target||'');}).join('\\n') + '\\n';
+  if(report.performance.firstPartyLoafApps.length) {
+     summary += '\\n## First-party long-animation frames by app (≥50 ms frame duration; not necessarily blocking)\\n' +
+       report.performance.firstPartyLoafApps.map(function(app) {
+         const scripts = Array.from(new Set(app.examples.flatMap(function(frame) {
+           return frame.scripts.map(function(script) {
+             try {
+               const parsed = new URL(script.source, auditOrigin);
+               return parsed.origin === auditOrigin.origin ? parsed.pathname : script.source;
+             } catch { return script.source; }
+           });
+         }))).slice(0, 6);
+         return '- **' + app.title + ' (' + app.app + ')**: ' + app.firstPartyFrameCount +
+           ' first-party LoAF(s); highest observed frame duration: ' +
+           (app.maxObservedFrameDurationMs == null ? 'not present in detailed samples' : app.maxObservedFrameDurationMs + ' ms') +
+           '; maximum input-blocking duration: ' +
+           (app.maxObservedBlockingMs == null ? 'not sampled' : app.maxObservedBlockingMs + ' ms') +
+           '; script evidence: ' + (scripts.length ? scripts.join(', ') : 'source unavailable');
+       }).join('\\n') + '\\n';
+   }
   if(report.performance.firstPartyBlockingLoafApps.length) {
      summary += '\n## First-party blocking LoAFs (≥50 ms; app-level evidence)\n' +
        report.performance.firstPartyBlockingLoafApps.map(function(app) {
