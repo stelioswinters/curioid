@@ -265,7 +265,9 @@ for (const file of htmlTargets) {
 let appElementAdditions = 0;
 let appAttributeAdditions = 0;
 const sortedAppRules = [...appAllowlist.rules].sort((a, b) => a.path.length - b.path.length);
-for (const appRule of sortedAppRules) {
+console.log('Beginning exact app-route CSP sealing for ' + sortedAppRules.length + ' route rules.');
+for (let appRuleIndex = 0; appRuleIndex < sortedAppRules.length; appRuleIndex += 1) {
+  const appRule = sortedAppRules[appRuleIndex];
   const pattern = appRule.path;
   if (typeof pattern !== 'string' || !pattern.startsWith('/') ||
       (pattern.includes('*') && (!pattern.endsWith('/*') || pattern.indexOf('*') !== pattern.length - 1)) ||
@@ -334,6 +336,9 @@ for (const appRule of sortedAppRules) {
     if (attributeHashes.length && !/style-src-attr[^;]*'unsafe-hashes'/i.test(verifiedCsp)) {
       throw new Error(targetPattern + ' is missing unsafe-hashes for exact style attributes.');
     }
+  }
+  if ((appRuleIndex + 1) % 4 === 0 || appRuleIndex + 1 === sortedAppRules.length) {
+    console.log('Verified exact CSP for app routes ' + (appRuleIndex + 1) + '/' + sortedAppRules.length + '.');
   }
 }
 
