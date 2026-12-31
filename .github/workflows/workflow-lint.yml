@@ -165,8 +165,12 @@ jobs:
             echo "::error::Canonical production still depends on the retired Pages-alias release-policy paths."
             exit 1
           fi
-          if grep -Fq 'curioid.pages.dev' .github/edge-worker/worker.js; then
-            echo "::error::The deployed Worker source must not read its release marker or CSP from the auxiliary Pages alias."
+          grep -Fq 'const CANONICAL_SITE_ORIGIN = "https://curioid.pages.dev";' .github/edge-worker/worker.js
+          grep -Fq 'CURIOID_LEGACY_ORIGIN_WORKER_MIGRATION_V1' .github/edge-worker/worker.js
+          grep -Fq 'self.clients.claim()' .github/edge-worker/worker.js
+          grep -Fq 'self.registration.unregister()' .github/edge-worker/worker.js
+          if grep -Fq 'PRIMARY_SITE_ORIGIN' .github/edge-worker/worker.js || grep -Fq 'POLICY_PATH_PREFIX' .github/edge-worker/worker.js || grep -Fq 'RELEASE_PATH' .github/edge-worker/worker.js; then
+            echo "::error::The legacy migration Worker must not retain the old release-policy proxy architecture."
             exit 1
           fi
           grep -Fq 'workflow_run:' "$diagnostics"
