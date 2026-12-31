@@ -78,7 +78,7 @@ health = one(health,
 
 health = one(health,
   "headerResponse = await fetch(deployment.href, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' });\n        return { ok: headerResponse.ok, detail: `Homepage HEAD response: HTTP ${headerResponse.status}.` };",
-  "headerResponse = await fetch(deployment.href, { method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { Range: 'bytes=0-0' } });\n        if (headerResponse.body?.getReader) await readResponsePrefix(headerResponse, 1);\n        return { ok: headerResponse.ok, detail: `Homepage GET response: HTTP ${headerResponse.status}; response headers are available for inspection.` };",
+  "const headerProbeUrl = new URL(deployment.href);\n        headerProbeUrl.searchParams.set('__curioid_edge_header_probe', String(Date.now()));\n        headerResponse = await fetch(headerProbeUrl.href, { method: 'GET', cache: 'no-store', credentials: 'same-origin', headers: { Range: 'bytes=0-0', 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } });\n        if (headerResponse.body?.getReader) await readResponsePrefix(headerResponse, 1);\n        return { ok: headerResponse.ok, detail: `Uncached homepage GET response: HTTP ${headerResponse.status}; unique query and no-store headers bypass ordinary cached page responses.` };",
   'GET response headers');
 health = rx(health,
   /      for \(const \[label, available\] of capabilities\) await run\([\s\S]*?\n/,
