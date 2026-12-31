@@ -480,6 +480,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check .github/edge-worker/worker.js
+          node .github/scripts/verify-live-worker-source.mjs .github/edge-worker/worker.js --source-only
           test -f .github/edge-worker/wrangler.toml
           grep -Fq 'name = "curioid-edge-security"' .github/edge-worker/wrangler.toml
           grep -Fq 'main = "worker.js"' .github/edge-worker/wrangler.toml
@@ -499,7 +500,18 @@ jobs:
             echo "::error::The edge Worker must not use the separately deployed Pages alias as its release-policy source."
             exit 1
           fi
-          grep -Fq 'edgeRevisionProbe' .github/edge-worker/worker.js
+          if grep -Fq 'edgeRevisionProbe' .github/edge-worker/worker.js; then
+            echo "::error::The release marker must use a shared short-TTL cache, not a per-second cache-busting URL."
+            exit 1
+          fi
+          grep -Fq 'cacheTtl: 5' .github/edge-worker/worker.js
+          grep -Fq 'cacheTtl: 86_400' .github/edge-worker/worker.js
+          grep -Fq 'cachedReleaseStaleExpires' .github/edge-worker/worker.js
+          grep -Fq 'policyIdentity.stale === true' .github/edge-worker/worker.js
+          if grep -Fq 'headers:{"Cache-Control":"no-cache"' .github/edge-worker/worker.js; then
+            echo "::error::Worker metadata subrequests must not bypass the shared Cloudflare edge cache."
+            exit 1
+          fi
           if grep -Fq 'searchParams.set("revision", revision)' .github/edge-worker/worker.js; then
             echo "::error::Cloudflare edge proxy still relies on a query-string-only policy cache key."
             exit 1
@@ -517,7 +529,7 @@ jobs:
             exit 1
           fi
           if grep -Fq 'cf: { cacheTtl: 0 }' .github/edge-worker/worker.js; then
-            echo "::error::The release-marker probe must use the timestamped cache-buster, not cf.cacheTtl=0."
+            echo "::error::The release-marker probe must preserve the shared short-TTL edge cache."
             exit 1
           fi
           if grep -Fq '__POLICY_REVISION__' .github/edge-worker/worker.js; then
