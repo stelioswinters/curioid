@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { Script } from 'node:vm';
 
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const packagePath = path.resolve(dist, '..', 'package.json');
@@ -278,7 +279,6 @@ const updaterSource = [
   "          const isCurioidWorker = workers.some(worker => {",
   "            try {",
   "              const script = new URL(worker.scriptURL);",
-  "              return script.origin === location.origin &&",
   "              return script.origin === location.origin && script.pathname.startsWith(LEGACY_SCOPE_PATH) &&",
   "                legacyScriptPattern.test(script.pathname.slice(LEGACY_SCOPE_PATH.length));",
   "            } catch { return false; }",
@@ -391,6 +391,7 @@ const updaterSource = [
 ].join('\n') + '\n';
 
 const updaterPath = path.join(dist, 'release-update.js');
+new Script(updaterSource, { filename: updaterPath });
 fs.writeFileSync(updaterPath, updaterSource, 'utf8');
 const updaterIntegrity = 'sha384-' + createHash('sha384').update(updaterSource, 'utf8').digest('base64');
 const updaterTag = '<script src="' + scopePath + 'release-update.js?v=' + version +
