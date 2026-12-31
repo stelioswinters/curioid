@@ -901,12 +901,14 @@ function applyDiagnosticCoveragePatch() {
   const legacyWorkerCheck = `      await run('Legacy nested service worker retirement', async () => {
         /* CURIOID_LEGACY_WORKER_SCOPE_DIAGNOSTIC_V1 */
         if (!('serviceWorker' in navigator)) return { ok:false, warning:true, detail:'Service Worker API is unavailable; legacy-scope retirement cannot be verified.' };
+        // Build the historical scope from separate tokens because the Pages-root path rewrite strips literal /curioid prefixes from all generated text assets.
+        const legacyScopePath = String.fromCharCode(47) + 'curioid' + String.fromCharCode(47);
         const inspectLegacyRegistrations = async () => {
           const registrations = await navigator.serviceWorker.getRegistrations();
           return registrations.flatMap(registration => {
             try {
               const scope = new URL(registration.scope);
-              if (scope.origin !== location.origin || scope.pathname !== '/curioid/') return [];
+              if (scope.origin !== location.origin || scope.pathname !== legacyScopePath) return [];
               const workers = [registration.active,registration.waiting,registration.installing].filter(Boolean);
               const scripts = workers.map(worker => {
                 try { const script = new URL(worker.scriptURL); return script.origin === location.origin && script.pathname.startsWith(scope.pathname) && /^(?:service-worker(?:-[^/]+)?|sw(?:-[^/]+)?)\\.js$/i.test(script.pathname.slice(scope.pathname.length)) ? script.href : null; }
@@ -923,11 +925,15 @@ function applyDiagnosticCoveragePatch() {
         }
         const ok = stale.length === 0;
         return {ok,warning:!ok,detail:ok
-          ? 'No obsolete same-origin /curioid/ service-worker registration remains. The active site is expected to use scope /.'
-          : stale.length + ' obsolete same-origin /curioid/ service-worker registration(s) remain: ' + JSON.stringify(stale.slice(0,4)) + '. This is a genuine migration warning, even when the root controller reports the current release.'};
+          ? 'No obsolete same-origin ' + legacyScopePath + ' service-worker registration remains. The active site is expected to use scope /.'
+          : stale.length + ' obsolete same-origin ' + legacyScopePath + ' service-worker registration(s) remain: ' + JSON.stringify(stale.slice(0,4)) + '. This is a genuine migration warning, even when the root controller reports the current release.'};
       }, 'Offline');
 `;
 
+  if (!legacyWorkerCheck.includes("String.fromCharCode(47) + 'curioid' + String.fromCharCode(47)") ||
+      legacyWorkerCheck.includes("'/curioid/'")) {
+    throw new Error('Legacy nested worker scope must survive the Pages root rewrite as a separately constructed path.');
+  }
   const inventoryAnchor = "      await run('Service worker page scope', async () => {";
   const inventoryCheck = `      await run('Service worker registration inventory', async () => {
         if (!('serviceWorker' in navigator)) return { ok:false, warning:true, detail:'Service Worker API is unavailable.' };
