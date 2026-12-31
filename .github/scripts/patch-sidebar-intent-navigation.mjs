@@ -29,25 +29,26 @@ const intentCards = discovery[0].match(intentCardPattern) || [];
 assert.equal(intentCards.length, 6, 'The source discovery section must have exactly six verified intent cards.');
 
 const categories = [
-  { id: 'games', label: 'GAMES', intent: 'play', icon: '▣', tone: 'play' },
-  { id: 'digital-art', label: 'DIGITAL ART', intent: 'create', icon: '✺', tone: 'make' },
-  { id: 'audio-music', label: 'AUDIO &amp; MUSIC', intent: 'listen', icon: '〰', tone: 'listen' },
-  { id: 'web-experiments', label: 'WEB EXPERIMENTS', intent: 'experiment', icon: '◉', tone: 'explore' },
-  { id: 'stories', label: 'STORIES', intent: 'read', icon: '◈', tone: 'stories' },
-  { id: 'creative-workspaces', label: 'CREATIVE WORKSPACES', intent: 'work', icon: '⌘', tone: 'build' },
+  { id: 'games', label: 'GAMES', icon: '▣', tone: 'play' },
+  { id: 'digital-art', label: 'DIGITAL ART', icon: '✺', tone: 'make' },
+  { id: 'audio-music', label: 'AUDIO &amp; MUSIC', icon: '〰', tone: 'listen' },
+  { id: 'web-experiments', label: 'WEB EXPERIMENTS', icon: '◉', tone: 'explore' },
+  { id: 'stories', label: 'STORIES', icon: '◈', tone: 'stories' },
+  { id: 'creative-workspaces', label: 'CREATIVE WORKSPACES', icon: '⌘', tone: 'build' },
 ];
-
-const countByCategory = new Map();
+const catalogueTags = html.match(/<[^>]*\bdata-experience-card\b[^>]*>/gi) || [];
+const normalizeCategory = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const countByCategory = new Map(categories.map(item => {
+  const aliases = item.id === 'audio-music' ? ['audio-music', 'listen'] : [item.id];
+  const count = catalogueTags.filter(tag => {
+    const category = tag.match(/\bdata-category=["']([^"']+)["']/i)?.[1] || '';
+    return aliases.includes(normalizeCategory(category));
+  }).length;
+  return [item.id, String(count).padStart(2, '0')];
+}));
 for (const item of categories) {
-  const sourceCard = intentCards.find(card =>
-    card.match(/\bdata-intent-category=["']([^"']+)["']/i)?.[1] === item.intent
-  );
-  const sourceCount = Number(sourceCard?.match(/<b\b[^>]*>\s*(\d{1,2})\s*<\/b>/i)?.[1] || 0);
-  assert.ok(sourceCount > 0, 'Missing verified catalogue count for ' + item.label);
-  countByCategory.set(item.id, String(sourceCount).padStart(2, '0'));
+  assert.ok(Number(countByCategory.get(item.id)) > 0, 'No catalogue entries found for ' + item.label);
 }
-assert.equal(countByCategory.size, 6, 'All six real catalogue category totals must be present.');
-
 const sidebarNav = '<nav class="sidebar-categories" aria-label="Browse collections">' +
   categories.map(item =>
     '<button type="button" class="sidebar-category-button" data-collection-category="' + item.id +
@@ -107,10 +108,24 @@ refinement = replaceExactlyOne(
 
 refinement = replaceExactlyOne(
   refinement,
-  /intentButtons\\.forEach\\(button=>\\{[\\s\\S]*?\\n\\}\\);/g,
-  "intentButtons.forEach(button=>{\\n  const category=button.dataset.collectionCategory;\\n  const aliases=category==='audio-music'?['audio-music','listen']:[category];\\n  const count=catalogueCards.filter(card=>aliases.includes(String(card.dataset.category||'').toLowerCase().replace(/[^a-z0-9]+/g,'-'))).length;\\n  const countElement=button.querySelector('.sidebar-category-count');\\n  if(countElement)countElement.textContent=String(count).padStart(2,'0');\\n});",
-  'real collection category counts',
+  /const intentButtons=\[\.\.\.document\.querySelectorAll\('\.intent-grid \[data-intent-category\]'\)\];/g,
+  "const intentButtons=[...document.querySelectorAll('.sidebar-categories [data-collection-category]')];",
+  'collection count buttons',
 );
+const countStart = refinement.indexOf('intentButtons.forEach(button=>{');
+const countEndMarker = '\n});';
+const countEnd = refinement.indexOf(countEndMarker, countStart);
+assert.ok(countStart >= 0 && countEnd > countStart, 'Original intent count updater was not found.');
+const collectionCountUpdater = [
+  'intentButtons.forEach(button=>{',
+  "  const category=button.dataset.collectionCategory;",
+  "  const aliases=category==='audio-music'?['audio-music','listen']:[category];",
+  "  const count=catalogueCards.filter(card=>aliases.includes(String(card.dataset.category||'').toLowerCase().replace(/[^a-z0-9]+/g,'-'))).length;",
+  "  const countElement=button.querySelector('.sidebar-category-count');",
+  "  if(countElement)countElement.textContent=String(count).padStart(2,'0');",
+  '});',
+].join('\n');
+refinement = refinement.slice(0, countStart) + collectionCountUpdater + refinement.slice(countEnd + countEndMarker.length);
 
 const returnStart = refinement.indexOf('function returnToIntentCategories(){');
 const showStart = refinement.indexOf('function showIntentResults(', returnStart);
@@ -168,19 +183,34 @@ function showIntentResults(label,matches,selectedCategory=''){
 }`;
 
 refinement = refinement.slice(0, returnStart) + resultFunctions + refinement.slice(renderStart);
-refinement = replaceExactlyOne(
-  refinement,
-  /showIntentResults\(categoryLabels\[category\]\|\|'EXPERIENCES',matches\);/g,
-  "showIntentResults(categoryLabels[category]||'EXPERIENCES',matches,category,true);",
-  'category-result selection state',
-);
-
-refinement = replaceExactlyOne(
-  refinement,
-  /function renderIntentCategory\\(category\\)\\{[\\s\\S]*?\\n\\}\\nintentGrid\\?\\.addEventListener\\('click',event=>\\{[\\s\\S]*?\\n\\}\\);/g,
-  "const collectionLabels={\\n  games:'GAMES',\\n  'digital-art':'DIGITAL ART',\\n  'audio-music':'AUDIO & MUSIC',\\n  'web-experiments':'WEB EXPERIMENTS',\\n  stories:'STORIES',\\n  'creative-workspaces':'CREATIVE WORKSPACES'\\n};\\nfunction renderIntentCategory(category){\\n  const aliases=category==='audio-music'?['audio-music','listen']:[category];\\n  const matches=catalogueCards.filter(card=>aliases.includes(String(card.dataset.category||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')));\\n  showIntentResults(collectionLabels[category]||'COLLECTION',matches,category);\\n}\\nintentGrid?.addEventListener('click',event=>{\\n  const button=event.target instanceof Element?event.target.closest('[data-collection-category]'):null;\\n  if(!button)return;\\n  if(intentInput){intentInput.value='';intentInput.dispatchEvent(new Event('input',{bubbles:true}));}\\n  renderIntentCategory(button.dataset.collectionCategory);\\n});",
-  'real collection category filter',
-);
+const categoryStart = refinement.indexOf('function renderIntentCategory(category){');
+const clickStart = refinement.indexOf("intentGrid?.addEventListener('click',event=>{", categoryStart);
+const clickEndMarker = '\n});';
+const clickEnd = refinement.indexOf(clickEndMarker, clickStart);
+assert.ok(categoryStart >= 0 && clickStart > categoryStart && clickEnd > clickStart,
+  'Original collection filter handler boundaries were not found.');
+const collectionRuntime = [
+  'const collectionLabels={',
+  "  games:'GAMES',",
+  "  'digital-art':'DIGITAL ART',",
+  "  'audio-music':'AUDIO & MUSIC',",
+  "  'web-experiments':'WEB EXPERIMENTS',",
+  "  stories:'STORIES',",
+  "  'creative-workspaces':'CREATIVE WORKSPACES'",
+  '};',
+  'function renderIntentCategory(category){',
+  "  const aliases=category==='audio-music'?['audio-music','listen']:[category];",
+  "  const matches=catalogueCards.filter(card=>aliases.includes(String(card.dataset.category||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')));",
+  "  showIntentResults(collectionLabels[category]||'COLLECTION',matches,category);",
+  '}',
+  "intentGrid?.addEventListener('click',event=>{",
+  "  const button=event.target instanceof Element?event.target.closest('[data-collection-category]'):null;",
+  '  if(!button)return;',
+  "  if(intentInput){intentInput.value='';intentInput.dispatchEvent(new Event('input',{bubbles:true}));}",
+  '  renderIntentCategory(button.dataset.collectionCategory);',
+  '});',
+].join('\n');
+refinement = refinement.slice(0, categoryStart) + collectionRuntime + refinement.slice(clickEnd + clickEndMarker.length);
 if (!refinement.includes('CURIOID_INTENT_SEARCH_CLEAR_ON_CATEGORY_CAPTURE_V1')) {
   refinement += '\n' + [
     ';(() => {',

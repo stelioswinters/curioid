@@ -46,12 +46,12 @@ health = health.replace('/* ' + marker + ' */', '');
 // Older Health Check builds may still contain the retired selectors in
 // secondary checks. Repoint those selectors to the current single-sidebar UI.
 health = health
-  .replaceAll('.sidebar-categories .sidebar-category-button[data-collection-category="audio-music"]',
-    '.sidebar-categories .sidebar-category-button[data-intent-category="listen"]')
-  .replaceAll('.sidebar-categories .sidebar-category-button[data-collection-category]',
-    '.sidebar-categories .sidebar-category-button[data-intent-category]')
-  .replaceAll('.sidebar-categories .sidebar-category-button[data-collection-category]',
-    '.sidebar-categories .sidebar-category-button[data-intent-category]');
+  .replaceAll('.intent-grid [data-intent-category="listen"]',
+    '.sidebar-categories .sidebar-category-button[data-collection-category="audio-music"]')
+  .replaceAll('.intent-grid [data-intent-category]',
+    '.sidebar-categories .sidebar-category-button[data-collection-category]')
+  .replaceAll('.sidebar-categories a[href^="#category-"]',
+    '.sidebar-categories .sidebar-category-button[data-collection-category]');
 
 // Inject current checks at a stable accessibility-check anchor. This anchor is
 // inserted by enhance-health-check.mjs and does not depend on old category code.

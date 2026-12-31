@@ -454,7 +454,12 @@ try {
       recordFailure('Escape should clear Intent search and restore the six category cards.');
     }
     for (const [category, expectedName] of [['games','GAMES'],['digital-art','DIGITAL ART'],['audio-music','AUDIO & MUSIC'],['web-experiments','WEB EXPERIMENTS'],['stories','STORIES'],['creative-workspaces','CREATIVE WORKSPACES']]) {
+      const scrollBeforeCategory = await page.evaluate(() => window.scrollY);
       await page.locator('.sidebar-categories [data-collection-category="' + category + '"]').click();
+      const scrollAfterCategory = await page.evaluate(() => window.scrollY);
+      if (Math.abs(scrollAfterCategory - scrollBeforeCategory) > 2) {
+        recordFailure(expectedName + ' selection unexpectedly changed the page scroll position.');
+      }
       if (!(await page.locator('.sidebar-categories').isVisible()) || await page.locator('#intent-search-results .intent-search-card').count() < 1) {
         recordFailure(expectedName + ' must replace the category circles with matching app thumbnails.');
       }
