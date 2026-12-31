@@ -1018,7 +1018,6 @@ if (runTimeoutPattern.test(health)) {
   throw new Error('Health Check execution timeout anchor is missing; the bounded app dependency audit needs a 30-second ceiling.');
 }
 const reportVisibilityAnchor = "        routeAudit: window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY || null,";
-const reportVisibilityAnchor = "        routeAudit: window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY || null,";
 if (!health.includes('visibilityAudit: window.__CURIOID_HEALTH_V2_VISIBILITY_AUDIT || null')) {
   const reportEvidence = [
     '        visibilityAudit: window.__CURIOID_HEALTH_V2_VISIBILITY_AUDIT || null,',
