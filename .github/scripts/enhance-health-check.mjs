@@ -898,6 +898,36 @@ function applyDiagnosticCoveragePatch() {
       "expose worker list on script-scope failure",
     );
   }
+  const legacyWorkerCheck = `      await run('Legacy nested service worker retirement', async () => {
+        /* CURIOID_LEGACY_WORKER_SCOPE_DIAGNOSTIC_V1 */
+        if (!('serviceWorker' in navigator)) return { ok:false, warning:true, detail:'Service Worker API is unavailable; legacy-scope retirement cannot be verified.' };
+        const inspectLegacyRegistrations = async () => {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          return registrations.flatMap(registration => {
+            try {
+              const scope = new URL(registration.scope);
+              if (scope.origin !== location.origin || scope.pathname !== '/curioid/') return [];
+              const workers = [registration.active,registration.waiting,registration.installing].filter(Boolean);
+              const scripts = workers.map(worker => {
+                try { const script = new URL(worker.scriptURL); return script.origin === location.origin && script.pathname.startsWith(scope.pathname) && /^(?:service-worker(?:-[^/]+)?|sw(?:-[^/]+)?)\\.js$/i.test(script.pathname.slice(scope.pathname.length)) ? script.href : null; }
+                catch { return null; }
+              }).filter(Boolean);
+              return scripts.length ? [{scope:registration.scope,scripts}] : [];
+            } catch { return []; }
+          });
+        };
+        let stale = await inspectLegacyRegistrations();
+        if (stale.length) {
+          await new Promise(resolve => setTimeout(resolve, 1400));
+          stale = await inspectLegacyRegistrations();
+        }
+        const ok = stale.length === 0;
+        return {ok,warning:!ok,detail:ok
+          ? 'No obsolete same-origin /curioid/ service-worker registration remains. The active site is expected to use scope /.'
+          : stale.length + ' obsolete same-origin /curioid/ service-worker registration(s) remain: ' + JSON.stringify(stale.slice(0,4)) + '. This is a genuine migration warning, even when the root controller reports the current release.'};
+      }, 'Offline');
+`;
+  health = one(health, inventoryAnchor, legacyWorkerCheck + inventoryAnchor, 'detect obsolete nested service-worker registrations');
   const inventoryAnchor = "      await run('Service worker page scope', async () => {";
   const inventoryCheck = `      await run('Service worker registration inventory', async () => {
         if (!('serviceWorker' in navigator)) return { ok:false, warning:true, detail:'Service Worker API is unavailable.' };

@@ -38,6 +38,18 @@ async function fetchChecked(path, label, options = {}) {
 }
 
 const homeResponse = await fetchChecked('', 'Homepage');
+const edgeSecurityHeaders = [
+  ['Strict-Transport-Security', value => /^max-age=31536000(?:;|$)/i.test(value)],
+  ['X-Content-Type-Options', value => value.toLowerCase() === 'nosniff'],
+  ['X-Frame-Options', value => /^(?:DENY|SAMEORIGIN)$/i.test(value)],
+  ['Referrer-Policy', value => value.toLowerCase() === 'strict-origin-when-cross-origin'],
+  ['Permissions-Policy', value => value.length > 0],
+  ['Content-Security-Policy', value => /frame-ancestors\\s+'self'/i.test(value) && !/style-src(?:-elem|-attr)?[^;]*'unsafe-inline'/i.test(value)],
+];
+for (const [name, validate] of edgeSecurityHeaders) {
+  const value = homeResponse.headers.get(name) || '';
+  assert.ok(value && validate(value), 'Live homepage response is missing or has an invalid ' + name + ' header.');
+}
 const home = await homeResponse.text();
 assert.match(home, /<title\b[^>]*>[\s\S]*?\S[\s\S]*?<\/title>/i, 'Homepage title is missing.');
 assert.match(home, /<main\b/i, 'Homepage main landmark is missing.');
