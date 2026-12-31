@@ -1342,7 +1342,7 @@ try {
       ' HTTP=' + (item.httpStatus || 'ERR') + ' controls=' + (item.entry ? item.entry.controls : 0) +
       ' action=' + (item.interaction ? item.interaction.method : 'none') +
       ' LCP='+(perf.lcpMs==null?'n/a':perf.lcpMs+'ms')+' CLS='+(perf.cls==null?'n/a':perf.cls)+
-      ' INP~p75='+(perf.interactionP75Ms==null?'n/a':perf.interactionP75Ms+'ms')+' LoAF='+(perf.longAnimationFrameCount||0)+
+      ' labEventP75='+(perf.interactionP75Ms==null?'n/a':perf.interactionP75Ms+'ms (n='+(perf.interactionSamples||0)+')')+' LoAF='+(perf.longAnimationFrameCount||0)+
       ' slowRes='+(perf.slowResources?.length||0)+' dupRes='+(perf.duplicateResources?.length||0)+
       ' axe='+(a11y.status==='complete'?a11y.violations.length:'n/a')+' unnamed='+(inventory.unnamedControlCount||0)+
       ' smallTargets='+(inventory.smallTargetCount||0)+(item.failure ? ' reason=' + item.failure : ''));
@@ -1397,9 +1397,9 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
     violationRules:results.reduce(function(n,x){return n+(x.accessibilityAudit?.violations?.length||0);},0),
     unnamedControls:results.reduce(function(n,x){return n+(x.entry?.accessibility?.unnamedControlCount||0);},0),
     unlabeledFormControls:results.reduce(function(n,x){return n+(x.entry?.accessibility?.unlabeledFormControlCount||0);},0),
-    smallTargets:results.reduce(function(n,x){return n+(x.entry?.accessibility?.smallTargetCount||0);},0),
+    smallTargets:results.reduce(function(n,x){return n+(x.entry?.accessibility?.smallTargetCount||0)+(x.mobile?.accessibility?.smallTargetCount||0);},0),
     smallTargetReviewCandidates:results.reduce(function(n,x){return n+(x.entry?.accessibility?.smallTargetReviewCount||0)+(x.mobile?.accessibility?.smallTargetReviewCount||0);},0),
-    axeUnavailableApps:results.filter(function(x){return x.accessibilityAudit?.status!=='complete';}).map(function(x){return {id:x.id,title:x.title,reason:x.accessibilityAudit?.error||'not completed'};}),
+    axeUnavailableApps:results.filter(function(x){return x.accessibilityAudit?.status==='unavailable';}).map(function(x){return {id:x.id,title:x.title,reason:x.accessibilityAudit?.error||'analyzer could not complete'};}),
     axeIncompleteRules:results.reduce(function(n,x){return n+(x.accessibilityAudit?.incomplete||0);},0),
     duplicateIds:results.reduce(function(n,x){return n+(x.entry?.accessibility?.duplicateIdCount||0);},0)
   },
@@ -1435,8 +1435,8 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Inconclusive due to confirmed Cloudflare protection: **' + report.inconclusive + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
-  summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '** complete; unavailable: **' + report.accessibility.axeUnavailableApps.length + '**; incomplete rules requiring review: **' + report.accessibility.axeIncompleteRules + '**; serious/critical: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; confirmed undersized targets: **' + report.accessibility.smallTargets + '**; exception/review candidates: **' + report.accessibility.smallTargetReviewCandidates + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
-  summary += '- Performance samples: **' + report.performance.appsWithLcp + ' LCP**, **' + report.performance.appsWithInteractionSamples + ' interaction**; LoAFs: **' + report.performance.longAnimationFrames + '**; slow resources: **' + report.performance.slowResources + '**; duplicate resources: **' + report.performance.duplicateResources + '**\n\n';
+  summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '** complete; unavailable: **' + report.accessibility.axeUnavailableApps.length + '**; incomplete rules requiring review: **' + report.accessibility.axeIncompleteRules + '**; serious/critical: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; confirmed undersized target-size viewport observations: **' + report.accessibility.smallTargets + '**; exception/review candidates: **' + report.accessibility.smallTargetReviewCandidates + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
+  summary += '- Performance samples: **' + report.performance.appsWithLcp + ' synthetic LCP**, **' + report.performance.appsWithInteractionSamples + ' scripted interaction** (not field INP); LoAFs: **' + report.performance.longAnimationFrames + '**; slow-resource candidates: **' + report.performance.slowResources + '**; duplicate-resource candidates: **' + report.performance.duplicateResources + '**. Browser-aborted requests are counted separately from failed deliveries.\n\n';
   const heapSummary = report.performance.jsHeapCounterQuality === 'variable'
     ? 'largest varied JS heap sample: **' + report.performance.maxJsHeapUsedBytes + ' bytes**'
     : report.performance.jsHeapCounterQuality === 'constant'
