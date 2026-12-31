@@ -1,28 +1,15 @@
 name: Deploy CURIOID
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'CURIOID.zip'
-      - '.github/scripts/**'
-      - '!.github/scripts/verify-site-control-panel-browser.mjs'
-      # Live production audit rules are part of the production release gate.
-      # Live app-entry delivery audits are part of the production release gate.
-      - '!.github/scripts/audit-built-inline-scripts.mjs'
-      - '!.github/scripts/verify-spark-palace-pages-origin.mjs'
-      - '!.github/scripts/inspect-spark-palace-source.mjs'
-      - '!.github/scripts/audit-source-syntax.mjs'
-      - '.github/fast-patch/**'
-      - '.github/edge-worker/**'
-      - '.github/overlays/**'
-      - '.github/live-overrides/**'
-      - '.github/release-version.txt'
-      - '.github/workflows/deploy.yml'
-      - '.github/workflows/workflow-lint.yml'
+  # Legacy GitHub Pages is retained only as an explicit recovery path.
+  # Normal production releases are published solely by Cloudflare Pages at curioid.pages.dev.
   workflow_dispatch:
-
+    inputs:
+      publish_legacy_copy:
+        description: "Publish the retained legacy /curioid/ fallback (not the normal production site)."
+        required: true
+        default: false
+        type: boolean
 permissions:
   contents: read
   actions: read
@@ -38,6 +25,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ inputs.publish_legacy_copy == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     outputs:
@@ -465,6 +453,7 @@ jobs:
           retention-days: 30
 
   deploy:
+    if: ${{ inputs.publish_legacy_copy == true }}
     needs: build
     runs-on: ubuntu-latest
     environment:
