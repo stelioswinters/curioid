@@ -7,7 +7,7 @@ if (!base.pathname.endsWith('/')) base.pathname += '/';
 
 let sharedEdgeUnavailable = null;
 async function fetchChecked(path, label, options = {}) {
-  const url = new URL(path.replace(/^\\/+/, ''), base);
+  const url = new URL(path.replace(/^\/+/, ''), base);
   if (sharedEdgeUnavailable) throw new Error(label + ' skipped after shared CURIOID edge failure: ' + sharedEdgeUnavailable);
   let lastError;
   for (let attempt = 0; attempt < 3; attempt += 1) {
