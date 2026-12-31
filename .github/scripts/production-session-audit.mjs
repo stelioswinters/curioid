@@ -631,7 +631,7 @@ function watchPage(page, label, monitoredOrigin = baseUrl.origin) {
     const challengeNoise = cloudflareChallengePages.has(label) &&
       /failed to load resource: the server responded with a status of 403|cloudflare.*challenge/i.test(messageText);
     const exactSandboxDenial = label === 'doors98-desktop' &&
-      /^Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\\.$/i.test(messageText) &&
+      /^Blocked script execution in 'about:blank' because the document's frame is sandboxed and the 'allow-scripts' permission is not set\.$/i.test(messageText) &&
       location?.url === 'about:blank';
     if (!challengeNoise && exactSandboxDenial) {
       // Defer classification until the page has settled and frame-owner events
@@ -666,6 +666,7 @@ function watchPage(page, label, monitoredOrigin = baseUrl.origin) {
               src: element.getAttribute('src'),
               srcdocPresent: element.hasAttribute('srcdoc'),
               sandboxPresent: element.hasAttribute('sandbox'),
+              sandboxAttribute: element instanceof HTMLIFrameElement ? element.getAttribute('sandbox') : null,
               sandboxTokens: element instanceof HTMLIFrameElement ? [...element.sandbox] : [],
               allowScripts: element instanceof HTMLIFrameElement ? element.sandbox.contains('allow-scripts') : null,
               outerHTML: element.outerHTML.slice(0, 1200),
