@@ -197,7 +197,7 @@ jobs:
           grep -Fq 'verify-live-worker-source.mjs' .github/workflows/deploy.yml
           audit=".github/scripts/production-session-audit.mjs"
           grep -Fq "'edge-security-policy-' + release.record.commit + '-' + primaryPolicyFingerprint + '.json'" "$audit"
-          grep -Fq "probeResponseHeaders('Canonical custom domain, Range GET', baseUrl.href, true)" "$audit"
+          grep -Fq "probeResponseHeaders('Primary Pages root, Range GET', baseUrl.href, true)" "$audit"
           grep -Fq "phase: 'mirror-fallback-skipped'" "$audit"
           if grep -Fq "edge-security-policy-primary-" "$audit"; then
             echo "::error::Production diagnostics still use the Pages-alias primary policy as the canonical source."
