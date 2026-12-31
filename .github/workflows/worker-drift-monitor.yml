@@ -10,18 +10,6 @@ on:
       - completed
     branches:
       - main
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/edge-worker/worker.js'
-      - '.github/scripts/verify-live-worker-source.mjs'
-      - '.github/workflows/worker-drift-monitor.yml'
-  push:
-    branches: [main]
-    paths:
-      - '.github/edge-worker/worker.js'
-      - '.github/scripts/verify-live-worker-source.mjs'
-      - '.github/workflows/worker-drift-monitor.yml'
   workflow_dispatch:
 
 permissions:
@@ -33,6 +21,7 @@ concurrency:
 
 jobs:
   verify-live-worker:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: Compare live edge Worker with approved GitHub source
     runs-on: ubuntu-latest
     timeout-minutes: 5
