@@ -209,13 +209,44 @@ function applyResultBatching(source) {
 
 function applyFrameClassification(source) {
   const marker = 'CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1';
-  if (source.includes(marker)) return source;
+  const provenanceMarker = 'CURIOID_PERFORMANCE_PROVENANCE_CLASSIFICATION_V1';
+  if (source.includes(provenanceMarker)) return source;
 
   const oldFrames = "        const longFrames = frameEntries.filter(item => item.duration >= 50).sort((a,b) => b.duration - a.duration);";
   const newFrames = oldFrames + "\n" +
     "        const scriptBlockingFrames = longFrames.filter(frame => Number(frame.blockingDuration || 0) >= 50);\n" +
     "        const renderingHeavyFrames = longFrames.length - scriptBlockingFrames.length;\n" +
-    "        const forcedLayoutMs = longFrames.reduce((sum, frame) => sum + Array.from(frame.scripts || []).reduce((value, script) => value + (Number(script.forcedStyleAndLayoutDuration) || 0), 0), 0);";
+    "        const forcedLayoutMs = longFrames.reduce((sum, frame) => sum + Array.from(frame.scripts || []).reduce((value, script) => value + (Number(script.forcedStyleAndLayoutDuration) || 0), 0), 0);\n" +
+    "        const performanceSitePath = new URL(deployment, location.href).pathname.replace(/\\/?$/, '/');\n" +
+    "        const classifyPerformanceScript = script => {\n" +
+    "          const invoker = String(script?.invoker || '');\n" +
+    "          const inferredUrl = invoker.split('src=')[1]?.split(' ')[0]?.replaceAll(String.fromCharCode(34), '').replaceAll(String.fromCharCode(39), '');\n" +
+    "          const rawUrl = String(script?.sourceURL || inferredUrl || '').trim();\n" +
+    "          if (!rawUrl) return 'unattributed';\n" +
+    "          try {\n" +
+    "            const url = new URL(rawUrl, location.href);\n" +
+    "            if (url.origin !== location.origin) return 'external';\n" +
+    "            if (url.pathname.startsWith('/cdn-cgi/')) return 'edge';\n" +
+    "            if (url.pathname === performanceSitePath.replace(/\\/$/, '') || url.pathname.startsWith(performanceSitePath)) return 'site';\n" +
+    "            return 'same-origin-outside-site';\n" +
+    "          } catch { return 'unattributed'; }\n" +
+    "        };\n" +
+    "        const frameProvenance = frame => {\n" +
+    "          const totals = new Map();\n" +
+    "          for (const script of Array.from(frame.scripts || [])) {\n" +
+    "            const kind = classifyPerformanceScript(script);\n" +
+    "            totals.set(kind, (totals.get(kind) || 0) + (Number(script.duration) || 0));\n" +
+    "          }\n" +
+    "          if (!totals.size) return 'unattributed';\n" +
+    "          return [...totals].sort((a, b) => b[1] - a[1])[0][0];\n" +
+    "        };\n" +
+    "        const countBlockingFrames = kind => scriptBlockingFrames.filter(frame => frameProvenance(frame) === kind).length;\n" +
+    "        const siteScriptBlockingFrames = countBlockingFrames('site');\n" +
+    "        const edgeInjectedBlockingFrames = countBlockingFrames('edge');\n" +
+    "        const externalScriptBlockingFrames = countBlockingFrames('external');\n" +
+    "        const outsideSiteBlockingFrames = countBlockingFrames('same-origin-outside-site');\n" +
+    "        const unattributedScriptBlockingFrames = countBlockingFrames('unattributed');\n" +
+    "        const siteForcedLayoutMs = longFrames.reduce((sum, frame) => sum + Array.from(frame.scripts || []).reduce((value, script) => value + (classifyPerformanceScript(script) === 'site' ? (Number(script.forcedStyleAndLayoutDuration) || 0) : 0), 0), 0);";
   if (source.split(oldFrames).length - 1 !== 1) throw new Error('Expected one long-animation-frame classifier anchor.');
   source = source.replace(oldFrames, newFrames);
 
@@ -230,17 +261,24 @@ function applyFrameClassification(source) {
   if (source.split(oldScripts).length - 1 !== 1) throw new Error('Expected one long-frame script attribution block.');
   source = source.replace(oldScripts, newScripts);
 
+  const oldWarning = "        if (scriptBlockingFrames.length) warnings.push(scriptBlockingFrames.length + ' long animation frame(s) with >=50 ms main-thread blocking');\n" +
+    "        if (forcedLayoutMs >= 50) warnings.push('forced style/layout activity exceeds 50 ms');";
+  const newWarning = "        if (siteScriptBlockingFrames.length) warnings.push(siteScriptBlockingFrames + ' first-party CURIOID long animation frame(s) with >=50 ms main-thread blocking');\n" +
+    "        if (siteForcedLayoutMs >= 50) warnings.push('first-party CURIOID forced style/layout activity exceeds 50 ms');";
+  if (source.split(oldWarning).length - 1 !== 1) throw new Error('Expected one performance warning classifier block.');
+  source = source.replace(oldWarning, newWarning);
+
   const oldDetail = "          '; long animation frames=' + longFrames.length + '; attribution=' + (frameDetails.join(' | ') || 'none observed') +";
-  const newDetail = "          '; long animation frames=' + longFrames.length + ' (' + scriptBlockingFrames.length + ' with >=50 ms main-thread blocking; ' + renderingHeavyFrames + ' with <50 ms blocking; ' + Math.round(forcedLayoutMs) + ' ms attributed forced layout); attribution=' + (frameDetails.join(' | ') || 'none observed') +";
+  const newDetail = "          '; long animation frames=' + longFrames.length + ' (' + scriptBlockingFrames.length + ' with >=50 ms main-thread blocking; ' + siteScriptBlockingFrames + ' first-party CURIOID blocking; ' + edgeInjectedBlockingFrames + ' Cloudflare edge-injected; ' + externalScriptBlockingFrames + ' external; ' + outsideSiteBlockingFrames + ' same-origin outside site scope; ' + unattributedScriptBlockingFrames + ' unattributed; ' + renderingHeavyFrames + ' with <50 ms blocking; ' + Math.round(forcedLayoutMs) + ' ms all-origin forced layout; ' + Math.round(siteForcedLayoutMs) + ' ms CURIOID forced layout); attribution=' + (frameDetails.join(' | ') || 'none observed') +";
   if (source.split(oldDetail).length - 1 !== 1) throw new Error('Expected one long-frame diagnostic detail line.');
   source = source.replace(oldDetail, newDetail);
 
-  const oldEvidence = "        window.__CURIOID_HEALTH_V2_PERFORMANCE_EVIDENCE = { lcpMs:lcp, lcpTarget, lcpAsset, cls, shiftSources, interactionP75Ms:p75, slowInteractions, longFrames:longFrames.length, frameDetails };";
-  const newEvidence = "        window.__CURIOID_HEALTH_V2_PERFORMANCE_EVIDENCE = { lcpMs:lcp, lcpTarget, lcpAsset, cls, shiftSources, interactionP75Ms:p75, slowInteractions, longFrames:longFrames.length, scriptBlockingFrames:scriptBlockingFrames.length, renderingHeavyFrames, forcedLayoutMs, frameDetails };";
+  const oldEvidence = "        window.__CURIOID_HEALTH_V2_PERFORMANCE_EVIDENCE = { lcpMs:lcp, lcpTarget, lcpAsset, cls, shiftSources, interactionP75Ms:p75, slowInteractions, longFrames:longFrames.length, scriptBlockingFrames:scriptBlockingFrames.length, renderingHeavyFrames, forcedLayoutMs, frameDetails };";
+  const newEvidence = "        window.__CURIOID_HEALTH_V2_PERFORMANCE_EVIDENCE = { lcpMs:lcp, lcpTarget, lcpAsset, cls, shiftSources, interactionP75Ms:p75, slowInteractions, longFrames:longFrames.length, scriptBlockingFrames:scriptBlockingFrames.length, siteScriptBlockingFrames, edgeInjectedBlockingFrames, externalScriptBlockingFrames, outsideSiteBlockingFrames, unattributedScriptBlockingFrames, renderingHeavyFrames, forcedLayoutMs, siteForcedLayoutMs, frameDetails };";
   if (source.split(oldEvidence).length - 1 !== 1) throw new Error('Expected one performance evidence export.');
   source = source.replace(oldEvidence, newEvidence);
 
-  return '/* ' + marker + ' */\n' + source;
+  return '/* ' + marker + ' */\n/* ' + provenanceMarker + ' */\n' + source;
 }
 
 async function main() {
@@ -390,6 +428,7 @@ async function main() {
     imageDiagnosticsMarker,
     'CURIOID_DIAGNOSTICS_BATCHING_V1',
     'CURIOID_PERFORMANCE_FRAME_CLASSIFICATION_V1',
+    'CURIOID_PERFORMANCE_PROVENANCE_CLASSIFICATION_V1',
     'CURIOID_DEEP_DIAGNOSTICS_V1',
     'CURIOID_VISIBILITY_AND_REACHABILITY_V1',
     'CURIOID_APP_DEPENDENCY_AUDIT_V1',
