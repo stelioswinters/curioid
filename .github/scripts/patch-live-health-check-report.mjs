@@ -14,12 +14,6 @@ for (const file of [homepagePath, healthPath, panelPath]) {
 const sri = (bytes, algorithm='sha384') => algorithm + '-' + createHash(algorithm).update(bytes).digest('base64');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
-function replaceHealthOne(source, before, after, label) {
-  const count = source.split(before).length - 1;
-  if (count !== 1) throw new Error(label + ': expected one Health Check anchor, found ' + count);
-  return source.replace(before, after);
-}
-
 let homepage = await fs.readFile(homepagePath, 'utf8');
 const allButtonPattern = /<button\b(?=[^>]*\bid=["']all-experiences["'])[^>]*>/i;
 const allButtonMatch = homepage.match(allButtonPattern);
@@ -47,49 +41,16 @@ let health = await fs.readFile(healthPath, 'utf8');
 
 // CURIOID_SAFE_FETCH_RETRY_V1: this function is hoisted, so early Health Check
 // probes never touch a later const binding in the temporal dead zone.
-const edgeCircuitMarker = 'CURIOID_SHARED_EDGE_DELIVERY_CIRCUIT_V1';
-const edgeCircuitPatch = `/* ${edgeCircuitMarker}: stop probe amplification after a shared Worker policy outage. */
-function curioidEdgeCircuitOpen() {
-  return typeof window !== 'undefined' && Boolean(window.__CURIOID_HEALTH_EDGE_CIRCUIT__?.open);
-}
-function curioidEdgeCircuitDetail() {
-  const state = typeof window !== 'undefined' ? window.__CURIOID_HEALTH_EDGE_CIRCUIT__ : null;
-  return 'CURIOID_EDGE_DELIVERY_CIRCUIT_OPEN: the shared Cloudflare edge policy returned HTTP ' +
-    (state?.status || 503) + ' (' + (state?.failureCode || 'edge-policy-unavailable') +
-    '). Further route/asset probes were paused to avoid amplifying the common failure.';
-}
-function curioidEdgeCircuitError() {
-  const error = new Error(curioidEdgeCircuitDetail());
-  error.curioidEdgeCircuit = true;
-  return error;
-}
-function curioidObserveEdgeUnavailable(response) {
-  if (!response || response.status !== 503) return false;
-  const policy = String(response.headers?.get('x-curioid-edge-policy') || '').toLowerCase();
-  const mode = String(response.headers?.get('x-curioid-edge-policy-mode') || '').toLowerCase();
-  if (policy !== 'unavailable' && mode !== 'unavailable') return false;
-  if (typeof window !== 'undefined') {
-    window.__CURIOID_HEALTH_EDGE_CIRCUIT__ = {
-      open:true, status:response.status,
-      failureCode:response.headers?.get('x-curioid-edge-failure') || 'edge-policy-unavailable',
-      openedAt:Date.now()
-    };
-  }
-  return true;
-}`;
-if (!health.includes(edgeCircuitMarker)) health = edgeCircuitPatch + String.fromCharCode(10) + health;
 const safeFetchMarker = 'CURIOID_SAFE_FETCH_RETRY_V1';
 const safeFetchPatch = [
   '// ' + safeFetchMarker,
-  'async function curioidSafeFetch(url, attempts = 2, timeoutMs = 12000) {,
-  '  if (curioidEdgeCircuitOpen()) return { response:null, attempts:0, error:curioidEdgeCircuitDetail(), edgeUnavailable:true };',
+  'async function curioidSafeFetch(url, attempts = 3, timeoutMs = 12000) {',
   '  let lastError = null;',
   '  for (let attempt = 0; attempt < attempts; attempt += 1) {',
   '    const controller = new AbortController();',
   '    const timer = setTimeout(() => controller.abort(), timeoutMs);',
   '    try {',
-  "      const response = await fetch(url, { method:'GET', cache:'default', credentials:'same-origin', redirect:'follow', signal:controller.signal });
-      if (curioidObserveEdgeUnavailable(response)) return { response, attempts:attempt + 1, error:null, edgeUnavailable:true };",
+  "      const response = await fetch(url, { method:'GET', cache:attempt ? 'reload' : 'no-store', credentials:'same-origin', redirect:'follow', signal:controller.signal });",
   '      if (response.ok || (response.status < 500 && response.status !== 429) || attempt + 1 >= attempts) return { response, attempts:attempt + 1, error:null };',
   '      try { await response.body?.cancel(); } catch { }',
   '    } catch (error) {',
@@ -138,175 +99,6 @@ if (!health.includes(prefixReaderMarker)) {
 } else if (!health.includes('async function readResponsePrefix(')) {
   throw new Error('Bounded response-prefix reader marker exists without its implementation.');
 }
-
-const assetFetchStart = health.indexOf('  const fetchDiagnosticAsset = async input => {');
-const assetFetchEnd = health.indexOf('  const withTimeout =', assetFetchStart);
-if (assetFetchStart < 0 || assetFetchEnd < 0) throw new Error('Diagnostic asset fetch routine could not be isolated.');
-const assetFetchReplacement = [
-  '  const fetchDiagnosticAsset = async input => {',
-  '    if (curioidEdgeCircuitOpen()) throw curioidEdgeCircuitError();',
-  '    let lastError = null;',
-  '    for (let attempt = 0; attempt < 2; attempt++) {',
-  '      try {',
-  "        const response = await fetch(input, { cache:'default', credentials:'same-origin', redirect:'follow', signal:AbortSignal.timeout(ROUTE_TIMEOUT_MS) });",
-  '        if (curioidObserveEdgeUnavailable(response)) return response;',
-  '        if ((response.status === 408 || response.status === 429 || response.status >= 500) && attempt < 1) { try { await response.body?.cancel(); } catch { } await sleep(350); continue; }',
-  '        return response;',
-  '      } catch (error) {',
-  '        lastError = error;',
-  '        if (curioidEdgeCircuitOpen()) throw curioidEdgeCircuitError();',
-  '        if (attempt === 1) throw error;',
-  '        await sleep(350);',
-  '      }',
-  '    }',
-  "    throw lastError || new Error('Diagnostic asset request failed after bounded retries.');",
-  '  };',
-  ''
-].join(String.fromCharCode(10));
-health = health.slice(0, assetFetchStart) + assetFetchReplacement + health.slice(assetFetchEnd);
-
-// Errors caused by the shared circuit are warnings, not dozens of independent app failures.
-const oldRunCatch = \`        } catch (error) {
-          addRow(rows, label, false, safeError(error), false, group);
-          return { ok: false, error };
-        } finally {\`;
-const newRunCatch = \`        } catch (error) {
-          const edgeCircuitInconclusive = error?.curioidEdgeCircuit === true || String(error?.message || '').includes('CURIOID_EDGE_DELIVERY_CIRCUIT_OPEN');
-          addRow(rows, label, { ok:false, warning:edgeCircuitInconclusive, detail:safeError(error), group });
-          return { ok:false, error, warning:edgeCircuitInconclusive };
-        } finally {\`;
-health = replaceHealthOne(health, oldRunCatch, newRunCatch, 'run-level edge-circuit error classification');
-
-// Reuse the initial manifest response for catalogue cardinality instead of fetching the same URL again.
-const cardinalityStart = health.indexOf("await run('App manifest catalogue cardinality'");
-const cardinalityEndToken = "}, 'Catalogue');";
-const cardinalityEnd = health.indexOf(cardinalityEndToken, cardinalityStart);
-if (cardinalityStart < 0 || cardinalityEnd < 0) throw new Error('Catalogue manifest cardinality block could not be isolated.');
-const cardinalityReplacement = \`await run('App manifest catalogue cardinality', async () => {
-        /* CURIOID_APP_MANIFEST_CARDINALITY_REUSE_V2 */
-        if (!Array.isArray(manifest)) return { ok:false, warning:true, detail:'The catalogue manifest was not available from the primary fetch. No duplicate request was issued; cardinality is inconclusive.' };
-        const ids = manifest.map(item => typeof item?.id === 'string' ? item.id.trim() : '').filter(Boolean);
-        const uniqueIds = new Set(ids);
-        const cardIds = [...new Set([...document.querySelectorAll('[data-experience-card][data-experience-id]')].map(node => (node.getAttribute('data-experience-id') || '').trim()).filter(Boolean))];
-        const virtualIds = Array.isArray(window.__CURIOID_VIRTUAL_CATALOGUE_IDS__) ? [...new Set(window.__CURIOID_VIRTUAL_CATALOGUE_IDS__.filter(id => typeof id === 'string' && id.trim()))] : [];
-        const discoverableIds = [...new Set([...cardIds, ...virtualIds])];
-        const countAttribute = Number(document.querySelector('[data-catalogue-count]')?.getAttribute('data-catalogue-count') || 0);
-        const expected = discoverableIds.length ? discoverableIds.length : (countAttribute > 0 ? countAttribute : uniqueIds.size);
-        const duplicateIds = ids.length - uniqueIds.size;
-        const missingIds = discoverableIds.filter(id => !uniqueIds.has(id));
-        const extraIds = discoverableIds.length ? ids.filter(id => !discoverableIds.includes(id)) : [];
-        const ok = manifest.length > 0 && manifest.length === expected && duplicateIds === 0 && missingIds.length === 0 && extraIds.length === 0;
-        const details = 'Expected ' + expected + ' canonical experiences; manifest contains ' + manifest.length + ' entries (' + uniqueIds.size + ' unique IDs). ' + duplicateIds + ' duplicate ID(s), ' + missingIds.length + ' missing discoverable ID(s), ' + extraIds.length + ' unexpected manifest ID(s); ' + virtualIds.length + ' intentional virtual result(s) included. Evidence is reused from the primary HTTP-checked manifest.';
-        window.__CURIOID_HEALTH_V2_MANIFEST_CARDINALITY = { expected, entries:manifest.length, unique:uniqueIds.size, duplicateIds, missingIds, extraIds };
-        return { ok, warning:!ok, detail:details };
-      }, 'Catalogue');\`;
-health = health.slice(0, cardinalityStart) + cardinalityReplacement + health.slice(cardinalityEnd + cardinalityEndToken.length);
-
-// If an initial asset request opened the edge circuit, don't attempt a second catalogue request.
-health = replaceHealthOne(health,
-  "if (!Array.isArray(manifest)) return { ok: false, detail: 'Manifest is unavailable for route checking.' };",
-  "if (!Array.isArray(manifest)) return { ok:false, warning:true, detail:'Manifest is unavailable for route checking; no additional catalogue request was issued.' };",
-  'manifest route check classification');
-
-// Shared circuit handling in the route/thumbnail matrix: stop remaining probes immediately.
-health = replaceHealthOne(health,
-  "const result = { id, title, rawRoute, url: null, response: null, prefix: '', error: null, thumbResponse: null };",
-  "const result = { id, title, rawRoute, url: null, response: null, prefix: '', error: null, thumbResponse: null, edgeUnavailable:false, edgeStatus:null, edgeFailureCode:null };\\n          if (curioidEdgeCircuitOpen()) { result.edgeUnavailable=true; result.error=curioidEdgeCircuitDetail(); return result; }",
-  'route circuit result state');
-
-health = replaceHealthOne(health,
-  "                result.response = response;\\n                const retryableStatus = response.status === 429 || response.status >= 500;",
-  \`                result.response = response;
-                if (curioidObserveEdgeUnavailable(response)) {
-                  result.edgeUnavailable = true;
-                  result.edgeStatus = response.status;
-                  result.edgeFailureCode = response.headers.get('x-curioid-edge-failure') || 'edge-policy-unavailable';
-                  result.error = curioidEdgeCircuitDetail();
-                  try { await response.body?.cancel(); } catch { }
-                  result.response = null;
-                  result.prefix = '';
-                  return result;
-                }
-                const retryableStatus = response.status === 429 || response.status >= 500;\`,
-  'route response circuit detection');
-
-health = replaceHealthOne(health,
-  "          } catch (error) { result.error = safeError(error); }\\n          try {\\n            const thumbPath",
-  "          } catch (error) { result.error = safeError(error); }\\n          if (curioidEdgeCircuitOpen()) { result.edgeUnavailable=true; result.error=result.error || curioidEdgeCircuitDetail(); return result; }\\n          try {\\n            const thumbPath",
-  'stop thumbnail fetch after route circuit');
-
-const thumbAssign = "                result.thumbResponse = await fetch(thumbUrl, { method: 'GET', cache: attempt ? 'reload' : 'default', credentials: 'same-origin', redirect: 'follow', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });";
-const thumbAssignNext = thumbAssign + \`
-                if (curioidObserveEdgeUnavailable(result.thumbResponse)) {
-                  result.edgeUnavailable = true;
-                  result.edgeStatus = result.thumbResponse.status;
-                  result.edgeFailureCode = result.thumbResponse.headers.get('x-curioid-edge-failure') || 'edge-policy-unavailable';
-                  result.thumbError = curioidEdgeCircuitDetail();
-                  try { await result.thumbResponse.body?.cancel(); } catch { }
-                  result.thumbResponse = null;
-                  return result;
-                }\`;
-health = replaceHealthOne(health, thumbAssign, thumbAssignNext, 'thumbnail response circuit detection');
-
-health = replaceHealthOne(health,
-  "routeError:item.error || null, finalUrl:item.response?.url || null,",
-  "routeError:item.error || null, edgeUnavailable:Boolean(item.edgeUnavailable), edgeStatus:item.edgeStatus || null, edgeFailureCode:item.edgeFailureCode || null, finalUrl:item.response?.url || null,",
-  'route edge evidence fields');
-
-health = replaceHealthOne(health,
-  "const routeFailures = routeEvidence.filter(item => !item.safe || (item.status !== null && (!item.routeOk || !item.html || (!item.hasTitle && !item.routeError))));",
-  "const routeFailures = routeEvidence.filter(item => !item.safe || (!item.edgeUnavailable && item.status !== null && (!item.routeOk || !item.html || (!item.hasTitle && !item.routeError))));",
-  'route failure classification');
-health = replaceHealthOne(health,
-  "const routeInconclusive = routeEvidence.filter(item => item.safe && (item.status === null || (item.routeOk && item.html && !item.hasTitle && Boolean(item.routeError))));",
-  "const routeInconclusive = routeEvidence.filter(item => item.safe && (item.edgeUnavailable || item.status === null || (item.routeOk && item.html && !item.hasTitle && Boolean(item.routeError))));",
-  'route inconclusive classification');
-health = replaceHealthOne(health,
-  "const thumbnailFailures = routeEvidence.filter(item => item.thumbnailStatus !== null && (!item.thumbnailSafe || !item.thumbnailHttpOk || (item.thumbnailBytes !== null && (!item.thumbnailMimeOk || !item.thumbnailSignatureOk))));",
-  "const thumbnailFailures = routeEvidence.filter(item => !item.edgeUnavailable && item.thumbnailStatus !== null && (!item.thumbnailSafe || !item.thumbnailHttpOk || (item.thumbnailBytes !== null && (!item.thumbnailMimeOk || !item.thumbnailSignatureOk))));",
-  'thumbnail failure classification');
-health = replaceHealthOne(health,
-  "const thumbnailInconclusive = routeEvidence.filter(item => item.thumbnailStatus === null || (item.thumbnailHttpOk && item.thumbnailBytes === null && Boolean(item.thumbnailError)));",
-  "const thumbnailInconclusive = routeEvidence.filter(item => item.edgeUnavailable || item.thumbnailStatus === null || (item.thumbnailHttpOk && item.thumbnailBytes === null && Boolean(item.thumbnailError)));",
-  'thumbnail inconclusive classification');
-
-// Add one explicit infrastructure result regardless of whether the catalogue manifest loaded.
-const edgeReportMarker='CURIOID_EDGE_DELIVERY_CIRCUIT_REPORT_V1';
-const deepMarker="      /* CURIOID_DEEP_DIAGNOSTICS_V1 */";
-const edgeReportBlock=\`      /* \${edgeReportMarker} */
-      await run('Shared edge security delivery', () => {
-        const edge = window.__CURIOID_HEALTH_EDGE_CIRCUIT__;
-        if (!edge?.open) return { ok:true, detail:'No shared Cloudflare edge-policy unavailability response was observed. Catalogue probes stayed within the bounded request budget.' };
-        return { ok:false, warning:false, detail:'Cloudflare edge Worker returned HTTP ' + (edge.status || 503) + ' with failure code ' + (edge.failureCode || 'edge-policy-unavailable') + '. The route/thumbnail matrix stopped after the first shared failure; remaining assets were marked inconclusive and no repeated requests were sent.' };
-      }, 'Network and release');
-
-\`;
-if(!health.includes(edgeReportMarker)) health=replaceHealthOne(health,deepMarker,edgeReportBlock+deepMarker,'shared edge report row');
-
-// Reset only diagnostic circuit state at the beginning of each manual run; no storage or caches are modified.
-health=replaceHealthOne(health,"      const rows = [];\\n      const assetsChecked = [];","      const rows = [];\\n      window.__CURIOID_HEALTH_EDGE_CIRCUIT__ = null;\\n      const assetsChecked = [];","reset health edge circuit");
-
-// Keep the deep audit on the same manifest and stop all follow-up fetches if the shared circuit is open.
-const deepStart=health.indexOf("      const curioidDeepFetch = async (input, attempts = 3, timeoutMs = 7000) => {");
-const deepEnd=health.indexOf("      let curioidDeepCatalogue = null;",deepStart);
-if(deepStart<0||deepEnd<0) throw new Error('Deep fetch helper could not be isolated.');
-const deepReplacement=\`      const curioidDeepFetch = async (input, attempts = 2, timeoutMs = 7000) => {
-        if (curioidEdgeCircuitOpen()) return { response:null, attempts:0, error:curioidEdgeCircuitDetail(), edgeUnavailable:true };
-        return curioidSafeFetch(input, Math.min(2, attempts), timeoutMs);
-      };
-\`;
-health=health.slice(0,deepStart)+deepReplacement+health.slice(deepEnd);
-health=replaceHealthOne(health,"      let curioidDeepCatalogue = null;","      let curioidDeepCatalogue = Array.isArray(manifest) ? manifest : null;","reuse primary app manifest");
-health=replaceHealthOne(health,"          { path: 'app-thumbnails/manifest.json', kind: 'catalogue' },\\n","","remove duplicate deep manifest fetch");
-health=replaceHealthOne(health,
-"      await run('Published release and service-worker alignment', async () => {\\n        if (!('serviceWorker' in navigator))",
-"      await run('Published release and service-worker alignment', async () => {\\n        if (curioidEdgeCircuitOpen()) return { ok:false, warning:true, detail:curioidEdgeCircuitDetail() };\\n        if (!('serviceWorker' in navigator))",
-"skip release marker fetch after edge failure");
-health=replaceHealthOne(health,
-"      await run('Retry-backed critical asset delivery', async () => {\\n        const specs = [",
-"      await run('Retry-backed critical asset delivery', async () => {\\n        if (curioidEdgeCircuitOpen()) return { ok:false, warning:true, detail:'Skipped critical asset re-fetches after the shared edge circuit opened. ' + curioidEdgeCircuitDetail() };\\n        const specs = [",
-"skip critical asset fan-out after edge failure");
-
 
 const headerStart = health.indexOf("await run('Homepage response headers'");
 const headerEndToken = "}, 'Security');";
