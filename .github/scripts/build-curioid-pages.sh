@@ -294,6 +294,8 @@ node -e 'const fs=require("node:fs"); const commit=process.env.CF_PAGES_COMMIT_S
 node --check "$ROOT/.github/scripts/verify-published-script-csp.mjs"
 run_logged "Verify nested custom-domain script CSP and immutable route policies" node "$ROOT/.github/scripts/verify-published-script-csp.mjs" dist
 run_logged "Verify final Pages middleware syntax" node --check "$ROOT/functions/_middleware.js"
+run_logged "Generate and verify Pages Advanced Mode security worker" node "$ROOT/.github/scripts/write-pages-advanced-worker.mjs" dist
+run_logged "Verify final Pages Advanced Mode worker syntax" node --check dist/_worker.js
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
 run_logged "Reapply Chromatic Fossils optimization after all output transforms" node "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs" dist
 run_logged "Syntax-check final Chromatic Fossils runtime" node --check dist/games/digital-art/legacy-category.js
@@ -322,6 +324,7 @@ for file in \
   dist/workbench/index.html \
   dist/interaction-dismissals.js \
   dist/_routes.json \
+  dist/_worker.js \
   dist/curioid-release.json \
   dist/.well-known/curioid-release.json \
   "$ROOT/functions/_middleware.js"; do
