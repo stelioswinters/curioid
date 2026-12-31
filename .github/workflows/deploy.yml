@@ -527,7 +527,10 @@ jobs:
           grep -Fq 'function hasClosedScriptPolicy(policyText)' .github/edge-worker/worker.js
           grep -Fq 'headers.set("X-CURIOID-CSP-Nonce-Mode", "per-response")' .github/edge-worker/worker.js
           grep -Fq 'headers.set("Cache-Control", "private, no-store, no-transform")' .github/edge-worker/worker.js
-          grep -Fq 'return await applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyIdentity.revision, request, incoming.pathname);' .github/edge-worker/worker.js
+          grep -Fq 'const appliedResponse = await applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyIdentity.revision, request, incoming.pathname);' .github/edge-worker/worker.js
+          grep -Fq 'if (policyIdentity.stale === true)' .github/edge-worker/worker.js
+          grep -Fq 'headers.set("X-CURIOID-Edge-Policy-Mode", "verified-stale-policy")' .github/edge-worker/worker.js
+          grep -Fq 'hasStrictOriginPolicy(originResponse)' .github/edge-worker/worker.js
           if grep -Fq 'new URL(RELEASE_PATH, requestUrl)' .github/edge-worker/worker.js || grep -Fq 'new URL(POLICY_PATH, requestUrl)' .github/edge-worker/worker.js; then
             echo "::error::Cloudflare edge proxy must fetch its release marker and policy from the separate Pages origin, not recursively from the protected custom domain."
             exit 1
