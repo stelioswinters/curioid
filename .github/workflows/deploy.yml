@@ -441,6 +441,8 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: website/v2/dist
+          # Preserve the last-good production artifact for automatic rollback.
+          retention-days: 30
 
   deploy:
     needs: build
