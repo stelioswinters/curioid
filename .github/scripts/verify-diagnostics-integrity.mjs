@@ -108,6 +108,7 @@ const requiredHealthMarkers = [
   'CURIOID_ORIGIN_STORAGE_BUDGET_AUDIT_V1',
   'CURIOID_WCAG_TARGET_EXCEPTION_AUDIT_V1',
   'CURIOID_INTERACTION_UNIQUE_SAMPLE_V1',
+  'CURIOID_BROWSER_CAPABILITY_MATRIX_V1',
 ];
 const missingHealthMarkers = requiredHealthMarkers.filter(marker => !healthSource.includes(marker));
 if (missingHealthMarkers.length) {
@@ -141,6 +142,9 @@ for (const requiredEvidence of [
   'exception/review candidates',
   'No automated WCAG failure is asserted',
   'unique interaction(s) from',
+  'Browser capability availability matrix (no permissions requested)',
+  'Missing optional APIs are informational, not site failures.',
+  'GPU-adapter permissions requested.',
   'thresholds (good <=200 ms, poor >500 ms) are applied only after at least',
 ]) {
   if (!healthSource.includes(requiredEvidence)) {
@@ -158,7 +162,7 @@ if (healthDownloadAnchor[1].includes('Download TXT report')) {
   throw new Error('The obsolete Download TXT report label remains on the rendered Health Check link.');
 }
 if (!healthSource.includes('downloadButton.download = filename') || !healthSource.includes('CURIOID-Health-Report-')) throw new Error('Health Report download filename construction is missing.');
-if (!healthSource.includes('visibilityAudit: window.__CURIOID_HEALTH_V2_VISIBILITY_AUDIT || null') || !healthSource.includes('appAssetAudit: window.__CURIOID_HEALTH_V2_APP_ASSET_SUMMARY || null') || !healthSource.includes('targetSizeAudit: window.__CURIOID_HEALTH_V2_TARGET_SIZE_AUDIT || null') || !healthSource.includes('interactionAudit: window.__CURIOID_HEALTH_V2_INTERACTION_EVIDENCE || null')) throw new Error('Downloaded Health Report omits visibility, app asset, target-size or unique-interaction evidence.');
+if (!healthSource.includes('visibilityAudit: window.__CURIOID_HEALTH_V2_VISIBILITY_AUDIT || null') || !healthSource.includes('appAssetAudit: window.__CURIOID_HEALTH_V2_APP_ASSET_SUMMARY || null') || !healthSource.includes('targetSizeAudit: window.__CURIOID_HEALTH_V2_TARGET_SIZE_AUDIT || null') || !healthSource.includes('interactionAudit: window.__CURIOID_HEALTH_V2_INTERACTION_EVIDENCE || null') || !healthSource.includes('browserCapabilities: window.__CURIOID_HEALTH_V2_BROWSER_CAPABILITIES || null')) throw new Error('Downloaded Health Report omits visibility, app asset, target-size, unique-interaction or browser-capability evidence.');
 const panelHealthSri = mustMatch(
   panelSource,
   /script\.integrity\s*=\s*['"](sha(?:256|384)-[A-Za-z0-9+/]+={0,2})['"]/i,
