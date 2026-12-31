@@ -273,7 +273,7 @@ function applyFrameClassification(source) {
   if (source.split(oldDetail).length - 1 !== 1) throw new Error('Expected one long-frame diagnostic detail line.');
   source = source.replace(oldDetail, newDetail);
 
-  const oldEvidence = "        window.__CURIOID_HEALTH_V2_PERFORMANCE_EVIDENCE = { lcpMs:lcp, lcpTarget, lcpAsset, cls, shiftSources, interactionP75Ms:p75, slowInteractions, longFrames:longFrames.length, scriptBlockingFrames:scriptBlockingFrames.length, renderingHeavyFrames, forcedLayoutMs, frameDetails };";
+  const oldEvidence = "        window.__CURIOID_HEALTH_V2_PERFORMANCE_EVIDENCE = { lcpMs:lcp, lcpTarget, lcpAsset, cls, shiftSources, interactionP75Ms:p75, slowInteractions, longFrames:longFrames.length, frameDetails };";
   const newEvidence = "        window.__CURIOID_HEALTH_V2_PERFORMANCE_EVIDENCE = { lcpMs:lcp, lcpTarget, lcpAsset, cls, shiftSources, interactionP75Ms:p75, slowInteractions, longFrames:longFrames.length, scriptBlockingFrames:scriptBlockingFrames.length, siteScriptBlockingFrames, edgeInjectedBlockingFrames, externalScriptBlockingFrames, outsideSiteBlockingFrames, unattributedScriptBlockingFrames, renderingHeavyFrames, forcedLayoutMs, siteForcedLayoutMs, frameDetails };";
   if (source.split(oldEvidence).length - 1 !== 1) throw new Error('Expected one performance evidence export.');
   source = source.replace(oldEvidence, newEvidence);
