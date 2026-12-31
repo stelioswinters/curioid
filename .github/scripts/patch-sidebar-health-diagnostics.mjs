@@ -92,7 +92,7 @@ const checks = [
   "        const ok = Boolean(nav && results && buttons.length === 6 && pressed.length <= 1 && malformed.length === 0);",
   "        return { ok, warning: !ok, detail: buttons.length + ' sidebar collection control(s); ' + pressed.length + ' selected; ' + malformed.length + ' missing valid aria-pressed state; result panel=' + Boolean(results) + '. Collection selection updates the shared results surface; scroll position is left to the visitor.' };",
   "      }, 'Navigation');",
-]].join('\n');
+].join('\n');
 
 health = health.replace(anchor, checks + anchor);
 
