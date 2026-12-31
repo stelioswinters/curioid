@@ -18,11 +18,13 @@ for (let index = 0; index < lines.length; index += 1) {
     activePattern = line.trim();
     continue;
   }
-  if (activePattern !== '/*') continue;
+  if (activePattern !== '/*' && activePattern !== '/') continue;
   const match = line.match(/^(\s*Cache-Control\s*:\s*)(.+)$/i);
   if (!match) continue;
-  rootCacheControlCount += 1;
-  if (rootCacheControlCount > 2) throw new Error('Unexpected duplicate global Cache-Control entries.');
+  if (activePattern === '/*') {
+    rootCacheControlCount += 1;
+    if (rootCacheControlCount > 2) throw new Error('Unexpected duplicate global Cache-Control entries.');
+  }
   const directives = match[2].split(',').map(value => value.trim()).filter(Boolean);
   const retained = directives.filter(value => value.toLowerCase() !== 'no-transform');
   removedCount += directives.length - retained.length;
@@ -37,6 +39,7 @@ fs.writeFileSync(headersPath, updated, 'utf8');
 const verify = fs.readFileSync(headersPath, 'utf8').replace(/\r\n/g, '\n').split('\n');
 activePattern = '';
 let verifiedRootCacheControls = 0;
+let verifiedHomepageCacheControls = 0;
 let serviceWorkerNoStore = false;
 for (const line of verify) {
   if (!line.trim() || line.trimStart().startsWith('#')) continue;
@@ -46,10 +49,11 @@ for (const line of verify) {
   }
   const match = line.match(/^\s*Cache-Control\s*:\s*(.+)$/i);
   if (!match) continue;
-  if (activePattern === '/*') {
-    verifiedRootCacheControls += 1;
+  if (activePattern === '/*' || activePattern === '/') {
+    if (activePattern === '/*') verifiedRootCacheControls += 1;
+    if (activePattern === '/') verifiedHomepageCacheControls += 1;
     if (/(?:^|,)\s*no-transform\s*(?:,|$)/i.test(match[1])) {
-      throw new Error('Global Cache-Control still contains no-transform.');
+      throw new Error('Homepage/global Cache-Control still contains no-transform on ' + activePattern + '.');
     }
   }
   if (/service-worker-current\.js$/i.test(activePattern)) {
@@ -57,6 +61,7 @@ for (const line of verify) {
   }
 }
 if (!verifiedRootCacheControls) throw new Error('Global Cache-Control verification found no root rule.');
+if (!verifiedHomepageCacheControls) throw new Error('Homepage exact-route Cache-Control verification found no / rule.');
 if (!serviceWorkerNoStore) throw new Error('The service worker no-store policy was not preserved.');
 console.log('Edge compression policy verified: removed ' + removedCount +
-  ' global no-transform directive(s); retained no-cache/must-revalidate and the service-worker no-store rule.');
+  ' homepage/global no-transform directive(s); retained no-cache/must-revalidate and the service-worker no-store rule.');
