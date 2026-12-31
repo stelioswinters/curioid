@@ -458,7 +458,12 @@ try {
       await page.locator('.sidebar-categories [data-collection-category="' + category + '"]').evaluate(button => button.click());
       const scrollAfterCategory = await page.evaluate(() => window.scrollY);
       if (Math.abs(scrollAfterCategory - scrollBeforeCategory) > 2) {
-        recordFailure(expectedName + ' selection unexpectedly changed the page scroll position.');
+        recordFailure(expectedName + ' selection unexpectedly changed the page scroll position (' +
+          (scrollAfterCategory - scrollBeforeCategory) + 'px).');
+      }
+      const anchorModeDuringResults = await page.locator('.app-shell').evaluate(element => getComputedStyle(element).overflowAnchor);
+      if (anchorModeDuringResults !== 'none') {
+        recordFailure(expectedName + ' results did not disable native scroll anchoring while active.');
       }
       if (!(await page.locator('.sidebar-categories').isVisible()) || await page.locator('#intent-search-results .intent-search-card').count() < 1) {
         recordFailure(expectedName + ' must replace the category circles with matching app thumbnails.');
@@ -503,6 +508,10 @@ try {
         }
       }
       await page.locator('#intent-search-results .intent-results-back').click();
+      const anchorModeAfterBack = await page.locator('.app-shell').evaluate(element => getComputedStyle(element).overflowAnchor);
+      if (anchorModeAfterBack === 'none') {
+        recordFailure('Returning to Browse Collections did not restore normal scroll anchoring.');
+      }
       if (!(await page.locator('.sidebar-categories').isVisible()) || await page.locator('#intent-search-results').isVisible()) {
         recordFailure('The BACK control must restore the six visible sidebar categories and close the result panel.');
       }

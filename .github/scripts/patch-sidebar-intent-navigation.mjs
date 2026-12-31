@@ -125,6 +125,7 @@ const resultFunctions = `function returnToIntentCategories(){
   if(!intentGrid||!intentResults)return;
   const hadQuery=Boolean(intentInput?.value);
   if(intentInput)intentInput.value='';
+  appShell?.classList.remove('is-intent-results');
   intentResults.hidden=true;
   intentResults.replaceChildren();
   intentResults.setAttribute('aria-label','Matching apps');
@@ -133,6 +134,7 @@ const resultFunctions = `function returnToIntentCategories(){
 }
 function showIntentResults(label,matches,selectedCategory=''){
   if(!intentGrid||!intentResults)return;
+  appShell?.classList.add('is-intent-results');
   intentResults.hidden=false;
   intentResults.replaceChildren();
   intentGrid.querySelectorAll('[data-collection-category]').forEach(button=>{
@@ -253,6 +255,7 @@ css += `
 #intent-app-search{box-sizing:border-box;min-height:28px;line-height:1.35}
 #discover{scroll-margin-top:82px}
 #discover .intent-search-results{min-width:0}
+.app-shell.is-intent-results{overflow-anchor:none}
 #discover .intent-results-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
 #discover .intent-search-card{min-width:0}
 @media(max-width:900px){#discover .intent-results-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
