@@ -169,10 +169,16 @@ if (!health.includes(marker)) {
   const thumbStart = '} catch (error) { result.error = safeError(error); }\n          try {\n            const thumbPath';
   const thumbStartNew = '} catch (error) { result.error = safeError(error); }\n          if (curioidEdgeCircuitOpen()) { result.edgeUnavailable=true; result.error=result.error || curioidEdgeCircuitDetail(); return result; }\n          try {\n            const thumbPath';
   health = once(health, thumbStart, thumbStartNew, 'skip thumbnail after route circuit');
-  const thumbFetch = "                result.thumbResponse = await fetch(thumbUrl, { method: 'GET', cache: 'no-store', credentials: 'same-origin', redirect: 'follow', signal: AbortSignal.timeout(ROUTE_TIMEOUT_MS) });";
-  health = once(health, thumbFetch,
-    thumbFetch + "\n                if (curioidObserveEdgeUnavailable(result.thumbResponse)) { result.edgeUnavailable=true; result.thumbError=curioidEdgeCircuitDetail(); try { await result.thumbResponse.body?.cancel(); } catch { } result.thumbResponse=null; return result; }",
-    'thumbnail Worker 503 detection');
+  // This circuit guard runs after patch-service-worker-cache.mjs, which now
+  // emits a retry-backed GET loop instead of the earlier single fetch shape.
+  // Match that final generated call without depending on its cache/retry options.
+  const thumbFetchPattern = /^\\s*result[.]thumbResponse\\s*=\\s*await\\s+fetch\\(thumbUrl,\\s*\\{[^\\n;]+\\}\\);\\s*$/gm;
+  const thumbFetchMatches = [...health.matchAll(thumbFetchPattern)];
+  if (thumbFetchMatches.length !== 1) {
+    throw new Error('thumbnail Worker 503 detection: expected one generated thumbnail fetch call, found ' + thumbFetchMatches.length + '.');
+  }
+  health = health.replace(thumbFetchPattern, match => match +
+    "\\n                if (curioidObserveEdgeUnavailable(result.thumbResponse)) { result.edgeUnavailable=true; result.thumbError=curioidEdgeCircuitDetail(); try { await result.thumbResponse.body?.cancel(); } catch { } result.thumbResponse=null; return result; }");
 
   const evidenceStart = "return { id:item.id, title:item.title, route:item.rawRoute, safe:safe && routeFinalSafe, routeOk:";
   health = once(health, evidenceStart,
