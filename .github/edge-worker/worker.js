@@ -1,9 +1,9 @@
 const SITE_PREFIX = "/curioid";
 const CANONICAL_SITE_ORIGIN = "https://curioid.pages.dev";
 const MIGRATION_RELEASE = "0.3.686";
-const WORKER_SOURCE_FINGERPRINT = "c53412814d734374617180e5ea1e53a83a991d9de6928235db7426a050a53cde";
+const WORKER_SOURCE_FINGERPRINT = "849cbbcc19ddfa45651eb9b3ec82730fa2f8aa4060d06b449ce9b7fc67c621ca";
 
-const LEGACY_MIGRATION_WORKER = String.raw\`/* CURIOID_LEGACY_ORIGIN_WORKER_MIGRATION_V1 */
+const LEGACY_MIGRATION_WORKER = String.raw`/* CURIOID_LEGACY_ORIGIN_WORKER_MIGRATION_V1 */
 const LEGACY_SCOPE = "/curioid/";
 const CANONICAL_ORIGIN = "https://curioid.pages.dev";
 const RETIRED_CACHE_PREFIXES = [
@@ -42,7 +42,7 @@ self.addEventListener("fetch", event => {
   target.search = incoming.search;
   event.respondWith(Promise.resolve(Response.redirect(target.href, 308)));
 });
-\`;
+`;
 
 function isLegacyPath(pathname) {
   return pathname === SITE_PREFIX || pathname.startsWith(SITE_PREFIX + "/");
