@@ -132,6 +132,7 @@ for (const requiredEvidence of [
   'Origin storage headroom and quota estimate',
   'Interactive target size candidates - WCAG 2.2 exception-aware',
   'exception/review candidates',
+  'No automated WCAG failure is asserted',
 ]) {
   if (!healthSource.includes(requiredEvidence)) {
     throw new Error('Built Health Check module is missing performance evidence: ' + requiredEvidence);

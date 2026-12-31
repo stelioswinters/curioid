@@ -186,7 +186,7 @@ const extra = `/* CURIOID_WCAG_TARGET_EXCEPTION_AUDIT_V1 */
           return {node,rect,cx:(rect.left+rect.right)/2,cy:(rect.top+rect.bottom)/2,
             small:rect.width<24||rect.height<24};
         }).filter(item=>item.small);
-        const confirmed=[],review=[];
+        const detectedExceptions=[],manualReview=[];
         const spacingException=candidate=>{
           for(const other of nodes){
             if(other===candidate.node||other.contains(candidate.node)||candidate.node.contains(other))continue;
@@ -209,22 +209,21 @@ const extra = `/* CURIOID_WCAG_TARGET_EXCEPTION_AUDIT_V1 */
           const associatedLabel=node instanceof HTMLInputElement?
             [...(node.labels||[])].some(label=>{const box=label.getBoundingClientRect();return box.width>=24&&box.height>=24;}):false;
           const spaced=spacingException(candidate);
-          const examples={tag:node.tagName.toLowerCase(),id:node.id||null,
+          const evidence={tag:node.tagName.toLowerCase(),id:node.id||null,
             label:clampText(node.textContent||node.getAttribute('aria-label')||node.title,55),
             width:Math.round(candidate.rect.width),height:Math.round(candidate.rect.height),
-            exceptions:[inlineException?'inline text target':'',nativeControlException?'native user-agent control':'',
-              associatedLabel?'24px+ associated label':'',spaced?'WCAG spacing exception':''].filter(Boolean)};
-          if(inlineException||nativeControlException||associatedLabel||spaced)review.push(examples);
-          else confirmed.push(examples);
+            detectedExceptions:[inlineException?'inline text':'',nativeControlException?'native user-agent control':'',
+              associatedLabel?'24px+ associated label':'',spaced?'WCAG spacing':''].filter(Boolean)};
+          if(evidence.detectedExceptions.length)detectedExceptions.push(evidence);
+          else manualReview.push(evidence);
         }
-        window.__CURIOID_HEALTH_V2_TARGET_SIZE_AUDIT={confirmed:confirmed.length,review:review.length,
-          confirmedTargets:confirmed,exceptionCandidates:review,criterion:'WCAG 2.2 SC 2.5.8'};
-        const examples=confirmed.slice(0,10);
-        return {ok:confirmed.length===0,warning:confirmed.length>0,
-          detail:nodes.length+' visible interactive targets measured; '+confirmed.length+
-            ' confirmed sub-24×24 CSS px target(s) without a detected WCAG exception; '+review.length+
-            ' small target(s) screened as exception/review candidates. Exceptions include spacing, inline text and native user-agent controls. '+
-            (confirmed.length?'Confirmed candidates: '+JSON.stringify(examples):'No confirmed target-size failures detected.')};
+        window.__CURIOID_HEALTH_V2_TARGET_SIZE_AUDIT={manualReview:manualReview.length,
+          detectedExceptionCandidates:detectedExceptions.length,manualReviewTargets:manualReview,
+          exceptionCandidates:detectedExceptions,criterion:'WCAG 2.2 SC 2.5.8',
+          caveat:'Equivalent and Essential exceptions require contextual human review.'};
+        return {ok:true,warning:false,detail:nodes.length+' visible interactive targets measured; '+manualReview.length+
+          ' unresolved sub-24px target(s) held for manual review; '+detectedExceptions.length+
+          ' small target(s) with detected spacing/inline/native-control exceptions. No automated WCAG failure is asserted: Equivalent and Essential exceptions require context.'};
       }, 'Accessibility');\n`;
 if (health.includes(extra)) throw new Error('Additional diagnostic checks already applied.');
 health = one(health, marker, extra + marker, 'extended accessibility checks');

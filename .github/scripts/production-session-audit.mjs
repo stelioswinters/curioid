@@ -423,8 +423,8 @@ function classifyDecodedBodyEquivalence(contentType, pathName, compressed, ident
     return 'request-variant-html';
   }
   const headers=[compressed.responseHeaders?.cacheControl||'',identity.responseHeaders?.cacheControl||''].join(' ');
-  const immutable=/\\bimmutable\\b/i.test(headers)||
-    /(?:^|\\/)[^/]*\\.[a-f0-9]{6,}\\.(?:css|js|mjs|json|svg|woff2?)$/i.test(pathName||'');
+  const immutable=/\bimmutable\b/i.test(headers)||
+    /(?:^|\/)[^/]*\.[a-f0-9]{6,}\.(?:css|js|mjs|json|svg|woff2?)$/i.test(pathName||'');
   if (immutable) return 'immutable-asset-body-mismatch';
   return 'non-identical-response-body';
 }
