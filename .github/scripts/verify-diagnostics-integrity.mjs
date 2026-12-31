@@ -103,6 +103,8 @@ const requiredHealthMarkers = [
   'CURIOID_HEALTH_LAZY_IMAGE_PROBE_V1',
   'CURIOID_HEALTH_IMAGE_ALT_EVIDENCE_V1',
   'CURIOID_APP_DEPENDENCY_AUDIT_V2_FULL_SAMPLE',
+  'CURIOID_CATALOGUE_IDENTITY_AUDIT_V1',
+  'CURIOID_ORIGIN_STORAGE_BUDGET_AUDIT_V1',
 ];
 const missingHealthMarkers = requiredHealthMarkers.filter(marker => !healthSource.includes(marker));
 if (missingHealthMarkers.length) {
@@ -125,6 +127,8 @@ for (const requiredEvidence of [
   "source:'primary-catalogue-matrix'",
   'const scriptEntries = entries.filter(item => item.initiatorType === \'script\')',
   'CURIOID_HEALTH_RESOURCE_DUPLICATE_EXEMPTIONS_V1',
+  'Catalogue identity and route uniqueness',
+  'Origin storage headroom and quota estimate',
 ]) {
   if (!healthSource.includes(requiredEvidence)) {
     throw new Error('Built Health Check module is missing performance evidence: ' + requiredEvidence);

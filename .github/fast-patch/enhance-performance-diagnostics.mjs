@@ -257,8 +257,9 @@ async function main() {
         "        const missingDimensions = images.filter(image => !(Number(image.getAttribute('width')) > 0 && Number(image.getAttribute('height')) > 0));",
         "        const loadedBroken = images.filter(image => image.currentSrc && image.complete && image.naturalWidth === 0);",
         "        const lazy = images.filter(image => image.getAttribute('loading') === 'lazy').length;",
-        "        const detail = images.length + ' image(s); ' + lazy + ' explicitly lazy-loaded; ' + (eligible.length - notAsync.length) + '/' + eligible.length + ' non-eager images request async decoding; ' + missingDimensions.length + ' lack intrinsic width/height; ' + loadedBroken.length + ' completed image loads are broken. Missing dimensions can cause layout shifts; async decoding can reduce image decode work on the main thread.';",
-        "        return { ok:notAsync.length === 0 && missingDimensions.length === 0 && loadedBroken.length === 0, warning:notAsync.length > 0 || missingDimensions.length > 0 || loadedBroken.length > 0, detail };",
+        "        const attributedImageShifts = RENDER_SIGNALS.layout.filter(entry => !entry.hadRecentInput).flatMap(entry => Array.from(entry.sources || []).map(source => source.node).filter(Boolean)).filter(node => node.tagName === 'IMG' || Boolean(node.querySelector?.('img'))).length;",
+        "        const detail = images.length + ' image(s); ' + lazy + ' explicitly lazy-loaded; ' + (eligible.length - notAsync.length) + '/' + eligible.length + ' non-eager images request async decoding; ' + missingDimensions.length + ' lack explicit width/height attributes (advisory only); ' + attributedImageShifts + ' layout-shift source(s) involve an image; ' + loadedBroken.length + ' completed image loads are confirmed broken. Missing dimensions alone do not prove layout instability: intrinsic sizing, CSS aspect-ratio and wrappers may reserve space. Decode policy is a hint, not a correctness requirement.';",
+        "        return { ok:loadedBroken.length===0, warning:loadedBroken.length>0, detail };",
         "      }, 'Performance');",
         ""
       ].join('\n');
