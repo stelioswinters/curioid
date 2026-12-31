@@ -543,6 +543,7 @@ async function interact(page, popupScreenshotPath, context) {
 
 const results = [], setupFailures = [];
 let browser;
+let thumbnailDelivery = { expected:0, verified:0, failed:0, inconclusive:0, failures:[], inconclusiveItems:[] };
 let catalogueCount = 0, additionalRouteCount = 0, totalRoutes = 0;
 try {
   let manifest = null;
@@ -644,6 +645,83 @@ try {
   if (!hasClassicDoors) routesToTest.push({id:'doors98-classic',title:'Doors98 classic desktop',route:'apps/doors98/',catalogueEntry:false});
   additionalRouteCount = routesToTest.length - manifest.length;
   totalRoutes = routesToTest.length;
+
+  // Fetch every published thumbnail directly, outside Chromium and any
+  // service-worker/cache. A successful app page does not prove image delivery.
+  thumbnailDelivery.expected = manifest.length;
+  const thumbnailAllowedProtocol = new URL(baseUrl).protocol === 'http:' ? '=http' : '=https';
+  for (let index = 0; index < manifest.length; index += 1) {
+    const app = manifest[index] || {};
+    const id = String(app.id || 'unknown');
+    let assetUrl;
+    try {
+      if (typeof app.thumbnail !== 'string' || !app.thumbnail.trim()) {
+        throw new Error('Manifest thumbnail path is missing.');
+      }
+      assetUrl = new URL(app.thumbnail, baseUrl);
+      const base = new URL(baseUrl);
+      const expectedPrefix = base.pathname.replace(/\/?$/, '/') + 'app-thumbnails/';
+      if (assetUrl.origin !== base.origin || !assetUrl.pathname.startsWith(expectedPrefix) ||
+          !assetUrl.pathname.endsWith('.webp') || assetUrl.search || assetUrl.hash ||
+          assetUrl.username || assetUrl.password) {
+        throw new Error('Thumbnail URL is not a same-origin WebP inside the active CURIOID scope.');
+      }
+    } catch (error) {
+      thumbnailDelivery.failed += 1;
+      thumbnailDelivery.failures.push({ id, url: app.thumbnail || '', reason: msg(error) });
+      continue;
+    }
+
+    try {
+      const output = execFileSync('curl', [
+        '--location', '--silent', '--show-error',
+        '--connect-timeout', '8', '--max-time', '15',
+        '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
+        '--max-filesize', '2097152',
+        '--proto', thumbnailAllowedProtocol, '--proto-redir', thumbnailAllowedProtocol,
+        '--user-agent', browserUserAgent,
+        '--header', 'Accept: image/webp,image/avif,image/*;q=0.9,*/*;q=0.5',
+        '--header', 'Accept-Language: en-US,en;q=0.9',
+        '--header', 'Cache-Control: no-cache',
+        '--write-out', '\n__CURIOID_THUMB_HTTP__%{http_code}\t%{url_effective}\t%{content_type}\t%{size_download}',
+        assetUrl.href
+      ], { encoding: null, timeout: 18000, maxBuffer: 3 * 1024 * 1024 });
+      const marker = Buffer.from('\n__CURIOID_THUMB_HTTP__');
+      const markerIndex = output.lastIndexOf(marker);
+      if (markerIndex < 0) throw new Error('Direct thumbnail response did not include HTTP metadata.');
+      const body = output.subarray(0, markerIndex);
+      const metadata = output.subarray(markerIndex + marker.length).toString('utf8').trim().split('\t');
+      const status = Number(metadata[0] || 0);
+      const finalUrl = new URL(metadata[1] || assetUrl.href);
+      const contentType = String(metadata[2] || '').split(';')[0].trim().toLowerCase();
+      const reportedBytes = Number(metadata[3] || 0);
+      const base = new URL(baseUrl);
+      const sameOriginScope = finalUrl.origin === base.origin &&
+        finalUrl.pathname.startsWith(base.pathname.replace(/\/?$/, '/') + 'app-thumbnails/');
+      const isWebp = body.length >= 16 &&
+        body.toString('ascii', 0, 4) === 'RIFF' &&
+        body.toString('ascii', 8, 12) === 'WEBP';
+      const valid = status === 200 && sameOriginScope && contentType === 'image/webp' &&
+        isWebp && (!reportedBytes || reportedBytes === body.length);
+      if (!valid) {
+        thumbnailDelivery.failed += 1;
+        thumbnailDelivery.failures.push({
+          id, url: assetUrl.pathname, status, contentType, bytes: body.length,
+          finalUrl: finalUrl.href, sameOriginScope, webpSignature: isWebp,
+          reportedBytes: reportedBytes || null
+        });
+      } else {
+        thumbnailDelivery.verified += 1;
+      }
+    } catch (error) {
+      thumbnailDelivery.inconclusive += 1;
+      thumbnailDelivery.inconclusiveItems.push({ id, url: assetUrl.pathname, reason: msg(error) });
+    }
+  }
+  console.log('DIRECT NETWORK THUMBNAIL DELIVERY: ' + thumbnailDelivery.verified + '/' +
+    thumbnailDelivery.expected + ' verified; ' + thumbnailDelivery.failed + ' failed; ' +
+    thumbnailDelivery.inconclusive + ' inconclusive. Browser service workers are not involved.');
+  browser = await chromium.launch({ headless: true });
   browser = await chromium.launch({ headless: true });
   const chromiumVersion = String(browser.version() || '131.0.0.0').match(/\\d+(?:\\.\\d+){1,3}/)?.[0] || '131.0.0.0';
   // Mirror the normal browser request profile accepted by the public edge.
@@ -1518,6 +1596,7 @@ const safeInteractionTypeCounts={};
 safeInteractionApps.forEach(function(app){app.actions.forEach(function(action){safeInteractionTypeCounts[action.type]=(safeInteractionTypeCounts[action.type]||0)+1;});});
 const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedCatalogueApps: catalogueCount, catalogueAppsTested: catalogueCount,
   additionalRoutesTested: additionalRouteCount, totalRoutesExpected: totalRoutes, testedApps: results.length,
+  thumbnailDelivery: thumbnailDelivery,
   passed: results.filter(function (x) { return x.ok; }).length,
   failed: results.filter(function (x) { return !x.ok && !x.inconclusive; }).length,
   inconclusive: results.filter(function (x) { return x.inconclusive; }).length,
@@ -1588,6 +1667,7 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Inconclusive due to confirmed Cloudflare protection: **' + report.inconclusive + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
+  summary += '- Direct network thumbnails (service workers blocked): **' + report.thumbnailDelivery.verified + ' / ' + report.thumbnailDelivery.expected + '** verified; **' + report.thumbnailDelivery.failed + '** failed; **' + report.thumbnailDelivery.inconclusive + '** inconclusive.\\n';
   summary += '- Safe interaction coverage: **' + report.interactionCoverage.appsMeetingThreeActionTarget + ' / ' + report.testedApps + '** apps completed at least three distinct non-destructive actions; **' + report.interactionCoverage.totalSafeActions + '** actions total. Interaction types: ' + Object.entries(report.interactionCoverage.actionTypeCounts).map(function(entry){return entry[0] + '=' + entry[1];}).join(', ') + '. Separate from Event Timing samples and field INP.\\n';
   summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '** complete; unavailable: **' + report.accessibility.axeUnavailableApps.length + '**; incomplete/manual-review instances: **' + report.accessibility.axeIncompleteInstances + '** across **' + report.accessibility.axeIncompleteRules + ' unique rules** (not violations); serious/critical violations: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; unresolved small-target manual-review candidates: **' + report.accessibility.unresolvedTargetSizeCandidates + '**; detected exception candidates: **' + report.accessibility.detectedTargetSizeExceptionCandidates + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
   summary += '- Performance samples: **' + report.performance.appsWithLcp + ' synthetic LCP**, **' + report.performance.appsWithInteractionSamples + ' apps with scripted interaction samples**; sample coverage ≥3 unique interactions: **' + report.performance.appsWithAtLeastThreeScriptedInteractions + '**; limited samples: **' + report.performance.appsWithLimitedScriptedInteractionSamples + '**; not field INP. LoAFs: **' + report.performance.longAnimationFrames + '** (first-party **' + report.performance.firstPartyLongAnimationFrames + '**, Cloudflare edge instrumentation **' + report.performance.cloudflareEdgeLongAnimationFrames + '**, third-party **' + report.performance.thirdPartyLongAnimationFrames + '**, mixed **' + report.performance.mixedLongAnimationFrames + '**, unattributed **' + report.performance.unattributedLongAnimationFrames + '**); first-party blocking LoAFs: **' + report.performance.firstPartyBlockingLongAnimationFrames + '** across **' + report.performance.firstPartyBlockingLoafApps.length + ' app(s)**; slow-resource candidates: **' + report.performance.slowResources + '**; duplicate-resource candidates: **' + report.performance.duplicateResources + '**. Browser-aborted requests are counted separately from failed deliveries.\\n\\n';
@@ -1660,4 +1740,4 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
 console.log('LIVE APP ENTRY AUDIT: ' + report.passed + ' passed; ' + report.failed + ' failed; ' + report.inconclusive + ' inconclusive due to confirmed edge protection (' + report.catalogueAppsTested + ' catalogue apps plus ' + report.additionalRoutesTested + ' extra route(s)). Console errors: ' + report.consoleErrorCount + '; failed requests: ' + report.requestFailureCount + '.');
-if (setupFailures.length || report.failed || report.catalogueAppsTested !== report.expectedCatalogueApps || report.testedApps !== report.catalogueAppsTested + report.additionalRoutesTested) process.exitCode = 1;
+if (setupFailures.length || report.failed || report.catalogueAppsTested !== report.expectedCatalogueApps || report.testedApps !== report.catalogueAppsTested + report.additionalRoutesTested || report.thumbnailDelivery.expected !== report.expectedCatalogueApps || report.thumbnailDelivery.verified !== report.thumbnailDelivery.expected || report.thumbnailDelivery.failed > 0 || report.thumbnailDelivery.inconclusive > 0) process.exitCode = 1;
