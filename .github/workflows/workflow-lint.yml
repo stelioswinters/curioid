@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/**"
+      - ".github/edge-worker/**"
+      - ".github/scripts/verify-live-worker-source.mjs"
       - ".github/scripts/build-curioid-pages.sh"
       - ".github/scripts/refine-homepage-output.mjs"
       - ".github/scripts/final-homepage-consistency.mjs"
@@ -15,6 +17,8 @@ on:
   pull_request:
     paths:
       - ".github/workflows/**"
+      - ".github/edge-worker/**"
+      - ".github/scripts/verify-live-worker-source.mjs"
       - ".github/scripts/verify-live-app-style-csp.mjs"
       - ".github/scripts/live-app-style-csp-allowlist.json"
       - ".github/scripts/build-curioid-pages.sh"
