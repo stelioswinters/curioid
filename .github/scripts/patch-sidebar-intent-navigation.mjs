@@ -121,7 +121,7 @@ const showStart = refinement.indexOf('function showIntentResults(', returnStart)
 const renderStart = refinement.indexOf('function renderIntentSearch()', showStart);
 assert.ok(returnStart >= 0 && showStart > returnStart && renderStart > showStart,
   'Intent result renderer boundaries were not found.');
-const resultFunctions = \`const discoveryRoot=document.documentElement;
+const resultFunctions = `const discoveryRoot=document.documentElement;
 const originalDiscoveryRootAnchor=discoveryRoot.style.getPropertyValue('overflow-anchor');
 const originalDiscoveryRootAnchorPriority=discoveryRoot.style.getPropertyPriority('overflow-anchor');
 function setDiscoveryRootScrollAnchoring(active){
