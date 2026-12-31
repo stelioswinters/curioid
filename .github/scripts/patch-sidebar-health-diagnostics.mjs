@@ -41,7 +41,17 @@ for (const label of [
   'Sidebar collection category state and results synchronization',
   'LISTEN category breadth',
   'Interactive target size candidates',
-]) removeOptionalCheck(label);
+]) {
+  const callMarker = "await run('" + label + "'";
+  const callIndex = health.indexOf(callMarker);
+  if (callIndex < 0) {
+    console.log('SIDEBAR DIAGNOSTIC TRACE: ' + label + ' has no literal run() call in ' + healthPath + '.');
+  } else {
+    console.log('SIDEBAR DIAGNOSTIC TRACE ' + label + ': ' +
+      JSON.stringify(health.slice(callIndex, Math.min(health.length, callIndex + 700))));
+  }
+  removeOptionalCheck(label);
+}
 health = health.replace('/* ' + marker + ' */', '');
 
 // Older Health Check builds may still contain the retired selectors in
