@@ -899,7 +899,7 @@ async function collectMetrics(page, response, label, route, viewport, loadType) 
           brandStyle.display !== 'none' &&
           brandStyle.visibility !== 'hidden' &&
           Number.parseFloat(brandStyle.opacity || '1') > 0 &&
-          brandRect.width >= 24 && brandRect.height >= 20
+          brandRect.width >= 48 && brandRect.height >= 20
         );
         return {
           featuredTrackFound: Boolean(featuredTrack),
