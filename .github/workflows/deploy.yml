@@ -8,7 +8,7 @@ on:
       - 'CURIOID.zip'
       - '.github/scripts/**'
       - '!.github/scripts/verify-site-control-panel-browser.mjs'
-      - '!.github/scripts/production-session-audit.mjs'
+      # Live production audit rules are part of the production release gate.
       - '!.github/scripts/live-app-entry-audit.mjs'
       - '!.github/scripts/audit-built-inline-scripts.mjs'
       - '!.github/scripts/verify-spark-palace-pages-origin.mjs'
