@@ -17,17 +17,21 @@ const marker = 'CURIOID_SIDEBAR_HEALTH_DIAGNOSTICS_V1';
 
 
 function removeOptionalCheck(label) {
-  const pattern = new RegExp(
-    "(?:await\\\\s+)?run\\\\(\\\\s*(['" + String.fromCharCode(34) + "])" + label +
-    "\\\\1\\\\s*,[\\\\s\\\\S]*?\\\\n\\\\s*\\\\}\\\\s*(?:,\\\\s*(['" + String.fromCharCode(34) +
-    "])[^'" + String.fromCharCode(34) + "\\\\r\\\\n]*\\\\2\\\\s*)?\\\\);",
-    'g'
-  );
-  const matches = [...health.matchAll(pattern)];
-  if (matches.length) {
-    health = health.replace(pattern, '');
-    console.log('Removed ' + matches.length + ' prior ' + label + ' check(s).');
+  let removed = 0;
+  for (const quote of ["'", '"']) {
+    const pattern = new RegExp(
+      "(?:await\\s+)?run\\(\\s*" + quote + label + quote +
+      "\\s*,[\\s\\S]*?\\n\\s*\\}\\s*(?:,\\s*" + quote +
+      "[^" + quote + "\\r\\n]*" + quote + "\\s*)?\\);",
+      'g'
+    );
+    const matches = [...health.matchAll(pattern)];
+    if (matches.length) {
+      health = health.replace(pattern, '');
+      removed += matches.length;
+    }
   }
+  if (removed) console.log('Removed ' + removed + ' prior ' + label + ' check(s).');
 }
 
 for (const label of [
@@ -44,6 +48,19 @@ for (const label of [
   'LISTEN category breadth',
   'Interactive target size candidates',
 ]) removeOptionalCheck(label);
+
+for (const retiredLabel of ['Intent category coverage', 'Sidebar category destination coverage']) {
+  const hasRetiredCall = [
+    "await run('" + retiredLabel + "'",
+    "run('" + retiredLabel + "'",
+    'await run("' + retiredLabel + '"',
+    'run("' + retiredLabel + '"',
+  ].some(marker => health.includes(marker));
+  if (hasRetiredCall) {
+    throw new Error('Retired single-sidebar diagnostic remains after replacement: ' + retiredLabel + '.');
+  }
+}
+
 health = health.replace('/* ' + marker + ' */', '');
 
 // Older Health Check builds may still contain the retired selectors in
