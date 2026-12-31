@@ -1,5 +1,5 @@
 const SITE_PREFIX = "/curioid";
-const WORKER_SOURCE_FINGERPRINT = "eed611e39d4e9f9e1e73e5e7edb4f358829861d7381e7993fbfe5cadcde0d391";
+const WORKER_SOURCE_FINGERPRINT = "15c928557c5a398baa8e13a300547892e00ae25cd6dce1a5a6a622faf5499719";
 // The Worker protects the primary custom-domain release, so read both its
 // marker and immutable policy from that same origin and path namespace.
 // Normal same-zone Worker global fetch reaches the configured origin; do not
@@ -21,6 +21,7 @@ const REQUIRED_HEADERS = [
 // for a day. Avoid unique query strings and request no-cache headers: those force
 // an origin lookup for every Worker isolate and amplify transient origin failures.
 // This release is deployed with the production Pages artifact, not as a separate preview.
+// The immutable policy URL includes both the deployed release commit and CSP fingerprint.
 let cachedReleaseIdentity = null;
 let cachedReleaseExpires = 0;
 let cachedReleaseStaleExpires = 0;
