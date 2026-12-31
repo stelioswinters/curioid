@@ -1,5 +1,5 @@
 const SITE_PREFIX = "/curioid";
-const WORKER_SOURCE_FINGERPRINT = "c0ccce4790a79a486f88a46f903c470533a89992251f3e4d4c93f5938023f75e";
+const WORKER_SOURCE_FINGERPRINT = "f885fc46d77d1eafee97a7af8abd592de9f16fd1974cf8156e4cb231a29eecd8";
 // The Worker protects the primary custom-domain release, so read both its
 // marker and immutable policy from that same origin and path namespace.
 // Normal same-zone Worker global fetch reaches the configured origin; do not
@@ -16,11 +16,13 @@ const REQUIRED_HEADERS = [
   "Content-Security-Policy",
 ];
 
-// The release marker is checked once per isolate per second. Its commit SHA
-// becomes the immutable policy URL cache key, so a new Pages/GitHub release
-// automatically selects its own exact CSP policy without another Worker upload.
+// The release marker is cached briefly at the Cloudflare edge and per isolate.
+// Its commit and fingerprint identify immutable policy JSON, which can be cached
+// for a day. Avoid unique query strings and request no-cache headers: those force
+// an origin lookup for every Worker isolate and amplify transient origin failures.
 let cachedReleaseIdentity = null;
 let cachedReleaseExpires = 0;
+let cachedReleaseStaleExpires = 0;
 let releasePromise = null;
 let cachedPolicy = null;
 let cachedPolicyRevision = null;
@@ -234,17 +236,19 @@ async function loadReleaseIdentity(requestUrl) {
   if (cachedReleaseIdentity && Date.now() < cachedReleaseExpires) return cachedReleaseIdentity;
   if (releasePromise) return releasePromise;
   const promise = (async () => {
-    const releaseUrl = new URL(RELEASE_PATH, PRIMARY_SITE_ORIGIN);
-    releaseUrl.searchParams.set("edgeRevisionProbe", String(Math.floor(Date.now() / 1_000)));
+    try {
+      const releaseUrl = new URL(RELEASE_PATH, PRIMARY_SITE_ORIGIN);
     let response = null;
     let lastFetchError = null;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        response = await fetch(new Request(releaseUrl.toString(), {method:"GET",headers:{"Cache-Control":"no-cache","Pragma":"no-cache"}}));
+        response = await fetch(new Request(releaseUrl.toString(), { method:"GET", headers:{ Accept:"application/json" } }), {
+          cf: { cacheTtl: 5, cacheEverything: true, cacheTtlByStatus: { "200-299": 5, "300-399": 0, "400-499": 0, "500-599": 0 } }
+        });
         if (response.status !== 429 && response.status < 500) break;
-        if (attempt < 2) { try { await response.body?.cancel(); } catch { } response = null; }
+        if (attempt < 1) { try { await response.body?.cancel(); } catch { } response = null; }
       } catch (cause) { lastFetchError = cause; response = null; }
-      if (attempt < 2) await sleep(100 * (attempt + 1));
+      if (attempt < 1) await sleep(150);
     }
     if (!response) {
       const error = new Error("Production release marker fetch failed after retries.");
@@ -275,8 +279,19 @@ async function loadReleaseIdentity(requestUrl) {
     }
     const identity = Object.freeze({revision:release.commit.toLowerCase(),fingerprint:release.edgePolicyFingerprint.toLowerCase()});
     cachedReleaseIdentity = identity;
-    cachedReleaseExpires = Date.now() + 1_000;
+    cachedReleaseExpires = Date.now() + 5_000;
+    cachedReleaseStaleExpires = Date.now() + 300_000;
     return identity;
+    } catch (error) {
+      // A previously verified revision may be reused only for a short outage
+      // window. The request handler still verifies that its cached policy is
+      // bound to this exact identity, and may fall back to origin headers only
+      // when the origin independently proves the strict security baseline.
+      if (error?.retryable === true && cachedReleaseIdentity && Date.now() < cachedReleaseStaleExpires) {
+        return Object.freeze({ ...cachedReleaseIdentity, stale: true, failureCode: edgeFailureCode(error) });
+      }
+      throw error;
+    }
   })();
   releasePromise = promise;
   try { return await promise; }
@@ -298,11 +313,13 @@ async function loadPolicy(requestUrl, knownIdentity) {
     let lastFetchError = null;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        policyResponse = await fetch(new Request(policyUrl.toString(), {method:"GET",headers:{"Cache-Control":"no-cache","Pragma":"no-cache"}}), {cf:{cacheTtl:300,cacheEverything:true}});
+        policyResponse = await fetch(new Request(policyUrl.toString(), { method:"GET", headers:{ Accept:"application/json" } }), {
+          cf: { cacheTtl: 86_400, cacheEverything: true, cacheTtlByStatus: { "200-299": 86_400, "300-399": 0, "400-499": 0, "500-599": 0 } }
+        });
         if (policyResponse.status !== 429 && policyResponse.status < 500) break;
         if (attempt < 2) { try { await policyResponse.body?.cancel(); } catch { } policyResponse = null; }
       } catch (cause) { lastFetchError = cause; policyResponse = null; }
-      if (attempt < 2) await sleep(100 * (attempt + 1));
+      if (attempt < 2) await sleep(150);
     }
     if (!policyResponse) {
       const error = new Error("Published edge policy fetch failed after retries.");
@@ -336,8 +353,8 @@ async function loadPolicy(requestUrl, knownIdentity) {
     cachedPolicy = policy;
     cachedPolicyRevision = revision;
     cachedPolicyFingerprint = fingerprint;
-    cachedPolicyExpires = Date.now() + 60_000;
-    cachedPolicyStaleExpires = Date.now() + 300_000;
+    cachedPolicyExpires = Date.now() + 300_000;
+    cachedPolicyStaleExpires = Date.now() + 900_000;
     return policy;
   })();
   policyPromises.set(policyKey, promise);
@@ -418,7 +435,7 @@ export default {
           const staleResponse = await applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), cachedPolicy, policyIdentity.revision, request, incoming.pathname);
           const headers = new Headers(staleResponse.headers);
           headers.set("X-CURIOID-Edge-Policy-Mode", "verified-stale-policy");
-          headers.set("X-CURIOID-Edge-Failure", edgeFailureCode(error));
+          headers.set("X-CURIOID-Edge-Failure", policyIdentity.stale ? (policyIdentity.failureCode || edgeFailureCode(error)) : edgeFailureCode(error));
           return new Response(staleResponse.body, {
             status: staleResponse.status,
             statusText: staleResponse.statusText,
@@ -427,7 +444,14 @@ export default {
         }
         throw error;
       }
-      return await applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyIdentity.revision, request, incoming.pathname);
+      const appliedResponse = await applyPolicy(originResponse, toStaticPolicyPath(incoming.pathname), policy, policyIdentity.revision, request, incoming.pathname);
+      if (policyIdentity.stale === true) {
+        const headers = new Headers(appliedResponse.headers);
+        headers.set("X-CURIOID-Edge-Policy-Mode", "verified-stale-policy");
+        headers.set("X-CURIOID-Edge-Failure", policyIdentity.failureCode || "release-marker-unavailable");
+        return new Response(appliedResponse.body, { status:appliedResponse.status, statusText:appliedResponse.statusText, headers });
+      }
+      return appliedResponse;
     } catch (error) {
       const failureCode = edgeFailureCode(error);
       // The Pages origin also serves the release's _headers policy. If the
