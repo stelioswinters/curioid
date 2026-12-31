@@ -16,13 +16,35 @@ const marker = 'CURIOID_SIDEBAR_HEALTH_DIAGNOSTICS_V1';
 // truncate adjacent performance/security diagnostics inserted by other passes.
 
 
+const categoryByLabel = new Map([
+  ['Intent category coverage', 'Catalogue'],
+  ['Sidebar category destination coverage', 'Navigation'],
+  ['Sidebar scroll synchronization', 'Navigation'],
+  ['Sidebar discovery destination coverage', 'Navigation'],
+  ['Sidebar intent state and results synchronization', 'Navigation'],
+  ['Sidebar collection category coverage', 'Catalogue'],
+  ['Sidebar collection category state and results synchronization', 'Navigation'],
+  ['LISTEN category breadth', 'Catalogue'],
+  ['Iframe title and sandbox policy', 'Security'],
+  ['Iframe title and sandbox review', 'Security'],
+  ['Same-origin resource compression evidence', 'Performance'],
+  ['Interactive target size candidates', 'Accessibility'],
+]);
+
+function escapePattern(value) {
+  return value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
+}
+
 function removeOptionalCheck(label) {
+  const category = categoryByLabel.get(label);
+  if (!category) throw new Error('No exact category is registered for optional Health Check: ' + label);
   let removed = 0;
   for (const quote of ["'", '"']) {
+    // Match the named run() call through its actual category terminator.
+    // Do not stop at an inner callback's `});` terminator.
     const pattern = new RegExp(
-      "(?:await\\s+)?run\\(\\s*" + quote + label + quote +
-      "\\s*,[\\s\\S]*?\\n\\s*\\}\\s*(?:,\\s*" + quote +
-      "[^" + quote + "\\r\\n]*" + quote + "\\s*)?\\);",
+      "(?:await\\\\s+)?run\\\\(\\\\s*" + quote + escapePattern(label) + quote +
+      "\\\\s*,[\\\\s\\\\S]*?\\\\n\\\\s*\\\\},\\\\s*['\\\\\"]" + escapePattern(category) + "['\\\\\"]\\\\s*\\\\);",
       'g'
     );
     const matches = [...health.matchAll(pattern)];
@@ -31,7 +53,7 @@ function removeOptionalCheck(label) {
       removed += matches.length;
     }
   }
-  if (removed) console.log('Removed ' + removed + ' prior ' + label + ' check(s).');
+  if (removed) console.log('Removed ' + removed + ' complete ' + label + ' diagnostic(s).');
 }
 
 for (const label of [
