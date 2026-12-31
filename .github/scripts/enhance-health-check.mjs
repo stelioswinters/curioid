@@ -180,14 +180,52 @@ health = one(health,
 
 // Additional accessibility and interaction safety checks.
 const marker = "      await run('External new-tab link safety', () => {";
-const extra = `      await run('Positive tabindex sequence', () => {\n        const nodes = [...document.querySelectorAll('[tabindex]')].filter(isRendered);\n        const positive = nodes.filter(node => Number(node.getAttribute('tabindex')) > 0);\n        return { ok: positive.length === 0, warning: positive.length > 0, detail: positive.length + ' visible element(s) use a positive tabindex. Positive tabindex can break natural keyboard order; examples: ' + positive.slice(0,8).map(node => node.id || node.tagName.toLowerCase()).join(', ') };\n      }, 'Accessibility');\n      await run('Nested interactive element audit', () => {\n        const parents = [...document.querySelectorAll('a[href],button,[role=\"button\"]')].filter(isRendered);\n        const nested = parents.filter(node => node.querySelector('a[href],button,input,select,textarea,[role=\"button\"],[tabindex]:not([tabindex=\"-1\"])'));\n        return { ok: nested.length === 0, detail: nested.length + ' interactive parent(s) contain another focusable control. Examples: ' + nested.slice(0,8).map(node => node.id || node.tagName.toLowerCase()).join(', ') };\n      }, 'Accessibility');\n      await run('Heading level progression', () => {\n        const headings = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(isRendered);\n        const skipped = []; let previous = 0;\n        for (const node of headings) { const level = Number(node.tagName.slice(1)); if (previous && level > previous + 1) skipped.push('h' + previous + '→h' + level); previous = level; }\n        return { ok: skipped.length === 0, warning: skipped.length > 0, detail: headings.length + ' visible headings inspected; ' + skipped.length + ' downward level skip(s): ' + skipped.slice(0,8).join(', ') };\n      }, 'Accessibility');\n      await run('Iframe title and sandbox policy', () => {\n        const frames = [...document.querySelectorAll('iframe')];\n        const untitled = frames.filter(frame => !clampText(frame.title,100));\n        const unsandboxed = frames.filter(frame => !frame.hasAttribute('sandbox'));\n        const opaque = frames.filter(frame => frame.hasAttribute('sandbox') && !frame.sandbox.contains('allow-same-origin'));\n        return { ok: untitled.length === 0, warning: untitled.length > 0 || unsandboxed.length > 0, detail: frames.length + ' iframe(s); ' + untitled.length + ' missing accessible titles; ' + unsandboxed.length + ' without a sandbox attribute; ' + opaque.length + ' use an opaque sandbox origin. Same-origin exceptions should be reviewed individually.' };\n      }, 'Security');\n      await run('Interactive target size candidates', () => {\n        const nodes = [...document.querySelectorAll('button,a[href],input:not([type=\"hidden\"]),select,textarea,[role=\"button\"]')].filter(isRendered);\n        const small = nodes.filter(node => {
-          const rect = node.getBoundingClientRect();
-          if (node instanceof HTMLInputElement && ['checkbox','radio'].includes(node.type)) {
-            const labels = [...(node.labels || [])];
-            if (labels.some(label => { const box = label.getBoundingClientRect(); return box.width >= 24 && box.height >= 24; })) return false;
+const CURIOID_WCAG_TARGET_EXCEPTION_AUDIT_V1 = true;
+const extra = `      await run('Positive tabindex sequence', () => {\n        const nodes = [...document.querySelectorAll('[tabindex]')].filter(isRendered);\n        const positive = nodes.filter(node => Number(node.getAttribute('tabindex')) > 0);\n        return { ok: positive.length === 0, warning: positive.length > 0, detail: positive.length + ' visible element(s) use a positive tabindex. Positive tabindex can break natural keyboard order; examples: ' + positive.slice(0,8).map(node => node.id || node.tagName.toLowerCase()).join(', ') };\n      }, 'Accessibility');\n      await run('Nested interactive element audit', () => {\n        const parents = [...document.querySelectorAll('a[href],button,[role=\"button\"]')].filter(isRendered);\n        const nested = parents.filter(node => node.querySelector('a[href],button,input,select,textarea,[role=\"button\"],[tabindex]:not([tabindex=\"-1\"])'));\n        return { ok: nested.length === 0, detail: nested.length + ' interactive parent(s) contain another focusable control. Examples: ' + nested.slice(0,8).map(node => node.id || node.tagName.toLowerCase()).join(', ') };\n      }, 'Accessibility');\n      await run('Heading level progression', () => {\n        const headings = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(isRendered);\n        const skipped = []; let previous = 0;\n        for (const node of headings) { const level = Number(node.tagName.slice(1)); if (previous && level > previous + 1) skipped.push('h' + previous + '→h' + level); previous = level; }\n        return { ok: skipped.length === 0, warning: skipped.length > 0, detail: headings.length + ' visible headings inspected; ' + skipped.length + ' downward level skip(s): ' + skipped.slice(0,8).join(', ') };\n      }, 'Accessibility');\n      await run('Iframe title and sandbox policy', () => {\n        const frames = [...document.querySelectorAll('iframe')];\n        const untitled = frames.filter(frame => !clampText(frame.title,100));\n        const unsandboxed = frames.filter(frame => !frame.hasAttribute('sandbox'));\n        const opaque = frames.filter(frame => frame.hasAttribute('sandbox') && !frame.sandbox.contains('allow-same-origin'));\n        return { ok: untitled.length === 0, warning: untitled.length > 0 || unsandboxed.length > 0, detail: frames.length + ' iframe(s); ' + untitled.length + ' missing accessible titles; ' + unsandboxed.length + ' without a sandbox attribute; ' + opaque.length + ' use an opaque sandbox origin. Same-origin exceptions should be reviewed individually.' };\n      }, 'Security');\n      await run('Interactive target size candidates - WCAG 2.2 exception-aware', () => {\n        const nodes = [...document.querySelectorAll('button,a[href],input:not([type=\"hidden\"]),select,textarea,[role=\"button\"]')].filter(isRendered);\n        const targetRows=nodes.map(node=>{
+          const rect=node.getBoundingClientRect();
+          return {node,rect,cx:(rect.left+rect.right)/2,cy:(rect.top+rect.bottom)/2,
+            small:rect.width<24||rect.height<24};
+        }).filter(item=>item.small);
+        const confirmed=[],review=[];
+        const spacingException=candidate=>{
+          for(const other of nodes){
+            if(other===candidate.node||other.contains(candidate.node)||candidate.node.contains(other))continue;
+            const rect=other.getBoundingClientRect();
+            const otherSmall=rect.width<24||rect.height<24;
+            const distance=otherSmall
+              ? Math.hypot(candidate.cx-(rect.left+rect.right)/2,candidate.cy-(rect.top+rect.bottom)/2)
+              : Math.hypot(candidate.cx-Math.max(rect.left,Math.min(candidate.cx,rect.right)),
+                  candidate.cy-Math.max(rect.top,Math.min(candidate.cy,rect.bottom)));
+            if(distance<(otherSmall?24:12))return false;
           }
-          return rect.width < 24 || rect.height < 24;
-        });\n        const examples = small.slice(0,10).map(node => ({ tag:node.tagName.toLowerCase(), id:node.id || null, label:clampText(node.textContent || node.getAttribute('aria-label') || node.title,55), width:Math.round(node.getBoundingClientRect().width), height:Math.round(node.getBoundingClientRect().height) }));\n        return { ok: small.length === 0, warning: small.length > 0, detail: nodes.length + ' visible interactive targets measured; ' + small.length + ' smaller than 24×24 CSS px. Candidate exceptions need spacing/context review. Examples: ' + JSON.stringify(examples) };\n      }, 'Accessibility');\n`;
+          return true;
+        };
+        for(const candidate of targetRows){
+          const node=candidate.node,style=getComputedStyle(node);
+          const inlineException=style.display==='inline'&&node.tagName==='A'&&
+            Boolean(node.closest('p,li,blockquote,figcaption,dd,dt'));
+          const nativeControlException=node instanceof HTMLInputElement&&
+            ['checkbox','radio'].includes(node.type)&&style.appearance==='auto';
+          const associatedLabel=node instanceof HTMLInputElement?
+            [...(node.labels||[])].some(label=>{const box=label.getBoundingClientRect();return box.width>=24&&box.height>=24;}):false;
+          const spaced=spacingException(candidate);
+          const examples={tag:node.tagName.toLowerCase(),id:node.id||null,
+            label:clampText(node.textContent||node.getAttribute('aria-label')||node.title,55),
+            width:Math.round(candidate.rect.width),height:Math.round(candidate.rect.height),
+            exceptions:[inlineException?'inline text target':'',nativeControlException?'native user-agent control':'',
+              associatedLabel?'24px+ associated label':'',spaced?'WCAG spacing exception':''].filter(Boolean)};
+          if(inlineException||nativeControlException||associatedLabel||spaced)review.push(examples);
+          else confirmed.push(examples);
+        }
+        window.__CURIOID_HEALTH_V2_TARGET_SIZE_AUDIT={confirmed:confirmed.length,review:review.length,
+          confirmedTargets:confirmed,exceptionCandidates:review,criterion:'WCAG 2.2 SC 2.5.8'};
+        const examples=confirmed.slice(0,10);
+        return {ok:confirmed.length===0,warning:confirmed.length>0,
+          detail:nodes.length+' visible interactive targets measured; '+confirmed.length+
+            ' confirmed sub-24×24 CSS px target(s) without a detected WCAG exception; '+review.length+
+            ' small target(s) screened as exception/review candidates. Exceptions include spacing, inline text and native user-agent controls. '+
+            (confirmed.length?'Confirmed candidates: '+JSON.stringify(examples):'No confirmed target-size failures detected.')};
+      }, 'Accessibility');\n`;
 if (health.includes(extra)) throw new Error('Additional diagnostic checks already applied.');
 health = one(health, marker, extra + marker, 'extended accessibility checks');
 
