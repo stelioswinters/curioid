@@ -10,6 +10,23 @@ const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
 if (!Array.isArray(policy.rules) || policy.rules.length === 0) {
   throw new Error('Generated edge security policy contains no path rules.');
 }
+if (!/^[a-f0-9]{64}$/i.test(policy.fingerprint || '')) {
+  throw new Error('Generated edge security policy fingerprint is missing or malformed.');
+}
+const releasePath = path.join(dist, 'curioid-release.json');
+if (!fs.existsSync(releasePath)) throw new Error('Production release identity is missing: ' + releasePath);
+const release = JSON.parse(fs.readFileSync(releasePath, 'utf8'));
+if (release.site !== 'CURIOID' || release.branch !== 'main' || release.environment !== 'production' ||
+    !/^[a-f0-9]{40,64}$/i.test(release.commit || '')) {
+  throw new Error('Pages security middleware requires the exact canonical production release identity.');
+}
+const edgePolicyMetadata = {
+  'X-CURIOID-Edge-Policy': 'v1',
+  'X-CURIOID-Edge-Policy-Revision': release.commit.toLowerCase(),
+  'X-CURIOID-Edge-Policy-Fingerprint': policy.fingerprint.toLowerCase(),
+  'X-CURIOID-Edge-Policy-Mode': 'enforced',
+  'X-CURIOID-CSP-Nonce-Mode': 'static-hashes',
+};
 
 const required = [
   'Strict-Transport-Security',
@@ -26,7 +43,7 @@ for (const name of required) {
 }
 const globalCsp = globalRule.headers['Content-Security-Policy'];
 const rootCacheControlRules = policy.rules.filter(rule =>
-  rule.pattern === '/*' && typeof rule.headers?.['Cache-Control'] === 'string',
+  (rule.pattern === '/*' || rule.pattern === '/') && typeof rule.headers?.['Cache-Control'] === 'string',
 );
 if (!rootCacheControlRules.length) throw new Error('Global Cache-Control rule is missing.');
 if (rootCacheControlRules.some(rule =>
@@ -76,6 +93,7 @@ for (const rule of policy.rules) {
 const middleware = [
   '// Generated from edge-security-policy.json. Do not edit by hand.',
   'const policy = ' + JSON.stringify(policy) + ';',
+  'const edgePolicyMetadata = ' + JSON.stringify(edgePolicyMetadata) + ';',
   'const appStyleCspAllowlist = ' + JSON.stringify(appStyleAllowlist.rules) + ';',
   '',
   'function extendStyleDirective(policyText, directiveName, hashes, requireUnsafeHashes) {',
@@ -122,6 +140,7 @@ const middleware = [
   '    }',
   '    updated.headers.set("Content-Security-Policy", responseCsp);',
   '  }',
+  '  for (const [name, value] of Object.entries(edgePolicyMetadata)) updated.headers.set(name, value);',
   '  return updated;',
   '}',
   '',
@@ -131,6 +150,12 @@ const functionDirectory = path.resolve(process.argv[3] || path.join(path.dirname
 fs.mkdirSync(functionDirectory, { recursive: true });
 const output = path.join(functionDirectory, '_middleware.js');
 fs.writeFileSync(output, middleware, 'utf8');
+
+const routesPath = path.join(dist, '_routes.json');
+const routes = { version: 1, include: ['/*'], exclude: [] };
+fs.writeFileSync(routesPath, JSON.stringify(routes, null, 2) + '\\n', 'utf8');
+const verifiedRoutes = JSON.parse(fs.readFileSync(routesPath, 'utf8'));
+assert.deepEqual(verifiedRoutes, routes, 'Pages _routes.json does not invoke the global middleware for every route.');
 
 const generated = fs.readFileSync(output, 'utf8');
 for (const name of required) assert.ok(generated.includes(name), 'Generated middleware is missing ' + name);
@@ -151,6 +176,9 @@ async function testPath(pathname) {
   });
   for (const name of required) {
     assert.ok(result.headers.has(name), pathname + ' is missing ' + name);
+  }
+  for (const [name, value] of Object.entries(edgePolicyMetadata)) {
+    assert.equal(result.headers.get(name), value, pathname + ' is missing release-bound edge metadata ' + name);
   }
   assert.equal(result.headers.get('X-CURIOID-TEST'), 'preserved', pathname + ' lost an existing response header.');
   return result;
@@ -190,5 +218,5 @@ for (const appRule of appStyleAllowlist.rules) {
     assert.ok(/style-src-attr[^;]*'unsafe-hashes'/i.test(csp), probePath + ' is missing unsafe-hashes for exact style attributes.');
   }
 }
-console.log('Pages security middleware generated and verified: global policy unchanged, Doors98 CSP preserved, and ' +
+console.log('Pages security middleware generated and verified: global policy unchanged, release-bound edge metadata present, explicit all-route _routes.json written, Doors98 CSP preserved, and ' +
   appStyleAllowlist.rules.length + ' exact app route overrides. No unsafe-inline style directives.');
