@@ -321,6 +321,7 @@ for file in \
   dist/apps/duo/index.html \
   dist/workbench/index.html \
   dist/interaction-dismissals.js \
+  dist/_routes.json \
   dist/curioid-release.json \
   dist/.well-known/curioid-release.json \
   "$ROOT/functions/_middleware.js"; do
