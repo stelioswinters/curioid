@@ -180,7 +180,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check .github/scripts/live-app-entry-audit.mjs
-          node -e "const fs=require('node:fs'); const s=fs.readFileSync('.github/scripts/live-app-entry-audit.mjs','utf8'); if(!s.includes('CURIOID_SAFE_INTERACTION_COVERAGE_V1')) throw new Error('Three-action interaction coverage is missing.');"
+          node -e "const fs=require('node:fs'); const s=fs.readFileSync('.github/scripts/live-app-entry-audit.mjs','utf8'); for (const marker of ['CURIOID_SAFE_INTERACTION_COVERAGE_V1', 'CURIOID_DYNAMIC_INTERACTION_RESCAN_V1']) if (!s.includes(marker)) throw new Error('Interaction audit marker missing: ' + marker);"
 
       - name: Audit all live apps, including mobile and accessibility
         shell: bash

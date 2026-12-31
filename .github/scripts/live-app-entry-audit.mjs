@@ -331,6 +331,42 @@ async function interactInLaunchedApp(page) {
     }
   }
   if(actions.length<goal)for(const candidate of safeButtons.slice(1)){if(actions.length>=goal)break;await act('button',candidate.label,()=>candidate.button.click({timeout:3000}));}
+
+  /* CURIOID_DYNAMIC_INTERACTION_RESCAN_V1
+     Some experiences reveal their actual controls only after starting a session.
+     Re-scan the selected app document after initial actions, rather than auditing
+     only the launch screen. This is especially important for floor/tile controls. */
+  if(actions.length<goal){
+    const refreshedButtons=frame.locator('button:visible:not([disabled]):not([type="submit"]),[role="button"]:visible:not([aria-disabled="true"])');
+    const refreshed=[];
+    for(let i=0,n=Math.min(await refreshedButtons.count(),160);i<n;i++){
+      const button=refreshedButtons.nth(i);
+      const label=((await button.getAttribute('aria-label').catch(()=>''))||
+        (await button.innerText().catch(()=>''))||
+        (await button.getAttribute('title').catch(()=>''))).trim().replace(/\s+/g,' ');
+      if(!label||unsafe.test(label)||used.has(label.toLowerCase()))continue;
+      used.add(label.toLowerCase());
+      refreshed.push({button,label});
+    }
+    refreshed.sort((a,b)=>Number(preferred.test(b.label))-Number(preferred.test(a.label)));
+    for(const candidate of refreshed){
+      if(actions.length>=goal)break;
+      await act('revealed-button',candidate.label,()=>candidate.button.click({timeout:3000}));
+    }
+  }
+
+  // Refresh final control counts after dynamic disclosures/session launch.
+  try{
+    const [b,f,s,r,t,c]=await Promise.all([
+      frame.locator('button:visible:not([disabled]):not([type="submit"]),[role="button"]:visible:not([aria-disabled="true"])').count(),
+      frame.locator('input[type="search"]:visible:not([disabled]),input[type="text"]:visible:not([disabled]),input:not([type]):visible:not([disabled]),textarea:visible:not([disabled]),[contenteditable="true"]:visible').count(),
+      frame.locator('select:visible:not([disabled])').count(),
+      frame.locator('input[type="range"]:visible:not([disabled])').count(),
+      frame.locator('input[type="checkbox"]:visible:not([disabled]),input[type="radio"]:visible:not([disabled])').count(),
+      frame.locator('canvas:visible').count()
+    ]);
+    Object.assign(target,{b,f,s,r,t,c});
+  }catch{}
   const final=await snapshot().catch(()=>null);
   return {method:'multi-action-app-exercise',ok:actions.length>0&&Boolean(final)&&(final.bodyChars>=10||final.canvases>0),
     actionCount:actions.length,targetActionCount:goal,coverageMet:actions.length>=goal,actions,failures:failures.slice(0,8),
