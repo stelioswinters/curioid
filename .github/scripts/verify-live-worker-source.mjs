@@ -1,136 +1,110 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { Script } from 'node:vm';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 const sourcePath = path.resolve(process.argv[2] || '.github/edge-worker/worker.js');
 const sourceOnly = process.argv.includes('--source-only');
-const baseArg = process.argv.slice(2).find(value => /^https:\/\//i.test(value));
-const base = new URL(baseArg || 'https://stelioswinters.com/curioid/');
-assert.equal(base.protocol, 'https:', 'Canonical Worker verification requires HTTPS.');
-assert.equal(base.hostname, 'stelioswinters.com', 'Worker drift verification must target the canonical production hostname.');
-assert.ok(base.pathname === '/curioid' || base.pathname.startsWith('/curioid/'),
-  'Worker drift verification must stay inside the canonical /curioid/ mount.');
-
 const source = fs.readFileSync(sourcePath, 'utf8');
-const declaration = source.match(/^const WORKER_SOURCE_FINGERPRINT = "([a-f0-9]{64})";\r?$/m);
-assert.ok(declaration, 'Approved Worker source does not declare a SHA-256 source fingerprint.');
+
+const fingerprintMatch = source.match(/^const WORKER_SOURCE_FINGERPRINT = "([a-f0-9]{64})";\r?$/m);
+assert.ok(fingerprintMatch, 'Migration Worker must declare its SHA-256 source fingerprint.');
 const normalizedSource = source.replace(/^const WORKER_SOURCE_FINGERPRINT = "[a-f0-9]{64}";\r?\n/m, '');
 const expectedFingerprint = createHash('sha256').update(normalizedSource, 'utf8').digest('hex');
-assert.equal(declaration[1], expectedFingerprint,
-  'Worker source fingerprint constant does not match the reviewed GitHub source bytes.');
-assert.ok(source.includes('const PRIMARY_SITE_ORIGIN = "https://stelioswinters.com";'),
-  'Worker release marker origin is not the canonical production hostname.');
-assert.ok(source.includes('const RELEASE_PATH = "/curioid/curioid-release.json";'),
-  'Worker release marker path is not canonical.');
-assert.ok(source.includes('const POLICY_PATH_PREFIX = "/curioid/edge-security-policy-";'),
-  'Worker immutable policy path is not canonical.');
-assert.ok(!source.includes('curioid.pages.dev'),
-  'Worker source must not depend on the auxiliary Pages alias.');
+assert.equal(fingerprintMatch[1], expectedFingerprint, 'Migration Worker fingerprint does not match the reviewed source bytes.');
 
-assert.ok(!source.includes('edgeRevisionProbe'),
-  'Worker release marker must not use a timestamp query cache-buster.');
-assert.ok(!source.includes('headers:{"Cache-Control":"no-cache"') &&
-  !source.includes('headers: {"Cache-Control":"no-cache"'),
-  'Worker metadata subrequests must not force a cache bypass.');
-assert.ok(source.includes('cacheTtl: 5') && source.includes('cacheEverything: true'),
-  'Release marker must use a short shared Cloudflare edge cache.');
-assert.ok(source.includes('cacheTtl: 86_400') && source.includes('cachedReleaseStaleExpires'),
-  'Immutable policy cache and bounded verified release fallback are required.');
-assert.ok(source.includes('policyIdentity.stale === true') &&
-  source.includes('hasStrictOriginPolicy(originResponse)'),
-  'A stale identity must never apply an old policy to a newer unverified document.');
+for (const required of [
+  'const SITE_PREFIX = "/curioid";',
+  'const CANONICAL_SITE_ORIGIN = "https://curioid.pages.dev";',
+  'const MIGRATION_RELEASE = "0.3.686";',
+  'CURIOID_LEGACY_ORIGIN_WORKER_MIGRATION_V1',
+  'Service-Worker-Allowed',
+  'Response.redirect(target.href, 308)',
+  'new Request(target.href, request)',
+  'X-CURIOID-Worker-Source-Fingerprint'
+]) {
+  assert.ok(source.includes(required), 'Migration Worker is missing required behavior: ' + required);
+}
 
+for (const forbidden of [
+  'PRIMARY_SITE_ORIGIN = "https://stelioswinters.com"',
+  'stelioswinters.com/curioid/curioid-release.json',
+  'edge-security-policy-',
+  'unsafe-inline',
+  'indexedDB.deleteDatabase',
+  'localStorage.clear(',
+  'sessionStorage.clear('
+]) {
+  assert.ok(!source.includes(forbidden), 'Migration Worker must not retain old-site policy or destructive storage behavior: ' + forbidden);
+}
+
+const workerMatch = source.match(/const LEGACY_MIGRATION_WORKER = String\.raw\`([\s\S]*?)\`;/);
+assert.ok(workerMatch, 'Same-origin migration service-worker source is missing.');
+const migrationWorkerSource = workerMatch[1];
+new Script(migrationWorkerSource, { filename: 'curioid-legacy-origin-migration-sw.js' });
+
+for (const required of [
+  'CURIOID_LEGACY_ORIGIN_WORKER_MIGRATION_V1',
+  'self.skipWaiting()',
+  'self.clients.claim()',
+  'self.registration.unregister()',
+  'curioid-v2-runtime-shell-',
+  'curioid-shell-v1.',
+  'curioid-shell:%2Fcurioid%2F:',
+  'Response.redirect(target.href, 308)'
+]) {
+  assert.ok(migrationWorkerSource.includes(required), 'Legacy migration service worker is missing: ' + required);
+}
+for (const forbidden of ['indexedDB', 'localStorage', 'sessionStorage', 'caches.delete(name)']) {
+  if (forbidden === 'caches.delete(name)') {
+    assert.ok(migrationWorkerSource.includes(forbidden), 'Migration worker must retire only explicit legacy shell caches.');
+  } else {
+    assert.ok(!migrationWorkerSource.includes(forbidden), 'Migration service worker must never modify user app data: ' + forbidden);
+  }
+}
 
 if (sourceOnly) {
-  console.log('Approved Worker source fingerprint is internally consistent: ' + expectedFingerprint + '.');
+  console.log('Legacy-origin migration Worker source and embedded service-worker syntax verified: ' + expectedFingerprint + '.');
   process.exit(0);
 }
 
-const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'curioid-worker-drift-'));
-const headersPath = path.join(temp, 'response.headers');
-const markerPath = path.join(temp, 'release.json');
-try {
-  const responseUrl = new URL('./', base);
-  let status = '';
-  let homepageRateLimited = false;
-  try {
-    status = execFileSync('curl', [
-      '--fail', '--location', '--silent', '--show-error',
-      '--connect-timeout', '10', '--max-time', '25',
-      '--retry', '5', '--retry-all-errors', '--retry-delay', '2', '--retry-max-time', '120',
-      '--proto', '=https', '--proto-redir', '=https',
-      '--user-agent', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      '--header', 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-      '--header', 'Accept-Language: en-US,en;q=0.9',
-      '--header', 'Sec-Fetch-Dest: document', '--header', 'Sec-Fetch-Mode: navigate',
-      '--header', 'Sec-Fetch-Site: none', '--header', 'Upgrade-Insecure-Requests: 1',
-      '--dump-header', headersPath, '--output', '/dev/null',
-      '--write-out', '%{http_code}', responseUrl.href,
-    ], { encoding: 'utf8', timeout: 90000 }).trim();
-  } catch (error) {
-    const probeStatus = String(error.stdout || '').trim().match(/\b(429)\b/)?.[1];
-    if (probeStatus === '429') {
-      homepageRateLimited = true;
-      console.log('::warning::Worker drift probe is inconclusive: canonical edge rate-limited this GitHub-hosted request with HTTP 429 after bounded retries. This is not recorded as source drift; the independent browser-based production session audit remains responsible for live route/CSP validation.');
-    } else {
-      throw error;
-    }
-  }
+const legacyBase = 'https://stelioswinters.com/curioid/';
+const rootBase = 'https://curioid.pages.dev/';
+const headers = { accept: 'text/html,application/xhtml+xml', 'sec-fetch-mode': 'navigate' };
 
-  if (!homepageRateLimited) {
-    assert.equal(status, '200', 'Canonical production homepage returned HTTP ' + status + '.');
-
-    execFileSync('curl', [
-      '--fail', '--location', '--silent', '--show-error',
-      '--connect-timeout', '10', '--max-time', '25',
-      '--retry', '5', '--retry-all-errors', '--retry-delay', '2', '--retry-max-time', '120',
-      '--proto', '=https', '--proto-redir', '=https',
-      '--user-agent', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      '--header', 'Accept: application/json',
-      '--output', markerPath, new URL('curioid-release.json', base).href,
-    ], { encoding: 'utf8', timeout: 90000 });
-
-    const blocks = fs.readFileSync(headersPath, 'utf8').split(/\r?\n\r?\n/).filter(Boolean);
-    const finalHeaders = blocks.length ? blocks[blocks.length - 1] : '';
-    const headers = new Map();
-    for (const line of finalHeaders.split(/\r?\n/).slice(1)) {
-      const index = line.indexOf(':');
-      if (index > 0) headers.set(line.slice(0, index).trim().toLowerCase(), line.slice(index + 1).trim());
-    }
-    const liveFingerprint = (headers.get('x-curioid-worker-source-fingerprint') || '').toLowerCase();
-    assert.match(liveFingerprint, /^[a-f0-9]{64}$/,
-      'Live Worker did not expose a valid source fingerprint header; deployed source may be stale.');
-    assert.equal(liveFingerprint, expectedFingerprint,
-      'Live Cloudflare Worker source fingerprint differs from the approved GitHub Worker source.');
-
-    const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
-    assert.equal(marker.site, 'CURIOID', 'Canonical release marker site is invalid.');
-    assert.equal(marker.branch, 'main', 'Canonical release marker branch is invalid.');
-    assert.equal(marker.environment, 'production', 'Canonical release marker environment is invalid.');
-    assert.match(marker.commit || '', /^[a-f0-9]{40,64}$/i, 'Canonical release marker commit is invalid.');
-    assert.match(marker.edgePolicyFingerprint || '', /^[a-f0-9]{64}$/i, 'Canonical release marker CSP fingerprint is invalid.');
-
-    assert.equal((headers.get('x-curioid-edge-policy') || '').toLowerCase(), 'v1',
-      'Live Worker did not apply the versioned production security policy.');
-    assert.equal((headers.get('x-curioid-edge-policy-mode') || '').toLowerCase(), 'release-policy',
-      'Live Worker is not serving the verified release-policy mode.');
-    assert.equal((headers.get('x-curioid-edge-policy-revision') || '').toLowerCase(), marker.commit.toLowerCase(),
-      'Live Worker release revision differs from the canonical release marker.');
-    assert.equal((headers.get('x-curioid-edge-policy-fingerprint') || '').toLowerCase(), marker.edgePolicyFingerprint.toLowerCase(),
-      'Live Worker CSP fingerprint differs from the canonical release marker.');
-
-    const csp = headers.get('content-security-policy') || '';
-    assert.ok(csp, 'Canonical response has no Content-Security-Policy header.');
-    assert.ok(!/(?:script-src(?:-elem)?|style-src(?:-elem|-attr)?)[^;]*'unsafe-inline'/i.test(csp),
-      'Canonical response CSP contains unsafe-inline.');
-
-    console.log('Worker drift check passed: live source fingerprint=' + expectedFingerprint +
-      '; release=' + marker.commit + '; CSP=' + marker.edgePolicyFingerprint + '.');
-  }
-} finally {
-  fs.rmSync(temp, { recursive: true, force: true });
+async function request(url, options = {}) {
+  const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(20000), ...options });
+  return response;
 }
+
+const homepage = await request(legacyBase, { headers });
+assert.equal(homepage.status, 308, 'Legacy homepage must redirect permanently to the canonical Pages root.');
+assert.equal(homepage.headers.get('location'), rootBase, 'Legacy homepage redirect target is not the canonical Pages root.');
+
+const legacyAppUrl = 'https://stelioswinters.com/curioid/apps/moth-census/?view=mobile&from=legacy';
+const app = await request(legacyAppUrl, { headers });
+assert.equal(app.status, 308, 'Legacy app navigation must redirect permanently.');
+assert.equal(app.headers.get('location'), 'https://curioid.pages.dev/apps/moth-census/?view=mobile&from=legacy',
+  'Legacy app redirect must preserve the route, query string and root-relative path.');
+
+const serviceWorkerUrl = 'https://stelioswinters.com/curioid/service-worker-current.js?release=curioid-v0.3.669';
+const migrationResponse = await request(serviceWorkerUrl, { headers: { accept: 'application/javascript' } });
+assert.equal(migrationResponse.status, 200, 'Legacy service-worker URL must return the migration worker.');
+assert.match(migrationResponse.headers.get('content-type') || '', /javascript/i);
+assert.equal(migrationResponse.headers.get('service-worker-allowed'), '/curioid/');
+assert.equal(migrationResponse.headers.get('cache-control'), 'no-store, max-age=0');
+assert.equal(migrationResponse.headers.get('x-curioid-worker-source-fingerprint'), expectedFingerprint);
+const liveMigrationSource = await migrationResponse.text();
+new Script(liveMigrationSource, { filename: 'live-curioid-legacy-migration-sw.js' });
+assert.ok(liveMigrationSource.includes('CURIOID_LEGACY_ORIGIN_WORKER_MIGRATION_V1'));
+assert.ok(!liveMigrationSource.includes('indexedDB') && !liveMigrationSource.includes('localStorage.clear'));
+
+const migration = await request(legacyBase, { headers });
+assert.equal(migration.headers.get('x-curioid-canonical-site'), null,
+  'Navigation should redirect directly, not serve a second legacy page copy.');
+
+console.log('Legacy-origin migration verified: redirects reach ' + rootBase +
+  '; service-worker bootstrap fingerprint=' + expectedFingerprint +
+  '; user storage is preserved.');
