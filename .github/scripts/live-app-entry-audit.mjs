@@ -1421,6 +1421,46 @@ const axeIncompleteByRule=[...axeIncompleteByRuleMap.values()].map(function(row)
 }).sort(function(a,b){return b.appCount-a.appCount||b.nodeCount-a.nodeCount;});
 const performanceFor=function(item){return item.performance?.afterInteraction||item.entry?.performance||{};};
 const loafAttributionFor=function(item){return performanceFor(item).longFrameAttribution||{};};
+const auditOrigin = new URL(baseUrl);
+const firstPartyBlockingLoafApps = results.map(function (item) {
+  const performance = performanceFor(item);
+  const attribution = loafAttributionFor(item);
+  const examples = (Array.isArray(performance.worstFrames) ? performance.worstFrames : [])
+    .map(function (frame) {
+      const scripts = (Array.isArray(frame.scripts) ? frame.scripts : []).filter(function (script) {
+        const rawSource = String(script.source || script.invoker || '').trim();
+        if (!rawSource) return false;
+        try {
+          const parsed = new URL(rawSource, auditOrigin);
+          return parsed.origin === auditOrigin.origin && parsed.pathname.startsWith(auditOrigin.pathname);
+        } catch { return false; }
+      });
+      if (Number(frame.blockingMs || 0) < 50 || !scripts.length) return null;
+      return {
+        durationMs: Math.round(Number(frame.durationMs) || 0),
+        blockingMs: Math.round(Number(frame.blockingMs) || 0),
+        scripts: scripts.slice(0, 4).map(function (script) {
+          return {
+            source: String(script.source || script.invoker || '').slice(0, 240),
+            function: String(script.function || '').slice(0, 100),
+            durationMs: Math.round(Number(script.durationMs) || 0),
+            forcedLayoutMs: Math.round(Number(script.forcedLayoutMs) || 0)
+          };
+        })
+      };
+    }).filter(Boolean).sort(function (a, b) { return b.blockingMs - a.blockingMs; });
+  const blockingFrameCount = Number(attribution.blockingFirstParty || 0);
+  if (!blockingFrameCount) return null;
+  return {
+    app: item.id || item.app?.id || 'unknown',
+    title: item.title || item.id || 'Unknown app',
+    blockingFrameCount: blockingFrameCount,
+    maxObservedBlockingMs: examples.length ? examples[0].blockingMs : null,
+    examples: examples.slice(0, 3)
+  };
+}).filter(Boolean).sort(function (a, b) {
+  return (b.maxObservedBlockingMs || 0) - (a.maxObservedBlockingMs || 0);
+});
 const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedCatalogueApps: catalogueCount, catalogueAppsTested: catalogueCount,
   additionalRoutesTested: additionalRouteCount, totalRoutesExpected: totalRoutes, testedApps: results.length,
   passed: results.filter(function (x) { return x.ok; }).length,
@@ -1459,6 +1499,7 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedC
     mixedLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).mixed||0);},0),
     unattributedLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).unattributed||0);},0),
     firstPartyBlockingLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).blockingFirstParty||0);},0),
+    firstPartyBlockingLoafApps:firstPartyBlockingLoafApps,
     slowResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.slowResources?.length||x.entry?.performance?.slowResources?.length||0);},0),
     duplicateResources:results.reduce(function(n,x){return n+(x.performance?.afterInteraction?.duplicateResources?.length||x.entry?.performance?.duplicateResources?.length||0);},0),
     appsWithJsHeapSamples: heapSamples.length,
@@ -1488,7 +1529,7 @@ await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Inconclusive due to confirmed Cloudflare protection: **' + report.inconclusive + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
   summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '** complete; unavailable: **' + report.accessibility.axeUnavailableApps.length + '**; incomplete/manual-review instances: **' + report.accessibility.axeIncompleteInstances + '** across **' + report.accessibility.axeIncompleteRules + ' unique rules** (not violations); serious/critical violations: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; unresolved small-target manual-review candidates: **' + report.accessibility.unresolvedTargetSizeCandidates + '**; detected exception candidates: **' + report.accessibility.detectedTargetSizeExceptionCandidates + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
-  summary += '- Performance samples: **' + report.performance.appsWithLcp + ' synthetic LCP**, **' + report.performance.appsWithInteractionSamples + ' apps with scripted interaction samples**; sample coverage ≥3 unique interactions: **' + report.performance.appsWithAtLeastThreeScriptedInteractions + '**; limited samples: **' + report.performance.appsWithLimitedScriptedInteractionSamples + '**; not field INP. LoAFs: **' + report.performance.longAnimationFrames + '** (first-party **' + report.performance.firstPartyLongAnimationFrames + '**, Cloudflare edge instrumentation **' + report.performance.cloudflareEdgeLongAnimationFrames + '**, third-party **' + report.performance.thirdPartyLongAnimationFrames + '**, mixed **' + report.performance.mixedLongAnimationFrames + '**, unattributed **' + report.performance.unattributedLongAnimationFrames + '**); first-party blocking LoAFs: **' + report.performance.firstPartyBlockingLongAnimationFrames + '**; slow-resource candidates: **' + report.performance.slowResources + '**; duplicate-resource candidates: **' + report.performance.duplicateResources + '**. Browser-aborted requests are counted separately from failed deliveries.\\n\\n';
+  summary += '- Performance samples: **' + report.performance.appsWithLcp + ' synthetic LCP**, **' + report.performance.appsWithInteractionSamples + ' apps with scripted interaction samples**; sample coverage ≥3 unique interactions: **' + report.performance.appsWithAtLeastThreeScriptedInteractions + '**; limited samples: **' + report.performance.appsWithLimitedScriptedInteractionSamples + '**; not field INP. LoAFs: **' + report.performance.longAnimationFrames + '** (first-party **' + report.performance.firstPartyLongAnimationFrames + '**, Cloudflare edge instrumentation **' + report.performance.cloudflareEdgeLongAnimationFrames + '**, third-party **' + report.performance.thirdPartyLongAnimationFrames + '**, mixed **' + report.performance.mixedLongAnimationFrames + '**, unattributed **' + report.performance.unattributedLongAnimationFrames + '**); first-party blocking LoAFs: **' + report.performance.firstPartyBlockingLongAnimationFrames + '** across **' + report.performance.firstPartyBlockingLoafApps.length + ' app(s)**; slow-resource candidates: **' + report.performance.slowResources + '**; duplicate-resource candidates: **' + report.performance.duplicateResources + '**. Browser-aborted requests are counted separately from failed deliveries.\\n\\n';
   const heapSummary = report.performance.jsHeapCounterQuality === 'variable'
     ? 'largest varied JS heap sample: **' + report.performance.maxJsHeapUsedBytes + ' bytes**'
     : report.performance.jsHeapCounterQuality === 'constant'
@@ -1505,7 +1546,24 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   });
   summary += '\n*Lab event p75 is a scripted-session sample, not field INP or a real-user percentile. Pending images, browser cancellations, Axe-incomplete findings and exception-screened targets are separate from confirmed failures. Sub-24px target candidates are manual-review items, not automated WCAG violations, because Equivalent and Essential exceptions require context.*\n';
   if(report.accessibility.axeIncompleteByRule.length) summary += '\\n## Axe incomplete findings (manual review, not violations)\\n' + report.accessibility.axeIncompleteByRule.slice(0,30).map(function(rule){return '- **'+rule.id+'** ('+rule.appCount+' app(s), '+rule.nodeCount+' node(s)): '+rule.help+'; example '+(rule.examples[0]?.app||'')+' '+(rule.examples[0]?.target||'');}).join('\\n') + '\\n';
-  if(report.manualReviewCount) summary += '\n## Manual review items (not confirmed failures)\n' + report.manualReviewItems.map(function(item){return '- **'+item.title+' ('+item.app+')** ['+item.criterion+']: '+item.detail;}).join('\n') + '\n';
+  if(report.performance.firstPartyBlockingLoafApps.length) {
+     summary += '\n## First-party blocking LoAFs (≥50 ms; app-level evidence)\n' +
+       report.performance.firstPartyBlockingLoafApps.map(function(app) {
+         const scripts = Array.from(new Set(app.examples.flatMap(function(frame) {
+           return frame.scripts.map(function(script) {
+             try {
+               const parsed = new URL(script.source, auditOrigin);
+               return parsed.origin === auditOrigin.origin ? parsed.pathname : script.source;
+             } catch { return script.source; }
+           });
+         }))).slice(0, 6);
+         return '- **' + app.title + ' (' + app.app + ')**: ' + app.blockingFrameCount +
+           ' first-party blocking frame(s); highest observed main-thread blocking: ' +
+           (app.maxObservedBlockingMs == null ? 'not available' : app.maxObservedBlockingMs + ' ms') +
+           '; script evidence: ' + (scripts.length ? scripts.join(', ') : 'source unavailable');
+       }).join('\n') + '\n';
+   }
+   if(report.manualReviewCount) summary += '\n## Manual review items (not confirmed failures)\n' + report.manualReviewItems.map(function(item){return '- **'+item.title+' ('+item.app+')** ['+item.criterion+']: '+item.detail;}).join('\n') + '\n';
   if (report.coverageGapCount) summary += '\n## Diagnostic coverage gaps (not app failures)\n' + report.coverageGaps.map(function(gap){return '- **'+gap.title+' ('+gap.app+')**: '+gap.detail;}).join('\n') + '\n';
   if (report.accessibility.axeUnavailableApps.length) summary += '\n## Accessibility analyzer unavailable\n' + report.accessibility.axeUnavailableApps.map(function(app){return '- **'+app.title+' ('+app.id+')**: '+app.reason;}).join('\n') + '\n';
   if (report.inconclusive) summary += '\n## Inconclusive due to Cloudflare protection\n' + report.inconclusiveApps.map(function (x) { return '- **' + x.title + '**: ' + x.reason + ' (sample challenged resources: ' + ((x.protectionChallenge?.sampleResources || []).length) + ')'; }).join('\n') + '\n';
