@@ -66,6 +66,18 @@ html = replaceExactlyOne(
   sidebarNav,
   'sidebar discovery categories',
 );
+const logoImage = html.match(/<img\\b(?=[^>]*\\bsrc=["'][^"']*curioid-icon\\.svg(?:\\?[^"']*)?["'])[^>]*>/i)?.[0];
+assert.ok(logoImage, 'The CURIOID eye logo image is missing.');
+const animatedEyeLogo = '<svg class="curioid-logo-eye" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+  '<rect width="48" height="48" fill="#101014"/>' +
+  '<g class="curioid-logo-eye__aperture" stroke="#d6ff69" fill="none" stroke-linejoin="round">' +
+  '<path d="M4.5 24C9.3 13.7 17.1 8.5 24 8.5S38.7 13.7 43.5 24C38.7 34.3 30.9 39.5 24 39.5S9.3 34.3 4.5 24Z" stroke-width="3.2"/>' +
+  '<circle cx="24" cy="24" r="8.1" stroke-width="2.5"/>' +
+  '<circle cx="24" cy="24" r="3.6" fill="#d6ff69" stroke="none"/>' +
+  '<path d="M15.5 14.5 11 10M32.5 14.5 37 10" stroke-width="2.3" stroke-linecap="round"/>' +
+  '</g></svg>';
+html = html.replace(logoImage, animatedEyeLogo);
+
 const searchTag = html.match(/<input\b(?=[^>]*\bid=["']sidebar-search["'])[^>]*>/i)?.[0];
 assert.ok(searchTag, 'The existing sidebar search input is missing.');
 const newSearchTag = searchTag
@@ -76,8 +88,20 @@ const newSearchTag = searchTag
   .replace(/>$/, ' aria-controls="intent-search-results" spellcheck="false">');
 html = html.replace(searchTag, newSearchTag);
 
-// The sidebar owns discovery. The main column keeps one results host; category
-// buttons and keyword search both render the same thumbnail-result cards here.
+// The sidebar owns the shared results surface, while the six main-page intent cards
+// remain visible as the primary discovery shortcuts in both Basic and Expert.
+const mainIntentCards = intentCards.map(card => {
+  const openingTag = card.match(/^<button\b[^>]*>/i)?.[0];
+  assert.ok(openingTag, 'A main intent category is not a button.');
+  const updatedTag = openingTag.replace(/>$/, ' data-main-intent="true" aria-controls="intent-search-results" aria-pressed="false">');
+  return card.replace(openingTag, updatedTag);
+});
+const mainIntentMarkup = '<section class="main-intent-section" aria-labelledby="main-intent-title">' +
+  '<div class="main-intent-heading"><div><p class="eyebrow">CHOOSE YOUR INTENT</p>' +
+  '<h2 id="main-intent-title">What are you in the mood for?</h2></div>' +
+  '<p>Pick a direction to explore experiences made for it.</p></div>' +
+  '<div class="intent-grid main-intent-grid" role="group" aria-label="Explore by intent">' +
+  mainIntentCards.join('') + '</div></section>';
 const resultsMarkup = '<section class="discovery-section" id="discover" aria-labelledby="discover-title">' +
   '<div class="section-kicker">DISCOVERY RESULTS</div>' +
   '<div class="discovery-heading"><div><h2 id="discover-title">Your matches</h2>' +
@@ -85,7 +109,9 @@ const resultsMarkup = '<section class="discovery-section" id="discover" aria-lab
   '<div class="intent-search-results" id="intent-search-results" hidden aria-label="Matching apps" aria-live="polite"></div>' +
   '</section>';
 html = html.replace(discovery[0], resultsMarkup);
-
+const hero = html.match(/<section\b(?=[^>]*\bclass=["'][^"']*\bhero\b[^"']*["'])[^>]*>[\s\S]*?<\/section>/i);
+assert.ok(hero, 'The homepage hero section is missing; refusing to place categories in an unknown position.');
+html = html.replace(hero[0], hero[0] + mainIntentMarkup);
 // Keep the existing app-specific hidden keywords and thumbnail-card renderer,
 // but bind its controls to the single sidebar discovery surface.
 refinement = replaceExactlyOne(
@@ -135,6 +161,7 @@ function returnToIntentCategories(){
   intentResults.replaceChildren();
   intentResults.setAttribute('aria-label','Matching apps');
   intentGrid.querySelectorAll('[data-collection-category]').forEach(button=>button.setAttribute('aria-pressed','false'));
+  document.querySelectorAll('.main-intent-grid [data-intent-category]').forEach(button=>button.setAttribute('aria-pressed','false'));
   if(hadQuery)intentInput?.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function showIntentResults(label,matches,selectedCategory=''){
@@ -145,6 +172,10 @@ function showIntentResults(label,matches,selectedCategory=''){
   intentResults.replaceChildren();
   intentGrid.querySelectorAll('[data-collection-category]').forEach(button=>{
     button.setAttribute('aria-pressed',String(button.dataset.collectionCategory===selectedCategory));
+  });
+  const selectedIntent=collectionIntentById[selectedCategory]||'';
+  document.querySelectorAll('.main-intent-grid [data-intent-category]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.intentCategory===selectedIntent));
   });
   const toolbar=document.createElement('div');
   toolbar.className='intent-results-toolbar';
@@ -209,6 +240,18 @@ const collectionRuntime = [
   '});',
 ].join('\n');
 refinement = refinement.slice(0, categoryStart) + collectionRuntime + refinement.slice(clickEnd + clickEndMarker.length);
+const mainIntentBridge = [
+  "const collectionIdByIntent={play:'games',create:'digital-art',listen:'audio-music',read:'stories',work:'creative-workspaces',experiment:'web-experiments'};",
+  "const mainIntentGrid=document.querySelector('.main-intent-grid');",
+  "mainIntentGrid?.addEventListener('click',event=>{",
+  "  const button=event.target instanceof Element?event.target.closest('[data-intent-category]'):null;",
+  "  if(!button)return;",
+  "  const collectionId=collectionIdByIntent[button.dataset.intentCategory];",
+  "  const sidebarButton=collectionId?[...intentGrid.querySelectorAll('[data-collection-category]')].find(item=>item.dataset.collectionCategory===collectionId):null;",
+  "  sidebarButton?.click();",
+  "});"
+].join('\\n');
+refinement += '\\n' + mainIntentBridge + '\\n';
 if (!refinement.includes('CURIOID_INTENT_SEARCH_CLEAR_ON_CATEGORY_CAPTURE_V1')) {
   refinement += '\n' + [
     ';(() => {',
@@ -249,6 +292,22 @@ homepage = replaceExactlyOne(
 );
 
 css += `
+/* Main-page intent shortcuts stay visible in Basic and Expert. */
+.main-intent-section{padding:30px 0 27px;border-bottom:1px solid var(--line-soft)}
+.main-intent-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:16px}
+.main-intent-heading h2{margin:0;letter-spacing:-.045em;font-size:clamp(23px,2.5vw,31px);line-height:1.12}
+.main-intent-heading>p{max-width:380px;color:var(--ink-faint);font-size:11px;line-height:1.6}
+.main-intent-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.main-intent-grid .intent-card{width:100%;min-width:0}
+.main-intent-grid .intent-card[aria-pressed=true]{border-color:var(--acid);box-shadow:0 0 0 1px var(--acid-soft)}
+@media(max-width:1000px){.main-intent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.main-intent-section{padding:24px 0 20px}.main-intent-heading{align-items:flex-start;display:grid;gap:8px}.main-intent-heading>p{margin:0}.main-intent-grid{grid-template-columns:1fr;gap:9px}}
+/* Restore the familiar idle eye blink; never animate when either reduced-motion preference is active. */
+.curioid-logo-eye{display:block;flex:0 0 35px;width:35px;height:35px}
+.curioid-logo-eye__aperture{transform-box:fill-box;transform-origin:50% 50%;animation:curioid-logo-eye-blink 4.8s ease-in-out infinite}
+@keyframes curioid-logo-eye-blink{0%,90%,100%{transform:scaleY(1)}91%,93%{transform:scaleY(.035)}94%{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.curioid-logo-eye__aperture{animation:none!important;transform:none!important}}
+html.curioid-reduced-motion .curioid-logo-eye__aperture{animation:none!important;transform:none!important}
 /* Single-sidebar intent navigation and accessible result states. */
 .sidebar-categories{gap:4px}
 .sidebar-categories .sidebar-category-button{width:100%;min-width:0;min-height:39px;display:flex;align-items:center;gap:10px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--ink-muted);text-align:left;font:650 12px/1.35 system-ui,sans-serif;cursor:pointer;transition:background .16s,color .16s}
@@ -275,7 +334,10 @@ assert.equal((html.match(/data-collection-category=/g)||[]).length,6,'Sidebar mu
 assert.ok(html.includes('BROWSE COLLECTIONS'),'The original Browse Collections heading must remain visible.');
 assert.ok(html.includes('GAMES')&&html.includes('DIGITAL ART')&&html.includes('AUDIO &amp; MUSIC')&&html.includes('WEB EXPERIMENTS')&&html.includes('STORIES')&&html.includes('CREATIVE WORKSPACES'),
   'The six original collection names must be present in the sidebar.');
-assert.ok(!html.includes('class="intent-grid"'),'The duplicate main-column intent grid must be removed.');
+assert.equal((html.match(/data-main-intent="true"/g)||[]).length,6,'Exactly six primary intent shortcuts must remain on the main homepage.');
+assert.equal((html.match(/class="intent-grid main-intent-grid"/g)||[]).length,1,'Main-page intent shortcuts must share one grid.');
+assert.ok(html.includes('main-intent-title')&&html.includes('What are you in the mood for?'),'The main intent section heading is missing.');
+assert.ok(html.includes('class="curioid-logo-eye"'),'The animated inline eye logo is missing.');
 assert.ok(homepage.includes("#intent-app-search"),'Homepage shell does not bind the new intent search input.');
 assert.ok(refinement.includes("querySelector('.sidebar-categories')")&&refinement.includes('[data-collection-category]'),'Collection runtime is not bound to the sidebar categories.');
 assert.ok(!refinement.includes('intentResults.scrollIntoView'),'Selecting a collection must not force automatic page scrolling.');
@@ -287,4 +349,4 @@ fs.writeFileSync(htmlPath, html, 'utf8');
 fs.writeFileSync(refinementPath, refinement, 'utf8');
 fs.writeFileSync(homepagePath, homepage, 'utf8');
 fs.writeFileSync(cssPath, css, 'utf8');
-console.log('Single discovery surface verified: six sidebar intents, one “I want to…” search, hidden app keywords, and thumbnail results in the main content area.');
+console.log('Single discovery results surface verified: six sidebar filters plus six main-page intent shortcuts.');
