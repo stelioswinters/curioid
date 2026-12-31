@@ -223,7 +223,7 @@ const extra = `/* CURIOID_WCAG_TARGET_EXCEPTION_AUDIT_V1 */
           caveat:'Equivalent and Essential exceptions require contextual human review.'};
         return {ok:true,warning:false,detail:nodes.length+' visible interactive targets measured; '+manualReview.length+
           ' unresolved sub-24px target(s) held for manual review; '+detectedExceptions.length+
-          ' small target(s) with detected spacing/inline/native-control exceptions. No automated WCAG failure is asserted: Equivalent and Essential exceptions require context.'};
+          ' small target(s) with detected spacing/inline/native-control exception/review candidates. No automated WCAG failure is asserted: Equivalent and Essential exceptions require context.'};
       }, 'Accessibility');\n`;
 if (health.includes(extra)) throw new Error('Additional diagnostic checks already applied.');
 health = one(health, marker, extra + marker, 'extended accessibility checks');
