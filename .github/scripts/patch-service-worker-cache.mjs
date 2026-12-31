@@ -179,8 +179,8 @@ const updaterSource = [
   "/* CURIOID_AUTHORITATIVE_RELEASE_MIGRATION_V1 */",
   "(() => {",
   "  'use strict';",
-  "  const RELEASE = \" + JSON.stringify(version) + \";",
-  "  const SCOPE_PATH = \" + JSON.stringify(scopePath) + \";",
+  '  const RELEASE = ' + JSON.stringify(version) + ';',
+  '  const SCOPE_PATH = ' + JSON.stringify(scopePath) + ';',
   "  let serviceWorkers;",
   "  try { serviceWorkers = navigator.serviceWorker; } catch { return; }",
   "  if (!serviceWorkers) return;",
@@ -473,6 +473,18 @@ if (!updaterSource.includes('updateViaCache:') || !updaterSource.includes("updat
     !updaterSource.includes('registration.update()') || !updaterSource.includes('navigator.serviceWorker')) {
   throw new Error('Automatic release polling is missing a required update-check safeguard.');
 }
+if (!updaterSource.includes('CURIOID_AUTHORITATIVE_RELEASE_MIGRATION_V1') ||
+    !updaterSource.includes('curioid-release-check') ||
+    !updaterSource.includes('retireLegacyCurioidScope()') ||
+    !updaterSource.includes('location.replace(target.href)')) {
+  throw new Error('Authoritative release marker or legacy mobile-worker migration is incomplete.');
+}
+if (!source.includes('CURIOID_LEGACY_SHELL_CACHE_CLEANUP_V1') ||
+    !source.includes("name.startsWith('curioid-shell-v1.')") ||
+    !source.includes("name.startsWith('curioid-shell:%2Fcurioid%2F:')")) {
+  throw new Error('Legacy CURIOID shell caches are not covered by safe post-activation cleanup.');
+}
+
 const requiredWorkerMarkers = [
   'CURIOID_PRECACHE_UNKNOWN_LENGTH_SAFE_V1',
   'CURIOID_PRECACHE_RETRY_BACKOFF_V2',
