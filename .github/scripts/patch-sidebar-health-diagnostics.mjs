@@ -107,6 +107,8 @@ health = health.replace(anchor, checks + anchor);
 
 if (!health.includes(marker) ||
     !health.includes('Sidebar collection category state and results synchronization') ||
+    !health.includes('LISTEN category breadth') ||
+    (health.match(/LISTEN category breadth/g) || []).length !== 1 ||
     !health.includes('[data-collection-category]') ||
     health.includes('__CURIOID_NAV_SCROLLSPY__') ||
     health.includes('.sidebar-categories a[href^="#category-"]')) {

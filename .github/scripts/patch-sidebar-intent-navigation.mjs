@@ -187,7 +187,7 @@ const collectionRuntime = [
   "  stories:'STORIES',",
   "  'creative-workspaces':'CREATIVE WORKSPACES'",
   '};',
-  'const collectionIntentById={games:"play","digital-art":"create","audio-music":"listen","web-experiments":"experiment",stories:"read","creative-workspaces":"work"};',
+
   'function renderIntentCategory(category){',
   '  const intent=collectionIntentById[category];',
   "  const matches=catalogueCards.filter(card=>intent&&(card.dataset.intentCategories||'').split(/\\s+/).includes(intent));",
