@@ -343,11 +343,11 @@ try {
   const expectedPreviewWarnings = isLocalPreview ? report.warningChecks.filter(item => {
     const detail = String(item.detail || '');
     if (item.label === 'Same-origin resource compression evidence') {
-      return /network-transferred same-origin compressible text resource\\(s\\)/i.test(detail) &&
-        (/0\\/\\d+/.test(detail) || /0%/.test(detail));
+      return /network-transferred same-origin compressible text resource\(s\)/i.test(detail) &&
+        (/0\/\d+/.test(detail) || /0%/.test(detail));
     }
     if (previewServiceWorkerLabels.has(item.label)) {
-      return /registrations=\\[\\]|No service-worker registration|controller=none|active=none|0 registration\\(s\\)/i.test(detail);
+      return /registrations=\[\]|No service-worker registration|controller=none|active=none|0 registration\(s\)/i.test(detail);
     }
     return false;
   }) : [];
