@@ -347,7 +347,7 @@ try {
         (/0\/\d+/.test(detail) || /0%/.test(detail));
     }
     if (previewServiceWorkerLabels.has(item.label)) {
-      return /registrations=\[\]|No service-worker registration|controller=none|active=none|0 registration\(s\)/i.test(detail);
+      return /registrations=\[\]|No service[- ]worker registration|controller=none|active=none|0 registration\(s\)/i.test(detail);
     }
     return false;
   }) : [];
