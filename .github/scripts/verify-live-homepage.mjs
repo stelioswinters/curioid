@@ -53,6 +53,11 @@ const checks = [
       rel.split(/\s+/).includes('noopener') && rel.split(/\s+/).includes('noreferrer');
   })()],
   ['Latest Updates homepage section', html.includes('Latest Updates')],
+  ['main-page INTENT section follows FEATURED', (() => {
+    const featured = html.indexOf('id="featured-track"');
+    const intent = html.indexOf('<section class="main-intent-section"');
+    return featured >= 0 && intent > featured;
+  })()],
   ['versioned homepage interaction script', /homepage-refinement\.js\?v=/.test(html)],
 
 ];

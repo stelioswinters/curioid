@@ -289,7 +289,11 @@ const updaterSource = [
   "    } catch { }",
   "  }",
   "",
+  "  // CURIOID_ALWAYS_RETIRE_STALE_PATH_SCOPE_V1: start retiring the obsolete same-origin /curioid/ registration immediately, without depending on the release endpoint.",
+  "  const legacyScopeRetirement = retireLegacyCurioidScope();",
+  "",
   "  async function migrateStaleClient() {",
+  "    await legacyScopeRetirement;",
   "    if (!navigator.onLine) return null;",
   "    let latest;",
   "    try {",
@@ -298,8 +302,6 @@ const updaterSource = [
   "      return null;",
   "    }",
   "    if (!latest) return null;",
-  "    // CURIOID_ALWAYS_RETIRE_STALE_PATH_SCOPE_V1: remove the obsolete nested registration even when this root page is current.",
-  "    await retireLegacyCurioidScope();",
   "",
   "    const metaVersion = document.querySelector('meta[name=\"curioid-release\"]')?.content?.replace(/^v/i, '') || RELEASE;",
   "    const staleRelease = compareVersions(latest.version, RELEASE) > 0 ||",
@@ -493,10 +495,12 @@ if (!updaterSource.includes('updateViaCache:') || !updaterSource.includes("updat
     !updaterSource.includes('registration.update()') || !updaterSource.includes('navigator.serviceWorker')) {
   throw new Error('Automatic release polling is missing a required update-check safeguard.');
 }
-const legacyRetirementIndex = updaterSource.indexOf('await retireLegacyCurioidScope();');
-const releaseFastPathIndex = updaterSource.indexOf('const metaVersion');
-if (legacyRetirementIndex < 0 || releaseFastPathIndex < 0 || legacyRetirementIndex > releaseFastPathIndex) {
-  throw new Error('Legacy /curioid/ service-worker retirement must run before the current-release fast path.');
+const legacyRetirementIndex = updaterSource.indexOf('const legacyScopeRetirement = retireLegacyCurioidScope();');
+const retirementAwaitIndex = updaterSource.indexOf('await legacyScopeRetirement;');
+const releaseFetchIndex = updaterSource.indexOf('latest = await fetchAuthoritativeRelease();');
+if (legacyRetirementIndex < 0 || retirementAwaitIndex < 0 || releaseFetchIndex < 0 ||
+    legacyRetirementIndex > retirementAwaitIndex || retirementAwaitIndex > releaseFetchIndex) {
+  throw new Error('Legacy /curioid/ service-worker retirement must start immediately and complete before the release endpoint is consulted.');
 }
 if (!updaterSource.includes('CURIOID_ALWAYS_RETIRE_STALE_PATH_SCOPE_V1')) {
   throw new Error('Always-on legacy service-worker registration retirement marker is missing.');

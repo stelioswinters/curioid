@@ -97,9 +97,29 @@ const resultsMarkup = '<section class="discovery-section" id="discover" aria-lab
   '<div class="intent-search-results" id="intent-search-results" hidden aria-label="Matching apps" aria-live="polite"></div>' +
   '</section>';
 html = html.replace(discovery[0], resultsMarkup);
-const hero = html.match(/<section\b(?=[^>]*\bclass=["'][^"']*\bhero\b[^"']*["'])[^>]*>[\s\S]*?<\/section>/i);
-assert.ok(hero, 'The homepage hero section is missing; refusing to place categories in an unknown position.');
-html = html.replace(hero[0], hero[0] + mainIntentMarkup);
+// CURIOID_INTENT_AFTER_FEATURED_SECTION_V1: the six primary Intent cards belong immediately after FEATURED.
+const featuredTrackIndex = html.indexOf('id="featured-track"');
+assert.ok(featuredTrackIndex >= 0, 'The Featured carousel track is missing; refusing to guess the Intent placement.');
+const featuredSectionStart = html.lastIndexOf('<section', featuredTrackIndex);
+assert.ok(featuredSectionStart >= 0, 'The Featured carousel is not inside a semantic section.');
+const sectionTags = /<\/?section\b[^>]*>/gi;
+sectionTags.lastIndex = featuredSectionStart;
+let sectionDepth = 0;
+let featuredSectionEnd = -1;
+let sectionTag;
+while ((sectionTag = sectionTags.exec(html))) {
+  if (/^<\//.test(sectionTag[0])) sectionDepth -= 1;
+  else if (!/\/\s*>$/.test(sectionTag[0])) sectionDepth += 1;
+  if (sectionDepth === 0) {
+    featuredSectionEnd = sectionTags.lastIndex;
+    break;
+  }
+}
+assert.ok(featuredSectionEnd > featuredTrackIndex, 'Could not safely determine the end of the Featured section.');
+const featuredSectionMarkup = html.slice(featuredSectionStart, featuredSectionEnd);
+assert.ok(featuredSectionMarkup.includes('id="featured-track"') && /featured/i.test(featuredSectionMarkup),
+  'The insertion target does not contain the Featured carousel.');
+html = html.slice(0, featuredSectionEnd) + mainIntentMarkup + html.slice(featuredSectionEnd);
 // Keep the existing app-specific hidden keywords and thumbnail-card renderer,
 // but bind its controls to the single sidebar discovery surface.
 refinement = replaceExactlyOne(
@@ -323,6 +343,10 @@ assert.ok(html.includes('GAMES')&&html.includes('DIGITAL ART')&&html.includes('A
   'The six original collection names must be present in the sidebar.');
 assert.equal((html.match(/data-main-intent="true"/g)||[]).length,6,'Exactly six primary intent shortcuts must remain on the main homepage.');
 assert.equal((html.match(/class="intent-grid main-intent-grid"/g)||[]).length,1,'Main-page intent shortcuts must share one grid.');
+const featuredPositionForIntent = html.indexOf('id="featured-track"');
+const intentPositionAfterFeatured = html.indexOf('<section class="main-intent-section"');
+assert.ok(featuredPositionForIntent >= 0 && intentPositionAfterFeatured > featuredPositionForIntent,
+  'The main-page INTENT section must be placed after FEATURED.');
 assert.ok(html.includes('main-intent-title')&&html.includes('What are you in the mood for?'),'The main intent section heading is missing.');
 const sidebarBrandWrapper = html.match(/<div\b(?=[^>]*\bclass=["'][^"']*\bsidebar-brand\b[^"']*["'])[^>]*>[\s\S]*?<\/div>/i)?.[0] || '';
 const sidebarBrandImage = sidebarBrandWrapper.match(/<img\b(?=[^>]*\bsrc=["'][^"']*curioid-icon\.svg(?:\?[^"']*)?["'])[^>]*>/i)?.[0] || '';
