@@ -9,7 +9,7 @@ on:
       - '.github/scripts/**'
       - '!.github/scripts/verify-site-control-panel-browser.mjs'
       # Live production audit rules are part of the production release gate.
-      - '!.github/scripts/live-app-entry-audit.mjs'
+      # Live app-entry delivery audits are part of the production release gate.
       - '!.github/scripts/audit-built-inline-scripts.mjs'
       - '!.github/scripts/verify-spark-palace-pages-origin.mjs'
       - '!.github/scripts/inspect-spark-palace-source.mjs'
