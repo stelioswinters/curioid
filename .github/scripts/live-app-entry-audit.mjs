@@ -1548,7 +1548,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   summary += '\n*Lab event p75 is a scripted-session sample, not field INP or a real-user percentile. Pending images, browser cancellations, Axe-incomplete findings and exception-screened targets are separate from confirmed failures. Sub-24px target candidates are manual-review items, not automated WCAG violations, because Equivalent and Essential exceptions require context.*\n';
   if(report.accessibility.axeIncompleteByRule.length) summary += '\\n## Axe incomplete findings (manual review, not violations)\\n' + report.accessibility.axeIncompleteByRule.slice(0,30).map(function(rule){return '- **'+rule.id+'** ('+rule.appCount+' app(s), '+rule.nodeCount+' node(s)): '+rule.help+'; example '+(rule.examples[0]?.app||'')+' '+(rule.examples[0]?.target||'');}).join('\\n') + '\\n';
   if(report.performance.firstPartyLoafApps.length) {
-     summary += '\\n## First-party long-animation frames by app (≥50 ms frame duration; not necessarily blocking)\\n' +
+     summary += '\n## First-party long-animation frames by app (≥50 ms frame duration; not necessarily blocking)\n' +
        report.performance.firstPartyLoafApps.map(function(app) {
          const scripts = Array.from(new Set(app.examples.flatMap(function(frame) {
            return frame.scripts.map(function(script) {
@@ -1564,7 +1564,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
            '; maximum input-blocking duration: ' +
            (app.maxObservedBlockingMs == null ? 'not sampled' : app.maxObservedBlockingMs + ' ms') +
            '; script evidence: ' + (scripts.length ? scripts.join(', ') : 'source unavailable');
-       }).join('\\n') + '\\n';
+       }).join('\n') + '\n';
    }
   if(report.performance.firstPartyBlockingLoafApps.length) {
      summary += '\n## First-party blocking LoAFs (≥50 ms; app-level evidence)\n' +
