@@ -18,7 +18,9 @@ const marker = 'CURIOID_SIDEBAR_HEALTH_DIAGNOSTICS_V1';
 
 function removeOptionalCheck(label) {
   const pattern = new RegExp(
-    "\\bawait run\\('" + label + "',\\s*(?:async\\s*)?\\([^)]*\\)\\s*=>\\s*\\{[\\s\\S]*?\\n\\s*\\},\\s*'[^']+'\\);",
+    "(?:await\\\\s+)?run\\\\(\\\\s*(['" + String.fromCharCode(34) + "])" + label +
+    "\\\\1\\\\s*,[\\\\s\\\\S]*?\\\\n\\\\s*\\\\}\\\\s*(?:,\\\\s*(['" + String.fromCharCode(34) +
+    "])[^'" + String.fromCharCode(34) + "\\\\r\\\\n]*\\\\2\\\\s*)?\\\\);",
     'g'
   );
   const matches = [...health.matchAll(pattern)];
@@ -41,17 +43,7 @@ for (const label of [
   'Sidebar collection category state and results synchronization',
   'LISTEN category breadth',
   'Interactive target size candidates',
-]) {
-  const callMarker = "await run('" + label + "'";
-  const callIndex = health.indexOf(callMarker);
-  if (callIndex < 0) {
-    console.log('SIDEBAR DIAGNOSTIC TRACE: ' + label + ' has no literal run() call in ' + healthPath + '.');
-  } else {
-    console.log('SIDEBAR DIAGNOSTIC TRACE ' + label + ': ' +
-      JSON.stringify(health.slice(callIndex, Math.min(health.length, callIndex + 700))));
-  }
-  removeOptionalCheck(label);
-}
+]) removeOptionalCheck(label);
 health = health.replace('/* ' + marker + ' */', '');
 
 // Older Health Check builds may still contain the retired selectors in
@@ -144,7 +136,8 @@ const checks = [
 health = health.replace(anchor, checks + anchor);
 
 for (const retiredLabel of ['Intent category coverage', 'Sidebar category destination coverage']) {
-  if (new RegExp("await run\\('" + retiredLabel + "'").test(health)) {
+  const retiredCheck = new RegExp("(?:await\\\\s+)?run\\\\(\\\\s*(['" + String.fromCharCode(34) + "])" + retiredLabel + "\\\\1\\\\s*,");
+  if (retiredCheck.test(health)) {
     throw new Error('Retired single-sidebar diagnostic remains after replacement: ' + retiredLabel + '.');
   }
 }
