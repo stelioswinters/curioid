@@ -1673,6 +1673,30 @@ const performanceRows = health?.summary
     detailText(item.detail || 'No detail returned') + '.'
   )
   : ['- Not collected because the Health Check did not complete.'];
+const routeDelivery = health?.routeSummary || null;
+const routeExpected = Math.max(0, Number(routeDelivery?.expected) || 0);
+const deliveryGate = {
+  ok: Boolean(routeDelivery) && routeExpected > 0 &&
+    Number(routeDelivery.routeResponsesOk || 0) === routeExpected &&
+    Number(routeDelivery.htmlResponsesOk || 0) === routeExpected &&
+    Number(routeDelivery.titlesOk || 0) === routeExpected &&
+    Number(routeDelivery.thumbnailResponsesOk || 0) === routeExpected &&
+    Number(routeDelivery.routeInconclusive || 0) === 0 &&
+    Number(routeDelivery.thumbnailInconclusive || 0) === 0 &&
+    Number(routeDelivery.routeFailures || 0) === 0 &&
+    Number(routeDelivery.thumbnailFailures || 0) === 0 &&
+    Array.isArray(routeDelivery.failures) && routeDelivery.failures.length === 0 &&
+    Array.isArray(routeDelivery.inconclusive) && routeDelivery.inconclusive.length === 0,
+  expected: routeExpected,
+  routes: Number(routeDelivery?.routeResponsesOk || 0),
+  html: Number(routeDelivery?.htmlResponsesOk || 0),
+  titles: Number(routeDelivery?.titlesOk || 0),
+  thumbnails: Number(routeDelivery?.thumbnailResponsesOk || 0),
+  routeInconclusive: Number(routeDelivery?.routeInconclusive || 0),
+  thumbnailInconclusive: Number(routeDelivery?.thumbnailInconclusive || 0),
+  routeFailures: Number(routeDelivery?.routeFailures || 0),
+  thumbnailFailures: Number(routeDelivery?.thumbnailFailures || 0),
+};
 const lines = [
   '# CURIOID production session report',
   '',
@@ -1789,6 +1813,16 @@ const lines = [
   '- Other non-identical response bodies requiring review: ' + (report.wireCompression?.contentEquivalence?.otherNonIdenticalResponses ?? 0),
   '- Unverified body comparisons: ' + (report.wireCompression?.contentEquivalence?.unverified ?? 0),
   '',
+  '## Production delivery verification gate',
+  '',
+  '- Result: ' + (deliveryGate.ok ? 'PASS' : 'FAIL - production availability is not fully verified'),
+  '- App routes: ' + deliveryGate.routes + '/' + deliveryGate.expected,
+  '- HTML shells: ' + deliveryGate.html + '/' + deliveryGate.expected,
+  '- Page titles: ' + deliveryGate.titles + '/' + deliveryGate.expected,
+  '- Valid thumbnails: ' + deliveryGate.thumbnails + '/' + deliveryGate.expected,
+  '- Inconclusive routes/thumbnails: ' + deliveryGate.routeInconclusive + '/' + deliveryGate.thumbnailInconclusive,
+  '- Confirmed route/thumbnail failures: ' + deliveryGate.routeFailures + '/' + deliveryGate.thumbnailFailures,
+  '',
   '## Health Check result',
   '',
   health?.summary ? (
@@ -1835,7 +1869,7 @@ await writeFile(markdownPath, lines.join('\n'), 'utf8');
 console.log(lines.join('\n'));
 const stillwaterCspViolationCount = diagnostics.cspViolations.filter(item => item.page === 'stillwater-desktop' && item.disposition !== 'report').length;
 if (report.fatalError || !health?.summary || health.summary.failures > 0 ||
-    !report.stillwaterCsp?.passed || !report.edgePolicyAlignment?.ok ||
+    !deliveryGate.ok || !report.stillwaterCsp?.passed || !report.edgePolicyAlignment?.ok ||
     stillwaterCspViolationCount > 0 || unexpectedCspViolations.length > 0 ||
     diagnostics.pageErrors.length || diagnostics.failedRequests.length || diagnostics.httpErrors.length ||
     report.interactionStimulus?.categoryFlow?.status === 'failed' ||
