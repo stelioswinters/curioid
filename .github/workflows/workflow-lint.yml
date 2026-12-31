@@ -186,6 +186,11 @@ jobs:
           grep -Fq 'CF_PAGES: "1"' "$mirror_qa"
           grep -Fq 'X-CURIOID-Worker-Source-Fingerprint' .github/edge-worker/worker.js
           node .github/scripts/verify-live-worker-source.mjs .github/edge-worker/worker.js --source-only
+          echo "Worker source fingerprint independently verified from all source bytes."
+          if grep -Fq "!.github/scripts/live-app-entry-audit.mjs" "$deploy" || grep -Fq "!.github/scripts/production-session-audit.mjs" "$deploy"; then
+            echo "::error::Production delivery audit code must trigger the canonical deploy/release validation pipeline."
+            exit 1
+          fi
           grep -Fq 'name: CURIOID Cloudflare Worker Drift Monitor' .github/workflows/worker-drift-monitor.yml
           grep -Fq "cron: '13,43 * * * *'" .github/workflows/worker-drift-monitor.yml
           grep -Fq 'verify-live-worker-source.mjs' .github/workflows/worker-drift-monitor.yml
