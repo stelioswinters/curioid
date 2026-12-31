@@ -201,6 +201,23 @@ if (!health.includes(marker)) {
     "        if (!edge?.open) return { ok:true, detail:'No shared Cloudflare edge-policy unavailability response was observed. Catalogue probes stayed within the bounded request budget.' };",
     "        return { ok:false, warning:false, detail:'Cloudflare edge Worker returned HTTP ' + (edge.status || 503) + ' with failure code ' + (edge.failureCode || 'edge-policy-unavailable') + '. The route and thumbnail matrix stopped after the first shared failure; remaining assets were inconclusive and no repeated requests were sent.' };",
     "      }, 'Network and release');",
+    "      await run('Production delivery verification gate', () => {",
+    '        const audit = window.__CURIOID_HEALTH_V2_ROUTE_SUMMARY;',
+    '        const expected = Math.max(0, Number(audit?.expected) || 0);',
+    '        const routes = Math.max(0, Number(audit?.routeResponsesOk) || 0);',
+    '        const html = Math.max(0, Number(audit?.htmlResponsesOk) || 0);',
+    '        const titles = Math.max(0, Number(audit?.titlesOk) || 0);',
+    '        const thumbnails = Math.max(0, Number(audit?.thumbnailResponsesOk) || 0);',
+    '        const routeInconclusive = Math.max(0, Number(audit?.routeInconclusive) || 0);',
+    '        const thumbnailInconclusive = Math.max(0, Number(audit?.thumbnailInconclusive) || 0);',
+    '        const routeFailures = Math.max(0, Number(audit?.routeFailures) || 0);',
+    '        const thumbnailFailures = Math.max(0, Number(audit?.thumbnailFailures) || 0);',
+    '        const failureRecords = Array.isArray(audit?.failures) ? audit.failures.length : 0;',
+    '        const inconclusiveRecords = Array.isArray(audit?.inconclusive) ? audit.inconclusive.length : 0;',
+    '        const complete = Boolean(audit) && expected > 0 && routes === expected && html === expected && titles === expected && thumbnails === expected && routeInconclusive === 0 && thumbnailInconclusive === 0 && routeFailures === 0 && thumbnailFailures === 0 && failureRecords === 0 && inconclusiveRecords === 0 && !curioidEdgeCircuitOpen();',
+    "        const detail = 'Expected ' + expected + ' app routes. Verified route responses=' + routes + ', HTML shells=' + html + ', page titles=' + titles + ', and valid thumbnails=' + thumbnails + '. Inconclusive routes=' + routeInconclusive + ', inconclusive thumbnails=' + thumbnailInconclusive + ', confirmed route failures=' + routeFailures + ', confirmed thumbnail failures=' + thumbnailFailures + '. Missing or incomplete evidence is a production failure, not a pass.';",
+    '        return { ok:complete, warning:false, detail };',
+    "      }, 'Production readiness');",
     ''
   ].join('\n');
   health = once(health, '      window.__CURIOID_HEALTH_V2_UI_AUDIT_COMPLETE = true;', edgeRow + '      window.__CURIOID_HEALTH_V2_UI_AUDIT_COMPLETE = true;', 'shared edge summary row');
