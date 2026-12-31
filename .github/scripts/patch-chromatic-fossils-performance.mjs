@@ -2,10 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const siteRoot = path.resolve(process.argv[2] || 'website');
-const sourcePath = path.join(siteRoot, 'games', 'digital-art', 'legacy-category.js');
 const marker = 'CURIOID_CHROMATIC_FOSSILS_PERFORMANCE_V1';
-
-if (!fs.existsSync(sourcePath)) throw new Error('Chromatic Fossils source file is missing: ' + sourcePath);
+const sourceCandidates = [
+  path.join(siteRoot, 'v2', 'public', 'games', 'digital-art', 'legacy-category.js'),
+  path.join(siteRoot, 'public', 'games', 'digital-art', 'legacy-category.js'),
+  path.join(siteRoot, 'games', 'digital-art', 'legacy-category.js'),
+];
+const sourcePath = sourceCandidates.find(candidate => fs.existsSync(candidate));
+if (!sourcePath) throw new Error('Chromatic Fossils source file is missing. Checked: ' + sourceCandidates.join(' | '));
 let source = fs.readFileSync(sourcePath, 'utf8');
 if (source.includes(marker)) { console.log('Chromatic Fossils performance patch already applied.'); process.exit(0); }
 
