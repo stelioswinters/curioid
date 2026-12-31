@@ -260,6 +260,7 @@ const workerSource = [
   '    updated.headers.set("Content-Security-Policy", responseCsp);',
   '  }',
   '  for (const [name, value] of Object.entries(edgePolicyMetadata)) updated.headers.set(name, value);',
+  '  if (url.pathname === policyAssetPath) updated.headers.set("Cache-Control", "public, max-age=31536000, immutable");',
   '  return updated;',
   '}',
   '',
@@ -296,7 +297,9 @@ const testEnv = {
   ASSETS: {
     fetch: async input => {
       const url = input instanceof Request ? new URL(input.url) : new URL(String(input));
-      if (url.pathname === policyAssetPath) {
+      if (url.pathname === policyAssetPath &&
+          input instanceof Request &&
+          input.headers.get('Accept') === 'application/json') {
         policyFetches += 1;
         return new Response(JSON.stringify(immutablePolicy), {
           status: 200,
@@ -304,6 +307,12 @@ const testEnv = {
         });
       }
       staticFetches.push(url.pathname);
+      if (url.pathname === policyAssetPath) {
+        return new Response(JSON.stringify(immutablePolicy), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
       return new Response('static asset', {
         status: 200,
         headers: { 'X-CURIOID-TEST': 'preserved' },
@@ -323,6 +332,10 @@ async function testPath(pathname) {
   const csp = response.headers.get('Content-Security-Policy') || '';
   assert.ok(csp.length > 0, pathname + ' is missing its response CSP.');
   assert.ok(!/'unsafe-inline'|'unsafe-eval'/.test(csp), pathname + ' contains forbidden global CSP escape tokens.');
+  if (pathname === policyAssetPath) {
+    assert.match(response.headers.get('Cache-Control') || /$^/, /public, max-age=31536000, immutable/,
+      'Immutable policy asset must retain its long-lived cache policy.');
+  }
   return response;
 }
 
@@ -356,7 +369,9 @@ const redirectEnv = {
   ASSETS: {
     fetch: async input => {
       const url = input instanceof Request ? new URL(input.url) : new URL(String(input));
-      if (url.pathname === policyAssetPath) {
+      if (url.pathname === policyAssetPath &&
+          input instanceof Request &&
+          input.headers.get('Accept') === 'application/json') {
         return new Response(JSON.stringify(immutablePolicy), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
