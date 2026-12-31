@@ -318,7 +318,7 @@ for file in \
   dist/interaction-dismissals.js \
   dist/_worker.js \
   dist/curioid-release.json \
-  dist/.well-known/curioid-release.json \
+  dist/.well-known/curioid-release.json; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
 done
 
