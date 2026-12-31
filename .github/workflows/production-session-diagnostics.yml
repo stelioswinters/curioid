@@ -86,7 +86,7 @@ jobs:
           if [[ "$CURIOID_DEPLOY_CONCLUSION" != "not-applicable" ]]; then
             echo "Production diagnostics triggered by a completed Deploy CURIOID run: conclusion=$CURIOID_DEPLOY_CONCLUSION. Auditing the live site regardless of candidate deployment outcome."
           fi
-          node .github/scripts/production-session-audit.mjs https://stelioswinters.com/curioid/
+          node .github/scripts/production-session-audit.mjs https://curioid.pages.dev/
 
       - name: Extract release build patches for focused regression review
         shell: bash
@@ -189,7 +189,7 @@ jobs:
           AUDIT_OUTPUT_DIR: production-app-entry-report
         run: |
           set -Eeuo pipefail
-          node .github/scripts/live-app-entry-audit.mjs https://stelioswinters.com/curioid/
+          node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/
 
       - name: Upload per-app accessibility and runtime report
         if: always()

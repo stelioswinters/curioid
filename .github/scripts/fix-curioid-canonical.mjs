@@ -15,17 +15,18 @@ async function walk(directory) {
     pages++;
     const original = await readFile(fullPath, 'utf8');
     let changed = false;
-    const oldOrigin = 'https://stelioswinters.github.io/curioid';
-    const newOrigin = 'https://stelioswinters.com/curioid';
+    const oldOrigins = ['https://stelioswinters.com/curioid', 'https://stelioswinters.github.io/curioid', 'https://curioid.pages.dev/curioid'];
+    const newOrigin = 'https://curioid.pages.dev';
     const updateTag = tag => {
-      if (!tag.includes(oldOrigin)) return tag;
-      const rewritten = tag.replaceAll(oldOrigin, newOrigin);
+      let rewritten = tag;
+      for (const oldOrigin of oldOrigins) rewritten = rewritten.replaceAll(oldOrigin, newOrigin);
       if (rewritten !== tag) { changed = true; metadataRefs++; }
       return rewritten;
     };
     let updated = original.replace(/<(?:link|meta)\b[^>]*>/gi, updateTag);
     updated = updated.replace(/(<script\b[^>]*type=["']application\/ld\+json["'][^>]*>)([\s\S]*?)(<\/script>)/gi, (whole, open, body, close) => {
-      const next = body.replaceAll(oldOrigin, newOrigin);
+      let next = body;
+      for (const oldOrigin of oldOrigins) next = next.replaceAll(oldOrigin, newOrigin);
       if (next !== body) { changed = true; metadataRefs++; }
       return open + next + close;
     });
@@ -35,10 +36,10 @@ async function walk(directory) {
 
 await walk(dist);
 const homepage = await readFile(path.join(dist, 'index.html'), 'utf8');
-if (!/rel=["']canonical["']\s+href=["']https:\/\/stelioswinters\.com\/curioid\//i.test(homepage)) {
-  throw new Error('Homepage canonical URL is not aligned to https://stelioswinters.com/curioid/.');
+if (!/rel=["']canonical["']\s+href=["']https:\/\/curioid\.pages\.dev\//i.test(homepage)) {
+  throw new Error('Homepage canonical URL is not aligned to https://curioid.pages.dev/.');
 }
 if (/<link\b[^>]*rel=["']canonical["'][^>]*href=["']https:\/\/stelioswinters\.github\.io/i.test(homepage)) {
   throw new Error('Stale GitHub Pages canonical URL remains on the homepage.');
 }
-console.log('Canonical URL alignment passed: ' + pages + ' HTML pages inspected; ' + metadataRefs + ' canonical/social metadata references rewritten across ' + changedPages + ' pages.');
+console.log('Canonical URL alignment passed for https://curioid.pages.dev/: ' + pages + ' HTML pages inspected; ' + metadataRefs + ' canonical/social metadata references rewritten across ' + changedPages + ' pages.');

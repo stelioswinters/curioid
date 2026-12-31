@@ -169,16 +169,18 @@ if (!health.includes(marker)) {
   const thumbStart = '} catch (error) { result.error = safeError(error); }\n          try {\n            const thumbPath';
   const thumbStartNew = '} catch (error) { result.error = safeError(error); }\n          if (curioidEdgeCircuitOpen()) { result.edgeUnavailable=true; result.error=result.error || curioidEdgeCircuitDetail(); return result; }\n          try {\n            const thumbPath';
   health = once(health, thumbStart, thumbStartNew, 'skip thumbnail after route circuit');
-  // This circuit guard runs after patch-service-worker-cache.mjs, which now
-  // emits a retry-backed GET loop instead of the earlier single fetch shape.
-  // Match that final generated call without depending on its cache/retry options.
-  const thumbFetchPattern = /^\\s*result[.]thumbResponse\\s*=\\s*await\\s+fetch\\(thumbUrl,\\s*\\{[^\\n;]+\\}\\);\\s*$/gm;
-  const thumbFetchMatches = [...health.matchAll(thumbFetchPattern)];
-  if (thumbFetchMatches.length !== 1) {
-    throw new Error('thumbnail Worker 503 detection: expected one generated thumbnail fetch call, found ' + thumbFetchMatches.length + '.');
+  // This patch runs after the thumbnail retry loop is generated. Locate its
+  // single request assignment by its stable target/URL, not its cache options.
+  const thumbFetchAnchor = 'result.thumbResponse = await fetch(thumbUrl,';
+  const thumbFetchIndex = health.indexOf(thumbFetchAnchor);
+  if (thumbFetchIndex < 0 || health.indexOf(thumbFetchAnchor, thumbFetchIndex + thumbFetchAnchor.length) >= 0) {
+    throw new Error('thumbnail Worker 503 detection: expected exactly one generated thumbnail fetch call.');
   }
-  health = health.replace(thumbFetchPattern, match => match +
-    "\\n                if (curioidObserveEdgeUnavailable(result.thumbResponse)) { result.edgeUnavailable=true; result.thumbError=curioidEdgeCircuitDetail(); try { await result.thumbResponse.body?.cancel(); } catch { } result.thumbResponse=null; return result; }");
+  const thumbFetchEnd = health.indexOf(');', thumbFetchIndex);
+  if (thumbFetchEnd < 0) throw new Error('thumbnail Worker 503 detection: generated thumbnail fetch call is incomplete.');
+  const thumbGuard = "\n                if (curioidObserveEdgeUnavailable(result.thumbResponse)) { result.edgeUnavailable=true; result.thumbError=curioidEdgeCircuitDetail(); try { await result.thumbResponse.body?.cancel(); } catch { } result.thumbResponse=null; return result; }";
+  const thumbInsertAt = thumbFetchEnd + 2;
+  health = health.slice(0, thumbInsertAt) + thumbGuard + health.slice(thumbInsertAt);
 
   const evidenceStart = "return { id:item.id, title:item.title, route:item.rawRoute, safe:safe && routeFinalSafe, routeOk:";
   health = once(health, evidenceStart,

@@ -9,8 +9,14 @@ const textExtensions = new Set([
   '.xml', '.txt', '.svg', '.map', '.md',
 ]);
 const rootPrefix = new RegExp('(?<![A-Za-z0-9._~%+-])/curioid(?=/|[^A-Za-z0-9._~%+-]|$)', 'g');
+const canonicalOriginMappings = [
+  ['https://stelioswinters.com/curioid', 'https://curioid.pages.dev'],
+  ['https://stelioswinters.github.io/curioid', 'https://curioid.pages.dev'],
+  ['https://curioid.pages.dev/curioid', 'https://curioid.pages.dev'],
+];
 let rewrittenFiles = 0;
 let rewrittenReferences = 0;
+let rewrittenOrigins = 0;
 const htmlFiles = [];
 const textFiles = [];
 const preRewriteWorkerBootstrapHashes = new Map();
@@ -44,7 +50,15 @@ async function walk(directory, relative = '') {
       }
     }
     let references = 0;
-    const updated = original.replace(rootPrefix, (match, offset, source) => {
+    let updated = original;
+    for (const [oldOrigin, newOrigin] of canonicalOriginMappings) {
+      const count = updated.split(oldOrigin).length - 1;
+      if (count) {
+        updated = updated.replaceAll(oldOrigin, newOrigin);
+        rewrittenOrigins += count;
+      }
+    }
+    updated = updated.replace(rootPrefix, (match, offset, source) => {
       references += 1;
       return source[offset + match.length] === '/' ? '' : '/';
     });
@@ -66,9 +80,8 @@ if (preRewriteWorkerBootstrapHashes.size !== 1) {
 const preRewriteWorkerBootstrapHash = [...preRewriteWorkerBootstrapHashes.keys()][0];
 const preRewriteWorkerPages = preRewriteWorkerBootstrapHashes.get(preRewriteWorkerBootstrapHash);
 
-// Preserve this exact pre-rewrite bootstrap hash for the nested custom-domain
-// alias. The Pages-root HTML uses a rewritten bootstrap with a different hash,
-// while the primary site remains mounted at /curioid/ behind the edge Worker.
+// Preserve the original nested bootstrap hash only as legacy compatibility
+// evidence for the retiring custom-domain path. The Pages root is canonical.
 const primaryWorkerHashManifestPath = path.resolve(dist, '..', '.curioid-primary-worker-bootstrap-hash.json');
 await writeFile(primaryWorkerHashManifestPath, JSON.stringify({
   version: 1,
@@ -79,19 +92,22 @@ if (preRewriteWorkerPages.length < 50) {
   throw new Error('The nested-build service-worker bootstrap was found on only ' + preRewriteWorkerPages.length + ' pages.');
 }
 
-// The Health Check validates the primary custom-domain canonical path from the
-// Pages hostname root. Keep that expected prefix as concatenated string parts:
-// a literal "/curioid" would be rewritten to "/" by the Pages root transform.
-const diagnosticHealthPath = path.join(dist, 'runtime/diagnostics/health-check.js');
-const diagnosticHealthSource = await readFile(diagnosticHealthPath, 'utf8');
-const canonicalPathPrefixToken = "const canonicalPathPrefix = '/' + 'curioid' + '/';";
-const canonicalPathPrefixCount = diagnosticHealthSource.split(canonicalPathPrefixToken).length - 1;
-if (canonicalPathPrefixCount !== 3 ||
-    !diagnosticHealthSource.includes('const expectedPath = canonicalPreviewOrigin') ||
-    !diagnosticHealthSource.includes('const expectedCanonicalPath = canonicalPreviewOrigin') ||
-    !diagnosticHealthSource.includes('const expectedSitePath = expectedSiteOrigin')) {
-  throw new Error('Pages root rewrite damaged the canonical URL, SEO, or sitemap validation paths in the Health Check.');
-}
+// CURIOID's canonical origin and route scope are the Pages hostname root.
+ // This replacement occurs before the global path rewrite and SRI/CSP refresh.
+ const diagnosticHealthPath = path.join(dist, 'runtime/diagnostics/health-check.js');
+ let diagnosticHealthSource = await readFile(diagnosticHealthPath, 'utf8');
+ const legacyCanonicalPathPrefixToken = "const canonicalPathPrefix = '/' + 'curioid' + '/';";
+ const legacyCanonicalPathPrefixCount = diagnosticHealthSource.split(legacyCanonicalPathPrefixToken).length - 1;
+ if (legacyCanonicalPathPrefixCount !== 3) {
+   throw new Error('Expected exactly three legacy nested-site canonical path tokens in the Health Check; found ' + legacyCanonicalPathPrefixCount + '.');
+ }
+ diagnosticHealthSource = diagnosticHealthSource.replaceAll(legacyCanonicalPathPrefixToken, "const canonicalPathPrefix = '/';");
+ if (!diagnosticHealthSource.includes('const expectedPath = canonicalPreviewOrigin') ||
+     !diagnosticHealthSource.includes('const expectedCanonicalPath = canonicalPreviewOrigin') ||
+     !diagnosticHealthSource.includes('const expectedSitePath = expectedSiteOrigin')) {
+   throw new Error('Pages root rewrite damaged the canonical URL, SEO, or sitemap validation paths in the Health Check.');
+ }
+ await writeFile(diagnosticHealthPath, diagnosticHealthSource, 'utf8');
 
 // The Health Check is lazy-loaded by site-control-panel.js, which carries
 // its SHA-384 pin as a runtime string rather than an HTML integrity attribute.
@@ -365,7 +381,22 @@ for (const file of textFiles) {
 }
 if (stale.length) throw new Error('Old root-relative /curioid paths remain in: ' + stale.slice(0, 12).join(', '));
 
-console.log('Pages root rewrite complete: ' + rewrittenReferences + ' references across ' + rewrittenFiles + ' files; refreshed ' + refreshedIntegrity + ' SRI entries; regenerated ' + hashes.size + ' response-header CSP hashes; refreshed ' + refreshedMetaPolicies + ' page meta CSP policies; added legacy redirects.');
+const rootHomepage = await readFile(path.join(dist, 'index.html'), 'utf8');
+ if (!/rel=["']canonical["']\s+href=["']https:\/\/curioid\.pages\.dev\//i.test(rootHomepage)) {
+   throw new Error('Pages-root homepage canonical URL must be https://curioid.pages.dev/.');
+ }
+ if (/rel=["']canonical["'][^>]*href=["']https:\/\/stelioswinters\.com\/curioid/i.test(rootHomepage)) {
+   throw new Error('Legacy custom-domain canonical URL remains in the Pages-root homepage.');
+ }
+ const rootManifest = JSON.parse(await readFile(path.join(dist, 'manifest.webmanifest'), 'utf8'));
+ if (rootManifest.start_url !== '/' || rootManifest.scope !== '/') {
+   throw new Error('PWA manifest must use start_url and scope at the Pages hostname root.');
+ }
+ const rootWorker = await readFile(path.join(dist, 'service-worker-current.js'), 'utf8');
+ if (!/^const SCOPE_PATH = (["'])\/\1;$/m.test(rootWorker)) {
+   throw new Error('The published service worker must be scoped at the Pages hostname root (/).');
+ }
+ console.log('Pages root rewrite complete: ' + rewrittenReferences + ' path references and ' + rewrittenOrigins + ' absolute-origin references rewritten across ' + rewrittenFiles + ' files; refreshed ' + refreshedIntegrity + ' SRI entries; regenerated ' + hashes.size + ' response-header CSP hashes; refreshed ' + refreshedMetaPolicies + ' page meta CSP policies; added legacy redirects.');
 
 async function replaceAsync(source, pattern, replacer) {
   const matches = [...source.matchAll(pattern)];

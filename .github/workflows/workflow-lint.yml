@@ -212,6 +212,15 @@ jobs:
           grep -Fq "inconclusive: results.filter" "$audit_script"
           grep -Fq "item.expectedIsolationEvents" "$audit_script"
           grep -Fq "allow-same-origin" "$audit_script"
+          grep -Fq "const newOrigin = 'https://curioid.pages.dev'" .github/scripts/fix-curioid-canonical.mjs
+          grep -Fq "https://curioid.pages.dev/" .github/scripts/build-curioid-pages.sh
+          grep -Fq "const canonicalPathPrefix = '/';" .github/scripts/rewrite-curioid-pages-root.mjs
+          if grep -Fq 'https://stelioswinters.com/curioid/' .github/workflows/production-session-diagnostics.yml; then
+            echo "::error::Production diagnostics must target the canonical Pages root, not the retiring custom domain."
+            exit 1
+          fi
+          grep -Fq 'thumbnail Worker 503 detection' .github/scripts/apply-health-edge-circuit-breaker.mjs
+          echo "Canonical Pages-root origin, route scope, PWA scope and diagnostics target verified."
           echo "Canonical release, fail-safe rollback, failure diagnostics, Worker drift, HYPNOGRAFT module integrity and sandbox audit safeguards passed."
 
       - name: Lint every workflow with actionlint

@@ -933,7 +933,7 @@ function finalizeExpectedSandboxScriptBlocks(label) {
   const candidates = new Map();
   for (const event of diagnostics.frameLifecycleEvents) {
     if (event.page !== label || event.frameUrl !== 'about:blank' ||
-        event.parentUrl !== baseUrl.origin + '/curioid/apps/doors98/' ||
+        event.parentUrl !== baseUrl.origin + '/apps/doors98/' ||
         event.isMainFrame !== false || !event.owner) continue;
     const owner = event.owner;
     const classNames = String(owner.className || '').split(/\s+/).filter(Boolean);
@@ -1085,7 +1085,7 @@ async function measureRoute(route, viewport, label) {
 
 let lastInteractionStimulusEvidence = null;
 
-async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = true) {
+async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = false) {
   const context = await browser.newContext({
     ...browserRequestProfile,
     viewport: { width: 1365, height: 900 },
@@ -1536,13 +1536,12 @@ try {
     { route: '/apps/stillwater/', viewport: { width: 1365, height: 900 }, label: 'stillwater-desktop' },
   ];
   for (const item of performanceRoutes) await measureRoute(item.route, item.viewport, item.label);
-  // Canonical production release markers and edge policies are served from
-  // the protected custom-domain origin. The Pages root endpoint is an
-  // auxiliary mirror and must never decide whether canonical policy is valid.
-  const pagesOrigin = 'https://curioid.pages.dev/';
+  // The Cloudflare Pages hostname root is the canonical production origin.
+  // Its release marker and immutable policy must be checked on this exact host.
+  const pagesOrigin = baseUrl;
   const securityHeaderProbes = await Promise.all([
-    probeResponseHeaders('Canonical custom domain, Range GET', baseUrl.href, true),
-    probeResponseHeaders('Canonical custom domain, ordinary GET', baseUrl.href, false),
+    probeResponseHeaders('Primary Pages root, Range GET', baseUrl.href, true),
+    probeResponseHeaders('Primary Pages root, ordinary GET', baseUrl.href, false),
     ...(release.record?.deploymentUrl
       ? [probeResponseHeaders('Recorded Pages deployment alias (informational)', release.record.deploymentUrl, true)]
       : []),
@@ -1559,7 +1558,7 @@ try {
     ? await fetchEdgePolicy(primaryPolicyUrl)
     : { status: null, ok: false, error: 'The live release marker has no immutable edge-policy fingerprint.' };
   const primaryEdgePolicy = immutableEdgePolicy;
-  const primaryDomainProbe = securityHeaderProbes.find(item => item.label === 'Canonical custom domain, Range GET');
+  const primaryDomainProbe = securityHeaderProbes.find(item => item.label === 'Primary Pages root, Range GET');
   const immutablePrimaryFingerprint = primaryEdgePolicy.policy?.fingerprint || null;
   const actualEdgeFingerprint = primaryDomainProbe?.edge?.['x-curioid-edge-policy-fingerprint'] || null;
   const edgePolicyAlignment = {
@@ -1584,8 +1583,8 @@ try {
   };
   latestEdgePolicyAlignment = edgePolicyAlignment;
 
-  // runHealthCheck owns optional exact-release mirror fallback. A stale
-  // auxiliary mirror is recorded as a warning/skip, never as canonical drift.
+  // The Pages root is the only production target. A failed navigation or
+  // missing release evidence fails this audit; no second hostname can mask it.
   const health = await runHealthCheck();
   wireCompression = await probeTextAssetCompression();
   report = {
