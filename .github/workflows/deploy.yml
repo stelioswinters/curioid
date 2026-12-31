@@ -323,6 +323,9 @@ jobs:
           node --check ../../.github/scripts/patch-chromatic-fossils-performance.mjs
           node ../../.github/scripts/patch-chromatic-fossils-performance.mjs dist
           node --check dist/games/digital-art/legacy-category.js
+          node --check ../../.github/scripts/patch-curioids-battle-layout.mjs
+          node ../../.github/scripts/patch-curioids-battle-layout.mjs dist
+          node --check dist/games/apps/curioids/curioids-app.js
 
       - name: Re-seal final diagnostics and CSP policies
         working-directory: website/v2
