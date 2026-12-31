@@ -101,6 +101,34 @@ const checks = [
   "        const ok = Boolean(nav && results && buttons.length === 6 && pressed.length <= 1 && malformed.length === 0);",
   "        return { ok, warning: !ok, detail: buttons.length + ' sidebar collection control(s); ' + pressed.length + ' selected; ' + malformed.length + ' missing valid aria-pressed state; result panel=' + Boolean(results) + '. Collection selection updates the shared results surface; scroll position is left to the visitor.' };",
   "      }, 'Navigation');",
+  "      await run('Iframe title and sandbox policy', () => {",
+  "        const allFrames = [...document.querySelectorAll('iframe')];",
+  "        const inertBlankHelpers = allFrames.filter(frame => {",
+  "          const rect = frame.getBoundingClientRect();",
+  "          const style = getComputedStyle(frame);",
+  "          let emptyBlankDocument = false;",
+  "          try { const doc = frame.contentDocument; emptyBlankDocument = Boolean(doc && doc.URL === 'about:blank' && !(doc.body?.textContent || '').trim() && (doc.body?.children.length || 0) === 0); } catch { emptyBlankDocument = false; }",
+  "          return frame.getAttribute('src') === null && !frame.hasAttribute('srcdoc') && !frame.hasAttribute('title') && !frame.hasAttribute('sandbox') && frame.parentElement === document.body && style.visibility === 'hidden' && style.position === 'absolute' && rect.width <= 1.5 && rect.height <= 1.5 && emptyBlankDocument;",
+  "        });",
+  "        const contentFrames = allFrames.filter(frame => !inertBlankHelpers.includes(frame));",
+  "        const untitled = contentFrames.filter(frame => !clampText(frame.title,100));",
+  "        const unsandboxed = contentFrames.filter(frame => !frame.hasAttribute('sandbox'));",
+  "        const opaque = contentFrames.filter(frame => frame.hasAttribute('sandbox') && !frame.sandbox.contains('allow-same-origin'));",
+  "        const ok = untitled.length === 0 && unsandboxed.length === 0;",
+  "        return { ok, warning: !ok, detail: allFrames.length + ' total iframe(s); ' + contentFrames.length + ' content frame(s) reviewed; ' + inertBlankHelpers.length + ' verified inert hidden empty 1×1 about:blank helper frame(s) excluded; ' + untitled.length + ' content frames missing accessible titles; ' + unsandboxed.length + ' content frames without a sandbox attribute; ' + opaque.length + ' use an opaque sandbox origin.' };",
+  "      }, 'Security');",
+  "      await run('Same-origin resource compression evidence', () => {",
+  "        const textPath = /\\.(?:html?|css|js|mjs|json|xml|svg|txt|map|webmanifest)$/i;",
+  "        const candidates = performance.getEntriesByType('resource').filter(entry => {",
+  "          try { const url = new URL(entry.name, location.href); return url.origin === location.origin && textPath.test(url.pathname) && Number(entry.encodedBodySize) >= 512 && Number(entry.decodedBodySize) >= 512; } catch { return false; }",
+  "        });",
+  "        const measured = candidates.filter(entry => Number(entry.transferSize) > 512 && Number(entry.encodedBodySize) > 0 && Number(entry.decodedBodySize) > 0);",
+  "        const compressed = measured.filter(entry => Number(entry.encodedBodySize) < Number(entry.decodedBodySize) * .98);",
+  "        const percentage = measured.length ? Math.round(compressed.length / measured.length * 100) : null;",
+  "        const warning = measured.length >= 5 && percentage !== null && percentage < 60;",
+  "        const ok = !warning;",
+  "        return { ok, warning, detail: compressed.length + '/' + measured.length + ' network-transferred same-origin compressible text resource(s) show encoded-size savings' + (percentage === null ? '' : ' (' + percentage + '%)') + '; ' + (candidates.length - measured.length) + ' cached, 304/revalidated, or otherwise unmeasurable entries excluded; only transfers above 512 bytes count. Fewer than five measurable transfers are reported as inconclusive rather than a failure; the wire-level gzip/Brotli probe is authoritative.' };",
+  "      }, 'Performance');",
 ].join('\n');
 
 health = health.replace(anchor, checks + anchor);
@@ -109,6 +137,10 @@ if (!health.includes(marker) ||
     !health.includes('Sidebar collection category state and results synchronization') ||
     !health.includes('LISTEN category breadth') ||
     (health.match(/LISTEN category breadth/g) || []).length !== 1 ||
+    !health.includes('Iframe title and sandbox policy') ||
+    (health.match(/Iframe title and sandbox policy/g) || []).length !== 1 ||
+    !health.includes('Same-origin resource compression evidence') ||
+    (health.match(/Same-origin resource compression evidence/g) || []).length !== 1 ||
     !health.includes('[data-collection-category]') ||
     health.includes('__CURIOID_NAV_SCROLLSPY__') ||
     health.includes('.sidebar-categories a[href^="#category-"]')) {
