@@ -153,7 +153,7 @@ fs.writeFileSync(output, middleware, 'utf8');
 
 const routesPath = path.join(dist, '_routes.json');
 const routes = { version: 1, include: ['/*'], exclude: [] };
-fs.writeFileSync(routesPath, JSON.stringify(routes, null, 2) + '\\n', 'utf8');
+fs.writeFileSync(routesPath, JSON.stringify(routes, null, 2) + '\n', 'utf8');
 const verifiedRoutes = JSON.parse(fs.readFileSync(routesPath, 'utf8'));
 assert.deepEqual(verifiedRoutes, routes, 'Pages _routes.json does not invoke the global middleware for every route.');
 
