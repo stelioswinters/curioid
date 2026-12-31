@@ -5,23 +5,34 @@ const base = new URL(process.env.CURIOID_LIVE_BASE || 'https://curioid.pages.dev
 if (!['https:', 'http:'].includes(base.protocol)) throw new Error('Invalid live base URL.');
 if (!base.pathname.endsWith('/')) base.pathname += '/';
 
+let sharedEdgeUnavailable = null;
 async function fetchChecked(path, label, options = {}) {
-  const url = new URL(path.replace(/^\/+/, ''), base);
+  const url = new URL(path.replace(/^\\/+/, ''), base);
+  if (sharedEdgeUnavailable) throw new Error(label + ' skipped after shared CURIOID edge failure: ' + sharedEdgeUnavailable);
   let lastError;
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const response = await fetch(url, {
         redirect: 'follow',
-        cache: 'no-store',
+        cache: 'default',
         signal: AbortSignal.timeout(20000),
         ...options,
       });
       if (response.ok) return response;
+      if (response.status === 503 && (
+        response.headers.get('x-curioid-edge-policy') === 'unavailable' ||
+        response.headers.get('x-curioid-edge-policy-mode') === 'unavailable'
+      )) {
+        sharedEdgeUnavailable = response.headers.get('x-curioid-edge-failure') || 'edge-policy-unavailable';
+        lastError = new Error(label + ' blocked by shared Worker policy failure (' + sharedEdgeUnavailable + ') at ' + url.href);
+        break;
+      }
       lastError = new Error(label + ' returned HTTP ' + response.status + ' at ' + url.href);
+      if (response.status < 500 && response.status !== 429) break;
     } catch (error) {
       lastError = error;
     }
-    await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 750 * (attempt + 1)));
   }
   throw lastError || new Error(label + ' failed.');
 }
@@ -63,7 +74,7 @@ async function verifyEntry(item) {
 }
 
 let cursor = 0;
-const workers = Array.from({ length: 10 }, async () => {
+const workers = Array.from({ length: 3 }, async () => {
   while (cursor < manifest.length) {
     const index = cursor++;
     await verifyEntry(manifest[index]);
