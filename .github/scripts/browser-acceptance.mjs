@@ -261,30 +261,30 @@ try {
     console.log('PERSONAL SIDEBAR LINK ' + JSON.stringify(personalLinkDetails));
   }
 
-  const intentCategoryButtons = page.locator('.sidebar-categories .sidebar-category-button[data-intent-category]');
-  const intentCategoryNav = page.locator('.sidebar-categories');
+  const collectionCategoryButtons = page.locator('.sidebar-categories .sidebar-category-button[data-collection-category]');
+  const collectionCategoryNav = page.locator('.sidebar-categories');
   const uniqueCatalogue = await page.locator('[data-experience-card][data-experience-id]').evaluateAll(cards => [...new Set(cards.map(card => card.dataset.experienceId))]);
   if (uniqueCatalogue.length !== expectedStandaloneApps) recordFailure('The public catalogue should expose ' + expectedStandaloneApps + ' unique main app cards before the nested Sandbox experience; found ' + uniqueCatalogue.length + '.');
-  if (await page.locator('.sidebar-categories .intent-card-count').count() !== 6) {
-    recordFailure('All six final Intent categories must show their live unique-app counts.');
+  if (await page.locator('.sidebar-categories .sidebar-category-count').count() !== 6) {
+    recordFailure('All six original collection categories must show their catalogue totals.');
   }
-  if (await intentCategoryButtons.count() !== 6 || !(await intentCategoryNav.isVisible())) {
-    recordFailure('The six final PLAY/CREATE/LISTEN/READ/WORK/EXPERIMENT controls must stay visible in the discovery sidebar.');
+  if (await collectionCategoryButtons.count() !== 6 || !(await collectionCategoryNav.isVisible())) {
+    recordFailure('The six real collection categories must stay visible in the discovery sidebar.');
   }
   if (await page.locator('.beginner-intent-grid').count()) {
-    recordFailure('The newer four-card beginner grid is still replacing the six final intent categories.');
+    recordFailure('The newer four-card beginner grid is still replacing the intended discovery layout.');
   }
-  const intentTones = await intentCategoryButtons.evaluateAll(cards => cards.map(card => card.getAttribute('data-tone')));
-  if (new Set(intentTones).size !== 6 || intentTones.some(tone => !tone)) {
-    recordFailure('Each of the six sidebar intent categories must retain its own colour tone.');
+  const collectionTones = await collectionCategoryButtons.evaluateAll(cards => cards.map(card => card.getAttribute('data-tone')));
+  if (new Set(collectionTones).size !== 6 || collectionTones.some(tone => !tone)) {
+    recordFailure('Each of the six collection categories must retain its own colour tone.');
   }
-  const intentIconCount = await intentCategoryNav.locator('.sidebar-category-icon').count();
-  if (intentIconCount !== 6) recordFailure('Each sidebar intent category must show its own icon.');
-  const intentNames = await intentCategoryButtons.evaluateAll(cards => cards.map(card =>
-    card.querySelectorAll('span')[1]?.textContent?.trim() || ''
+  const collectionIconCount = await collectionCategoryNav.locator('.sidebar-category-icon').count();
+  if (collectionIconCount !== 6) recordFailure('Each collection category must show its own icon.');
+  const collectionNames = await collectionCategoryButtons.evaluateAll(cards => cards.map(card =>
+    card.querySelector('.sidebar-category-label')?.textContent?.trim() || ''
   ));
-  if (intentNames.join('|') !== 'PLAY|CREATE|LISTEN|READ|WORK|EXPERIMENT') {
-    recordFailure('Intent categories must use the exact six final names and order.');
+  if (collectionNames.join('|') !== 'GAMES|DIGITAL ART|AUDIO & MUSIC|WEB EXPERIMENTS|STORIES|CREATIVE WORKSPACES') {
+    recordFailure('The sidebar must use the original six collection names and order.');
   }
   const intentSearchMarkup = await page.locator('#intent-app-search').evaluate(input => ({
     autocomplete: input.getAttribute('autocomplete'),
@@ -318,8 +318,8 @@ try {
       liveListenMembership.length + ': ' + liveListenMembership.join(', ') +
       '. Missing: ' + missingListenExperiences.join(', ') + '.');
   }
-  if (await page.locator('.sidebar-categories [data-intent-category="work"]').count() !== 1) {
-    recordFailure('WORK must be one of the six category filters.');
+  if (await page.locator('.sidebar-categories [data-collection-category="creative-workspaces"]').count() !== 1) {
+    recordFailure('CREATIVE WORKSPACES must be one of the six collection filters.');
   }
   if (await page.locator('.hero-strange-word .strange-letter').count() !== 7) {
     recordFailure('The hero STRANGE word must keep its uneven letter treatment.');
@@ -453,8 +453,8 @@ try {
     if (await intentSearch.inputValue() !== '' || !(await page.locator('.sidebar-categories').isVisible()) || await page.locator('#intent-search-results').isVisible()) {
       recordFailure('Escape should clear Intent search and restore the six category cards.');
     }
-    for (const [category, expectedName] of [['play','PLAY'],['create','CREATE'],['listen','LISTEN'],['read','READ'],['work','WORK'],['experiment','EXPERIMENT']]) {
-      await page.locator('.sidebar-categories [data-intent-category="' + category + '"]').click();
+    for (const [category, expectedName] of [['games','GAMES'],['digital-art','DIGITAL ART'],['audio-music','AUDIO & MUSIC'],['web-experiments','WEB EXPERIMENTS'],['stories','STORIES'],['creative-workspaces','CREATIVE WORKSPACES']]) {
+      await page.locator('.sidebar-categories [data-collection-category="' + category + '"]').click();
       if (!(await page.locator('.sidebar-categories').isVisible()) || await page.locator('#intent-search-results .intent-search-card').count() < 1) {
         recordFailure(expectedName + ' must replace the category circles with matching app thumbnails.');
       }
@@ -467,7 +467,7 @@ try {
       if (await page.locator('#intent-search-results .intent-search-card-description').count() !== await page.locator('#intent-search-results .intent-search-card').count()) {
         recordFailure(expectedName + ' results must each include a visible description.');
       }
-      if (category === 'listen') {
+      if (category === 'audio-music') {
         const listenEntries = await page.locator('#intent-search-results .intent-search-card')
           .evaluateAll(cards => cards.map(card => {
             let url = null;
@@ -700,38 +700,39 @@ try {
     if (!discovery.settingsClosed) recordFailure('The ALL shortcut left the Settings popover open.');
   }
 
-  const sidebarIntentButtons = page.locator('.sidebar-categories .sidebar-category-button[data-intent-category]');
-  const sidebarIntentCount = await sidebarIntentButtons.count();
-  if (sidebarIntentCount !== 6) {
-    recordFailure('The six sidebar intent buttons are missing or duplicated: found ' + sidebarIntentCount + '.');
+  const sidebarCollectionButtons = page.locator('.sidebar-categories .sidebar-category-button[data-collection-category]');
+  const sidebarCollectionCount = await sidebarCollectionButtons.count();
+  if (sidebarCollectionCount !== 6) {
+    recordFailure('The six sidebar collection buttons are missing or duplicated: found ' + sidebarCollectionCount + '.');
   } else {
-    const categories = await sidebarIntentButtons.evaluateAll(buttons => buttons.map(button => ({
-      id: button.dataset.intentCategory,
-      label: button.querySelectorAll('span')[1]?.textContent?.trim() || '',
+    const categories = await sidebarCollectionButtons.evaluateAll(buttons => buttons.map(button => ({
+      id: button.dataset.collectionCategory,
+      label: button.querySelector('.sidebar-category-label')?.textContent?.trim() || '',
       pressed: button.getAttribute('aria-pressed'),
     })));
-    const expected = ['play','create','listen','read','work','experiment'];
+    const expected = ['games','digital-art','audio-music','web-experiments','stories','creative-workspaces'];
+    const expectedLabels = ['GAMES','DIGITAL ART','AUDIO & MUSIC','WEB EXPERIMENTS','STORIES','CREATIVE WORKSPACES'];
     if (categories.map(item => item.id).join('|') !== expected.join('|') ||
-        categories.some(item => !item.label || !['true','false'].includes(item.pressed))) {
-      recordFailure('Sidebar intent buttons do not match the six expected categories and accessible pressed state: ' + JSON.stringify(categories));
+        categories.some((item,index) => item.label !== expectedLabels[index] || !['true','false'].includes(item.pressed))) {
+      recordFailure('Sidebar collection buttons do not match the six original category names and accessible pressed state: ' + JSON.stringify(categories));
     }
-    await sidebarIntentButtons.first().click();
+    await sidebarCollectionButtons.first().click();
     await page.waitForFunction(() => {
       const results = document.querySelector('#intent-search-results');
       const nav = document.querySelector('.sidebar-categories');
       return Boolean(results && !results.hidden && results.querySelectorAll('.intent-search-card').length > 0 &&
-        nav && [...nav.querySelectorAll('[data-intent-category]')].some(button => button.getAttribute('aria-pressed') === 'true'));
+        nav && [...nav.querySelectorAll('[data-collection-category]')].some(button => button.getAttribute('aria-pressed') === 'true'));
     }, null, { timeout: 10000 });
     if (!(await page.locator('.sidebar-categories').isVisible())) {
-      recordFailure('Selecting an intent must keep the sidebar navigation visible.');
+      recordFailure('Selecting a collection must keep the category navigation visible.');
     }
     if (await page.locator('#intent-search-results .intent-search-card').count() < 1) {
-      recordFailure('Selecting an intent must populate the shared discovery results panel.');
+      recordFailure('Selecting a collection must populate the shared discovery results panel.');
     }
     await page.locator('#intent-search-results .intent-results-back').click();
     if (await page.locator('#intent-search-results').isVisible() ||
         !(await page.locator('.sidebar-categories').isVisible())) {
-      recordFailure('Returning from intent results must restore the sidebar choices and close the results panel.');
+      recordFailure('Returning from collection results must keep the category list visible and close the results panel.');
     }
   }
 

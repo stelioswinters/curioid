@@ -29,39 +29,39 @@ const intentCards = discovery[0].match(intentCardPattern) || [];
 assert.equal(intentCards.length, 6, 'The source discovery section must have exactly six verified intent cards.');
 
 const categories = [
-  { id: 'play', label: 'PLAY', icon: '▣', tone: 'play' },
-  { id: 'create', label: 'CREATE', icon: '✺', tone: 'make' },
-  { id: 'listen', label: 'LISTEN', icon: '〰', tone: 'listen' },
-  { id: 'read', label: 'READ', icon: '◈', tone: 'stories' },
-  { id: 'work', label: 'WORK', icon: '▤', tone: 'work' },
-  { id: 'experiment', label: 'EXPERIMENT', icon: '◉', tone: 'explore' },
+  { id: 'games', label: 'GAMES', intent: 'play', icon: '▣', tone: 'play' },
+  { id: 'digital-art', label: 'DIGITAL ART', intent: 'create', icon: '✺', tone: 'make' },
+  { id: 'audio-music', label: 'AUDIO &amp; MUSIC', intent: 'listen', icon: '〰', tone: 'listen' },
+  { id: 'web-experiments', label: 'WEB EXPERIMENTS', intent: 'experiment', icon: '◉', tone: 'explore' },
+  { id: 'stories', label: 'STORIES', intent: 'read', icon: '◈', tone: 'stories' },
+  { id: 'creative-workspaces', label: 'CREATIVE WORKSPACES', intent: 'work', icon: '⌘', tone: 'build' },
 ];
 
 const countByCategory = new Map();
-for (const card of intentCards) {
-  const category = card.match(/\bdata-intent-category=["']([^"']+)["']/i)?.[1];
-  const count = card.match(/<b\b[^>]*\bclass=["'][^"']*\bintent-card-count\b[^"']*["'][^>]*>\s*(\d{2})\s*<\/b>/i)?.[1];
-  assert.ok(categories.some(item => item.id === category), 'Unknown source intent category: ' + category);
-  assert.ok(count && Number(count) > 0, 'Missing verified count for ' + category);
-  assert.ok(!countByCategory.has(category), 'Duplicate source intent category: ' + category);
-  countByCategory.set(category, count);
+for (const item of categories) {
+  const sourceCard = intentCards.find(card =>
+    card.match(/\bdata-intent-category=["']([^"']+)["']/i)?.[1] === item.intent
+  );
+  const sourceCount = Number(sourceCard?.match(/<b\b[^>]*>\s*(\d{1,2})\s*<\/b>/i)?.[1] || 0);
+  assert.ok(sourceCount > 0, 'Missing verified catalogue count for ' + item.label);
+  countByCategory.set(item.id, String(sourceCount).padStart(2, '0'));
 }
-assert.equal(countByCategory.size, 6, 'All six intent counts must be present.');
+assert.equal(countByCategory.size, 6, 'All six real catalogue category totals must be present.');
 
-const sidebarNav = '<nav class="sidebar-categories" aria-label="Choose what you would like to do">' +
+const sidebarNav = '<nav class="sidebar-categories" aria-label="Browse collections">' +
   categories.map(item =>
-    '<button type="button" class="sidebar-category-button" data-intent-category="' + item.id +
-    '" data-tone="' + item.tone + '" aria-pressed="false">' +
+    '<button type="button" class="sidebar-category-button" data-collection-category="' + item.id +
+    '" data-tone="' + item.tone + '" aria-pressed="false" aria-controls="intent-search-results">' +
     '<span class="sidebar-category-icon" aria-hidden="true">' + item.icon + '</span>' +
-    '<span>' + item.label + '</span>' +
-    '<small class="intent-card-count">' + countByCategory.get(item.id) + '</small></button>'
+    '<span class="sidebar-category-label">' + item.label + '</span>' +
+    '<small class="sidebar-category-count">' + countByCategory.get(item.id) + '</small></button>'
   ).join('') +
   '</nav>';
 
 html = replaceExactlyOne(
   html,
   /<p class="sidebar-heading">BROWSE COLLECTIONS<\/p>/g,
-  '<p class="sidebar-heading">I WANT TO</p>',
+  '<p class="sidebar-heading">BROWSE COLLECTIONS</p>',
   'sidebar discovery heading',
 );
 html = replaceExactlyOne(
@@ -101,8 +101,15 @@ refinement = replaceExactlyOne(
 refinement = replaceExactlyOne(
   refinement,
   /const intentButtons=\[\.\.\.document\.querySelectorAll\('\.intent-grid \[data-intent-category\]'\)\];/g,
-  "const intentButtons=[...document.querySelectorAll('.sidebar-categories [data-intent-category]')];",
+  "const intentButtons=[...document.querySelectorAll('.sidebar-categories [data-collection-category]')];",
   'intent count buttons',
+);
+
+refinement = replaceExactlyOne(
+  refinement,
+  /intentButtons\\.forEach\\(button=>\\{[\\s\\S]*?\\n\\}\\);/g,
+  "intentButtons.forEach(button=>{\\n  const category=button.dataset.collectionCategory;\\n  const aliases=category==='audio-music'?['audio-music','listen']:[category];\\n  const count=catalogueCards.filter(card=>aliases.includes(String(card.dataset.category||'').toLowerCase().replace(/[^a-z0-9]+/g,'-'))).length;\\n  const countElement=button.querySelector('.sidebar-category-count');\\n  if(countElement)countElement.textContent=String(count).padStart(2,'0');\\n});",
+  'real collection category counts',
 );
 
 const returnStart = refinement.indexOf('function returnToIntentCategories(){');
@@ -117,15 +124,15 @@ const resultFunctions = `function returnToIntentCategories(){
   intentResults.hidden=true;
   intentResults.replaceChildren();
   intentResults.setAttribute('aria-label','Matching apps');
-  intentGrid.querySelectorAll('[data-intent-category]').forEach(button=>button.setAttribute('aria-pressed','false'));
+  intentGrid.querySelectorAll('[data-collection-category]').forEach(button=>button.setAttribute('aria-pressed','false'));
   if(hadQuery)intentInput?.dispatchEvent(new Event('input',{bubbles:true}));
 }
-function showIntentResults(label,matches,selectedCategory='',shouldScroll=false){
+function showIntentResults(label,matches,selectedCategory=''){
   if(!intentGrid||!intentResults)return;
   intentResults.hidden=false;
   intentResults.replaceChildren();
-  intentGrid.querySelectorAll('[data-intent-category]').forEach(button=>{
-    button.setAttribute('aria-pressed',String(button.dataset.intentCategory===selectedCategory));
+  intentGrid.querySelectorAll('[data-collection-category]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.collectionCategory===selectedCategory));
   });
   const toolbar=document.createElement('div');
   toolbar.className='intent-results-toolbar';
@@ -140,7 +147,7 @@ function showIntentResults(label,matches,selectedCategory='',shouldScroll=false)
   back.type='button';
   back.className='intent-results-back';
   back.textContent='← BACK';
-  back.setAttribute('aria-label','Clear discovery results and return to the six intent categories');
+  back.setAttribute('aria-label','Clear discovery results and return to Browse Collections');
   back.addEventListener('click',returnToIntentCategories);
   toolbar.append(heading,back);
   intentResults.append(toolbar);
@@ -158,10 +165,6 @@ function showIntentResults(label,matches,selectedCategory='',shouldScroll=false)
     });
   }
   intentResults.append(grid);
-  if(shouldScroll)requestAnimationFrame(()=>intentResults.scrollIntoView({
-    behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
-    block:'start'
-  }));
 }`;
 
 refinement = refinement.slice(0, returnStart) + resultFunctions + refinement.slice(renderStart);
@@ -170,6 +173,13 @@ refinement = replaceExactlyOne(
   /showIntentResults\(categoryLabels\[category\]\|\|'EXPERIENCES',matches\);/g,
   "showIntentResults(categoryLabels[category]||'EXPERIENCES',matches,category,true);",
   'category-result selection state',
+);
+
+refinement = replaceExactlyOne(
+  refinement,
+  /function renderIntentCategory\\(category\\)\\{[\\s\\S]*?\\n\\}\\nintentGrid\\?\\.addEventListener\\('click',event=>\\{[\\s\\S]*?\\n\\}\\);/g,
+  "const collectionLabels={\\n  games:'GAMES',\\n  'digital-art':'DIGITAL ART',\\n  'audio-music':'AUDIO & MUSIC',\\n  'web-experiments':'WEB EXPERIMENTS',\\n  stories:'STORIES',\\n  'creative-workspaces':'CREATIVE WORKSPACES'\\n};\\nfunction renderIntentCategory(category){\\n  const aliases=category==='audio-music'?['audio-music','listen']:[category];\\n  const matches=catalogueCards.filter(card=>aliases.includes(String(card.dataset.category||'').toLowerCase().replace(/[^a-z0-9]+/g,'-')));\\n  showIntentResults(collectionLabels[category]||'COLLECTION',matches,category);\\n}\\nintentGrid?.addEventListener('click',event=>{\\n  const button=event.target instanceof Element?event.target.closest('[data-collection-category]'):null;\\n  if(!button)return;\\n  if(intentInput){intentInput.value='';intentInput.dispatchEvent(new Event('input',{bubbles:true}));}\\n  renderIntentCategory(button.dataset.collectionCategory);\\n});",
+  'real collection category filter',
 );
 if (!refinement.includes('CURIOID_INTENT_SEARCH_CLEAR_ON_CATEGORY_CAPTURE_V1')) {
   refinement += '\n' + [
@@ -180,7 +190,7 @@ if (!refinement.includes('CURIOID_INTENT_SEARCH_CLEAR_ON_CATEGORY_CAPTURE_V1')) 
     "  const clearSearchInput = document.querySelector('#intent-app-search, #sidebar-search, #catalogue-search');",
     "  document.addEventListener('click', event => {",
     '    const target = event.target;',
-    "    const button = target && typeof target.closest === 'function' ? target.closest('[data-intent-category]') : null;",
+    "    const button = target && typeof target.closest === 'function' ? target.closest('[data-collection-category]') : null;",
     '    if (!button || !clearSearchInput || !clearSearchInput.value) return;',
     "    clearSearchInput.value = '';",
     "    clearSearchInput.dispatchEvent(new Event('input', { bubbles: true }));",
@@ -217,8 +227,8 @@ css += `
 .sidebar-categories .sidebar-category-button:hover,.sidebar-categories .sidebar-category-button[aria-pressed=true]{background:var(--acid-soft);color:var(--acid)}
 .sidebar-categories .sidebar-category-button:focus-visible{outline:2px solid var(--acid);outline-offset:2px}
 .sidebar-categories .sidebar-category-button .sidebar-category-icon{flex:0 0 17px}
-.sidebar-categories .sidebar-category-button .intent-card-count{margin-left:auto;color:var(--ink-faint);font:9px/1 ui-monospace,monospace}
-.sidebar-categories .sidebar-category-button[aria-pressed=true] .intent-card-count{color:var(--acid)}
+.sidebar-categories .sidebar-category-button .sidebar-category-count{margin-left:auto;color:var(--ink-faint);font:9px/1 ui-monospace,monospace}
+.sidebar-categories .sidebar-category-button[aria-pressed=true] .sidebar-category-count{color:var(--acid)}
 .sidebar-search-hint:focus-within{border-color:var(--acid);color:var(--acid)}
 #intent-app-search{box-sizing:border-box;min-height:28px;line-height:1.35}
 #discover{scroll-margin-top:82px}
@@ -231,11 +241,14 @@ css += `
 
 assert.equal((html.match(/id="intent-app-search"/g)||[]).length,1,'Sidebar discovery must contain exactly one intent search input.');
 assert.equal((html.match(/id="intent-search-results"/g)||[]).length,1,'Homepage must contain exactly one intent results host.');
-assert.equal((html.match(/data-intent-category=/g)||[]).length,6,'Sidebar must contain exactly six intent category controls.');
-assert.ok(!html.includes('BROWSE COLLECTIONS'),'The old duplicate collection navigation must be removed.');
+assert.equal((html.match(/data-collection-category=/g)||[]).length,6,'Sidebar must contain exactly six real collection category controls.');
+assert.ok(html.includes('BROWSE COLLECTIONS'),'The original Browse Collections heading must remain visible.');
+assert.ok(html.includes('GAMES')&&html.includes('DIGITAL ART')&&html.includes('AUDIO &amp; MUSIC')&&html.includes('WEB EXPERIMENTS')&&html.includes('STORIES')&&html.includes('CREATIVE WORKSPACES'),
+  'The six original collection names must be present in the sidebar.');
 assert.ok(!html.includes('class="intent-grid"'),'The duplicate main-column intent grid must be removed.');
 assert.ok(homepage.includes("#intent-app-search"),'Homepage shell does not bind the new intent search input.');
-assert.ok(refinement.includes("querySelector('.sidebar-categories')"),'Intent runtime is not bound to the sidebar categories.');
+assert.ok(refinement.includes("querySelector('.sidebar-categories')")&&refinement.includes('[data-collection-category]'),'Collection runtime is not bound to the sidebar categories.');
+assert.ok(!refinement.includes('intentResults.scrollIntoView'),'Selecting a collection must not force automatic page scrolling.');
 assert.ok(!refinement.includes("intentGrid.hidden=true")&&!refinement.includes("intentGrid.hidden=false"),
   'Sidebar navigation must remain visible while result cards replace the main results region.');
 assert.ok(css.includes('.sidebar-categories .sidebar-category-button'),'Sidebar category button styling was not applied.');
