@@ -66,7 +66,7 @@ html = replaceExactlyOne(
   sidebarNav,
   'sidebar discovery categories',
 );
-const logoImage = html.match(/<img\\b(?=[^>]*\\bsrc=["'][^"']*curioid-icon\\.svg(?:\\?[^"']*)?["'])[^>]*>/i)?.[0];
+const logoImage = html.match(/<img\b(?=[^>]*\bsrc=["'][^"']*curioid-icon\.svg(?:\?[^"']*)?["'])[^>]*>/i)?.[0];
 assert.ok(logoImage, 'The CURIOID eye logo image is missing.');
 const animatedEyeLogo = '<svg class="curioid-logo-eye" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
   '<rect width="48" height="48" fill="#101014"/>' +
