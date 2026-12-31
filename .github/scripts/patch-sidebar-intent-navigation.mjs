@@ -106,12 +106,6 @@ refinement = replaceExactlyOne(
   'intent count buttons',
 );
 
-refinement = replaceExactlyOne(
-  refinement,
-  /const intentButtons=\[\.\.\.document\.querySelectorAll\('\.intent-grid \[data-intent-category\]'\)\];/g,
-  "const intentButtons=[...document.querySelectorAll('.sidebar-categories [data-collection-category]')];",
-  'collection count buttons',
-);
 const countStart = refinement.indexOf('intentButtons.forEach(button=>{');
 const countEndMarker = '\n});';
 const countEnd = refinement.indexOf(countEndMarker, countStart);
