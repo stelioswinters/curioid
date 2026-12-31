@@ -250,8 +250,8 @@ const mainIntentBridge = [
   "  const sidebarButton=collectionId?[...intentGrid.querySelectorAll('[data-collection-category]')].find(item=>item.dataset.collectionCategory===collectionId):null;",
   "  sidebarButton?.click();",
   "});"
-].join('\\n');
-refinement += '\\n' + mainIntentBridge + '\\n';
+].join('\n');
+refinement += '\n' + mainIntentBridge + '\n';
 if (!refinement.includes('CURIOID_INTENT_SEARCH_CLEAR_ON_CATEGORY_CAPTURE_V1')) {
   refinement += '\n' + [
     ';(() => {',
