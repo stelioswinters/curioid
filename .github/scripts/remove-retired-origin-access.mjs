@@ -34,7 +34,7 @@ const cspNormalizationProbe=normalizeCsp("default-src 'self' https://stelioswint
 if(cspNormalizationProbe!=="default-src 'self' https://curioid.pages.dev http://127.0.0.1:*; connect-src 'none'"){
  throw new Error('Retired-origin CSP token normalization failed: '+cspNormalizationProbe);
 }
-if(/https?:\\/https?:/i.test(cspNormalizationProbe)){
+if(cspNormalizationProbe.includes('https:/https:')){
  throw new Error('Retired-origin CSP normalization left a malformed chained URL source.');
 }
 let metaChanges=0;
