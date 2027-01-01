@@ -21,6 +21,13 @@ function normalizeCsp(value) {
   for(const token of tokens){
    const quoted=token.length>=2&&((token[0]==="'"&&token.at(-1)==="'")||(token[0]==='"'&&token.at(-1)==='"'));
    const raw=quoted?token.slice(1,-1):token;
+   // A previous CSP merge emitted adjacent duplicated quote fragments
+   // (for example: ''none''none''self''). Repair this exact malformed
+   // deny-all/self combination by retaining the valid same-origin source.
+   if((token.match(/'/g)||[]).length>=4 && /none/i.test(token) && /self/i.test(token)){
+    sources.push("'self'");
+    continue;
+   }
    const lower=raw.toLowerCase();
    const lastScheme=Math.max(lower.lastIndexOf('https://'),lower.lastIndexOf('http://'));
    const normalized=lastScheme>0?raw.slice(lastScheme):raw;
@@ -40,6 +47,10 @@ function normalizeCsp(value) {
  }).filter(Boolean).join('; ');
 }
 
+const malformedQuotedSourceProbe=normalizeCsp("default-src ''none''none''self''");
+if(malformedQuotedSourceProbe!=="default-src 'self'"){
+ throw new Error('Malformed adjacent quoted CSP sources were not repaired safely: '+malformedQuotedSourceProbe);
+}
 const cspNormalizationProbe=normalizeCsp("default-src 'self' https://stelioswinters.com http://127.0.0.1:*; connect-src https://stelioswinters.github.io");
 if(cspNormalizationProbe!=="default-src 'self' https://curioid.pages.dev http://127.0.0.1:*; connect-src 'none'"){
  throw new Error('Retired-origin CSP token normalization failed: '+cspNormalizationProbe);
