@@ -162,14 +162,16 @@ if (homepage.includes(oldWorkspaceDescription)) {
 
 // Move card descriptions out of screenshot overlays and below the app title.
 // Internal app destinations stay in the current window; external links keep their explicit target behavior.
+// During the legacy-source build phase links can still begin /curioid/apps/; the later
+// canonical-root pass rewrites these to /apps/. Handle both forms before asserting.
 let internalAppLinksSameTab = 0;
 homepage = homepage.replace(/<a\b[^>]*>/gi, (openingTag) => {
-  if (!/\bhref=["']\/apps\//i.test(openingTag)) return openingTag;
+  if (!/\bhref=["'](?:\/curioid)?\/apps\//i.test(openingTag)) return openingTag;
   const sameTabTag = openingTag.replace(/\s+target=(["'])_blank\1/i, '');
   if (sameTabTag !== openingTag) internalAppLinksSameTab += 1;
   return sameTabTag;
 });
-const finalAppLinkTags = homepage.match(/<a\b(?=[^>]*\bhref=["']\/apps\/)[^>]*>/gi) || [];
+const finalAppLinkTags = homepage.match(/<a\b(?=[^>]*\bhref=["'](?:\/curioid)?\/apps\/)[^>]*>/gi) || [];
 assert.ok(finalAppLinkTags.length >= 59, 'The homepage must retain its internal app links.');
 assert.ok(finalAppLinkTags.every(tag => !/\btarget\s*=\s*["']_blank["']/i.test(tag)),
   'A same-origin app link still opens in a new browser tab.');
