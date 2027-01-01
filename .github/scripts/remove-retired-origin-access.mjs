@@ -12,11 +12,11 @@ const extensions=new Set(['.html','.js','.mjs','.json','.css','.txt','.xml','.we
 const relative=file=>path.relative(dist,file).split(path.sep).join('/');
 const walk=(dir,out=[])=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())walk(p,out);else if(e.isFile()&&(extensions.has(path.extname(e.name).toLowerCase())||e.name==='_headers'||e.name==='_redirects'))out.push(p);}return out;};
 const files=()=>walk(dist);
-const retiredComCspSource = /^(?:https?:\\/\\/)?(?:\\*\\.)?(?:www\\.)?stelioswinters\\.com(?::\\d+)?(?:\\/.*)?$/i;
-const retiredGithubCspSource = /^(?:https?:\\/\\/)?(?:www\\.)?stelioswinters\\.github\\.io(?::\\d+)?(?:\\/.*)?$/i;
+const retiredComCspSource = /^(?:https?:\/\/)?(?:\*\.)?(?:www\.)?stelioswinters\.com(?::\d+)?(?:\/.*)?$/i;
+const retiredGithubCspSource = /^(?:https?:\/\/)?(?:www\.)?stelioswinters\.github\.io(?::\d+)?(?:\/.*)?$/i;
 function normalizeCsp(value) {
  return String(value).split(';').map(section=>{
-  const tokens=section.trim().split(/\\s+/).filter(Boolean);
+  const tokens=section.trim().split(/\s+/).filter(Boolean);
   if(!tokens.length)return '';
   const directive=tokens.shift();
   const sources=[];
@@ -33,16 +33,16 @@ function normalizeCsp(value) {
 let metaChanges=0;
 for(const file of files().filter(p=>p.endsWith('.html'))){
  const before=fs.readFileSync(file,'utf8');
- const after=before.replace(/<meta\\b[^>]*>/gi,tag=>{
-  if(!/http-equiv\\s*=\\s*["']Content-Security-Policy["']/i.test(tag))return tag;
-  const next=tag.replace(/(\\bcontent\\s*=\\s*["'])([^"']*)(["'])/i,(_whole,prefix,value,suffix)=>prefix+normalizeCsp(value)+suffix);
+ const after=before.replace(/<meta\b[^>]*>/gi,tag=>{
+  if(!/http-equiv\s*=\s*["']Content-Security-Policy["']/i.test(tag))return tag;
+  const next=tag.replace(/(\bcontent\s*=\s*["'])([^"']*)(["'])/i,(_whole,prefix,value,suffix)=>prefix+normalizeCsp(value)+suffix);
   if(next!==tag)metaChanges++;
   return next;
  });
  if(after!==before)fs.writeFileSync(file,after,'utf8');
 }
 const headers=path.join(dist,'_headers');
-if(fs.existsSync(headers)){const before=fs.readFileSync(headers,'utf8');const after=before.replace(/(Content-Security-Policy\\s*:\\s*)([^\\r\\n]*)/gi,(_whole,prefix,value)=>prefix+normalizeCsp(value));if(after!==before)fs.writeFileSync(headers,after,'utf8');}
+if(fs.existsSync(headers)){const before=fs.readFileSync(headers,'utf8');const after=before.replace(/(Content-Security-Policy\s*:\s*)([^\r\n]*)/gi,(_whole,prefix,value)=>prefix+normalizeCsp(value));if(after!==before)fs.writeFileSync(headers,after,'utf8');}
 
 const replaceOne=(rel,before,after,label)=>{
  const file=path.join(dist,rel);if(!fs.existsSync(file))throw new Error(label+' missing: '+rel);
