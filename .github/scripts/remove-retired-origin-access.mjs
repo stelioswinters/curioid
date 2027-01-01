@@ -29,11 +29,11 @@ const replaceOne=(rel,before,after,label)=>{
  fs.writeFileSync(file,source.replace(before,after),'utf8');
 };
 replaceOne('apps/duo/index.html',
- "const trusted = new Set(['https://curioid.pages.dev']);",
- "const trusted = new Set(['https://stelioswinters.github.io','https://curioid.pages.dev']);",'DUO parent-origin allowlist');
+ "const trusted = new Set(['https://stelioswinters.com','https://www.stelioswinters.com','https://stelioswinters.github.io']);",
+ "const trusted = new Set(['https://curioid.pages.dev']);",'DUO parent-origin allowlist');
 replaceOne('games/spark-palace.html',
- 'const trusted = new Set(["https://curioid.pages.dev"]);',
- 'const trusted = new Set(["https://stelioswinters.github.io","https://curioid.pages.dev"]);','Spark Palace parent-origin allowlist');
+ 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io","https://curioid.pages.dev"]);',
+ 'const trusted = new Set(["https://curioid.pages.dev"]);','Spark Palace parent-origin allowlist');
 
 const healthPath=path.join(dist,'runtime/diagnostics/health-check.js');
 const panelPath=path.join(dist,'site-control-panel.js');
