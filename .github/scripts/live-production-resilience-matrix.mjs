@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
 const origin=new URL(process.argv[2]||'https://curioid.pages.dev/');
 if(origin.origin!=='https://curioid.pages.dev'||origin.pathname!=='/')throw new Error('Only canonical production Pages root is allowed.');
 const out=path.resolve(process.env.CURIOID_RESILIENCE_OUTPUT_DIR||'production-resilience-matrix');await fs.mkdir(out,{recursive:true});
-const focusIds=['glitchyard','food-foundry','curioid-exchange','idea-tumbler','aether','sandbox-os','echonoise','dark-looper','kineta-hyperion','texture-press','contact-sheet','missing-minutes','unreturned-doors','umbra'];
+const focusIds=['devtoys','food-alchemy','curioid-exchange','idea-tumbler','aether-os','sandbox-os','echonoise-os','dark-looper','kineta-hyperion','texture-press','contact-sheet','missing-minutes','unreturned-doors','umbra-os'];
 const profiles=[
 {id:'maximum-stress-mobile',width:320,height:568,dpr:2,mobile:true,touch:true,scheme:'dark',motion:'reduce',cpu:6,latency:250,down:32768,up:16384,resize:true,keyboard:true,inputs:true},
 {id:'constrained-mobile',width:390,height:844,dpr:3,mobile:true,touch:true,scheme:'light',motion:'no-preference',cpu:4,latency:120,down:131072,up:65536,resize:true,keyboard:true,inputs:true},
