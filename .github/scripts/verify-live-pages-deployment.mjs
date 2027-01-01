@@ -38,18 +38,35 @@ async function fetchChecked(path, label, options = {}) {
 }
 
 const homeResponse = await fetchChecked('', 'Homepage');
+const releaseResponse = await fetchChecked('curioid-release.json', 'Production release identity');
+const release = await releaseResponse.json();
+// CURIOID_LIVE_SECURITY_HEADER_GATE_V2: a generated policy file is not proof; verify the headers actually reach every HTML response.
+assert.equal(release.site, 'CURIOID', 'Live release marker belongs to another site.');
+assert.equal(release.branch, 'main', 'Live release marker is not from the production branch.');
+assert.equal(release.environment, 'production', 'Live release marker is not a production release.');
+assert.match(String(release.commit || ''), /^[a-f0-9]{40,64}$/i, 'Live release commit marker is invalid.');
+assert.match(String(release.edgePolicyFingerprint || ''), /^[a-f0-9]{64}$/i, 'Live edge-policy fingerprint is invalid.');
+
 const edgeSecurityHeaders = [
   ['Strict-Transport-Security', value => /^max-age=31536000(?:;|$)/i.test(value)],
   ['X-Content-Type-Options', value => value.toLowerCase() === 'nosniff'],
   ['X-Frame-Options', value => /^(?:DENY|SAMEORIGIN)$/i.test(value)],
   ['Referrer-Policy', value => value.toLowerCase() === 'strict-origin-when-cross-origin'],
   ['Permissions-Policy', value => value.length > 0],
-  ['Content-Security-Policy', value => /frame-ancestors\s+'self'/i.test(value) && !/style-src(?:-elem|-attr)?[^;]*'unsafe-inline'/i.test(value)],
+  ['Content-Security-Policy', value => /frame-ancestors\\s+'self'/i.test(value) && !/'unsafe-inline'|'unsafe-eval'/i.test(value)],
+  ['X-CURIOID-Edge-Policy', value => value === 'v1'],
+  ['X-CURIOID-Edge-Policy-Revision', value => value === release.commit.toLowerCase()],
+  ['X-CURIOID-Edge-Policy-Fingerprint', value => value === release.edgePolicyFingerprint.toLowerCase()],
+  ['X-CURIOID-Edge-Policy-Mode', value => value === 'enforced'],
+  ['X-CURIOID-CSP-Nonce-Mode', value => value === 'static-hashes'],
 ];
-for (const [name, validate] of edgeSecurityHeaders) {
-  const value = homeResponse.headers.get(name) || '';
-  assert.ok(value && validate(value), 'Live homepage response is missing or has an invalid ' + name + ' header.');
+function verifySecurityHeaders(response, label) {
+  for (const [name, validate] of edgeSecurityHeaders) {
+    const value = response.headers.get(name) || '';
+    assert.ok(value && validate(value), label + ' is missing or has an invalid ' + name + ' response header.');
+  }
 }
+verifySecurityHeaders(homeResponse, 'Live homepage');
 const home = await homeResponse.text();
 assert.match(home, /<title\b[^>]*>[\s\S]*?\S[\s\S]*?<\/title>/i, 'Homepage title is missing.');
 assert.match(home, /<main\b/i, 'Homepage main landmark is missing.');
@@ -68,6 +85,7 @@ async function verifyEntry(item) {
   const route = String(item.route || '');
   assert.ok(route.startsWith('apps/') && !route.includes('..') && !route.startsWith('/'), 'Unsafe or non-root app route: ' + route);
   const page = await fetchChecked(route, 'App route ' + item.id);
+  verifySecurityHeaders(page, 'App route ' + item.id);
   const contentType = page.headers.get('content-type') || '';
   assert.match(contentType, /text\/html/i, 'App route did not serve HTML: ' + item.id);
   const html = await page.text();
