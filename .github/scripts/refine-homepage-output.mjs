@@ -161,17 +161,21 @@ if (homepage.includes(oldWorkspaceDescription)) {
 
 
 // Move card descriptions out of screenshot overlays and below the app title.
-// Internal featured app cards follow the same-tab navigation contract as catalogue app links.
-let featuredCardsSameTab = 0;
-homepage = homepage.replace(/<a\b[^>]*class=["'][^"']*\bfeatured-card\b[^"']*["'][^>]*>/gi, (openingTag) => {
+// Internal app destinations stay in the current window; external links keep their explicit target behavior.
+let internalAppLinksSameTab = 0;
+homepage = homepage.replace(/<a\b[^>]*>/gi, (openingTag) => {
+  if (!/\bhref=["']\/apps\//i.test(openingTag)) return openingTag;
   const sameTabTag = openingTag.replace(/\s+target=(["'])_blank\1/i, '');
-  if (sameTabTag !== openingTag) featuredCardsSameTab += 1;
+  if (sameTabTag !== openingTag) internalAppLinksSameTab += 1;
   return sameTabTag;
 });
-assert.equal(featuredCardsSameTab, 18, 'Expected all 18 featured app cards to use same-tab navigation.');
+const finalAppLinkTags = homepage.match(/<a\b(?=[^>]*\bhref=["']\/apps\/)[^>]*>/gi) || [];
+assert.ok(finalAppLinkTags.length >= 59, 'The homepage must retain its internal app links.');
+assert.ok(finalAppLinkTags.every(tag => !/\btarget\s*=\s*["']_blank["']/i.test(tag)),
+  'A same-origin app link still opens in a new browser tab.');
+assert.ok(internalAppLinksSameTab >= 18, 'The same-tab navigation transform did not repair the expected app links.');
 const finalFeaturedCardTags = homepage.match(/<a\b[^>]*class=["'][^"']*\bfeatured-card\b[^"']*["'][^>]*>/gi) || [];
 assert.equal(finalFeaturedCardTags.length, 18, 'The homepage must retain all 18 featured app cards.');
-assert.ok(finalFeaturedCardTags.every(tag => !/\btarget\s*=\s*["']_blank["']/i.test(tag)), 'A featured app card still opens in a new tab.');
 
 let featuredCardsUpdated = 0;
 homepage = homepage.replace(/<a class="featured-card\b[^>]*>[\s\S]*?<\/a>/g, (card) => {
