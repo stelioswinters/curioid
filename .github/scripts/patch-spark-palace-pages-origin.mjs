@@ -20,7 +20,7 @@ const pagesOrigin = 'https://curioid.pages.dev';
 const pagesOriginToken = '"' + pagesOrigin + '"';
 const anchor = 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io"]);'
 const previousPagesAnchor = 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io","https://curioid.pages.dev"]);';
-const replacement = 'const trusted = new Set(["https://stelioswinters.github.io","https://curioid.pages.dev"]);';
+const replacement = 'const trusted = new Set(["https://curioid.pages.dev"]);';
 
 function patchSource(sourcePath) {
   const original = fs.readFileSync(sourcePath, 'utf8');
@@ -41,8 +41,8 @@ function patchSource(sourcePath) {
   assert.ok(!updated.includes('http://curioid.pages.dev'), 'An insecure Pages origin is not allowed: ' + sourcePath);
   const trustedList = updated.match(/const trusted = new Set\(\[([^\]]*)\]\);/);
   assert.ok(trustedList, 'Spark Palace trusted-parent origin list is missing: ' + sourcePath);
-  assert.ok(!trustedList[1].includes('https://stelioswinters.com') && !trustedList[1].includes('https://www.stelioswinters.com'),
-    'The retired custom-domain origin must not be trusted: ' + sourcePath);
+  assert.equal(trustedList[1].trim(), '"https://curioid.pages.dev"',
+    'Spark Palace must trust only the canonical Pages origin: ' + sourcePath);
 
   const startToken = 'const expectedParentOrigin = (() => {';
   const start = updated.indexOf(startToken);
@@ -80,8 +80,8 @@ assert.equal(evaluateOrigin('https://stelioswinters.com/curioid/apps/spark-palac
   'The retired primary custom domain must be rejected.');
 assert.equal(evaluateOrigin('https://www.stelioswinters.com/curioid/apps/spark-palace/'), '',
   'The retired www custom domain must be rejected.');
-assert.equal(evaluateOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), 'https://stelioswinters.github.io',
-  'The GitHub Pages origin must remain trusted.');
+assert.equal(evaluateOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), '',
+  'GitHub Pages is not a production or fallback origin.');
 assert.equal(evaluateOrigin('https://evil.example/'), '',
   'An untrusted origin must never be permitted to receive the House Chips channel.');
 assert.equal(evaluateOrigin('https://curioid.pages.dev/', 'null', true), '',
@@ -91,4 +91,4 @@ for (const item of patched) {
   if (item.updated !== item.original) fs.writeFileSync(item.sourcePath, item.updated, 'utf8');
   console.log('Updated: ' + item.sourcePath + (item.updated === item.original ? ' (already patched)' : ' (patched idempotently).'));
 }
-console.log('Spark Palace trusted-parent origin verified in both game copies: the canonical Pages origin and explicit GitHub Pages fallback are allowed; retired custom origins, untrusted origins, wildcard Pages origins, and standalone parent channels remain rejected.');
+console.log('Spark Palace trusted-parent origin verified in both game copies: only https://curioid.pages.dev is allowed; retired custom domains, GitHub Pages, untrusted origins, wildcard Pages origins, and standalone parent channels are rejected.');
