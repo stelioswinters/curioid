@@ -103,7 +103,7 @@ const umbraPageModulePath=path.join(dist,'generated/umbra-page.js');
 assert.ok(fs.existsSync(umbraPageModulePath),'Generated UMBRA page module is missing.');
 const updatedUmbraRuntimeSri='sha384-'+createHash('sha384').update(fs.readFileSync(umbraRuntimePath)).digest('base64');
 const umbraPageModuleOriginal=fs.readFileSync(umbraPageModulePath,'utf8');
-const integrityPattern=/((?:var|const)\\s+UMBRA_RUNTIME_INTEGRITY\\s*=\\s*["'])sha384-[A-Za-z0-9+/]+={0,2}(["'])/g;
+const integrityPattern=/((?:var|const)\s+UMBRA_RUNTIME_INTEGRITY\s*=\s*["'])sha384-[A-Za-z0-9+/]+={0,2}(["'])/g;
 const integrityMatches=[...umbraPageModuleOriginal.matchAll(integrityPattern)];
 assert.equal(integrityMatches.length,1,'Expected exactly one embedded UMBRA runtime integrity pin in generated page module.');
 const umbraPageModuleUpdated=umbraPageModuleOriginal.replace(integrityPattern,'$1'+updatedUmbraRuntimeSri+'$2');
