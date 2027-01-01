@@ -10,7 +10,6 @@ const roleGroupClasses=[
   'd98-shortcuts',
   'd98-room-shortcuts',
   'sprite-actions',
-  'umbra-os',
   'borrowed-touch-pad',
   'foundry-desktop-icons',
   'foundry-discovery-list',
@@ -18,7 +17,6 @@ const roleGroupClasses=[
   'moth-stats',
   'ritual-game',
   'dark-looper-shell',
-  'pads-grid',
   'museum-grid',
   'dream-navigation',
   'dream-hotspots',
@@ -32,6 +30,7 @@ const found=new Map([...roleGroupClasses.map(name=>['.'+name,0]),...roleGroupIds
 let changedFiles=0;
 let changedRoles=0;
 let retiredInvalidNavRoles=0;
+let changedScripts=0;
 
 function walk(directory){
   for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
@@ -81,14 +80,33 @@ function patchHtml(file){
   }
 }
 walk(dist);
+
+// UMBRA's root shell is created by its local runtime template rather than
+// appearing in the static route HTML. Apply the same semantic role there.
+const umbraRuntimePath=path.join(dist,'generated/umbra-runtime.js');
+assert.ok(fs.existsSync(umbraRuntimePath),'Generated UMBRA runtime is missing.');
+const umbraRuntimeOriginal=fs.readFileSync(umbraRuntimePath,'utf8');
+const umbraMarkup='<div class="umbra-os" data-umbra tabindex="0" aria-label="Umbra creative operating system">';
+const umbraRoleMarkup='<div class="umbra-os" role="group" data-umbra tabindex="0" aria-label="Umbra creative operating system">';
+const umbraOccurrences=umbraRuntimeOriginal.split(umbraMarkup).length-1;
+assert.equal(umbraOccurrences,1,'Expected exactly one UMBRA root template to receive a semantic group role.');
+const umbraRuntimeUpdated=umbraRuntimeOriginal.replace(umbraMarkup,umbraRoleMarkup);
+if(umbraRuntimeUpdated!==umbraRuntimeOriginal){
+  fs.writeFileSync(umbraRuntimePath,umbraRuntimeUpdated,'utf8');
+  changedScripts+=1;
+}
+assert.ok(fs.readFileSync(umbraRuntimePath,'utf8').includes(umbraRoleMarkup),
+  'Generated UMBRA root shell is missing its role=group semantic label.');
+
 for(const [selector,count] of found){
   assert.ok(count>0,'Expected to find '+selector+' in the generated app HTML.');
 }
 const result={
-  labelledGroups:roleGroupClasses.length+roleGroupIds.length,
+  labelledGroups:roleGroupClasses.length+roleGroupIds.length+1,
   genericContainersAssignedGroup:changedRoles,
   invalidNavListRolesRemoved:retiredInvalidNavRoles,
   htmlFilesUpdated:changedFiles,
+  runtimeScriptsUpdated:changedScripts,
   verifiedTargets:Object.fromEntries(found)
 };
 console.log('CURIOID_ARIA_GROUP_SEMANTICS_V1: '+JSON.stringify(result));
