@@ -30,6 +30,13 @@ function normalizeCsp(value) {
   return [directive,...new Set(sources.length?sources:["'none'"])].join(' ');
  }).filter(Boolean).join('; ');
 }
+const cspNormalizationProbe=normalizeCsp("default-src 'self' https://stelioswinters.com http://127.0.0.1:*; connect-src https://stelioswinters.github.io");
+if(cspNormalizationProbe!=="default-src 'self' https://curioid.pages.dev http://127.0.0.1:*; connect-src 'none'"){
+ throw new Error('Retired-origin CSP token normalization failed: '+cspNormalizationProbe);
+}
+if(/https?:\\/https?:/i.test(cspNormalizationProbe)){
+ throw new Error('Retired-origin CSP normalization left a malformed chained URL source.');
+}
 let metaChanges=0;
 for(const file of files().filter(p=>p.endsWith('.html'))){
  const before=fs.readFileSync(file,'utf8');
