@@ -161,7 +161,7 @@ const summary=['# CURIOID independent production resilience matrix','',
 '- Keyboard sweeps: **'+report.summary.keyboardSweeps+'**; resize sweeps: **'+report.summary.resizeSweeps+'**.',
 '- Duration: **'+report.durationMs+' ms**.',
 '- Profiles vary CPU 6x/4x/2x/1x, mobile/tablet/desktop, touch, dark/light, reduced motion and network throttling.',
-''- Chromium CDP heap + DOM snapshots captured before route load, while active and after navigating away / requesting garbage collection.',
+'- Chromium CDP heap + DOM snapshots captured before route load, while active and after navigating away / requesting garbage collection.',
 '- Canvas dimensions, backing-pixel estimates, visible decoded-image pixel estimates, same-origin resource timing and long-task timing are recorded per app.',
 '- CDP heap is JavaScript heap only; canvas RGBA is a lower-bound estimate. Neither is labelled as total RAM.',
 '- No production writes, form submissions, uploads or account actions; service workers blocked; fresh context per app.'];
