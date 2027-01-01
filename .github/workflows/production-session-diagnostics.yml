@@ -74,11 +74,11 @@ jobs:
           await browser.close();
           NODE
 
-      - name: Wait for this exact commit to reach production and measure it
+      - name: Resolve the current production release and measure it
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-production-browser/package.json
-          CURIOID_EXPECTED_COMMIT: ${{ github.sha }}
+          CURIOID_EXPECTED_COMMIT: ''
           CURIOID_REPORT_DIR: production-session-report
           CURIOID_RELEASE_WAIT_MS: '1200000'
         run: |
