@@ -166,13 +166,14 @@ assert.ok(worker.includes('"index.html": "'+indexHash+'"'),'HYPNOGRAFT index SHA
 assert.ok(worker.includes('"os-integration.mjs": "'+moduleHash+'"'),'HYPNOGRAFT module SHA-256 pin did not refresh.');
 
 let retiredEmailsRemoved=0;
-const retiredEmailPattern = new RegExp(String.raw\`[A-Z0-9._%+-]+@(?:www[.])?stelioswinters[.]com\`, 'gi');
-const retiredMailtoAnchorPattern = new RegExp(String.raw\`<a\\b[^>]*href=["']mailto:[^"']*@(?:www[.])?stelioswinters[.]com[^"']*["'][^>]*>[\\s\\S]*?<\\/a\\s*>\`, 'gi');
+const retiredEmailPattern = new RegExp("[A-Z0-9._%+-]+@(?:www[.])?stelioswinters[.]com", "gi");
+const retiredMailtoAnchorPattern = new RegExp("<a\\b[^>]*href=[\\"']mailto:[^\\"']*@(www[.])?stelioswinters[.]com[^\\"']*[\\"'][^>]*>[\\s\\S]*?<\\/a\\s*>", "gi");
 for (const file of files()) {
   const before = fs.readFileSync(file, 'utf8');
   const removedAnchors = before.replace(retiredMailtoAnchorPattern, '');
   const emailCount = (removedAnchors.match(retiredEmailPattern) || []).length;
-  const after = removedAnchors.replace(/mailto:[^"'\s>]*@(?:www[.])?stelioswinters[.]com/gi, '')
+  const after = removedAnchors
+    .replace(new RegExp("mailto:[^\\"'\\\\s>]*@(www[.])?stelioswinters[.]com", "gi"), '')
     .replace(retiredEmailPattern, '');
   if (after !== before) {
     retiredEmailsRemoved += emailCount;
