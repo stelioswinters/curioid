@@ -7,8 +7,13 @@ const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(p
 const { chromium } = require('playwright');
 const baseUrl = (process.argv[2] || 'https://curioid.pages.dev/').replace(/\/?$/, '/');
 const canonicalBase = new URL(baseUrl);
-if (canonicalBase.origin !== 'https://curioid.pages.dev' || canonicalBase.pathname !== '/') {
-  throw new Error('Live app-entry audit permits only https://curioid.pages.dev/ at the hostname root.');
+const isCanonicalProduction = canonicalBase.origin === 'https://curioid.pages.dev' &&
+  canonicalBase.pathname === '/' && !canonicalBase.username && !canonicalBase.password;
+const isLoopbackPreview = canonicalBase.protocol === 'http:' &&
+  ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(canonicalBase.hostname) &&
+  canonicalBase.pathname === '/' && !canonicalBase.username && !canonicalBase.password;
+if (!isCanonicalProduction && !isLoopbackPreview) {
+  throw new Error('Live app-entry audit permits only https://curioid.pages.dev/ or an isolated loopback preview on /.');
 }
 
 const out = path.resolve(process.env.AUDIT_OUTPUT_DIR || 'qa-live-app-entry');
@@ -480,13 +485,14 @@ let thumbnailDelivery = { expected:0, verified:0, failed:0, inconclusive:0, fail
 let catalogueCount = 0, additionalRouteCount = 0, totalRoutes = 0;
 try {
   const manifestUrl = new URL('app-thumbnails/manifest.json', baseUrl);
+  const curlProtocol = isLoopbackPreview ? '=http' : '=https';
   const browserUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
   const output = execFileSync('curl', [
     '--location', '--silent', '--show-error',
     '--connect-timeout', '10', '--max-time', '20',
     '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
     '--max-filesize', '1048576',
-    '--proto', '=https', '--proto-redir', '=https',
+    '--proto', curlProtocol, '--proto-redir', curlProtocol,
     '--user-agent', browserUserAgent,
     '--header', 'Accept: application/json,*/*',
     '--header', 'Accept-Language: en-US,en;q=0.9',
