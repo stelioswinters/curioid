@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const require=createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON||path.join(process.cwd(),'package.json'));
+const {chromium}=require('playwright');
+const origin=new URL(process.argv[2]||'https://curioid.pages.dev/');
+if(origin.origin!=='https://curioid.pages.dev'||origin.pathname!=='/')throw new Error('Only canonical production Pages root is allowed.');
+const out=path.resolve(process.env.CURIOID_RESILIENCE_OUTPUT_DIR||'production-resilience-matrix');await fs.mkdir(out,{recursive:true});
+const focusIds=['glitchyard','food-foundry','curioid-exchange','idea-tumbler','aether','sandbox-os','echonoise','dark-looper','kineta-hyperion','texture-press','contact-sheet','missing-minutes','unreturned-doors','umbra'];
+const profiles=[
+{id:'maximum-stress-mobile',width:320,height:568,dpr:2,mobile:true,touch:true,scheme:'dark',motion:'reduce',cpu:6,latency:250,down:32768,up:16384,resize:true,keyboard:true,inputs:true},
+{id:'constrained-mobile',width:390,height:844,dpr:3,mobile:true,touch:true,scheme:'light',motion:'no-preference',cpu:4,latency:120,down:131072,up:65536,resize:true,keyboard:true,inputs:true},
+{id:'tablet-mixed',width:768,height:1024,dpr:2,mobile:false,touch:true,scheme:'dark',motion:'no-preference',cpu:2,latency:60,down:524288,up:262144,resize:true,keyboard:false,inputs:false},
+{id:'light-desktop',width:1920,height:1080,dpr:1,mobile:false,touch:false,scheme:'light',motion:'reduce',cpu:1,latency:0,down:0,up:0,resize:false,keyboard:false,inputs:false}
+];
+const report={site:origin.href,testedAt:new Date().toISOString(),method:'Read-only isolated browser contexts; CPU/network/media/viewport emulation; keyboard and inert HTML-shaped input probes; no submits, uploads or persistent production writes.',manifestApps:0,expected:0,completed:0,passed:0,failed:0,findings:[],warnings:[],profiles:[],inputProbes:[],keyboardSweeps:[],resizeSweeps:[],durationMs:0};
+const started=Date.now();let browser;
+function fail(profile,app,layer,message,evidence){report.failed++;report.findings.push({profile,app,layer,message:String(message).slice(0,800),evidence:evidence||null});}
+function warn(profile,app,message,evidence){report.warnings.push({profile,app,message,evidence:evidence||null});}
+async function inspect(page){return page.evaluate(()=>{
+ const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity||1)>.01;};
+ const width=document.documentElement.clientWidth;
+ const overflow=Array.from(document.querySelectorAll('body *')).filter(visible).map(e=>{
+  const r=e.getBoundingClientRect();if(r.right<=width+1||r.width<1)return null;
+  let p=e.parentElement;while(p&&p!==document.body){if(['auto','scroll','hidden','clip'].includes(getComputedStyle(p).overflowX))return null;p=p.parentElement;}
+  return {tag:e.tagName.toLowerCase(),id:e.id||'',right:Math.round(r.right),width:Math.round(r.width)};
+ }).filter(Boolean).slice(0,8);
+ const imgs=Array.from(document.images).filter(visible);
+ return {title:document.title||'',bodyChars:(document.body?.innerText||'').trim().length,nodes:document.getElementsByTagName('*').length,
+  controls:Array.from(document.querySelectorAll('button,[role="button"],input,select,textarea,a[href]')).filter(visible).length,
+  brokenImages:imgs.filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.currentSrc||i.src).slice(0,6),
+  width,scrollWidth:document.documentElement.scrollWidth,overflow,
+  reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,dark:matchMedia('(prefers-color-scheme: dark)').matches};
+});}
+async function inertInputProbe(page,pid,appId){
+ const fields=page.locator('input[type="text"]:visible,input[type="search"]:visible,input[type="url"]:visible,input[type="email"]:visible,input[type="tel"]:visible,input[type="password"]:visible,textarea:visible');
+ const count=Math.min(await fields.count(),4),mark='curioid-probe-'+pid+'-'+appId;
+ const payload='<svg id="'+mark+'" data-curioid-probe="'+mark+'"></svg><img data-curioid-probe="'+mark+'" src="x"> "quotes" & 雪🌌 CURIOID_BOUNDARY';
+ let tested=0;
+ for(let i=0;i<count;i++){
+  const field=fields.nth(i),original=await field.inputValue().catch(()=> '');
+  try{
+   await field.fill(payload,{timeout:3500});await page.waitForTimeout(60);
+   const injected=await page.locator('[data-curioid-probe="'+mark+'"]').count();
+   if(injected)return {tested:tested+1,injected,failure:'HTML-shaped input was interpreted as live DOM.'};
+   tested++;
+  }catch(e){return {tested,failure:'Input could not be exercised safely: '+String(e?.message||e).slice(0,200)};}
+  finally{await field.fill(original).catch(()=>{});}
+ }
+ return {tested,injected:0,failure:null};
+}
+async function runOne(p,app,kind){
+ const context=await browser.newContext({viewport:{width:p.width,height:p.height},deviceScaleFactor:p.dpr,isMobile:p.mobile,hasTouch:p.touch,colorScheme:p.scheme,reducedMotion:p.motion,serviceWorkers:'block'});
+ const page=await context.newPage();page.setDefaultTimeout(7000);
+ const errors=[],consoleErrors=[],failedRequests=[],retired=[];
+ page.on('pageerror',e=>errors.push(String(e?.stack||e?.message||e).slice(0,600)));
+ page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text().slice(0,350));});
+ page.on('requestfailed',r=>{const e=r.failure()?.errorText||'';if(!/net::ERR_ABORTED/i.test(e)){try{if(new URL(r.url()).origin===origin.origin)failedRequests.push({path:new URL(r.url()).pathname,error:e});}catch{}}});
+ page.on('request',r=>{try{const u=new URL(r.url());if(u.hostname==='stelioswinters.com'||u.hostname.endsWith('.stelioswinters.com'))retired.push(u.href);}catch{}});
+ const began=Date.now();let response=null,metrics=null,routeError=null,loadTimeout=false,cdp=null;
+ try{
+  cdp=await context.newCDPSession(page);await cdp.send('Emulation.setCPUThrottlingRate',{rate:p.cpu});
+  if(p.latency){await cdp.send('Network.enable');await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:p.latency,downloadThroughput:p.down,uploadThroughput:p.up,connectionType:p.id==='maximum-stress-mobile'?'cellular3g':'cellular4g'});}
+  response=await page.goto(app.route,{waitUntil:'domcontentloaded',timeout:40000});
+  if(!response||response.status()!==200)routeError='Expected HTTP 200; received '+(response?response.status():'no response');
+  await page.waitForLoadState('load',{timeout:9000}).catch(()=>{loadTimeout=true;});await page.waitForTimeout(150);metrics=await inspect(page);
+  if(metrics.bodyChars<24)routeError||='Page body is unexpectedly empty.';
+  if(!metrics.title.trim())routeError||='Document title is empty.';
+  if(p.width<=390&&metrics.overflow.length)fail(p.id,app.id,'responsive-overflow','Visible content extends past mobile viewport outside a scroll container.',metrics.overflow);
+  if(errors.length)fail(p.id,app.id,'runtime','Uncaught JavaScript error(s).',errors.slice(0,4));
+  const csp=consoleErrors.filter(x=>/content security policy|violates the following directive|refused to (?:load|execute|connect)/i.test(x));
+  if(csp.length)fail(p.id,app.id,'csp','Enforced CSP/resource-policy error.',csp.slice(0,4));
+  if(failedRequests.length)fail(p.id,app.id,'network','Same-origin resources failed.',failedRequests.slice(0,5));
+  if(retired.length)fail(p.id,app.id,'retired-domain','Request to retired custom domain.',retired.slice(0,3));
+  if(routeError)fail(p.id,app.id,'route',routeError,{status:response?.status()||null,metrics});
+  if(metrics.brokenImages.length)warn(p.id,app.id,'Broken visible images observed.',metrics.brokenImages);
+  if(loadTimeout)warn(p.id,app.id,'Load event exceeded nine seconds after DOMContentLoaded.',{elapsed:Date.now()-began});
+  if(p.keyboard){
+   for(let i=0;i<18;i++)await page.keyboard.press('Tab').catch(()=>{});
+   for(let i=0;i<6;i++)await page.keyboard.press('Shift+Tab').catch(()=>{});
+   const k=await page.evaluate(()=>({tag:document.activeElement?.tagName||'',visible:Boolean(document.activeElement&&(document.activeElement.getClientRects().length||document.activeElement===document.body)),bodyChars:(document.body?.innerText||'').trim().length}));
+   report.keyboardSweeps.push({profile:p.id,app:app.id,...k});
+   if(!k.visible||k.bodyChars<24)fail(p.id,app.id,'keyboard','Keyboard traversal lost visible focus or usable content.',k);
+  }
+  if(p.resize){
+   const samples=[];
+   for(const width of [320,360,390,430,768,1024,1365,1920,p.width]){
+    await page.setViewportSize({width,height:Math.max(568,Math.round(width*.72))});await page.waitForTimeout(55);
+    const m=await page.evaluate(()=>({width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,title:document.title}));
+    samples.push(m);if(width<=390&&m.scrollWidth>m.width+2)fail(p.id,app.id,'resize-overflow','Viewport resize to '+width+'px created document overflow.',m);
+   }
+   report.resizeSweeps.push({profile:p.id,app:app.id,samples});await page.setViewportSize({width:p.width,height:p.height});
+  }
+  if(p.inputs&&['glitchyard','food-foundry','curioid-exchange','aether'].includes(app.id)){
+   const probe=await inertInputProbe(page,p.id,app.id);report.inputProbes.push({profile:p.id,app:app.id,...probe});
+   if(probe.failure)fail(p.id,app.id,'input-boundary',probe.failure,probe);
+  }
+  const hasFinding=report.findings.some(f=>f.profile===p.id&&f.app===app.id);
+  if(!routeError&&!errors.length&&!failedRequests.length&&!retired.length&&!hasFinding)report.passed++;
+  report.completed++;
+  report.profiles.push({profile:p.id,app:app.id,kind,status:response?.status()||null,elapsedMs:Date.now()-began,metrics,consoleErrors:consoleErrors.length,runtimeErrors:errors.length,failedRequests:failedRequests.length,routeError});
+  if(hasFinding||routeError||errors.length||failedRequests.length||retired.length)await page.screenshot({path:path.join(out,p.id+'-'+app.id+'.png')}).catch(()=>{});
+ }catch(e){
+  fail(p.id,app.id,'harness',String(e?.stack||e?.message||e));report.completed++;
+  report.profiles.push({profile:p.id,app:app.id,kind,elapsedMs:Date.now()-began,error:String(e?.message||e).slice(0,500),metrics});
+ }finally{await cdp?.detach().catch(()=>{});await context.close().catch(()=>{});}
+}
+try{
+ browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--mute-audio']});
+ const res=await fetch(new URL('/app-thumbnails/manifest.json',origin),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});
+ if(!res.ok)throw new Error('Manifest HTTP '+res.status);
+ const manifest=await res.json();if(!Array.isArray(manifest)||manifest.length!==59)throw new Error('Expected 59 manifest apps.');
+ const focus=focusIds.map(id=>manifest.find(a=>a.id===id)).filter(Boolean);
+ if(focus.length!==focusIds.length)throw new Error('Missing focus IDs: '+focusIds.filter(id=>!manifest.some(a=>a.id===id)).join(', '));
+ const all=manifest.map(a=>({...a,route:new URL(a.route,origin).href}));report.manifestApps=all.length;
+ const plan=[{p:profiles[0],apps:focus,kind:'focus-14'},{p:profiles[1],apps:focus,kind:'focus-14'},{p:profiles[2],apps:focus,kind:'focus-14'},{p:profiles[3],apps:all,kind:'all-59'}];
+ report.expected=plan.reduce((n,x)=>n+x.apps.length,0);
+ for(const scenario of plan){for(const app of scenario.apps)await runOne(scenario.p,app,scenario.kind);console.log('PROFILE '+scenario.p.id+': '+scenario.apps.length+' routes; '+report.passed+' passed; '+report.failed+' failed.');}
+}finally{if(browser)await browser.close().catch(()=>{});}
+report.durationMs=Date.now()-started;
+report.summary={expected:report.expected,completed:report.completed,passed:report.passed,failed:report.failed,warnings:report.warnings.length,inputProbes:report.inputProbes.length,inputFields:report.inputProbes.reduce((n,x)=>n+(x.tested||0),0),keyboardSweeps:report.keyboardSweeps.length,resizeSweeps:report.resizeSweeps.length};
+const summary=['# CURIOID independent production resilience matrix','',
+'- Canonical production origin: **'+origin.href+'**',
+'- Profiles: **4**, ordered maximum-stress mobile → constrained mobile → tablet → light desktop.',
+'- App checks: **'+report.completed+' / '+report.expected+'**; passed: **'+report.passed+'**; failed: **'+report.failed+'**; warnings: **'+report.warnings.length+'**.',
+'- Inert HTML-shaped input probes: **'+report.summary.inputProbes+'** across **'+report.summary.inputFields+'** fields.',
+'- Keyboard sweeps: **'+report.summary.keyboardSweeps+'**; resize sweeps: **'+report.summary.resizeSweeps+'**.',
+'- Duration: **'+report.durationMs+' ms**.',
+'- Profiles vary CPU 6x/4x/2x/1x, mobile/tablet/desktop, touch, dark/light, reduced motion and network throttling.',
+'- No production writes, form submissions, uploads or account actions; service workers blocked; fresh context per app.'];
+if(report.findings.length)summary.push('','## Findings',...report.findings.map(f=>'- ['+f.profile+' / '+f.app+' / '+f.layer+'] '+f.message));
+if(report.warnings.length)summary.push('','## Warnings',...report.warnings.slice(0,60).map(w=>'- ['+w.profile+' / '+w.app+'] '+w.message));
+await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));await fs.writeFile(path.join(out,'summary.md'),summary.join('\n')+'\n');
+if(process.env.GITHUB_STEP_SUMMARY)await fs.appendFile(process.env.GITHUB_STEP_SUMMARY,summary.join('\n')+'\n');
+console.log(summary.join('\n'));
+if(report.failed||report.completed!==report.expected)process.exitCode=1;

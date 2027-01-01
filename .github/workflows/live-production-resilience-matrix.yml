@@ -1,0 +1,82 @@
+name: CURIOID Independent Production Resilience Matrix
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/live-production-resilience-matrix.yml'
+      - '.github/scripts/live-production-resilience-matrix.mjs'
+      - '.github/scripts/live-multi-tier-debug-audit.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curioid-independent-production-resilience
+  cancel-in-progress: false
+
+jobs:
+  production-resilience:
+    name: Independent multi-tier and harsh-to-light matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the exact diagnostics revision
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - name: Install isolated Playwright runner
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/curioid-independent-browser"
+          cd "$RUNNER_TEMP/curioid-independent-browser"
+          npm init -y
+          npm install --no-audit --no-fund playwright@1.66.1
+          npx playwright install --with-deps chromium
+          node --input-type=module <<'NODE'
+          import { createRequire } from 'node:module';
+          const require = createRequire(process.cwd() + '/package.json');
+          const { chromium } = require('playwright');
+          const browser = await chromium.launch({ headless: true });
+          console.log('Independent production browser ready: ' + browser.version());
+          await browser.close();
+          NODE
+      - name: Run harsh-to-light responsive, keyboard and input boundary matrix
+        shell: bash
+        env:
+          PLAYWRIGHT_PACKAGE_JSON: \${{ runner.temp }}/curioid-independent-browser/package.json
+          CURIOID_RESILIENCE_OUTPUT_DIR: production-resilience-matrix
+        run: |
+          set -Eeuo pipefail
+          node --check .github/scripts/live-production-resilience-matrix.mjs
+          node .github/scripts/live-production-resilience-matrix.mjs https://curioid.pages.dev/
+      - name: Run multi-tier state, lifecycle, schema, timer, audio, print and filter audit independently
+        if: always()
+        shell: bash
+        env:
+          PLAYWRIGHT_PACKAGE_JSON: \${{ runner.temp }}/curioid-independent-browser/package.json
+          CURIOID_MULTI_TIER_REPORT_DIR: production-independent-multi-tier
+        run: |
+          set -Eeuo pipefail
+          node --check .github/scripts/live-multi-tier-debug-audit.mjs
+          node .github/scripts/live-multi-tier-debug-audit.mjs https://curioid.pages.dev/
+      - name: Upload resilience matrix findings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: curioid-independent-resilience-matrix
+          path: production-resilience-matrix/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload independent multi-tier findings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: curioid-independent-multi-tier
+          path: production-independent-multi-tier/
+          if-no-files-found: warn
+          retention-days: 30
