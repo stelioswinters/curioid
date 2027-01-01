@@ -65,9 +65,7 @@ assert.ok(/base-uri\s+'self'/i.test(csp), 'Live app CSP is missing base-uri self
 assert.ok(!/style-src-elem[^;]*'unsafe-inline'/i.test(csp), 'Live app CSP uses unsafe-inline in style-src-elem: ' + pathname);
 assert.ok(!/style-src-attr[^;]*'unsafe-inline'/i.test(csp), 'Live app CSP uses unsafe-inline in style-src-attr: ' + pathname);
 
-const allowlistRoutePath = pathname === '/curioid' || pathname.startsWith('/curioid/')
-  ? pathname.slice('/curioid'.length) || '/'
-  : pathname;
+const allowlistRoutePath = pathname;
 // Cloudflare Pages serves standalone *.html game documents through clean URLs
 // as well as explicit .html paths. Resolve both forms to the same exact
 // allowlist rule so a clean URL cannot silently fall back to global CSP.

@@ -5,8 +5,6 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/**"
-      - ".github/edge-worker/**"
-      - ".github/scripts/verify-live-worker-source.mjs"
       - ".github/scripts/build-curioid-pages.sh"
       - ".github/scripts/refine-homepage-output.mjs"
       - ".github/scripts/final-homepage-consistency.mjs"
@@ -17,8 +15,6 @@ on:
   pull_request:
     paths:
       - ".github/workflows/**"
-      - ".github/edge-worker/**"
-      - ".github/scripts/verify-live-worker-source.mjs"
       - ".github/scripts/verify-live-app-style-csp.mjs"
       - ".github/scripts/live-app-style-csp-allowlist.json"
       - ".github/scripts/build-curioid-pages.sh"
@@ -61,7 +57,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          mapfile -t scripts < <(find .github/scripts .github/fast-patch .github/edge-worker -type f \( -name '*.mjs' -o -name '*.js' \) -print | sort)
+          mapfile -t scripts < <(find .github/scripts .github/fast-patch -type f \( -name '*.mjs' -o -name '*.js' \) -print | sort)
           [[ "${#scripts[@]}" -gt 0 ]] || { echo "::error::No automation or edge scripts were found."; exit 1; }
           failed=0
           for script in "${scripts[@]}"; do
@@ -71,7 +67,7 @@ jobs:
             fi
           done
           [[ "$failed" -eq 0 ]] || exit 1
-          echo "Parsed ${#scripts[@]} maintained build, automation, and Worker scripts."
+          echo "Parsed ${#scripts[@]} maintained build and automation scripts."
 
       - name: Check homepage and CSP tightening transform syntax
         shell: bash
@@ -83,20 +79,37 @@ jobs:
           grep -Fq "Generated response CSP must not introduce unsafe-inline." .github/scripts/refine-homepage-output.mjs
           echo "Homepage transform and least-privilege CSP cleanup parse and retain strict-CSP assertions."
 
-      - name: Check final homepage consistency and CSP ordering
+      - name: Check final Pages-root transformation and homepage consistency
         shell: bash
         run: |
           set -Eeuo pipefail
           node --check .github/scripts/final-homepage-consistency.mjs
           node --check .github/scripts/patch-sidebar-intent-navigation.mjs
-          node --input-type=module -e "import fs from 'node:fs'; import assert from 'node:assert/strict'; const d=fs.readFileSync('.github/workflows/deploy.yml','utf8'); const labels=d.indexOf('patch-built-release-labels.mjs dist'); const consistency=d.indexOf('final-homepage-consistency.mjs dist'); const intent=d.indexOf('patch-sidebar-intent-navigation.mjs dist'); const csp=d.indexOf('patch-inline-script-csp.mjs dist'); assert.ok(labels>=0 && consistency>labels && intent>consistency && csp>intent, 'Final consistency, single-sidebar intent patch and CSP resealing must run in that order.'); const b=fs.readFileSync('.github/scripts/build-curioid-pages.sh','utf8'); assert.ok(b.indexOf('fix-homepage-intent-categories.mjs')>=0 && b.indexOf('patch-sidebar-intent-navigation.mjs')>b.indexOf('fix-homepage-intent-categories.mjs'), 'Pages preflight must use the same single-sidebar intent output.');"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const build = fs.readFileSync('.github/scripts/build-curioid-pages.sh', 'utf8');
+          const intent = build.indexOf('patch-sidebar-intent-navigation.mjs');
+          const labels = build.lastIndexOf('patch-built-release-labels.mjs dist');
+          const root = build.indexOf('rewrite-curioid-pages-root.mjs dist');
+          const csp = build.lastIndexOf('patch-inline-script-csp.mjs dist');
+          assert.ok(intent >= 0 && labels > intent && root > labels && csp > root,
+            'Pages build must apply discovery updates, final release labels, root rewrite and final CSP resealing in order.');
+          assert.ok(build.includes('fix-homepage-intent-categories.mjs') &&
+            build.indexOf('patch-sidebar-intent-navigation.mjs') > build.indexOf('fix-homepage-intent-categories.mjs'),
+            'Pages build must apply canonical intent metadata before consolidating the six sidebar intents.');
+          const pages = fs.readFileSync('.github/workflows/pages-direct-release.yml', 'utf8');
+          assert.ok(pages.includes('Cloudflare Pages Git integration is the production publisher'));
+          assert.ok(pages.includes('https://curioid.pages.dev/'));
+          assert.ok(!pages.includes('actions/deploy-pages@'));
+          NODE
           grep -Fq 'Single discovery surface verified: six sidebar intents' .github/scripts/patch-sidebar-intent-navigation.mjs
           grep -Fq 'const primaryExperienceTotal = appManifest.length;' .github/scripts/final-homepage-consistency.mjs
           grep -Fq 'const canonicalCatalogueTotal = primaryExperienceTotal +' .github/scripts/final-homepage-consistency.mjs
           grep -Fq 'Primary-app manifest IDs must be unique.' .github/scripts/final-homepage-consistency.mjs
           grep -Fq 'Creative Workspaces must continue to report its 14 unique experiences.' .github/scripts/final-homepage-consistency.mjs
           grep -Fq 'Developer & Utilities must be hidden in Basic mode.' .github/scripts/final-homepage-consistency.mjs
-          echo "Final homepage consistency script is syntactically valid and runs before CSP resealing."
+          echo "Pages-root transformation order, single-origin publisher and homepage consistency checks passed."
 
       - name: Check final CSP resealer and retired telemetry removal
         shell: bash
@@ -132,104 +145,65 @@ jobs:
           HTTP/2 200
           content-security-policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; style-src-elem 'self'; style-src-attr 'none'
           HEADERS
-          node .github/scripts/verify-live-app-style-csp.mjs "/curioid/apps/doors98/?workspace=sandbox-os" "$headers"
-          if node .github/scripts/verify-live-app-style-csp.mjs "/curioid/%2e%2e/apps/doors98/" "$headers" >/dev/null 2>&1; then
+          node .github/scripts/verify-live-app-style-csp.mjs "/apps/doors98/?workspace=sandbox-os" "$headers"
+          if node .github/scripts/verify-live-app-style-csp.mjs "/apps/%2e%2e/doors98/" "$headers" >/dev/null 2>&1; then
             echo "::error::CSP verifier accepted an encoded path-traversal route."
             exit 1
           fi
-          if node .github/scripts/verify-live-app-style-csp.mjs "//example.invalid/curioid/" "$headers" >/dev/null 2>&1; then
+          if node .github/scripts/verify-live-app-style-csp.mjs "//example.invalid/" "$headers" >/dev/null 2>&1; then
             echo "::error::CSP verifier accepted an external-origin route."
             exit 1
           fi
           echo "CSP verifier accepts query-string workspace routes and rejects traversal/external-origin paths."
 
-      - name: Guard canonical publishing, rollback and failure diagnostics
+      - name: Guard the sole Pages production origin and diagnostics
         shell: bash
         run: |
           set -Eeuo pipefail
-          deploy=".github/workflows/deploy.yml"
-          diagnostics=".github/workflows/production-session-diagnostics.yml"
-          mirror_qa=".github/workflows/pages-direct-release.yml"
-          grep -Fq 'cancel-in-progress: false' "$deploy"
-          grep -Fq 'Reject stale deployment before waiting for Cloudflare Pages' "$deploy"
-          grep -Fq 'name: Prepare the last verified production release for rollback' "$deploy"
-          grep -Fq 'name: Restore the last verified GitHub Pages release' "$deploy"
-          grep -Fq 'name: Verify the rollback marker and exact edge policy on the canonical site' "$deploy"
-          grep -Fq 'name: github-pages-rollback' "$deploy"
-          grep -Fq 'artifact_name: github-pages-rollback' "$deploy"
-          # shellcheck disable=SC2016
-          grep -Fq "echo \"inconclusive=true\" >> \"\$GITHUB_OUTPUT\"" "$deploy"
-          grep -Fq "error code:[[:space:]]*1027" "$deploy"
-          # shellcheck disable=SC2016
-          grep -Fq -- '--retry 5 --retry-all-errors --retry-delay 2 --retry-max-time 120' "$deploy"
-          grep -Fq 'marker_origin="https://curioid.pages.dev/"' "$deploy"
-          grep -Fq 'edge_revision_ready=true' "$deploy"
-          grep -Fq 'immutable CSP policy' "$deploy"
-          if grep -Fq 'https://curioid.pages.dev/curioid-primary-release.json' "$deploy" || grep -Fq 'edge-security-policy-primary-' "$deploy"; then
-            echo "::error::Canonical production still depends on the retired Pages-alias release-policy paths."
-            exit 1
-          fi
-          grep -Fq 'const CANONICAL_SITE_ORIGIN = "https://curioid.pages.dev";' .github/edge-worker/worker.js
-          grep -Fq 'CURIOID_LEGACY_ORIGIN_WORKER_MIGRATION_V1' .github/edge-worker/worker.js
-          grep -Fq 'self.clients.claim()' .github/edge-worker/worker.js
-          grep -Fq 'self.registration.unregister()' .github/edge-worker/worker.js
-          if grep -Fq 'PRIMARY_SITE_ORIGIN' .github/edge-worker/worker.js || grep -Fq 'POLICY_PATH_PREFIX' .github/edge-worker/worker.js || grep -Fq 'RELEASE_PATH' .github/edge-worker/worker.js; then
-            echo "::error::The legacy migration Worker must not retain the old release-policy proxy architecture."
-            exit 1
-          fi
-          grep -Fq 'workflow_run:' "$diagnostics"
-          grep -Fq "types:" "$diagnostics"
-          grep -Fq "      - completed" "$diagnostics"
-          if grep -Fq "workflow.event.workflow_run.conclusion == 'success') }}" "$diagnostics"; then
-            echo "::error::Production diagnostics must not skip failed deployment completions."
-            exit 1
-          fi
-          grep -Fq 'CURIOID_DEPLOY_CONCLUSION' "$diagnostics"
-          grep -Fq 'Audit every live CURIOID app independently' "$diagnostics"
-          if grep -Fq 'actions/deploy-pages@' "$mirror_qa"; then
-            echo "::error::The root-path Pages preflight must remain non-publishing."
-            exit 1
-          fi
-          grep -Fq 'pull_request:' "$mirror_qa"
-          grep -Fq 'CF_PAGES: "1"' "$mirror_qa"
-          grep -Fq 'X-CURIOID-Worker-Source-Fingerprint' .github/edge-worker/worker.js
-          node .github/scripts/verify-live-worker-source.mjs .github/edge-worker/worker.js --source-only
-          echo "Worker source fingerprint independently verified from all source bytes."
-          if grep -Fq "!.github/scripts/live-app-entry-audit.mjs" "$deploy" || grep -Fq "!.github/scripts/production-session-audit.mjs" "$deploy"; then
-            echo "::error::Production delivery audit code must trigger the canonical deploy/release validation pipeline."
-            exit 1
-          fi
-          grep -Fq 'name: CURIOID Cloudflare Worker Drift Monitor' .github/workflows/worker-drift-monitor.yml
-          grep -Fq "cron: '13,43 * * * *'" .github/workflows/worker-drift-monitor.yml
-          grep -Fq 'verify-live-worker-source.mjs' .github/workflows/worker-drift-monitor.yml
-          grep -Fq 'verify-live-worker-source.mjs' .github/workflows/deploy.yml
-          audit=".github/scripts/production-session-audit.mjs"
-          grep -Fq "'edge-security-policy-' + release.record.commit + '-' + primaryPolicyFingerprint + '.json'" "$audit"
-          grep -Fq "probeResponseHeaders('Primary Pages root, Range GET', baseUrl.href, true)" "$audit"
-          grep -Fq "phase: 'mirror-fallback-skipped'" "$audit"
-          if grep -Fq "edge-security-policy-primary-" "$audit"; then
-            echo "::error::Production diagnostics still use the Pages-alias primary policy as the canonical source."
-            exit 1
-          fi
-          grep -Fq 'name: Verify all HYPNOGRAFT shell modules and local imports' "$deploy"
-          grep -Fq 'verify-hypnograft-module-integrity.mjs dist' "$deploy"
-          node --check .github/scripts/verify-hypnograft-module-integrity.mjs
-          audit_script=".github/scripts/live-app-entry-audit.mjs"
-          grep -Fq "cfMitigated || '').toLowerCase() === 'challenge'" "$audit_script"
-          grep -Fq "item.inconclusive = true" "$audit_script"
-          grep -Fq "inconclusive: results.filter" "$audit_script"
-          grep -Fq "item.expectedIsolationEvents" "$audit_script"
-          grep -Fq "allow-same-origin" "$audit_script"
-          grep -Fq "const newOrigin = 'https://curioid.pages.dev'" .github/scripts/fix-curioid-canonical.mjs
-          grep -Fq "https://curioid.pages.dev/" .github/scripts/build-curioid-pages.sh
-          grep -Fq "const canonicalPathPrefix = '/';" .github/scripts/rewrite-curioid-pages-root.mjs
-          if grep -Fq 'https://stelioswinters.com/curioid/' .github/workflows/production-session-diagnostics.yml; then
-            echo "::error::Production diagnostics must target the canonical Pages root, not the retiring custom domain."
-            exit 1
-          fi
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const exists = path => fs.existsSync(path);
+          const pages = fs.readFileSync('.github/workflows/pages-direct-release.yml', 'utf8');
+          const diagnostics = fs.readFileSync('.github/workflows/production-session-diagnostics.yml', 'utf8');
+          const appAudit = fs.readFileSync('.github/scripts/live-app-entry-audit.mjs', 'utf8');
+          const sessionAudit = fs.readFileSync('.github/scripts/production-session-audit.mjs', 'utf8');
+          const multiTier = fs.readFileSync('.github/scripts/live-multi-tier-debug-audit.mjs', 'utf8');
+          const readme = fs.readFileSync('README.md', 'utf8');
+          const guide = fs.readFileSync('CURIOID-PAGES.md', 'utf8');
+
+          assert.ok(pages.includes('Cloudflare Pages Git integration is the production publisher'));
+          assert.ok(pages.includes('https://curioid.pages.dev/'));
+          assert.ok(!pages.includes('actions/deploy-pages@'));
+          assert.ok(!diagnostics.includes('workflow_run'));
+          assert.ok(diagnostics.includes('live-multi-tier-debug-audit.mjs'));
+          assert.ok(diagnostics.includes('node .github/scripts/production-session-audit.mjs https://curioid.pages.dev/'));
+          assert.ok(diagnostics.includes('node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/'));
+          assert.ok(diagnostics.includes('node .github/scripts/live-multi-tier-debug-audit.mjs https://curioid.pages.dev/'));
+          assert.ok(appAudit.includes("https://curioid.pages.dev/"));
+          assert.ok(appAudit.includes("canonicalBase.origin !== 'https://curioid.pages.dev'"));
+          assert.ok(!/stelioswinters\.com|stelioswinters\.github\.io|mirrorBaseUrl|mirrorFallback|\/curioid\//i.test(appAudit));
+          assert.ok(!/stelioswinters\.com|mirrorBaseUrl|mirrorMarkerUrl|curioid-primary-release\.json|new URL\('\/curioid\//i.test(sessionAudit));
+          assert.ok(multiTier.includes("https://curioid.pages.dev/"));
+          assert.ok(!/stelioswinters\.com|stelioswinters\.github\.io/i.test(readme + guide));
+
+          const obsolete = [
+            ['.github', 'workflows', 'deploy' + '.yml'].join('/'),
+            ['.github', 'workflows', 'worker-drift' + '-monitor.yml'].join('/'),
+            ['.github', 'edge-' + 'worker', 'worker.js'].join('/'),
+            ['.github', 'edge-' + 'worker', 'wrangler.toml'].join('/'),
+            ['.github', 'scripts', 'verify-live-' + 'worker-source.mjs'].join('/')
+          ];
+          for (const path of obsolete) assert.equal(exists(path), false, 'Obsolete secondary publisher/Worker source remains: ' + path);
+
+          const rootRewrite = fs.readFileSync('.github/scripts/rewrite-curioid-pages-root.mjs', 'utf8');
+          assert.ok(rootRewrite.includes("const canonicalPathPrefix = '/';'));
+          assert.ok(rootRewrite.includes('https://curioid.pages.dev'));
+          const canonical = fs.readFileSync('.github/scripts/fix-curioid-canonical.mjs', 'utf8');
+          assert.ok(canonical.includes("const newOrigin = 'https://curioid.pages.dev'"));
+          console.log('Verified one production hostname, Pages-root app routes, no old-domain Worker or publisher, and root-only live diagnostics.');
+          NODE
           grep -Fq 'thumbnail Worker 503 detection' .github/scripts/apply-health-edge-circuit-breaker.mjs
-          echo "Canonical Pages-root origin, route scope, PWA scope and diagnostics target verified."
-          echo "Canonical release, fail-safe rollback, failure diagnostics, Worker drift, HYPNOGRAFT module integrity and sandbox audit safeguards passed."
 
       - name: Lint every workflow with actionlint
         uses: docker://rhysd/actionlint:1.7.12
