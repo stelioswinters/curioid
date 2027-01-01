@@ -286,7 +286,7 @@ const workerSource = [
   '      return new Response(JSON.stringify({ ok: false, code: "edge-policy-runtime-unavailable" }), { status: 503, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-CURIOID-Edge-Failure": "policy-runtime-unavailable", "X-CURIOID-Edge-Policy-Mode": "fail-closed", "Content-Security-Policy": "default-src \'none\'; base-uri \'none\'; object-src \'none\'; form-action \'none\'; frame-ancestors \'none\'" } });',
   '    }',
   '  },',
-  '};'
+  '};',
   '',
 ].join('\n');
 
