@@ -281,6 +281,15 @@ const workerSource = [
   '',
 ].join('\n');
 
+// Pages normally routes Function invocations through _routes.json. The security
+// Worker must run before every static asset so response headers cannot be bypassed.
+const routesManifestPath = path.join(dist, '_routes.json');
+const routesManifest = { version: 1, include: ['/*'], exclude: [] };
+fs.writeFileSync(routesManifestPath, JSON.stringify(routesManifest) + '\\n', 'utf8');
+const routesReadBack = JSON.parse(fs.readFileSync(routesManifestPath, 'utf8'));
+assert.deepEqual(routesReadBack, routesManifest, 'Pages all-route Function invocation manifest changed on read-back.');
+assert.ok(routesReadBack.include.includes('/*') && routesReadBack.exclude.length === 0, 'Pages security Worker must be invoked for every route without exclusions.');
+console.log('CURIOID_PAGES_WORKER_ROUTE_MANIFEST_V1: explicit Pages Function invocation enabled for every URL path.');
 const output = path.join(dist, '_worker.js');
 fs.writeFileSync(output, workerSource, 'utf8');
 const readBack = fs.readFileSync(output, 'utf8');
