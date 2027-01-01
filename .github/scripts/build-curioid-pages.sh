@@ -336,27 +336,37 @@ node -e 'const fs=require("node:fs"); const r=fs.readFileSync("dist/_redirects",
 node -e 'const fs=require("node:fs"); for (const file of ["dist/curioid-release.json","dist/.well-known/curioid-release.json"]) { const marker=JSON.parse(fs.readFileSync(file,"utf8")); const expected=process.env.CF_PAGES_COMMIT_SHA; if (!expected || marker.commit!==expected || marker.branch!=="main" || marker.environment!=="production") throw new Error("The published release marker does not identify this exact Cloudflare production commit: " + file); } console.log("Root and well-known release markers verified for " + process.env.CF_PAGES_COMMIT_SHA + ".");'
 
 node --check ../../.github/scripts/static-preview-server.mjs
-node ../../.github/scripts/static-preview-server.mjs dist 4321 / > /tmp/curioid-pages-preview.log 2>&1 &
-preview_pid=$!
-trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
-ready=0
-for attempt in $(seq 1 45); do
-  if curl --fail --silent http://127.0.0.1:4321/ >/dev/null && curl --fail --silent http://127.0.0.1:4321/apps/stillwater/ >/dev/null; then
-    ready=1
-    break
+
+# Run the exhaustive browser suite on the dedicated GitHub QA runner. The
+# Cloudflare Pages builder has a tighter memory budget and already builds the
+# same assets; duplicating a 59-app Playwright soak there can terminate the
+# production build after the output is complete. GitHub sets the explicit
+# flag below and keeps every acceptance test mandatory before publishing.
+if [[ "${CF_PAGES:-0}" != "1" || "${CURIOID_GITHUB_FULL_QA:-0}" == "1" ]]; then
+  node ../../.github/scripts/static-preview-server.mjs dist 4321 / > /tmp/curioid-pages-preview.log 2>&1 &
+  preview_pid=$!
+  trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+  ready=0
+  for attempt in $(seq 1 45); do
+    if curl --fail --silent http://127.0.0.1:4321/ >/dev/null && curl --fail --silent http://127.0.0.1:4321/apps/stillwater/ >/dev/null; then
+      ready=1
+      break
+    fi
+    sleep 1
+  done
+  if [[ "$ready" -ne 1 ]]; then
+    cat /tmp/curioid-pages-preview.log
+    echo "Root-based CURIOID Pages preview did not start or critical routes are missing." >&2
+    exit 1
   fi
-  sleep 1
-done
-if [[ "$ready" -ne 1 ]]; then
-  cat /tmp/curioid-pages-preview.log
-  echo "Root-based CURIOID Pages preview did not start or critical routes are missing." >&2
-  exit 1
+  run_logged "Browser acceptance" node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/
+  run_logged "Control Panel browser tests" node ../../.github/scripts/verify-site-control-panel-browser.mjs http://127.0.0.1:4321/
+  run_logged "Live app-entry audit" node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/
+  kill "$preview_pid" 2>/dev/null || true
+  wait "$preview_pid" 2>/dev/null || true
+  trap - EXIT
+else
+  echo "Cloudflare Pages build: final static integrity and CSP checks passed; exhaustive browser acceptance and all 59 app-entry tests are enforced by the GitHub QA workflow for this exact commit."
 fi
-run_logged "Browser acceptance" node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/
-run_logged "Control Panel browser tests" node ../../.github/scripts/verify-site-control-panel-browser.mjs http://127.0.0.1:4321/
-run_logged "Live app-entry audit" node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/
-kill "$preview_pid" 2>/dev/null || true
-wait "$preview_pid" 2>/dev/null || true
-trap - EXIT
 
 echo "CURIOID Pages verified at the hostname root. App routes are /apps/*, games are /games/*, and the previous /curioid/* path redirects to the root-based routes."

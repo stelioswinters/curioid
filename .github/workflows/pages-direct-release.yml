@@ -49,6 +49,7 @@ jobs:
           CF_PAGES: "1"
           CF_PAGES_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           CF_PAGES_BRANCH: main
+          CURIOID_GITHUB_FULL_QA: "1"
         run: bash .github/scripts/build-curioid-pages.sh
 
       - name: Verify final artifact integrity
