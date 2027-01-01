@@ -81,6 +81,7 @@ jobs:
           await browser.close();
           NODE
 
+      # Static fallback without the fingerprint-bound edge CSP is not an acceptable success state.
       - name: Resolve the current production release and measure it
         shell: bash
         env:
