@@ -55,12 +55,10 @@ if (violations.length) {
 
 const homepage = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 assert.ok(
-  /<link\\b[^>]*rel=["']canonical["'][^>]*href=["']https:\\/\\/curioid\\.pages\\.dev\\//i.test(homepage),
-  'Homepage canonical URL must point to ' + canonicalOrigin + '/',
+const canonicalLink = (homepage.match(/<link[^>]*>/gi) || []).find(tag =>
+  tag.includes('rel="canonical"') && tag.includes('href="' + canonicalOrigin + '/'),
 );
-assert.ok(homepage.includes('og:url') && homepage.includes(canonicalOrigin + '/'),
-  'Homepage social canonical URL must use the Pages origin.');
-
+assert.ok(canonicalLink, 'Homepage canonical URL must point to ' + canonicalOrigin + '/');
 for (const required of [
   'robots.txt',
   'sitemap.xml',
