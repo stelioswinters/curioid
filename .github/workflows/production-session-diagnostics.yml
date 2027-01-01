@@ -190,6 +190,7 @@ jobs:
           node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/
 
       - name: Run multi-tier state, lifecycle, schema and interaction debug pass
+        if: always()
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json
