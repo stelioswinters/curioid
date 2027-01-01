@@ -40,7 +40,7 @@ const finalLinks=[...finalHtml.matchAll(/<link\b[^>]*data-curioid-critical-start
 assert.equal(finalLinks.length,1,'Expected exactly one Espen critical stylesheet link.');
 assert.equal(finalLinks[0][0],link,'Espen critical stylesheet link changed on read-back.');
 const criticalLinkIndex=finalHtml.indexOf(link);
-const followingStylesheets=[...finalHtml.matchAll(/<link\\b(?=[^>]*\\brel=["']stylesheet["'])[^>]*>/gi)]
+const followingStylesheets=[...finalHtml.matchAll(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*>/gi)]
   .filter(match=>!match[0].includes('data-curioid-critical-startup="v1"'));
 assert.ok(followingStylesheets.length>0,'Espen external stylesheet list is missing.');
 assert.ok(criticalLinkIndex>=0 && criticalLinkIndex<followingStylesheets[0].index,'Critical Espen stylesheet must load before all existing app stylesheets.');
