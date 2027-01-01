@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -96,6 +98,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Download exact verified Pages artifact
         uses: actions/download-artifact@v7
@@ -117,6 +121,20 @@ jobs:
             echo "::notice::Skipping superseded CURIOID artifact $EXPECTED_COMMIT; current main is $latest_main."
             exit 0
           fi
+          # Cloudflare Pages path filtering publishes content commits that change
+          # CURIOID.zip or the explicit release marker. Diagnostics/build-tool-only
+          # commits still receive full root artifact QA, but must not wait for a
+          # Pages deployment that Cloudflare intentionally skips with path_config.
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            changed_paths="$(git diff --name-only "${EXPECTED_COMMIT}^" "${EXPECTED_COMMIT}")"
+            if ! grep -Fxq -- 'CURIOID.zip' <<<"$changed_paths" &&
+               ! grep -Fxq -- '.github/release-version.txt' <<<"$changed_paths"; then
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::Source-only diagnostics/build-tool commit: artifact QA remains enabled, production publish verification is correctly skipped."
+              exit 0
+            fi
+          fi
+
           echo "publish=true" >> "$GITHUB_OUTPUT"
 
           node --input-type=module <<'NODE'
