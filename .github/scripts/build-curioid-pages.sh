@@ -223,6 +223,8 @@ run_logged "Check protected output cleanup script syntax" node --check "$ROOT/.g
 run_logged "Normalize protected DUO copies and generated output text" node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
 node --check "$ROOT/.github/scripts/patch-espen-pro-startup-layout.mjs"
 run_logged "Prevent Espen Pro startup grid layout shift before first paint" node "$ROOT/.github/scripts/patch-espen-pro-startup-layout.mjs" dist
+node --check "$ROOT/.github/scripts/patch-espen-pro-critical-startup.mjs"
+run_logged "Reserve Espen Pro Minimal View geometry before external stylesheets" node "$ROOT/.github/scripts/patch-espen-pro-critical-startup.mjs" dist
 node --check ../../.github/scripts/apply-interaction-fixes.mjs
 run_logged "Reapply Basic/Expert and dismissal fixes after all QOL output transforms" node ../../.github/scripts/apply-interaction-fixes.mjs dist
 node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
