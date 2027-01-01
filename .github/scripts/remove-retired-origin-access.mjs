@@ -12,17 +12,37 @@ const extensions=new Set(['.html','.js','.mjs','.json','.css','.txt','.xml','.we
 const relative=file=>path.relative(dist,file).split(path.sep).join('/');
 const walk=(dir,out=[])=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())walk(p,out);else if(e.isFile()&&(extensions.has(path.extname(e.name).toLowerCase())||e.name==='_headers'||e.name==='_redirects'))out.push(p);}return out;};
 const files=()=>walk(dist);
-const strip=value=>value
- .replace(/[A-Z0-9._%+-]+@(?:www\\.)?stelioswinters\\.com/gi,'')
- .replace(retiredHosts,'');
+const retiredComCspSource = /^(?:https?:\\/\\/)?(?:\\*\\.)?(?:www\\.)?stelioswinters\\.com(?::\\d+)?(?:\\/.*)?$/i;
+const retiredGithubCspSource = /^(?:https?:\\/\\/)?(?:www\\.)?stelioswinters\\.github\\.io(?::\\d+)?(?:\\/.*)?$/i;
+function normalizeCsp(value) {
+ return String(value).split(';').map(section=>{
+  const tokens=section.trim().split(/\\s+/).filter(Boolean);
+  if(!tokens.length)return '';
+  const directive=tokens.shift();
+  const sources=[];
+  for(const token of tokens){
+   const quoted=token.length>=2&&((token[0]==="'"&&token.at(-1)==="'")||(token[0]==='"'&&token.at(-1)==='"'));
+   const raw=quoted?token.slice(1,-1):token;
+   if(retiredComCspSource.test(raw)){sources.push(quoted?token[0]+'https://curioid.pages.dev'+token[0]:'https://curioid.pages.dev');continue;}
+   if(retiredGithubCspSource.test(raw))continue;
+   sources.push(token);
+  }
+  return [directive,...new Set(sources.length?sources:["'none'"])].join(' ');
+ }).filter(Boolean).join('; ');
+}
 let metaChanges=0;
 for(const file of files().filter(p=>p.endsWith('.html'))){
  const before=fs.readFileSync(file,'utf8');
- const after=before.replace(/<meta\b[^>]*>/gi,tag=>{if(!/http-equiv\s*=\s*["']Content-Security-Policy["']/i.test(tag))return tag;const next=strip(tag);if(next!==tag)metaChanges++;return next;});
+ const after=before.replace(/<meta\\b[^>]*>/gi,tag=>{
+  if(!/http-equiv\\s*=\\s*["']Content-Security-Policy["']/i.test(tag))return tag;
+  const next=tag.replace(/(\\bcontent\\s*=\\s*["'])([^"']*)(["'])/i,(_whole,prefix,value,suffix)=>prefix+normalizeCsp(value)+suffix);
+  if(next!==tag)metaChanges++;
+  return next;
+ });
  if(after!==before)fs.writeFileSync(file,after,'utf8');
 }
 const headers=path.join(dist,'_headers');
-if(fs.existsSync(headers)){const before=fs.readFileSync(headers,'utf8');const after=before.replace(/(Content-Security-Policy\s*:\s*[^\r\n]*)/gi,strip);if(after!==before)fs.writeFileSync(headers,after,'utf8');}
+if(fs.existsSync(headers)){const before=fs.readFileSync(headers,'utf8');const after=before.replace(/(Content-Security-Policy\\s*:\\s*)([^\\r\\n]*)/gi,(_whole,prefix,value)=>prefix+normalizeCsp(value));if(after!==before)fs.writeFileSync(headers,after,'utf8');}
 
 const replaceOne=(rel,before,after,label)=>{
  const file=path.join(dist,rel);if(!fs.existsSync(file))throw new Error(label+' missing: '+rel);
@@ -84,7 +104,7 @@ for(const file of files().filter(p=>/^edge-security-policy(?:-primary)?(?:-[a-f0
  let policy;try{policy=JSON.parse(fs.readFileSync(file,'utf8'));}catch{continue;}
  if(!Array.isArray(policy.rules))continue;
  let changed=false;
- for(const rule of policy.rules){const csp=rule?.headers?.['Content-Security-Policy'];if(typeof csp==='string'){const next=strip(csp);if(next!==csp){rule.headers['Content-Security-Policy']=next;changed=true;}}}
+ for(const rule of policy.rules){const csp=rule?.headers?.['Content-Security-Policy'];if(typeof csp==='string'){const next=normalizeCsp(csp);if(next!==csp){rule.headers['Content-Security-Policy']=next;changed=true;}}}
  if(changed){policy.fingerprint=createHash('sha256').update(JSON.stringify({version:policy.version,source:policy.source,rules:policy.rules})).digest('hex');fs.writeFileSync(file,JSON.stringify(policy)+'\n','utf8');policiesPatched++;}
 }
 
