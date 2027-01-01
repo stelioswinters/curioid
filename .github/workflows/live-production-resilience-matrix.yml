@@ -36,6 +36,7 @@ jobs:
           cd "$RUNNER_TEMP/curioid-independent-browser"
           npm init -y
           npm install --no-audit --no-fund playwright@1.66.1
+          echo "PLAYWRIGHT_PACKAGE_JSON=$RUNNER_TEMP/curioid-independent-browser/package.json" >> "$GITHUB_ENV"
           npx playwright install --with-deps chromium
           node --input-type=module <<'NODE'
           import { createRequire } from 'node:module';
@@ -48,7 +49,6 @@ jobs:
       - name: Run harsh-to-light responsive, keyboard and input boundary matrix
         shell: bash
         env:
-          PLAYWRIGHT_PACKAGE_JSON: \${{ runner.temp }}/curioid-independent-browser/package.json
           CURIOID_RESILIENCE_OUTPUT_DIR: production-resilience-matrix
         run: |
           set -Eeuo pipefail
@@ -58,7 +58,6 @@ jobs:
         if: always()
         shell: bash
         env:
-          PLAYWRIGHT_PACKAGE_JSON: \${{ runner.temp }}/curioid-independent-browser/package.json
           CURIOID_MULTI_TIER_REPORT_DIR: production-independent-multi-tier
         run: |
           set -Eeuo pipefail
