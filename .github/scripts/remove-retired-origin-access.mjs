@@ -6,7 +6,8 @@ import path from 'node:path';
 
 const dist=path.resolve(process.argv[2]||'dist');
 if(!fs.existsSync(path.join(dist,'index.html')))throw new Error('Production output is missing index.html.');
-const oldOrigin=/https:\/\/(?:www\.)?stelioswinters\.com/gi;
+const retiredHosts=/(?:^|[^A-Za-z0-9.-])(?:www\.)?stelioswinters\.com(?:$|[^A-Za-z0-9.-])|(?:^|[^A-Za-z0-9.-])stelioswinters\.github\.io(?:$|[^A-Za-z0-9.-])/gi;
+const oldOrigin=/https?:\/\/(?:www\.)?stelioswinters\.com/gi;
 const extensions=new Set(['.html','.js','.mjs','.json','.css','.txt','.xml','.webmanifest','.map','.svg']);
 const relative=file=>path.relative(dist,file).split(path.sep).join('/');
 const walk=(dir,out=[])=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())walk(p,out);else if(e.isFile()&&(extensions.has(path.extname(e.name).toLowerCase())||e.name==='_headers'||e.name==='_redirects'))out.push(p);}return out;};
@@ -28,10 +29,10 @@ const replaceOne=(rel,before,after,label)=>{
  fs.writeFileSync(file,source.replace(before,after),'utf8');
 };
 replaceOne('apps/duo/index.html',
- "const trusted = new Set(['https://stelioswinters.com','https://www.stelioswinters.com','https://stelioswinters.github.io']);",
+ "const trusted = new Set(['https://curioid.pages.dev']);",
  "const trusted = new Set(['https://stelioswinters.github.io','https://curioid.pages.dev']);",'DUO parent-origin allowlist');
 replaceOne('games/spark-palace.html',
- 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io","https://curioid.pages.dev"]);',
+ 'const trusted = new Set(["https://curioid.pages.dev"]);',
  'const trusted = new Set(["https://stelioswinters.github.io","https://curioid.pages.dev"]);','Spark Palace parent-origin allowlist');
 
 const healthPath=path.join(dist,'runtime/diagnostics/health-check.js');
@@ -46,13 +47,19 @@ let health=originalHealth;
 const healthRewrites=[
   ['https://www.stelioswinters.com','https://curioid.pages.dev'],
   ['https://stelioswinters.com','https://curioid.pages.dev'],
+  ['http://www.stelioswinters.com','https://curioid.pages.dev'],
+  ['http://stelioswinters.com','https://curioid.pages.dev'],
+  ['https://stelioswinters.github.io','https://curioid.pages.dev'],
+  ['http://stelioswinters.github.io','https://curioid.pages.dev'],
   ["'www.stelioswinters.com'","'curioid.pages.dev'"],
   ['"www.stelioswinters.com"','"curioid.pages.dev"'],
   ["'stelioswinters.com'","'curioid.pages.dev'"],
   ['"stelioswinters.com"','"curioid.pages.dev"'],
+  ["'stelioswinters.github.io'","'curioid.pages.dev'"],
+  ['"stelioswinters.github.io"','"curioid.pages.dev"'],
 ];
 for(const [before,after] of healthRewrites)health=health.replaceAll(before,after);
-if(/https:\/\/(?:www\\.)?stelioswinters\\.com|(?:^|[^A-Za-z0-9.-])(?:www\\.)?stelioswinters\\.com(?:$|[^A-Za-z0-9.-])/i.test(health)){
+if(/https?:\/\/(?:www\.)?stelioswinters\.com|(?:^|[^A-Za-z0-9.-])(?:www\.)?stelioswinters\.com(?:$|[^A-Za-z0-9.-])|https?:\/\/stelioswinters\.github\.io|(?:^|[^A-Za-z0-9.-])stelioswinters\.github\.io(?:$|[^A-Za-z0-9.-])/i.test(health)){
   throw new Error('Health Check still contains a retired custom-domain reference after canonical-origin replacement.');
 }
 if(health!==originalHealth)fs.writeFileSync(healthPath,health,'utf8');
@@ -85,7 +92,7 @@ assert.equal(candidates.length,1,'Expected one hashed sandbox preview sanitizer 
 const oldName=candidates[0],oldPath=path.join(chunks,oldName);
 let code=fs.readFileSync(oldPath,'utf8');
 const oldList="['https://stelioswinters.com', 'https://www.stelioswinters.com', 'https://stelioswinters.github.io', 'https://curioid.pages.dev'";
-const newList="['https://stelioswinters.github.io', 'https://curioid.pages.dev'";
+const newList="['https://curioid.pages.dev'";
 if(code.includes(oldList))code=code.replace(oldList,newList);
 else if(oldOrigin.test(code))throw new Error('Sandbox sanitizer allowlist changed; refusing an unsafe partial rewrite.');
 const prefix=oldName.replace(/[A-Za-z0-9_-]{8}\.js$/,'');
@@ -157,10 +164,14 @@ assert.ok(worker.includes('"index.html": "'+indexHash+'"'),'HYPNOGRAFT index SHA
 assert.ok(worker.includes('"os-integration.mjs": "'+moduleHash+'"'),'HYPNOGRAFT module SHA-256 pin did not refresh.');
 
 const remaining=[];
-for(const file of files()){const contents=fs.readFileSync(file,'utf8');const matches=contents.match(oldOrigin);if(matches?.length)remaining.push({file:relative(file),count:matches.length});}
-if(remaining.length)throw new Error('Retired origin remains in deploy output: '+JSON.stringify(remaining));
+for(const file of files()){
+ const contents=fs.readFileSync(file,'utf8');
+ const matches=contents.match(retiredHosts);
+ if(matches?.length)remaining.push({file:relative(file),count:matches.length,hosts:[...new Set(matches.map(value=>value.trim()))]});
+}
+if(remaining.length)throw new Error('Retired host references remain in deploy output: '+JSON.stringify(remaining));
 const policy=JSON.parse(fs.readFileSync(path.join(dist,'edge-security-policy.json'),'utf8'));
 const digest=createHash('sha256').update(JSON.stringify({version:policy.version,source:policy.source,rules:policy.rules})).digest('hex');
 assert.equal(policy.fingerprint,digest,'Final edge-policy fingerprint does not match cleaned route rules.');
 for(const file of files()){const contents=fs.readFileSync(file,'utf8');for(const m of contents.matchAll(/sandbox-preview-sanitizer-[A-Za-z0-9_-]{8}\.js/g))assert.ok(fs.existsSync(path.join(chunks,m[0])),'Broken sandbox sanitizer reference: '+m[0]+' in '+relative(file));}
-console.log('Retired-origin cleanup passed: '+metaChanges+' CSP metadata tags updated; '+policiesPatched+' edge-policy exports re-fingerprinted; Health Check and lazy-loader SRI refreshed; sandbox sanitizer/importers re-hashed; no https://stelioswinters.com origin remains in production output.');
+console.log('Retired-origin cleanup passed: '+metaChanges+' CSP metadata tags updated; '+policiesPatched+' edge-policy exports re-fingerprinted; Health Check and lazy-loader SRI refreshed; sandbox sanitizer/importers re-hashed; no retired custom-domain or GitHub Pages hostname remains in production output.');
