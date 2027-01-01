@@ -302,6 +302,9 @@ run_logged "Verify nested custom-domain script CSP and immutable route policies"
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
 run_logged "Reapply Chromatic Fossils optimization after all output transforms" node "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs" dist
 run_logged "Syntax-check final Chromatic Fossils runtime" node --check dist/games/digital-art/legacy-category.js
+node --check "$ROOT/.github/scripts/patch-curioids-battle-replay-layout.mjs"
+run_logged "Remove Curioids battle-replay synchronous layout read and refresh SRI" node "$ROOT/.github/scripts/patch-curioids-battle-replay-layout.mjs" dist
+run_logged "Syntax-check optimized Curioids runtime" node --check dist/games/apps/curioids/curioids-app.js
 node --check ../../.github/scripts/finalize-site-control-panel-sri.mjs
 run_logged "Refresh final lazy Control Panel SRI after all output transforms" node ../../.github/scripts/finalize-site-control-panel-sri.mjs dist
 node --check "$ROOT/.github/scripts/patch-live-app-aria-semantics.mjs"

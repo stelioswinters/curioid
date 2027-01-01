@@ -45,6 +45,7 @@ const report = {
   schemas: { jsonExportsParsed: 0, jsonImportsTested: 0, hostileJsonInputs: 0, csvInputsTested: 0, malformedCsvTested: 0, malformedJsonTested: 0 },
   print: { printMediaPages: 0, printCalls: 0, blankPrintPages: [], failures: [] },
   filters: { pagesTested: 0, searchInputsTested: 0, selectFiltersTested: 0, pages: [] },
+  specialized: { curioidsBattleReplay: null },
   oldDomainRequests: [],
   findings: [],
   skipped: [],
@@ -853,6 +854,106 @@ async function testPrintAndFilters(route, label) {
   } finally { await closePage(item); }
 }
 
+async function testCurioidsBattleReplay() {
+  const item = await openPage('games/curioids.html', 'Curioids battle replay');
+  try {
+    const page = item.page;
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await assertPageClean(item, 'Curioids: The Oddity League');
+    await testLiveSyntax(item);
+
+    const guideClose = page.locator('#egg-hunt-guide-close');
+    if (await guideClose.isVisible().catch(() => false)) {
+      await guideClose.click();
+      await page.waitForTimeout(80);
+    }
+
+    const recruit = page.locator('#shop-grid [data-shop-action="buy-unit"]:not([disabled])').first();
+    await recruit.waitFor({ state: 'visible', timeout: 12000 });
+    await recruit.click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('#player-board .slot.occupied').length > 0,
+      null,
+      { timeout: 6000 },
+    );
+
+    const endTurn = page.locator('#btn-end-turn');
+    assert.equal(await endTurn.isEnabled(), true,
+      'Curioids did not enable End Turn after recruiting its first unit.');
+
+    await page.evaluate(() => {
+      const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+      if (!descriptor || typeof descriptor.get !== 'function') {
+        throw new Error('Native HTMLElement.offsetWidth getter is unavailable for replay instrumentation.');
+      }
+      window.__curioidsReplayWidthReads = 0;
+      window.__curioidsReplayAnimationEvidence = [];
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+        configurable: true,
+        enumerable: descriptor.enumerable,
+        get() {
+          if (this.id === 'battle-stage-content') window.__curioidsReplayWidthReads += 1;
+          return descriptor.get.call(this);
+        },
+      });
+      const target = document.getElementById('battle-stage-content');
+      if (!target) throw new Error('Curioids battle replay content element is missing.');
+      const observer = new MutationObserver(() => {
+        for (const creature of target.querySelectorAll('.fx-creature')) {
+          const animations = creature.getAnimations().map(animation => ({
+            name: animation.animationName || '',
+            playState: animation.playState,
+          }));
+          if (animations.length) {
+            window.__curioidsReplayAnimationEvidence.push(...animations);
+          }
+        }
+      });
+      observer.observe(target, { childList: true, subtree: true });
+      window.__curioidsReplayObserver = observer;
+    });
+
+    await endTurn.click();
+    await page.waitForFunction(() => {
+      const stage = document.getElementById('battle-stage');
+      const content = document.getElementById('battle-stage-content');
+      return Boolean(stage && !stage.hidden && content?.querySelector('.fx-creature') &&
+        window.__curioidsReplayAnimationEvidence?.length);
+    }, null, { timeout: 12000 });
+
+    const evidence = await page.evaluate(() => {
+      window.__curioidsReplayObserver?.disconnect();
+      return {
+        forcedWidthReads: window.__curioidsReplayWidthReads || 0,
+        animationCount: window.__curioidsReplayAnimationEvidence?.length || 0,
+        animationNames: [...new Set((window.__curioidsReplayAnimationEvidence || []).map(item => item.name).filter(Boolean))],
+        step: document.getElementById('battle-stage-step')?.textContent || '',
+        replayVisible: document.getElementById('battle-stage')?.hidden === false,
+      };
+    });
+    assert.equal(evidence.forcedWidthReads, 0,
+      'Curioids battle replay forced a synchronous offsetWidth layout read.');
+    assert.ok(evidence.animationCount > 0,
+      'Curioids battle replay inserted its cards but did not start a CSS animation.');
+    assert.equal(evidence.replayVisible, true,
+      'Curioids battle replay did not become visible.');
+    await page.locator('#btn-skip-battle').click();
+    await page.waitForFunction(
+      () => document.getElementById('battle-stage')?.hidden === true,
+      null,
+      { timeout: 6000 },
+    );
+    await page.waitForFunction(
+      () => document.getElementById('btn-end-turn')?.disabled === false,
+      null,
+      { timeout: 6000 },
+    );
+    await assertPageClean(item, 'Curioids after battle replay and skip cleanup');
+    report.specialized.curioidsBattleReplay = evidence;
+    return evidence;
+  } finally { await closePage(item); }
+}
+
 const primaryPage = await openPage('', 'CURIOID homepage');
 try {
   const release = await primaryPage.page.evaluate(async () => {
@@ -880,6 +981,7 @@ await check('schema/Sandbox workspace import', () => testImportsOnRoute('apps/do
 await check('schema/KINETA DNA JSON export', () => testDownloadOnRoute('apps/kineta-hyperion/', 'KINETA HYPERION', /Export DNA/i));
 await check('audio/EchoNoise Play-Stop source and timer cleanup', () => testAudioRoute('apps/echonoise/', 'EchoNoise', /PLAY/i, /STOP/i));
 await check('audio/D4RK L00PER Play-Stop source and timer cleanup', () => testAudioRoute('apps/dark-looper/', 'D4RK L00PER', /PLAY LOOP/i, /STOP LOOP/i, '#loopToggle', '[data-pattern-preset="boom-bap"]'));
+await check('animation+performance/Curioids battle replay CSS animation and zero forced layout', testCurioidsBattleReplay);
 
 for (const item of [
   ['apps/texture-press/', 'Image Lab'],
@@ -909,6 +1011,7 @@ const summary = [
   '- Timer/audio: **' + report.timersAudio.timerControlsTested + '** timer controls; **' + report.timersAudio.audioAppsTested + '** audio apps; **' + report.timersAudio.audioPlayStopCycles + '** Play/Stop cycles.',
   '- JSON/CSV: **' + report.schemas.jsonExportsParsed + '** JSON exports parsed; **' + report.schemas.csvInputsTested + '** CSV payloads; **' + report.schemas.malformedJsonTested + '** malformed JSON boundaries; **' + report.schemas.malformedCsvTested + '** malformed CSV boundaries.',
   '- Print/filter: **' + report.print.printMediaPages + '** print-media pages, **' + report.print.printCalls + '** print-hook calls; **' + report.filters.searchInputsTested + '** search inputs and **' + report.filters.selectFiltersTested + '** select filters exercised.',
+  '- Specialized Curioids replay: **' + (report.specialized.curioidsBattleReplay ? 'passed' : 'not run') + '**; forced width reads **' + (report.specialized.curioidsBattleReplay?.forcedWidthReads ?? 'n/a') + '**; CSS animations observed **' + (report.specialized.curioidsBattleReplay?.animationCount ?? 'n/a') + '**.',
   '- Old-domain requests: **' + report.oldDomainRequests.length + '**.',
   '- Test result: **' + report.counts.passed + ' passed / ' + report.counts.failed + ' failed / ' + report.counts.skipped + ' coverage skips**.',
 ];
