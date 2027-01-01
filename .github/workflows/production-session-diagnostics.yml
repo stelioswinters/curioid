@@ -92,9 +92,33 @@ jobs:
           expected_commit=""
           if [[ "${GITHUB_EVENT_NAME:-}" == "push" ]]; then
             changed_paths="$(git diff --name-only HEAD^ HEAD)"
-            if grep -Fxq -- 'CURIOID.zip' <<<"$changed_paths" || grep -Fxq -- '.github/release-version.txt' <<<"$changed_paths"; then
-              expected_commit="$GITHUB_SHA"
-            fi
+            while IFS= read -r build_input; do
+              [[ -n "$build_input" ]] || continue
+              if grep -Fxq -- "$build_input" <<<"$changed_paths"; then
+                expected_commit="$GITHUB_SHA"
+                break
+              fi
+            done <<'PAGES_BUILD_INPUTS'
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+PAGES_BUILD_INPUTS
           fi
           export CURIOID_EXPECTED_COMMIT="$expected_commit"
           echo "Production audit exact-commit gate: ${CURIOID_EXPECTED_COMMIT:-none (audit current live release)}"
