@@ -764,28 +764,28 @@ if (!doors98Html.includes(doors98ContrastFix)) throw new Error('Doors98 taskbar 
   }
   let sharedCss = fs.readFileSync(sharedCssPath, 'utf8');
   const marker = 'CURIOID_SANDBOX_STATUS_CONTRAST_V1';
-  const rule = '/* ' + marker + ' */\\n.sandbox-status{color:#40584a!important}\\n';
+  const rule = '/* ' + marker + ' */\n.sandbox-status{color:#40584a!important}\n';
   if (!sharedCss.includes(marker)) {
-    sharedCss += (sharedCss.endsWith('\\n') ? '' : '\\n') + rule;
+    sharedCss += (sharedCss.endsWith('\n') ? '' : '\n') + rule;
     fs.writeFileSync(sharedCssPath, sharedCss, 'utf8');
   }
   const bytes = fs.readFileSync(sharedCssPath);
-  const htmlFiles = walk(dist).filter(file => /\\.html?$/i.test(file));
+  const htmlFiles = walk(dist).filter(file => /\.html?$/i.test(file));
   let linkedPages = 0;
   let sriPinsRefreshed = 0;
   const refreshed = new Map();
   for (const file of htmlFiles) {
     const before = fs.readFileSync(file, 'utf8');
-    const after = before.replace(/<link\\b[^>]*>/gi, tag => {
-      const href = tag.match(/\\bhref\\s*=\\s*([\"'])(.*?)\\1/i)?.[2];
+    const after = before.replace(/<link\b[^>]*>/gi, tag => {
+      const href = tag.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
       if (!href) return tag;
       let pathname;
       try { pathname = new URL(href, 'https://curioid.invalid/').pathname; } catch { return tag; }
       if (!pathname.endsWith('/curioid-accessibility-overrides.css')) return tag;
       linkedPages += 1;
-      const integrity = tag.match(/\\bintegrity\\s*=\\s*([\"'])(.*?)\\1/i);
+      const integrity = tag.match(/\bintegrity\s*=\s*(["'])(.*?)\1/i);
       if (!integrity) return tag;
-      const nextTokens = integrity[2].trim().split(/\\s+/).map(token => {
+      const nextTokens = integrity[2].trim().split(/\s+/).map(token => {
         const match = token.match(/^(sha256|sha384|sha512)-/);
         if (!match) return token;
         const algorithm = match[1];
