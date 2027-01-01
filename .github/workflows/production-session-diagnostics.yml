@@ -8,6 +8,7 @@ on:
       - '.github/scripts/production-session-audit.mjs'
       - '.github/scripts/live-app-entry-audit.mjs'
       - '.github/scripts/live-multi-tier-debug-audit.mjs'
+      - '.github/scripts/live-production-resilience-matrix.mjs'
       - '.github/scripts/enhance-health-check.mjs'
       - '.github/scripts/verify-live-pages-deployment.mjs'
       - '.github/release-version.txt'
