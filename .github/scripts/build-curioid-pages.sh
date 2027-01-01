@@ -269,6 +269,8 @@ run_logged "Validate and capture exact primary custom-domain policy" node ../../
 # on every nested route before the alias can deploy.
 node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite final Pages HTML to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
+node --check "$ROOT/.github/scripts/fix-duo-legacy-route.mjs"
+run_logged "Repair DUO companion links and preserve its canonical launch route" node "$ROOT/.github/scripts/fix-duo-legacy-route.mjs" dist
 node --check ../../.github/scripts/publish-primary-edge-policy.mjs
 run_logged "Publish immutable primary custom-domain policy beside the Pages alias" node ../../.github/scripts/publish-primary-edge-policy.mjs publish dist "$ROOT/.curioid-primary-policy"
 node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
