@@ -127,10 +127,37 @@ jobs:
           # Pages deployment that Cloudflare intentionally skips with path_config.
           if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
             changed_paths="$(git diff --name-only "${EXPECTED_COMMIT}^" "${EXPECTED_COMMIT}")"
-            if ! grep -Fxq -- 'CURIOID.zip' <<<"$changed_paths" &&
-               ! grep -Fxq -- '.github/release-version.txt' <<<"$changed_paths"; then
+            pages_build_changed=false
+            while IFS= read -r build_input; do
+              [[ -n "$build_input" ]] || continue
+              if grep -Fxq -- "$build_input" <<<"$changed_paths"; then
+                pages_build_changed=true
+                break
+              fi
+            done <<'PAGES_BUILD_INPUTS'
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+${p}
+PAGES_BUILD_INPUTS
+            if [[ "$pages_build_changed" != "true" ]]; then
               echo "publish=false" >> "$GITHUB_OUTPUT"
-              echo "::notice::Source-only diagnostics/build-tool commit: artifact QA remains enabled, production publish verification is correctly skipped."
+              echo "::notice::Audit/tool-only commit: artifact QA remains enabled; Cloudflare Pages is not expected to publish changed content."
               exit 0
             fi
           fi
