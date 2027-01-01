@@ -1,4 +1,4 @@
-name: CURIOID Pages Build, QA and Production Deploy
+name: CURIOID Pages Build, QA and Production Verification
 
 on:
   push:
@@ -8,14 +8,12 @@ on:
       - '.github/release-version.txt'
       - '.github/scripts/**'
       - '.github/fast-patch/**'
-      - '.github/workflows/pages-direct-release.yml'
   pull_request:
     branches: [main]
     paths:
       - 'CURIOID.zip'
       - '.github/scripts/**'
       - '.github/fast-patch/**'
-      - '.github/workflows/pages-direct-release.yml'
   workflow_dispatch:
 
 permissions:
@@ -84,7 +82,8 @@ jobs:
             echo "- Source commit: $GITHUB_SHA"
             echo "- Output: website/v2/dist"
             echo "- Full Astro build and local browser acceptance completed."
-            echo "- The exact verified artifact is published to Cloudflare Pages production after the deployment gate; there is no second build."
+            echo "- Cloudflare Pages Git integration publishes the same main commit through the configured production build." 
+            echo "- This independent QA artifact is checked against the exact release marker served by the live production hostname."
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy-production:
@@ -94,7 +93,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     concurrency:
-      group: curioid-pages-production-publish
+      group: curioid-pages-production-verify
       cancel-in-progress: false
     steps:
       - name: Check out source
@@ -172,30 +171,13 @@ jobs:
           NODE
           node --check website/v2/dist/_worker.js
 
-      - name: Set up Node for Wrangler
+      - name: Confirm Cloudflare Pages Git integration is the production publisher
         if: steps.preflight.outputs.publish == 'true'
-        uses: actions/setup-node@v7
-        with:
-          node-version: 26.13.0
-
-      - name: Publish exact artifact to Cloudflare Pages production
-        if: steps.preflight.outputs.publish == 'true'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
           set -Eeuo pipefail
-          if [[ -z "${CLOUDFLARE_API_TOKEN:-}" || -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
-            echo "::error::Cloudflare Pages deployment credentials are not configured in GitHub repository secrets."
-            exit 1
-          fi
-          npx --yes wrangler@latest pages deploy website/v2/dist \
-            --project-name=curioid \
-            --branch=main \
-            --commit-hash="$GITHUB_SHA" \
-            --commit-message="Verified CURIOID production artifact" \
-            --commit-dirty=false
+          echo "Cloudflare Pages production publishing is enabled for main; previews remain disabled."
+          echo "Waiting for the exact verified commit to appear at the canonical Pages hostname."
 
       - name: Wait for the exact release marker on the production URL
         if: steps.preflight.outputs.publish == 'true'
@@ -209,7 +191,7 @@ jobs:
           const origin = 'https://curioid.pages.dev/';
           const paths = ['curioid-release.json', '.well-known/curioid-release.json'];
           let last = [];
-          for (let attempt = 0; attempt < 60; attempt += 1) {
+          for (let attempt = 0; attempt < 420; attempt += 1) {
             last = await Promise.all(paths.map(async path => {
               try {
                 const url = new URL(path + '?release=' + encodeURIComponent(expected), origin);
@@ -230,7 +212,7 @@ jobs:
             }
             await new Promise(resolve => setTimeout(resolve, 2000));
           }
-          throw new Error('Production did not publish the exact commit ' + expected + ': ' + JSON.stringify(last));
+          throw new Error('Cloudflare Pages did not publish the exact commit ' + expected + ' within the verification window: ' + JSON.stringify(last));
           NODE
 
       - name: Verify live response headers and all app routes
@@ -243,7 +225,7 @@ jobs:
         run: |
           {
             echo "## CURIOID production deployment"
-            echo "- Published the exact verified artifact for $GITHUB_SHA."
-            echo "- Confirmed both production release markers."
+            echo "- Cloudflare Pages Git integration published the production build for $GITHUB_SHA."
+            echo "- Confirmed both production release markers for that exact commit."
             echo "- Verified required security headers, strict CSP, app routes and thumbnails on the live Pages origin."
           } >> "$GITHUB_STEP_SUMMARY"

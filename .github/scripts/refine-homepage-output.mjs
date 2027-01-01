@@ -161,6 +161,18 @@ if (homepage.includes(oldWorkspaceDescription)) {
 
 
 // Move card descriptions out of screenshot overlays and below the app title.
+// Internal featured app cards follow the same-tab navigation contract as catalogue app links.
+let featuredCardsSameTab = 0;
+homepage = homepage.replace(/<a\\b[^>]*class=["'][^"']*\\bfeatured-card\\b[^"']*["'][^>]*>/gi, (openingTag) => {
+  const sameTabTag = openingTag.replace(/\\s+target=(["'])_blank\\1/i, '');
+  if (sameTabTag !== openingTag) featuredCardsSameTab += 1;
+  return sameTabTag;
+});
+assert.equal(featuredCardsSameTab, 18, 'Expected all 18 featured app cards to use same-tab navigation.');
+const finalFeaturedCardTags = homepage.match(/<a\\b[^>]*class=["'][^"']*\\bfeatured-card\\b[^"']*["'][^>]*>/gi) || [];
+assert.equal(finalFeaturedCardTags.length, 18, 'The homepage must retain all 18 featured app cards.');
+assert.ok(finalFeaturedCardTags.every(tag => !/\\btarget\\s*=\\s*["']_blank["']/i.test(tag)), 'A featured app card still opens in a new tab.');
+
 let featuredCardsUpdated = 0;
 homepage = homepage.replace(/<a class="featured-card\b[^>]*>[\s\S]*?<\/a>/g, (card) => {
   const description = card.match(/<span class="featured-art-description">([\s\S]*?)<\/span>/);
