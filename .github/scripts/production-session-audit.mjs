@@ -1114,7 +1114,7 @@ async function measureRoute(route, viewport, label) {
 
 let lastInteractionStimulusEvidence = null;
 
-async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = false) {
+async function runHealthCheck(targetBaseUrl = baseUrl) {
   const context = await browser.newContext({
     ...browserRequestProfile,
     viewport: { width: 1365, height: 900 },
@@ -1193,72 +1193,39 @@ async function runHealthCheck(targetBaseUrl = baseUrl, allowMirrorFallback = fal
   if (!response?.ok()) {
     const responseEvidence = await captureResponseDiagnostics(response);
     if (responseEvidence.status === 403 && responseEvidence.headers?.['cf-mitigated'] === 'challenge') {
-      const challenge = diagnostics.cloudflareChallenges.find(item => item.page === 'health-check' && item.url === responseEvidence.url);
+      const challenge = diagnostics.cloudflareChallenges.find(item =>
+        item.page === 'health-check' && item.url === responseEvidence.url
+      );
       if (challenge) Object.assign(challenge, { phase: 'health-check-navigation', response: responseEvidence });
-      if (allowMirrorFallback && targetBaseUrl.origin === baseUrl.origin) {
-        const mirrorMarkerUrl = 'https://curioid.pages.dev/curioid-primary-release.json';
-        const mirrorBaseUrl = new URL('/curioid/', 'https://curioid.pages.dev/');
-        let mirrorRecord = null;
-        let mirrorStatus = null;
-        try {
-          const mirrorMarker = curlGetText(mirrorMarkerUrl, {
-            accept: 'application/json,text/plain,*/*',
-            maxBytes: 65536,
-          });
-          mirrorStatus = mirrorMarker.status;
-          if (mirrorMarker.status === 200) mirrorRecord = JSON.parse(mirrorMarker.body);
-        } catch (error) {
-          diagnostics.cloudflareChallenges.push({
-            page: 'health-check', phase: 'mirror-marker-probe',
-            error: cleanError(error.message || error), mirrorMarkerUrl,
-          });
-        }
-        const mirrorMatches = mirrorStatus === 200 &&
-          mirrorRecord?.commit === release.record.commit &&
-          mirrorRecord?.edgePolicyFingerprint === release.record.edgePolicyFingerprint &&
-          mirrorRecord?.branch === 'main' && mirrorRecord?.environment === 'production';
-        if (mirrorMatches) {
-          await context.close();
-          const mirrorHealth = await runHealthCheck(mirrorBaseUrl, false);
-          mirrorHealth.customDomainChallenge = responseEvidence;
-          mirrorHealth.browserOrigin = mirrorBaseUrl.origin;
-          mirrorHealth.usedExactReleaseMirror = true;
-          return mirrorHealth;
-        }
-        diagnostics.cloudflareChallenges.push({
-          page: 'health-check', phase: 'mirror-fallback-skipped',
-          mirrorMarkerUrl, mirrorStatus,
-          mirrorCommit: mirrorRecord?.commit || null,
-          expectedCommit: release.record.commit,
-          mirrorFingerprint: mirrorRecord?.edgePolicyFingerprint || null,
-          expectedFingerprint: release.record.edgePolicyFingerprint || null,
-          note: 'The auxiliary Pages mirror is not the canonical release source; the interactive Health Check is skipped rather than blocking a healthy canonical release.',
-        });
-        await context.close();
-        return {
-          state: 'SKIPPED - canonical browser challenge; auxiliary mirror is not the exact release',
-          summary: { total: 0, passed: 0, warnings: 1, failures: 0 },
-          checks: [],
-          warnings: [{
-            label: 'Interactive Health Check skipped',
-            warning: true,
-            detail: 'The canonical browser navigation returned a Cloudflare bot challenge and the auxiliary Pages mirror did not match the canonical commit and fingerprint. The mirror was not used as a canonical release gate.',
-          }],
-          failures: [],
-          performanceEvidence: [],
-          routeSummary: null,
-          browserCapabilities: [],
-          timestamp: new Date().toISOString(),
-          reportVisible: false,
-          moduleHttpStatus: null,
-          browserOrigin: targetBaseUrl.origin,
-          usedExactReleaseMirror: false,
-          skipped: true,
-        };
-      }
+      else diagnostics.cloudflareChallenges.push({
+        page: 'health-check',
+        phase: 'health-check-navigation',
+        response: responseEvidence,
+        note: 'The canonical Pages origin returned a managed challenge; no alternate hostname or nested copy was contacted.'
+      });
+      await context.close();
+      return {
+        state: 'SKIPPED - canonical Pages origin returned a managed Cloudflare challenge',
+        summary: { total: 0, passed: 0, warnings: 1, failures: 0 },
+        checks: [],
+        warnings: [{
+          label: 'Interactive Health Check skipped',
+          warning: true,
+          detail: 'The canonical Pages origin returned a managed Cloudflare challenge. No fallback host or nested copy was contacted.'
+        }],
+        failures: [],
+        performanceEvidence: [],
+        routeSummary: null,
+        browserCapabilities: [],
+        timestamp: new Date().toISOString(),
+        reportVisible: false,
+        moduleHttpStatus: null,
+        browserOrigin: targetBaseUrl.origin,
+        skipped: true
+      };
     }
     await context.close();
-    throw new Error('Production homepage navigation failed: ' + JSON.stringify(responseEvidence));
+    throw new Error('Canonical production homepage navigation failed: ' + JSON.stringify(responseEvidence));
   }
   const interactionStimulus = {
     attempted: [],

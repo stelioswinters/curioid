@@ -5,9 +5,11 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
-let baseUrl = (process.argv[2] || 'https://stelioswinters.com/curioid/').replace(/\/?$/, '/');
-const mirrorBaseUrl = 'https://curioid.pages.dev/curioid/';
-let mirrorReleaseAligned = false;
+const baseUrl = (process.argv[2] || 'https://curioid.pages.dev/').replace(/\/?$/, '/');
+const canonicalBase = new URL(baseUrl);
+if (canonicalBase.origin !== 'https://curioid.pages.dev' || canonicalBase.pathname !== '/') {
+  throw new Error('Live app-entry audit permits only https://curioid.pages.dev/ at the hostname root.');
+}
 
 const out = path.resolve(process.env.AUDIT_OUTPUT_DIR || 'qa-live-app-entry');
 const screenshotDir = path.join(out, 'screenshots');
@@ -132,7 +134,7 @@ async function inspect(page) {
         try{
           const url=new URL(source,location.href);
           if(/\/cdn-cgi\//i.test(url.pathname)){edgeScript=true;return;}
-          if(url.origin===location.origin&&url.pathname.startsWith('/curioid/'))appScript=true;
+          if(url.origin===location.origin)appScript=true;
           else if(url.origin!==location.origin)externalScript=true;
         }catch(_){}
       });
@@ -375,7 +377,7 @@ async function interactInLaunchedApp(page) {
     error:actions.length?'':'Fewer than three safe actions were available in the selected app surface.'};
 }
 function safeInteractionEvidence(value){
-  const options=[value,value&&value.popupInteraction,value&&value.popupInteraction&&value.popupInteraction.interaction,value&&value.mirrorFallback&&value.mirrorFallback.interaction].filter(Boolean);
+  const options=[value,value&&value.popupInteraction,value&&value.popupInteraction&&value.popupInteraction.interaction].filter(Boolean);
   const found=options.find(function(x){return Array.isArray(x.actions);});
   if(!found)return {actionCount:0,targetActionCount:3,coverageMet:false,actions:[],targetFrameUrl:'',targetFrameType:'unknown'};
   return {actionCount:Number(found.actionCount||found.actions.length||0),targetActionCount:Number(found.targetActionCount||3),
@@ -435,101 +437,32 @@ async function interact(page, popupScreenshotPath, context) {
       let appErrors = popupErrors;
       let appConsoleErrors = popupConsoleErrors;
       let appResourceFailures = popupFailures;
-      let mirrorFallback = null;
-
-      if (challengeInfo.detected && !challengeInfo.resolved && mirrorReleaseAligned) {
-        const originalUrl = new URL(popup.url());
-        const mirrorUrl = new URL(originalUrl.pathname + originalUrl.search + originalUrl.hash, mirrorBaseUrl).href;
-        const mirrorPage = await context.newPage();
-        const mirrorErrors = [], mirrorFailures = [], mirrorConsoleErrors = [];
-        mirrorPage.on('pageerror', function(error){mirrorErrors.push(msg(error));});
-        mirrorPage.on('console', function(message){
-          if(message.type()==='error') mirrorConsoleErrors.push(message.text().slice(0,2500));
-        });
-        mirrorPage.on('response', function(response){
-          if(response.status()<400)return;
-          try {
-            const requested=new URL(response.url()), mirror=new URL(mirrorBaseUrl);
-            if(requested.origin===mirror.origin && requested.pathname.startsWith(mirror.pathname)) {
-              const headers=response.headers();
-              mirrorFailures.push({
-                status:response.status(),url:response.url(),cfRay:headers['cf-ray']||null,
-                cfMitigated:headers['cf-mitigated']||null,contentType:headers['content-type']||null
-              });
-            }
-          } catch {}
-        });
-        mirrorPage.on('requestfailed',function(request){
-          try {
-            const requested=new URL(request.url()), mirror=new URL(mirrorBaseUrl);
-            if(requested.origin===mirror.origin && requested.pathname.startsWith(mirror.pathname)) {
-              mirrorFailures.push({status:0,url:request.url(),error:request.failure()?.errorText||'request failed'});
-            }
-          } catch {}
-        });
-        let mirrorResponse = null;
-        try {
-          mirrorResponse = await mirrorPage.goto(mirrorUrl,{waitUntil:'domcontentloaded',timeout:30000});
-        } catch (error) {
-          mirrorFallback = {url:mirrorUrl,status:null,error:msg(error)};
-        }
-        if (mirrorResponse) {
-          await mirrorPage.waitForLoadState('load',{timeout:12000}).catch(function(){});
-          await mirrorPage.waitForTimeout(700);
-          const mirrorState = await inspect(mirrorPage);
-          const mirrorChallenge = isCloudflareChallenge(mirrorState);
-          const mirrorInteraction = mirrorResponse.ok() && !mirrorChallenge
-            ? await interactInLaunchedApp(mirrorPage).catch(function(error){return {method:'error',ok:false,error:msg(error)};})
-            : {method:'none',ok:false,error:mirrorChallenge?'The Pages-origin mirror also presented a Cloudflare challenge.':'Pages-origin mirror returned HTTP '+mirrorResponse.status()};
-          mirrorFallback = {
-            url:mirrorUrl,status:mirrorResponse.status(),title:mirrorState.title,bodyChars:mirrorState.bodyChars,
-            interaction:mirrorInteraction,pageErrors:mirrorErrors,consoleErrors:mirrorConsoleErrors,
-            resourceFailures:mirrorFailures,challenge:mirrorChallenge
-          };
-          appState = mirrorState;
-          appInteraction = {
-            method:'open-app-pages-mirror',ok:mirrorInteraction.ok&&mirrorResponse.ok()&&!mirrorChallenge&&
-              mirrorErrors.length===0&&mirrorConsoleErrors.every(function(x){return !/content security policy|violates the following/i.test(x);})&&
-              mirrorFailures.length===0,
-            interaction:mirrorInteraction,
-            customDomainChallenge:{title:challengeInfo.initialTitle,bodyPreview:challengeInfo.initialBodyPreview,
-              waitMs:challengeInfo.waitMs,resourceFailures:popupFailures,consoleErrors:popupConsoleErrors}
-          };
-          appErrors = mirrorErrors;
-          appConsoleErrors = mirrorConsoleErrors;
-          appResourceFailures = mirrorFailures;
-        } else {
-          appInteraction = {method:'open-app-pages-mirror',ok:false,error:'Pages-origin mirror navigation failed.',
-            customDomainChallenge:{title:challengeInfo.initialTitle,bodyPreview:challengeInfo.initialBodyPreview,
-              waitMs:challengeInfo.waitMs,resourceFailures:popupFailures,consoleErrors:popupConsoleErrors},
-            mirror:mirrorFallback};
-        }
-        await popup.close().catch(function(){});
-      } else if (challengeInfo.detected && !challengeInfo.resolved) {
-        appInteraction = {method:'cloudflare-challenge',ok:false,
-          error:'Cloudflare verification did not finish in 15 seconds and the exact-release Pages mirror was unavailable.'};
+      if (challengeInfo.detected && !challengeInfo.resolved) {
+        appInteraction = {
+          method: 'cloudflare-challenge',
+          ok: false,
+          error: 'Cloudflare verification did not finish on the canonical Pages origin within 15 seconds.'
+        };
       } else {
-        // Use the post-verification document when a challenge resolves; the
-        // initial challenge page must never be reported as the launched app.
         appState = await inspect(popup);
-        appInteraction = await interactInLaunchedApp(popup).catch(function(error){return {method:'error',ok:false,error:msg(error)};});
+        appInteraction = await interactInLaunchedApp(popup).catch(function(error) {
+          return { method: 'error', ok: false, error: msg(error) };
+        });
       }
 
       if (popupScreenshotPath) {
-        const screenshotPage = mirrorFallback && mirrorFallback.status === 200 ? context.pages()[context.pages().length-1] : popup;
-        await screenshotPage.screenshot({path:popupScreenshotPath,fullPage:false,animations:'disabled'}).catch(function(){});
+        await popup.screenshot({path:popupScreenshotPath,fullPage:false,animations:'disabled'}).catch(function(){});
       }
       return {
-        method:appInteraction.method==='open-app-pages-mirror'?'open-app-pages-mirror':'open-app',
+        method:'open-app',
         label:chosenLabel.slice(0,90),href:href,popupTitle:appState.title,popupBodyChars:appState.bodyChars,
         popupControls:appState.controls,popupInteraction:appInteraction,popupErrors:appErrors,
         popupConsoleErrors:appConsoleErrors,popupResourceFailures:appResourceFailures,
-        customDomainChallenge:challengeInfo.detected?{
+        edgeChallenge:challengeInfo.detected?{
           resolved:challengeInfo.resolved,waitMs:challengeInfo.waitMs,
           title:challengeInfo.initialTitle,bodyPreview:challengeInfo.initialBodyPreview,
           resourceFailures:popupFailures,consoleErrors:popupConsoleErrors
         }:null,
-        mirrorFallback:mirrorFallback,
         ok:(appState.bodyChars>=18||appState.canvases>0||appState.frames>0)&&appInteraction.ok&&
           appErrors.length===0&&appConsoleErrors.every(function(x){return !/content security policy|violates the following/i.test(x);})&&
           appResourceFailures.length===0
@@ -546,94 +479,32 @@ let browser;
 let thumbnailDelivery = { expected:0, verified:0, failed:0, inconclusive:0, failures:[], inconclusiveItems:[] };
 let catalogueCount = 0, additionalRouteCount = 0, totalRoutes = 0;
 try {
-  let manifest = null;
-  const candidates = [baseUrl];
-  if (new URL(baseUrl).hostname === 'stelioswinters.com') candidates.push('https://stelioswinters.github.io/curioid/');
-  const probeResults = [];
+  const manifestUrl = new URL('app-thumbnails/manifest.json', baseUrl);
   const browserUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-  for (const candidate of candidates) {
-    const manifestUrl = new URL('app-thumbnails/manifest.json', candidate);
-    const loopbackHttp = manifestUrl.protocol === 'http:' &&
-      (manifestUrl.hostname === 'localhost' || manifestUrl.hostname === '127.0.0.1' || manifestUrl.hostname === '[::1]' || manifestUrl.hostname === '::1');
-    if (manifestUrl.protocol !== 'https:' && !loopbackHttp) {
-      probeResults.push(candidate + ' -> rejected non-HTTPS public origin');
-      continue;
-    }
-    const allowedProtocol = loopbackHttp ? '=http' : '=https';
-    try {
-      // Use the same HTTPS/curl request profile as the production deployment
-      // smoke test. Cloudflare bot filtering may challenge Node/Undici fetch
-      // while allowing this ordinary browser-compatible request. Never bypass
-      // the challenge or relax edge protections.
-      const output = execFileSync('curl', [
-        '--location', '--silent', '--show-error',
-        '--connect-timeout', '10', '--max-time', '20',
-        '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
-        '--max-filesize', '1048576',
-        '--proto', allowedProtocol, '--proto-redir', allowedProtocol,
-        '--user-agent', browserUserAgent,
-        '--header', 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-        '--header', 'Accept-Language: en-US,en;q=0.9',
-        '--header', 'Cache-Control: no-cache',
-        '--header', 'Upgrade-Insecure-Requests: 1',
-        '--write-out', '\\n__CURIOID_HTTP__%{http_code}\\t%{url_effective}',
-        manifestUrl.href
-      ], { encoding: 'utf8', timeout: 35000, maxBuffer: 2 * 1024 * 1024 });
-      const marker = output.match(/\n__CURIOID_HTTP__(\d{3})\t([^\r\n]+)$/);
-      if (!marker) throw new Error('curl did not return an HTTP status and final URL marker.');
-      const status = Number(marker[1]);
-      const effectiveUrl = new URL(marker[2]);
-      if (effectiveUrl.origin !== manifestUrl.origin) {
-        throw new Error('Manifest request redirected outside its selected origin.');
-      }
-      probeResults.push(candidate + ' -> HTTP ' + status);
-      if (status === 200) {
-        const body = output.slice(0, marker.index);
-        manifest = JSON.parse(body);
-        baseUrl = candidate.replace(/\/?$/, '/');
-        break;
-      }
-    } catch (error) {
-      probeResults.push(candidate + ' -> request error: ' + msg(error));
-    }
+  const output = execFileSync('curl', [
+    '--location', '--silent', '--show-error',
+    '--connect-timeout', '10', '--max-time', '20',
+    '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
+    '--max-filesize', '1048576',
+    '--proto', '=https', '--proto-redir', '=https',
+    '--user-agent', browserUserAgent,
+    '--header', 'Accept: application/json,*/*',
+    '--header', 'Accept-Language: en-US,en;q=0.9',
+    '--header', 'Cache-Control: no-cache',
+    '--header', 'Upgrade-Insecure-Requests: 1',
+    '--write-out', '\\n__CURIOID_HTTP__%{http_code}\\t%{url_effective}',
+    manifestUrl.href
+  ], { encoding: 'utf8', timeout: 35000, maxBuffer: 2 * 1024 * 1024 });
+  const marker = output.match(/\n__CURIOID_HTTP__(\d{3})\t([^\r\n]+)$/);
+  if (!marker) throw new Error('Canonical Pages manifest request returned no HTTP status marker.');
+  const effectiveUrl = new URL(marker[2]);
+  if (effectiveUrl.origin !== canonicalBase.origin || effectiveUrl.pathname !== manifestUrl.pathname) {
+    throw new Error('Canonical Pages manifest redirected outside the root-origin manifest URL: ' + effectiveUrl.href);
   }
-  if (!manifest) throw new Error('Could not access a public app manifest: ' + probeResults.join('; '));
-  if (new URL(baseUrl).hostname === 'stelioswinters.com') {
-    try {
-      const curlArgs = [
-        '--fail', '--location', '--silent', '--show-error',
-        '--connect-timeout', '8', '--max-time', '20',
-        '--user-agent', browserUserAgent,
-        '--header', 'Cache-Control: no-cache',
-      ];
-      const liveMarkerText = execFileSync('curl', curlArgs.concat([baseUrl + 'curioid-release.json']),
-        { encoding:'utf8', timeout:25000, maxBuffer:1024*1024 });
-      const mirrorMarkerText = execFileSync('curl', curlArgs.concat(['https://curioid.pages.dev/curioid-primary-release.json']),
-        { encoding:'utf8', timeout:25000, maxBuffer:1024*1024 });
-      const liveRecord = JSON.parse(liveMarkerText);
-      const mirrorRecord = JSON.parse(mirrorMarkerText);
-      const liveCommit = liveRecord.commit;
-      const mirrorCommit = mirrorRecord.commit;
-      const liveFingerprint = liveRecord.edgePolicyFingerprint;
-      const mirrorFingerprint = mirrorRecord.edgePolicyFingerprint;
-      mirrorReleaseAligned = liveRecord.site === 'CURIOID' &&
-        mirrorRecord.site === 'CURIOID' &&
-        liveRecord.branch === 'main' && mirrorRecord.branch === 'main' &&
-        liveRecord.environment === 'production' && mirrorRecord.environment === 'production' &&
-        typeof liveCommit === 'string' && /^[a-f0-9]{40,64}$/i.test(liveCommit) &&
-        liveCommit.toLowerCase() === String(mirrorCommit || '').toLowerCase() &&
-        typeof liveFingerprint === 'string' && /^[a-f0-9]{64}$/i.test(liveFingerprint) &&
-        liveFingerprint.toLowerCase() === String(mirrorFingerprint || '').toLowerCase() &&
-        typeof liveRecord.version === 'string' && liveRecord.version === mirrorRecord.version;
-      console.log('Pages-origin app-test mirror release alignment: ' +
-        (mirrorReleaseAligned ? 'PASS' : 'MISMATCH') +
-        ' (commit=' + String(liveCommit || 'missing').slice(0, 12) +
-        ', primary-fingerprint=' + String(liveFingerprint || 'missing').slice(0, 12) + ')');
-    } catch (error) {
-      mirrorReleaseAligned = false;
-      console.warn('Pages-origin app-test mirror disabled: release marker comparison failed: ' + msg(error));
-    }
+  if (Number(marker[1]) !== 200) {
+    throw new Error('Canonical Pages app manifest returned HTTP ' + marker[1] + '.');
   }
+  const manifest = JSON.parse(output.slice(0, marker.index));
   if (!Array.isArray(manifest) || manifest.length === 0) throw new Error('Expected a non-empty app manifest; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));
   catalogueCount = manifest.length;
   if (new Set(manifest.map(function (a) { return a.id; })).size !== manifest.length) throw new Error('Duplicate app IDs in live manifest');
@@ -723,7 +594,7 @@ try {
     thumbnailDelivery.inconclusive + ' inconclusive. Browser service workers are not involved.');
   browser = await chromium.launch({ headless: true });
   const chromiumVersion = String(browser.version() || '131.0.0.0').match(/\\d+(?:\\.\\d+){1,3}/)?.[0] || '131.0.0.0';
-  // Mirror the normal browser request profile accepted by the public edge.
+  // Use the browser-compatible request profile accepted by the public edge.
   // This is a standards-compliant UA/locale configuration, not a challenge
   // bypass; Cloudflare protections remain enabled and 403s remain test failures.
   const browserRequestProfile = {
@@ -1268,7 +1139,7 @@ try {
       }
       const missingFrameCapture = item.cspEvidence.filter(function (frame) {
         return frame.missingCapture && frame.url &&
-          [new URL(baseUrl).origin,new URL(mirrorBaseUrl).origin].includes(new URL(frame.url).origin);
+          [canonicalBase.origin].includes(new URL(frame.url).origin);
       });
       if (missingFrameCapture.length) {
         throw new Error('Same-origin app frame(s) are missing CSP instrumentation: ' +
@@ -1575,7 +1446,7 @@ const firstPartyLoafApps = results.map(function (item) {
         if (!rawSource) return false;
         try {
           const parsed = new URL(rawSource, auditOrigin);
-          return parsed.origin === auditOrigin.origin && parsed.pathname.startsWith('/curioid/');
+          return parsed.origin === auditOrigin.origin;
         } catch { return false; }
       });
       if (!scripts.length) return null;

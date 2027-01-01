@@ -40,7 +40,7 @@ jobs:
           set -Eeuo pipefail
           PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/curioid-browser/package.json" \
             AUDIT_OUTPUT_DIR=qa-live-app-entry \
-            node .github/scripts/live-app-entry-audit.mjs https://stelioswinters.com/curioid/
+            node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/
 
       - name: Upload per-app failure screenshots and complete report
         if: always()

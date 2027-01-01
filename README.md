@@ -1,11 +1,9 @@
 # CURIOID
 
-- Primary live site: https://stelioswinters.com/curioid/
-- Cloudflare Pages alias: https://curioid.pages.dev/
-- GitHub source: https://github.com/stelioswinters/curioid
-- Primary custom-domain publisher: GitHub Actions workflow `Deploy CURIOID`
-- Cloudflare Pages publisher: Cloudflare Pages project `curioid`, production branch `main`
-- App routes: `/apps/<app-id>/`
-- Workbench: `/workbench/`
+- **Only live website:** https://curioid.pages.dev/
+- **Source repository:** https://github.com/stelioswinters/curioid
+- **Production platform:** Cloudflare Pages project `curioid`, branch `main`
+- **App routes:** `/apps/<app-id>/`
+- **Workbench:** `/workbench/`
 
-The two live URLs are separate publishing targets. The custom-domain site uses the `/curioid/` path and the `curioid-edge-security` Worker. The Pages alias uses hostname-root routes and the generated Pages middleware.
+CURIOID has one public production origin: `https://curioid.pages.dev/`. The hostname root is the only supported website entry point. Pages publishes directly from `main`; no secondary custom-domain publisher, custom-domain Worker route, or preview deployment is part of production.
