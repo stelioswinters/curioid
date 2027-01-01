@@ -54,7 +54,6 @@ if (violations.length) {
 }
 
 const homepage = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-assert.ok(
 const canonicalLink = (homepage.match(/<link[^>]*>/gi) || []).find(tag =>
   tag.includes('rel="canonical"') && tag.includes('href="' + canonicalOrigin + '/'),
 );
