@@ -267,7 +267,7 @@ if (!patchedPanelSource.includes(healthLoadFallbackMarker)) {
 }
 // The homepage contains 58 visible cards, while the canonical manifest also includes
 // query-addressed experiences such as Sandbox. Keep the Control Panel count manifest-driven.
-const catalogueCountMarker = 'CURIOID_CONTROL_PANEL_MANIFEST_COUNT_V1';
+const catalogueCountMarker = 'CURIOID_CONTROL_PANEL_BUILD_CATALOGUE_COUNT_V2';
 if (!patchedPanelSource.includes(catalogueCountMarker)) {
   const countBefore = [
     "    const appCount = new Set(Array.from(document.querySelectorAll('[data-experience-card]')).map(card => card.dataset.experienceId).filter(Boolean)).size;",
@@ -285,35 +285,34 @@ if (!patchedPanelSource.includes(catalogueCountMarker)) {
     "    const aboutRelease = dialog.querySelector('[data-control-about-release]');",
     "    const aboutOrigin = dialog.querySelector('[data-control-about-origin]');",
     "    const releaseNode = dialog.querySelector('[data-control-release]');",
-    "    const cardCount = new Set(Array.from(document.querySelectorAll('[data-experience-card]')).map(card => card.dataset.experienceId).filter(Boolean)).size;",
+    "    // CURIOID_CONTROL_PANEL_BUILD_CATALOGUE_COUNT_V2: the build stamps the canonical manifest's unique ID count into the page.",
+    "    const manifestCount = Number(appCountNode?.getAttribute('data-catalogue-count') || 0);",
+    "    const countIsValid = Number.isSafeInteger(manifestCount) && manifestCount > 0;",
     "    if (appCountNode) {",
-    "      appCountNode.textContent = String(cardCount || 'Unavailable');",
-    "      appCountNode.dataset.catalogueCountSource = 'homepage-fallback';",
-    "    }",
-    "    // CURIOID_CONTROL_PANEL_MANIFEST_COUNT_V1: the manifest is authoritative, including query-addressed experiences.",
-    "    if (appCountNode && !appCountNode.dataset.catalogueCountRefresh) {",
-    "      appCountNode.dataset.catalogueCountRefresh = 'pending';",
-    "      fetch(new URL('/app-thumbnails/manifest.json', location.origin), { method:'GET', cache:'no-store', credentials:'same-origin', headers:{Accept:'application/json'}, signal:AbortSignal.timeout(8000) })",
-    "        .then(response => { if (!response.ok) throw new Error('Catalogue manifest returned HTTP ' + response.status); return response.json(); })",
-    "        .then(rows => {",
-    "          if (!Array.isArray(rows) || !rows.length) throw new Error('Catalogue manifest is empty or invalid.');",
-    "          const ids = rows.map(row => typeof row?.id === 'string' ? row.id.trim() : '').filter(Boolean);",
-    "          const uniqueIds = new Set(ids);",
-    "          if (uniqueIds.size !== rows.length) throw new Error('Catalogue manifest contains duplicate or invalid experience IDs.');",
-    "          if (appCountNode.isConnected) { appCountNode.textContent = String(uniqueIds.size); appCountNode.dataset.catalogueCountSource = 'manifest'; appCountNode.dataset.catalogueCountRefresh = 'complete'; }",
-    "        })",
-    "        .catch(() => { if (appCountNode.isConnected) { appCountNode.dataset.catalogueCountSource = 'homepage-fallback'; appCountNode.dataset.catalogueCountRefresh = 'unavailable'; } });",
+    "      appCountNode.textContent = countIsValid ? String(manifestCount) : 'Unavailable';",
+    "      appCountNode.dataset.catalogueCountSource = countIsValid ? 'build-manifest' : 'unavailable';",
     "    }",
     "    if (aboutRelease) aboutRelease.textContent = release;",
     "    if (releaseNode) releaseNode.textContent = release;",
-    "    if (aboutOrigin) aboutOrigin.textContent = `\${location.origin} · \${window.isSecureContext ? 'Secure' : 'Not secure'}`;",
+    "    if (aboutOrigin) aboutOrigin.textContent = `${location.origin} · ${window.isSecureContext ? 'Secure' : 'Not secure'}`;",
   ].join(String.fromCharCode(10));
   if (patchedPanelSource.includes(countBefore)) {
     patchedPanelSource = patchedPanelSource.replace(countBefore, countAfter);
-    console.log('Control Panel catalogue count now resolves from the canonical manifest, including query-addressed apps.');
   } else {
-    throw new Error('Could not locate the exact Control Panel app-count block for manifest-based reconciliation.');
+    const legacyMarker = 'CURIOID_CONTROL_PANEL_MANIFEST_COUNT_V1';
+    const markerIndex = patchedPanelSource.indexOf(legacyMarker);
+    const legacyStart = markerIndex >= 0
+      ? patchedPanelSource.lastIndexOf("    const appCountNode = dialog.querySelector('[data-control-app-count]');", markerIndex)
+      : -1;
+    const legacyEnd = markerIndex >= 0
+      ? patchedPanelSource.indexOf("    if (aboutRelease) aboutRelease.textContent = release;", markerIndex)
+      : -1;
+    if (legacyStart < 0 || legacyEnd < 0) {
+      throw new Error('Could not locate the original or legacy Control Panel catalogue count block.');
+    }
+    patchedPanelSource = patchedPanelSource.slice(0, legacyStart) + countAfter + '\\n' + patchedPanelSource.slice(legacyEnd);
   }
+  console.log('Control Panel now reads the build-stamped unique manifest count synchronously; the duplicate runtime manifest request is removed.');
 }
 const favouriteLimitBefore = "const clean = value => Array.isArray(value) ? [...new Set(value.filter(id => typeof id === 'string'))].slice(0, 58) : [];";
 const favouriteLimitAfter = "const clean = value => Array.isArray(value) ? [...new Set(value.filter(id => typeof id === 'string'))] : [];";

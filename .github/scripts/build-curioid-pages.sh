@@ -246,6 +246,8 @@ node --check ../../.github/scripts/patch-live-health-check-report.mjs
 run_logged "Connect ALL shortcut and repair Health Check header probe" node ../../.github/scripts/patch-live-health-check-report.mjs dist
 node --check ../../.github/scripts/patch-service-worker-cache.mjs
 run_logged "Repair service-worker caches and unversioned script revalidation" node ../../.github/scripts/patch-service-worker-cache.mjs dist
+node --check "$ROOT/.github/scripts/patch-live-catalogue-count.mjs"
+run_logged "Stamp Control Panel count from the validated unique catalogue manifest" node "$ROOT/.github/scripts/patch-live-catalogue-count.mjs" dist
 # Preserve the exact custom-domain CSP before transforming this Pages
 # build into its separate hostname-root alias. The deploy gate compares this
 # immutable policy fingerprint with the independent primary build.
