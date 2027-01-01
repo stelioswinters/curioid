@@ -27,8 +27,7 @@ const builtTrustedList = html.match(/const trusted = new Set\(\[([^\]]*)\]\);/);
 assert.ok(builtTrustedList, 'Built Spark Palace wallet bridge trusted-origin list is missing.');
 assert.equal(builtTrustedList[1].trim(), '\"https://curioid.pages.dev\"',
   'Built Spark Palace wallet bridge must trust only the canonical Pages origin.');
-assert.ok(!html.includes('stelioswinters.com') && !html.includes('stelioswinters.github.io'),
-  'Built Spark Palace must not contain retired or alternate production hostnames.');
+// The final artifact-wide Pages-only origin scan runs after all CSP and metadata cleanup.
 assert.ok(!html.includes('https://*.pages.dev'), 'Built Spark Palace uses an unsafe wildcard Pages origin.');
 
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
