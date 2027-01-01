@@ -53,7 +53,7 @@ const edgeSecurityHeaders = [
   ['X-Frame-Options', value => /^(?:DENY|SAMEORIGIN)$/i.test(value)],
   ['Referrer-Policy', value => value.toLowerCase() === 'strict-origin-when-cross-origin'],
   ['Permissions-Policy', value => value.length > 0],
-  ['Content-Security-Policy', value => /frame-ancestors\\s+'self'/i.test(value) && !/'unsafe-inline'|'unsafe-eval'/i.test(value)],
+  ['Content-Security-Policy', value => /frame-ancestors\s+'self'/i.test(value) && !/'unsafe-inline'|'unsafe-eval'/i.test(value)],
   ['X-CURIOID-Edge-Policy', value => value === 'v1'],
   ['X-CURIOID-Edge-Policy-Revision', value => value === release.commit.toLowerCase()],
   ['X-CURIOID-Edge-Policy-Fingerprint', value => value === release.edgePolicyFingerprint.toLowerCase()],
