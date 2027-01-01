@@ -111,7 +111,7 @@ try{
  const res=await fetch(new URL('/app-thumbnails/manifest.json',origin),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});
  if(!res.ok)throw new Error('Manifest HTTP '+res.status);
  const manifest=await res.json();if(!Array.isArray(manifest)||manifest.length!==59)throw new Error('Expected 59 manifest apps.');
- const focus=focusIds.map(id=>manifest.find(a=>a.id===id)).filter(Boolean);
+ const focus=focusIds.map(id=>manifest.find(a=>a.id===id)).filter(Boolean).map(a=>({...a,route:new URL(a.route,origin).href}));
  if(focus.length!==focusIds.length)throw new Error('Missing focus IDs: '+focusIds.filter(id=>!manifest.some(a=>a.id===id)).join(', '));
  const all=manifest.map(a=>({...a,route:new URL(a.route,origin).href}));report.manifestApps=all.length;
  const plan=[{p:profiles[0],apps:focus,kind:'focus-14'},{p:profiles[1],apps:focus,kind:'focus-14'},{p:profiles[2],apps:focus,kind:'focus-14'},{p:profiles[3],apps:all,kind:'all-59'}];
