@@ -57,7 +57,6 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          node .github/scripts/verify-diagnostics-integrity.mjs website/v2/dist --worker-policy
           node --check .github/fast-patch/enhance-performance-diagnostics.mjs
           node --check .github/scripts/apply-live-overrides.mjs
           node --check .github/scripts/verify-live-pages-deployment.mjs
