@@ -1538,6 +1538,7 @@ try {
   const securityHeaderProbes = await Promise.all([
     probeResponseHeaders('Primary Pages root, Range GET', baseUrl.href, true),
     probeResponseHeaders('Primary Pages root, ordinary GET', baseUrl.href, false),
+    probeResponseHeaders('Primary Pages edge-health endpoint', new URL('.well-known/curioid-edge-health', baseUrl).href, false),
     ...(release.record?.deploymentUrl
       ? [probeResponseHeaders('Recorded Pages deployment alias (informational)', release.record.deploymentUrl, true)]
       : []),
@@ -1553,6 +1554,40 @@ try {
   const immutableEdgePolicy = primaryPolicyUrl
     ? await fetchEdgePolicy(primaryPolicyUrl)
     : { status: null, ok: false, error: 'The live release marker has no immutable edge-policy fingerprint.' };
+  const edgeHealthProbe = securityHeaderProbes.find(item => item.label === 'Primary Pages edge-health endpoint');
+  let edgePolicyHealth;
+  try {
+    const healthResponse = curlGetText(new URL('.well-known/curioid-edge-health', baseUrl).href, {
+      accept: 'application/json',
+      maxBytes: 20000,
+    });
+    const healthBody = JSON.parse(healthResponse.body);
+    edgePolicyHealth = {
+      status: healthResponse.status,
+      ok: healthResponse.status === 200 &&
+        healthBody?.ok === true &&
+        healthBody?.revision === release.record.commit?.toLowerCase() &&
+        healthBody?.fingerprint === primaryPolicyFingerprint?.toLowerCase() &&
+        edgeHealthProbe?.edge?.['x-curioid-edge-policy'] === 'v1' &&
+        edgeHealthProbe?.edge?.['x-curioid-edge-policy-revision'] === release.record.commit?.toLowerCase() &&
+        edgeHealthProbe?.edge?.['x-curioid-edge-policy-fingerprint'] === primaryPolicyFingerprint?.toLowerCase(),
+      revision: healthBody?.revision || null,
+      fingerprint: healthBody?.fingerprint || null,
+      ruleCount: Number(healthBody?.rules) || 0,
+      workerFailure: edgeHealthProbe?.edge?.['x-curioid-edge-failure'] || null,
+      error: typeof healthBody?.code === 'string' ? healthBody.code : null,
+    };
+  } catch (error) {
+    edgePolicyHealth = {
+      status: edgeHealthProbe?.status ?? null,
+      ok: false,
+      revision: null,
+      fingerprint: null,
+      ruleCount: 0,
+      workerFailure: edgeHealthProbe?.edge?.['x-curioid-edge-failure'] || null,
+      error: cleanError(error.message || error),
+    };
+  }
   const primaryEdgePolicy = immutableEdgePolicy;
   const primaryDomainProbe = securityHeaderProbes.find(item => item.label === 'Primary Pages root, Range GET');
   const immutablePrimaryFingerprint = primaryEdgePolicy.policy?.fingerprint || null;
@@ -1574,7 +1609,8 @@ try {
       primaryDomainProbe?.edge?.['x-curioid-edge-policy'] === 'v1' &&
       primaryPolicyFingerprint &&
       primaryDomainProbe.edge['x-curioid-edge-policy-revision'] === release.record.commit &&
-      actualEdgeFingerprint === primaryPolicyFingerprint,
+      actualEdgeFingerprint === primaryPolicyFingerprint &&
+      edgePolicyHealth.ok,
     ),
   };
   latestEdgePolicyAlignment = edgePolicyAlignment;
@@ -1598,6 +1634,7 @@ try {
     immutableEdgePolicy,
     primaryEdgePolicy,
     edgePolicyAlignment,
+    edgePolicyHealth,
     health,
     interactionStimulus: lastInteractionStimulusEvidence,
     wireCompression,
@@ -1751,6 +1788,9 @@ const lines = [
   '- Policy version header: ' + (report.edgePolicyAlignment?.actualPolicyVersion || 'missing'),
   '- Speculation-Rules response header: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary Pages root, Range GET')?.edge?.['speculation-rules'] || 'missing'),
   '- Edge failure code: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary Pages root, Range GET')?.edge?.['x-curioid-edge-failure'] || 'none reported'),
+  '- Pages edge-worker runtime: ' + (report.edgePolicyHealth?.ok ? 'PASS' : 'FAIL') + '; HTTP ' + (report.edgePolicyHealth?.status ?? 'no response') + '; rules=' + (report.edgePolicyHealth?.ruleCount ?? 0),
+  '- Worker-reported release/fingerprint: ' + (report.edgePolicyHealth?.revision || 'missing') + ' / ' + (report.edgePolicyHealth?.fingerprint || 'missing'),
+  '- Worker failure code: ' + (report.edgePolicyHealth?.workerFailure || report.edgePolicyHealth?.error || 'none reported'),
   '- Edge policy mode: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary Pages root, Range GET')?.edge?.['x-curioid-edge-policy-mode'] || 'missing'),
   '- CSP nonce mode: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary Pages root, Range GET')?.edge?.['x-curioid-csp-nonce-mode'] || 'missing'),
   '- Exact approved style hashes: ' + stillwaterStyleHashes.length,
