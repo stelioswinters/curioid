@@ -257,6 +257,8 @@ node --check ../../.github/scripts/export-edge-security-policy.mjs
 run_logged "Export primary custom-domain edge policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
 node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
 run_logged "Seal primary custom-domain app and Stillwater style CSP" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+node --check "$ROOT/.github/scripts/remove-retired-origin-access.mjs"
+run_logged "Remove retired custom-domain trust and align Pages diagnostics" node "$ROOT/.github/scripts/remove-retired-origin-access.mjs" dist
 node --check ../../.github/scripts/write-production-release-marker.mjs
 run_logged "Stamp primary custom-domain release identity" node ../../.github/scripts/write-production-release-marker.mjs dist
 node --check ../../.github/scripts/finalize-edge-security-release.mjs
@@ -290,6 +292,8 @@ node --check ../../.github/scripts/export-edge-security-policy.mjs
 run_logged "Publish immutable edge policy from final CSP headers" node ../../.github/scripts/export-edge-security-policy.mjs dist
 node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
 run_logged "Restore exact Stillwater and app style hashes after final export" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+node --check "$ROOT/.github/scripts/remove-retired-origin-access.mjs"
+run_logged "Remove retired custom-domain trust and align Pages diagnostics" node "$ROOT/.github/scripts/remove-retired-origin-access.mjs" dist
 node --check ../../.github/scripts/finalize-edge-security-release.mjs
 run_logged "Bind immutable CSP policy to the exact release fingerprint" node ../../.github/scripts/finalize-edge-security-release.mjs dist
 node -e 'const fs=require("node:fs"); const commit=process.env.CF_PAGES_COMMIT_SHA||""; if(!/^[a-f0-9]{40,64}$/i.test(commit)) throw new Error("Cloudflare Pages commit SHA is unavailable for immutable security-policy verification."); const stable=JSON.parse(fs.readFileSync("dist/edge-security-policy.json","utf8")); const immutablePath="dist/edge-security-policy-"+commit.toLowerCase()+".json"; if(!fs.existsSync(immutablePath)) throw new Error("Exact immutable release security policy is missing: "+immutablePath); const immutable=JSON.parse(fs.readFileSync(immutablePath,"utf8")); if(stable.version!==1||immutable.version!==1||stable.fingerprint!==immutable.fingerprint||JSON.stringify(stable.rules)!==JSON.stringify(immutable.rules)) throw new Error("Immutable release policy does not exactly match the final stable security policy."); console.log("Verified immutable edge policy for "+commit+" with fingerprint "+stable.fingerprint+".");'
@@ -306,6 +310,7 @@ run_logged "Verify final Pages asset and Health Check integrity" node ../../.git
 run_logged "Verify homepage interaction dismissal SRI pin" node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
 run_logged "Verify lazy Control Panel bootstrap and static cache strategy" node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); if (!h.includes("CURIOID_LAZY_CONTROL_PANEL_LOADER_V1") || !h.includes("data-panel-sri=")) throw new Error("Homepage does not contain the SRI-pinned lazy Control Panel bootstrap."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); if (!sw.includes("CURIOID_CACHE_FIRST_STATIC_V1")) throw new Error("The live static-cache strategy is missing.");'
 run_logged "Compact Pages headers and generate fingerprint-bound Advanced Mode worker" node "$ROOT/.github/scripts/write-pages-advanced-worker.mjs" dist
+run_logged "Reject retired custom-domain origins from final production output" node -e 'const fs=require("node:fs"),path=require("node:path"),root="dist"; const exts=new Set([".html",".js",".mjs",".json",".css",".txt",".xml",".svg",".webmanifest",".map"]); const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>{const p=path.join(d,e.name); return e.isDirectory()?walk(p):((exts.has(path.extname(e.name).toLowerCase())||e.name==="_headers"||e.name==="_redirects")?[p]:[])}); const old=/https:\/\/(?:www\\.)?stelioswinters\\.com/i; const bad=walk(root).filter(p=>old.test(fs.readFileSync(p,"utf8"))); if(bad.length) throw new Error("Retired origin remains in final output: "+bad.join(", ")); const p=JSON.parse(fs.readFileSync("dist/edge-security-policy.json","utf8")); const crypto=require("node:crypto"); const fp=crypto.createHash("sha256").update(JSON.stringify({version:p.version,source:p.source,rules:p.rules})).digest("hex"); if(fp!==p.fingerprint) throw new Error("Final edge-policy fingerprint mismatch."); console.log("Final root output contains no retired .com origin; edge-policy fingerprint is exact.");'
 run_logged "Verify final Pages Advanced Mode worker syntax" node --check dist/_worker.js
 
 

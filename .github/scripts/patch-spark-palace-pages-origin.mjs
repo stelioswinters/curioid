@@ -18,25 +18,29 @@ for (const sourcePath of sourcePaths) {
 
 const pagesOrigin = 'https://curioid.pages.dev';
 const pagesOriginToken = '"' + pagesOrigin + '"';
-const anchor = 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io"]);';
-const replacement = 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io","https://curioid.pages.dev"]);';
+const anchor = 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io"]);'
+const previousPagesAnchor = 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io","https://curioid.pages.dev"]);';
+const replacement = 'const trusted = new Set(["https://stelioswinters.github.io","https://curioid.pages.dev"]);';
 
 function patchSource(sourcePath) {
   const original = fs.readFileSync(sourcePath, 'utf8');
   const existingCount = original.split(pagesOriginToken).length - 1;
   let updated = original;
-  if (existingCount === 0) {
-    const count = original.split(anchor).length - 1;
-    assert.equal(count, 1, 'Expected exactly one Spark Palace trusted-parent origin list in ' + sourcePath);
+  if (original.includes(replacement)) {
+    updated = original;
+  } else if (original.includes(previousPagesAnchor)) {
+    updated = original.replace(previousPagesAnchor, replacement);
+  } else if (original.includes(anchor)) {
     updated = original.replace(anchor, replacement);
   } else {
-    assert.equal(existingCount, 1, 'Pages origin must appear exactly once in the Spark Palace trusted list: ' + sourcePath);
-    assert.equal(original.split(anchor).length - 1, 0, 'Legacy origin list still exists beside the Pages origin: ' + sourcePath);
+    throw new Error('Spark Palace trusted-parent origin list changed unexpectedly: ' + sourcePath);
   }
 
   assert.ok(updated.includes(replacement), 'Spark Palace must trust the exact canonical Pages origin: ' + sourcePath);
   assert.ok(!updated.includes('https://*.pages.dev'), 'Wildcard Pages origins are not allowed: ' + sourcePath);
   assert.ok(!updated.includes('http://curioid.pages.dev'), 'An insecure Pages origin is not allowed: ' + sourcePath);
+  assert.ok(!updated.includes('https://stelioswinters.com'), 'The retired custom-domain origin must not be trusted: ' + sourcePath);
+  assert.ok(!updated.includes('https://www.stelioswinters.com'), 'The retired www origin must not be trusted: ' + sourcePath);
 
   const startToken = 'const expectedParentOrigin = (() => {';
   const start = updated.indexOf(startToken);
@@ -70,10 +74,10 @@ function evaluateOrigin(referrer, ownOrigin = 'null', topLevel = false) {
 
 assert.equal(evaluateOrigin('https://curioid.pages.dev/apps/spark-palace/'), pagesOrigin,
   'The canonical Pages deployment must pass the wallet bridge origin check.');
-assert.equal(evaluateOrigin('https://stelioswinters.com/curioid/apps/spark-palace/'), 'https://stelioswinters.com',
-  'The primary custom domain must remain trusted.');
-assert.equal(evaluateOrigin('https://www.stelioswinters.com/curioid/apps/spark-palace/'), 'https://www.stelioswinters.com',
-  'The www custom domain must remain trusted.');
+assert.equal(evaluateOrigin('https://stelioswinters.com/curioid/apps/spark-palace/'), '',
+  'The retired primary custom domain must be rejected.');
+assert.equal(evaluateOrigin('https://www.stelioswinters.com/curioid/apps/spark-palace/'), '',
+  'The retired www custom domain must be rejected.');
 assert.equal(evaluateOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), 'https://stelioswinters.github.io',
   'The GitHub Pages origin must remain trusted.');
 assert.equal(evaluateOrigin('https://evil.example/'), '',
@@ -85,4 +89,4 @@ for (const item of patched) {
   if (item.updated !== item.original) fs.writeFileSync(item.sourcePath, item.updated, 'utf8');
   console.log('Updated: ' + item.sourcePath + (item.updated === item.original ? ' (already patched)' : ' (patched idempotently).'));
 }
-console.log('Spark Palace trusted-parent origin verified in both legacy and CURIOID 2.1 game copies: exact curioid.pages.dev origin and existing production origins are allowed; untrusted origins, wildcard Pages origins, and standalone parent channels remain rejected.');
+console.log('Spark Palace trusted-parent origin verified in both game copies: the canonical Pages origin and explicit GitHub Pages fallback are allowed; retired custom origins, untrusted origins, wildcard Pages origins, and standalone parent channels remain rejected.');

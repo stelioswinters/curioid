@@ -23,6 +23,8 @@ assert.ok(hostScript.includes("event.source !== frame?.contentWindow") && hostSc
   'Spark Palace host must authenticate the opaque iframe by exact frame window, null sandbox origin, and per-load host token.');
 assert.ok(html.includes('https://curioid.pages.dev'),
   'Built Spark Palace page does not trust the canonical Pages deployment origin.');
+assert.ok(!html.includes('https://stelioswinters.com') && !html.includes('https://www.stelioswinters.com'),
+  'Built Spark Palace must not trust the retired custom domains.');
 assert.ok(!html.includes('https://*.pages.dev'), 'Built Spark Palace uses an unsafe wildcard Pages origin.');
 
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
@@ -49,8 +51,10 @@ function expectedOrigin(referrer, ownOrigin='null', topLevel=false) {
   return sandbox.__sparkExpectedParentOrigin;
 }
 assert.equal(expectedOrigin('https://curioid.pages.dev/apps/spark-palace/'), 'https://curioid.pages.dev');
-assert.equal(expectedOrigin('https://stelioswinters.com/curioid/apps/spark-palace/'), 'https://stelioswinters.com');
+assert.equal(expectedOrigin('https://stelioswinters.com/curioid/apps/spark-palace/'), '');
+assert.equal(expectedOrigin('https://www.stelioswinters.com/curioid/apps/spark-palace/'), '');
+assert.equal(expectedOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), 'https://stelioswinters.github.io');
 assert.equal(expectedOrigin('https://evil.example/'), '');
 assert.equal(expectedOrigin('https://curioid.pages.dev/', 'null', true), '');
 
-console.log('Built Spark Palace wallet-origin and CSP regression passed: exact Pages origin trusted, existing custom origin preserved, hostile origin rejected, standalone mode still isolated, inline SHA-256 pin matches.');
+console.log('Built Spark Palace wallet-origin and CSP regression passed: canonical Pages origin trusted, retired custom domains rejected, hostile origin rejected, standalone mode isolated, and inline SHA-256 pin matches.');
