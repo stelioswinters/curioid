@@ -181,7 +181,10 @@ jobs:
           assert.ok(diagnostics.includes('node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/'));
           assert.ok(diagnostics.includes('node .github/scripts/live-multi-tier-debug-audit.mjs https://curioid.pages.dev/'));
           assert.ok(appAudit.includes("https://curioid.pages.dev/"));
-          assert.ok(appAudit.includes("canonicalBase.origin !== 'https://curioid.pages.dev'"));
+          assert.ok(appAudit.includes("canonicalBase.origin === 'https://curioid.pages.dev'"), 'Live audit must allow only the canonical Pages origin for production.');
+          assert.ok(appAudit.includes("canonicalBase.pathname === '/'"), 'Live audit must enforce the hostname root.');
+          assert.ok(appAudit.includes("const isLoopbackPreview = canonicalBase.protocol === 'http:'"), 'Live audit may only allow an isolated HTTP loopback preview.');
+          assert.ok(appAudit.includes('if (!isCanonicalProduction && !isLoopbackPreview)'), 'Live audit must reject all other origins.');
           assert.ok(!/stelioswinters\.com|stelioswinters\.github\.io|mirrorBaseUrl|mirrorFallback|\/curioid\//i.test(appAudit));
           assert.ok(!/stelioswinters\.com|mirrorBaseUrl|mirrorMarkerUrl|curioid-primary-release\.json|new URL\('\/curioid\//i.test(sessionAudit));
           assert.ok(multiTier.includes("https://curioid.pages.dev/"));
