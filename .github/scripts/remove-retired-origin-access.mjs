@@ -168,8 +168,8 @@ assert.ok(worker.includes('"os-integration.mjs": "'+moduleHash+'"'),'HYPNOGRAFT 
 let retiredEmailsRemoved=0;
 const retiredEmailPattern = new RegExp("[A-Z0-9._%+-]+@(?:www[.])?stelioswinters[.]com", "gi");
 const quoteChars = String.fromCharCode(34, 39);
-const retiredMailtoAnchorPattern = new RegExp("<a\\\\b[^>]*href=[" + quoteChars + "]mailto:[^" + quoteChars + "]*@(www[.])?stelioswinters[.]com[^" + quoteChars + "]*[" + quoteChars + "][^>]*>[\\\\s\\\\S]*?<\\\\/a\\\\s*>", "gi");
-const retiredMailtoPattern = new RegExp("mailto:[^\\\\s>]*@(www[.])?stelioswinters[.]com", "gi");
+const retiredMailtoAnchorPattern = new RegExp("<a[^>]*href=[" + quoteChars + "]mailto:[^" + quoteChars + "]*@(www[.])?stelioswinters[.]com[^" + quoteChars + "]*[" + quoteChars + "][^>]*>[\\s\\S]*?</a\\s*>", "gi");
+const retiredMailtoPattern = new RegExp("mailto:[^\\s>]*@(www[.])?stelioswinters[.]com", "gi");
 for (const file of files()) {
   const before = fs.readFileSync(file, 'utf8');
   const removedAnchors = before.replace(retiredMailtoAnchorPattern, '');
