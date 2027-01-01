@@ -222,6 +222,19 @@ try {
     return Boolean(registration?.active);
   }, null, { timeout: 20000 });
   console.log('PANEL TEST: desktop dialog opened');
+  const overviewExperienceCount = dialog.locator('[data-control-app-count]');
+  assert(await overviewExperienceCount.count() === 1, 'Control Panel Overview must contain exactly one experience count.');
+  assert(await overviewExperienceCount.isVisible(), 'Control Panel Overview experience count is not visible.');
+  const overviewCount = await overviewExperienceCount.evaluate(element => ({
+    text: (element.textContent || '').trim(),
+    manifestCount: element.getAttribute('data-catalogue-count'),
+    source: element.getAttribute('data-catalogue-count-source')
+  }));
+  assert(overviewCount.manifestCount === String(expectedCatalogueApps) &&
+    overviewCount.text === String(expectedCatalogueApps) &&
+    overviewCount.source === 'build-manifest',
+    'Control Panel count is not the synchronous, unique manifest total: ' + JSON.stringify(overviewCount));
+  console.log('PANEL TEST: Control Panel Overview shows the exact ' + expectedCatalogueApps + '-experience manifest count.');
   assert(await dialog.locator('[data-control-jump]').count() === 11, 'Expected exactly 11 Control Panel navigation sections.');
   assert(await dialog.locator('.site-control-section:visible').count() === 1, 'Panel should open with Overview only.');
 

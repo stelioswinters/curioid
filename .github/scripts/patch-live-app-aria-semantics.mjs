@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const dist=path.resolve(process.argv[2]||'website/v2/dist');
+const roleGroupClasses=[
+  'espen-project-controls',
+  'glitchyard-page-assurance',
+  'd98-shortcuts',
+  'd98-room-shortcuts',
+  'sprite-actions',
+  'umbra-os',
+  'borrowed-touch-pad',
+  'foundry-desktop-icons',
+  'foundry-discovery-list',
+  'foundry-pantry-list',
+  'moth-stats',
+  'ritual-game',
+  'dark-looper-shell',
+  'pads-grid',
+  'museum-grid',
+  'dream-navigation',
+  'dream-hotspots',
+  'face-svg-host',
+  'gravity-actions',
+  'impossible-actions',
+  'pendulum-actions'
+];
+const roleGroupIds=['padsGrid'];
+const found=new Map([...roleGroupClasses.map(name=>['.'+name,0]),...roleGroupIds.map(name=>['#'+name,0])]);
+let changedFiles=0;
+let changedRoles=0;
+let retiredInvalidNavRoles=0;
+
+function walk(directory){
+  for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
+    const full=path.join(directory,entry.name);
+    if(entry.isDirectory()) walk(full);
+    else if(entry.isFile() && /\.html?$/i.test(entry.name)) patchHtml(full);
+  }
+}
+function patchHtml(file){
+  const original=fs.readFileSync(file,'utf8');
+  let html=original;
+  html=html.replace(/<(div|nav)\b[^>]*>/gi,tag=>{
+    const tagName=tag.match(/^<([a-z0-9]+)/i)?.[1]?.toLowerCase();
+    const classValue=tag.match(/\bclass\s*=\s*(["'])(.*?)\1/i)?.[2]||'';
+    const classes=new Set(classValue.split(/\s+/).filter(Boolean));
+    const id=tag.match(/\bid\s*=\s*(["'])(.*?)\1/i)?.[2]||'';
+    const ariaLabel=tag.match(/\baria-label\s*=\s*(["'])(.*?)\1/i);
+    const roleMatch=tag.match(/\brole\s*=\s*(["'])(.*?)\1/i);
+    const matchingClass=roleGroupClasses.find(name=>classes.has(name));
+    const matchingId=roleGroupIds.find(name=>id===name);
+    if(tagName==='div' && (matchingClass||matchingId)){
+      const selector=matchingClass?'.'+matchingClass:'#'+matchingId;
+      found.set(selector,(found.get(selector)||0)+1);
+      assert.ok(ariaLabel,selector+' is missing its expected aria-label in '+path.relative(dist,file));
+      if(!roleMatch){
+        changedRoles+=1;
+        return tag.replace(/>$/,' role="group">');
+      }
+      assert.equal(roleMatch[2].toLowerCase(),'group',selector+' has an unexpected role="'+roleMatch[2]+'" in '+path.relative(dist,file));
+      return tag;
+    }
+    if(tagName==='nav' && classes.has('d98-inbox-list')){
+      found.set('.d98-inbox-list',(found.get('.d98-inbox-list')||0)+1);
+      assert.ok(ariaLabel,'.d98-inbox-list must retain its accessible label.');
+      if(roleMatch?.[2].toLowerCase()==='list'){
+        retiredInvalidNavRoles+=1;
+        return tag.replace(/\s+role\s*=\s*(["'])list\1/i,'');
+      }
+      assert.ok(!roleMatch || roleMatch[2].toLowerCase()==='navigation',
+        '.d98-inbox-list has an unexpected explicit role in '+path.relative(dist,file));
+    }
+    return tag;
+  });
+  if(html!==original){
+    fs.writeFileSync(file,html,'utf8');
+    changedFiles+=1;
+  }
+}
+walk(dist);
+for(const [selector,count] of found){
+  assert.ok(count>0,'Expected to find '+selector+' in the generated app HTML.');
+}
+const result={
+  labelledGroups:roleGroupClasses.length+roleGroupIds.length,
+  genericContainersAssignedGroup:changedRoles,
+  invalidNavListRolesRemoved:retiredInvalidNavRoles,
+  htmlFilesUpdated:changedFiles,
+  verifiedTargets:Object.fromEntries(found)
+};
+console.log('CURIOID_ARIA_GROUP_SEMANTICS_V1: '+JSON.stringify(result));

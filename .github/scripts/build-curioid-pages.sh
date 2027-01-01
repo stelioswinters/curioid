@@ -298,6 +298,8 @@ run_logged "Reapply Chromatic Fossils optimization after all output transforms" 
 run_logged "Syntax-check final Chromatic Fossils runtime" node --check dist/games/digital-art/legacy-category.js
 node --check ../../.github/scripts/finalize-site-control-panel-sri.mjs
 run_logged "Refresh final lazy Control Panel SRI after all output transforms" node ../../.github/scripts/finalize-site-control-panel-sri.mjs dist
+node --check "$ROOT/.github/scripts/patch-live-app-aria-semantics.mjs"
+run_logged "Normalize labelled app control groups and retire invalid navigation list role" node "$ROOT/.github/scripts/patch-live-app-aria-semantics.mjs" dist
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 run_logged "Verify homepage interaction dismissal SRI pin" node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
 run_logged "Verify lazy Control Panel bootstrap and static cache strategy" node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); if (!h.includes("CURIOID_LAZY_CONTROL_PANEL_LOADER_V1") || !h.includes("data-panel-sri=")) throw new Error("Homepage does not contain the SRI-pinned lazy Control Panel bootstrap."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); if (!sw.includes("CURIOID_CACHE_FIRST_STATIC_V1")) throw new Error("The live static-cache strategy is missing.");'
