@@ -124,9 +124,6 @@ run_logged "Trust canonical Pages origin in Spark Palace wallet bridge" node "$R
 run_logged "Install dependencies (6-minute limit)" timeout --signal=TERM --kill-after=20s 6m npm install --save-dev @types/node@^26 --no-audit --no-fund
 run_logged "Dependency security audit (5-minute limit)" timeout --signal=TERM --kill-after=20s 5m npm audit --audit-level=low
 run_logged "Astro production build (10-minute limit)" timeout --signal=TERM --kill-after=20s 10m npm run build
-node --check "$ROOT/.github/scripts/patch-doors98-lazy-paint-canvas.mjs"
-run_logged "Allocate the Doors98 Paint canvas only while Paint is active" node "$ROOT/.github/scripts/patch-doors98-lazy-paint-canvas.mjs" dist
-run_logged "Syntax-check lazily allocated Doors98 Paint runtime" node --check dist/generated/doors98.js
 run_logged "Optimize Chromatic Fossils compiled runtime (2-minute limit)" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs" dist
 run_logged "Syntax-check optimized Chromatic Fossils runtime" node --check dist/games/digital-art/legacy-category.js
 node --check "$ROOT/.github/scripts/verify-moth-census-stylesheet.mjs"
@@ -312,6 +309,11 @@ node --check ../../.github/scripts/finalize-site-control-panel-sri.mjs
 run_logged "Refresh final lazy Control Panel SRI after all output transforms" node ../../.github/scripts/finalize-site-control-panel-sri.mjs dist
 node --check "$ROOT/.github/scripts/patch-live-app-aria-semantics.mjs"
 run_logged "Normalize labelled app control groups and retire invalid navigation list role" node "$ROOT/.github/scripts/patch-live-app-aria-semantics.mjs" dist
+# The Paint lazy-allocation patch must be the final writer for the Doors98 HTML
+# and runtime. Earlier build transforms intentionally precede this step.
+node --check "$ROOT/.github/scripts/patch-doors98-lazy-paint-canvas.mjs"
+run_logged "Finalize Doors98 Paint lazy allocation after all HTML transforms" node "$ROOT/.github/scripts/patch-doors98-lazy-paint-canvas.mjs" dist
+run_logged "Syntax-check final lazily allocated Doors98 runtime" node --check dist/generated/doors98.js
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
 run_logged "Verify homepage interaction dismissal SRI pin" node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
 run_logged "Verify lazy Control Panel bootstrap and static cache strategy" node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); if (!h.includes("CURIOID_LAZY_CONTROL_PANEL_LOADER_V1") || !h.includes("data-panel-sri=")) throw new Error("Homepage does not contain the SRI-pinned lazy Control Panel bootstrap."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); if (!sw.includes("CURIOID_CACHE_FIRST_STATIC_V1")) throw new Error("The live static-cache strategy is missing.");'
