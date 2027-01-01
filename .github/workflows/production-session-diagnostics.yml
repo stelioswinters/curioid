@@ -189,6 +189,161 @@ jobs:
           node --check .github/scripts/live-app-entry-audit.mjs
           node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/
 
+      - name: Bounded multi-round read-only production route stress probe
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p production-route-stress-report
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs/promises';
+          import { performance } from 'node:perf_hooks';
+
+          const origin = new URL('https://curioid.pages.dev/');
+          const report = {
+            site: origin.href,
+            testedAt: new Date().toISOString(),
+            method: 'GET only; no writes, no cache-busting query strings, no destructive payloads',
+            rounds: 3,
+            maxConcurrency: 6,
+            expectedRoutes: 59,
+            routes: [],
+            counts: { requested: 0, passed: 0, failed: 0 },
+            statusCounts: {},
+            percentilesMs: {},
+            errors: []
+          };
+
+          const timedFetch = async (url) => {
+            const started = performance.now();
+            const response = await fetch(url, {
+              method: 'GET',
+              redirect: 'follow',
+              headers: {
+                'Accept': 'text/html,application/xhtml+xml',
+                'User-Agent': 'CURIOID-Production-ReadOnly-Stress/1.0'
+              },
+              signal: AbortSignal.timeout(15000)
+            });
+            const headersAt = performance.now();
+            const bytes = await response.arrayBuffer();
+            const finished = performance.now();
+            const finalUrl = new URL(response.url);
+            const contentType = response.headers.get('content-type') || '';
+            return {
+              status: response.status,
+              ttfbMs: Number((headersAt - started).toFixed(1)),
+              totalMs: Number((finished - started).toFixed(1)),
+              bytes: bytes.byteLength,
+              contentType,
+              finalUrl: finalUrl.href,
+              sameOrigin: finalUrl.origin === origin.origin
+            };
+          };
+
+          const manifestResponse = await fetch(new URL('/app-thumbnails/manifest.json', origin), {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            signal: AbortSignal.timeout(15000)
+          });
+          if (!manifestResponse.ok) {
+            throw new Error('Production app manifest returned HTTP ' + manifestResponse.status);
+          }
+          const manifest = await manifestResponse.json();
+          if (!Array.isArray(manifest) || manifest.length !== report.expectedRoutes) {
+            throw new Error('Expected exactly ' + report.expectedRoutes + ' live app routes; received ' +
+              (Array.isArray(manifest) ? manifest.length : 'non-array manifest') + '.');
+          }
+          const routes = manifest.map((app) => {
+            if (!app || typeof app.id !== 'string' || typeof app.route !== 'string') {
+              throw new Error('App manifest contains a malformed route record.');
+            }
+            const url = new URL(app.route, origin);
+            if (url.origin !== origin.origin || url.username || url.password) {
+              throw new Error('Refusing to stress a route outside the canonical Pages origin: ' + app.id);
+            }
+            return { id: app.id, route: url.href };
+          });
+          if (new Set(routes.map(route => route.id)).size !== report.expectedRoutes ||
+              new Set(routes.map(route => route.route)).size !== report.expectedRoutes) {
+            throw new Error('App manifest contains duplicate IDs or route URLs.');
+          }
+
+          const samples = [];
+          for (let round = 1; round <= report.rounds; round += 1) {
+            let cursor = 0;
+            const workers = Array.from({ length: report.maxConcurrency }, async () => {
+              while (cursor < routes.length) {
+                const index = cursor++;
+                const route = routes[index];
+                report.counts.requested += 1;
+                try {
+                  const result = await timedFetch(route.route);
+                  const ok = result.status === 200 && result.sameOrigin &&
+                    result.bytes > 500 && /text\/html/i.test(result.contentType);
+                  const sample = { round, id: route.id, route: new URL(route.route).pathname,
+                    ...result, ok };
+                  samples.push(sample);
+                  report.statusCounts[result.status] = (report.statusCounts[result.status] || 0) + 1;
+                  if (ok) report.counts.passed += 1;
+                  else {
+                    report.counts.failed += 1;
+                    report.errors.push({ round, id: route.id, reason: 'Unexpected HTTP/content/origin/body result', evidence: sample });
+                  }
+                } catch (error) {
+                  report.counts.failed += 1;
+                  const item = { round, id: route.id, route: new URL(route.route).pathname,
+                    error: String(error?.message || error).slice(0, 500) };
+                  report.errors.push(item);
+                  samples.push({ ...item, ok: false });
+                }
+              }
+            });
+            await Promise.all(workers);
+            if (round < report.rounds) await new Promise(resolve => setTimeout(resolve, 500));
+          }
+
+          const percentile = (values, p) => {
+            if (!values.length) return null;
+            const sorted = [...values].sort((a,b) => a-b);
+            return Number(sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * p) - 1)].toFixed(1));
+          };
+          const valid = samples.filter(sample => sample.ok);
+          report.percentilesMs = {
+            ttfbP50: percentile(valid.map(sample => sample.ttfbMs), .50),
+            ttfbP95: percentile(valid.map(sample => sample.ttfbMs), .95),
+            totalP50: percentile(valid.map(sample => sample.totalMs), .50),
+            totalP95: percentile(valid.map(sample => sample.totalMs), .95),
+            maxTotal: valid.length ? Math.max(...valid.map(sample => sample.totalMs)) : null
+          };
+          report.maxBodyBytes = valid.length ? Math.max(...valid.map(sample => sample.bytes)) : null;
+          report.routeCount = routes.length;
+          report.samples = samples;
+
+          const summary = [
+            '# CURIOID bounded production route stress probe',
+            '',
+            '- Target: **' + origin.href + '**',
+            '- Requests: **' + report.counts.requested + ' GETs** across **' + report.rounds +
+              ' rounds** of all **' + routes.length + ' apps**',
+            '- Maximum concurrency: **' + report.maxConcurrency + '**',
+            '- Passed: **' + report.counts.passed + '**; failed: **' + report.counts.failed + '**',
+            '- HTTP status counts: **' + JSON.stringify(report.statusCounts) + '**',
+            '- TTFB: **p50 ' + report.percentilesMs.ttfbP50 + ' ms / p95 ' + report.percentilesMs.ttfbP95 + ' ms**',
+            '- Full response: **p50 ' + report.percentilesMs.totalP50 + ' ms / p95 ' +
+              report.percentilesMs.totalP95 + ' ms / max ' + report.percentilesMs.maxTotal + ' ms**',
+            '- Maximum HTML body: **' + report.maxBodyBytes + ' bytes**',
+            '- Scope: **read-only**, canonical-origin only; no form submissions, uploads, state changes or exploit payloads.'
+          ];
+          await fs.writeFile('production-route-stress-report/report.json', JSON.stringify(report, null, 2));
+          await fs.writeFile('production-route-stress-report/summary.md', summary.join('\\n') + '\\n');
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join('\\n') + '\\n');
+          }
+          console.log(summary.join('\\n'));
+          if (report.counts.failed) process.exitCode = 1;
+          NODE
+
       - name: Run multi-tier state, lifecycle, schema and interaction debug pass
         if: always()
         shell: bash
@@ -199,6 +354,15 @@ jobs:
           set -Eeuo pipefail
           node --check .github/scripts/live-multi-tier-debug-audit.mjs
           node .github/scripts/live-multi-tier-debug-audit.mjs https://curioid.pages.dev/
+
+      - name: Upload bounded route stress report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: curioid-bounded-route-stress-report
+          path: production-route-stress-report/
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Upload multi-tier live debug report
         if: always()
