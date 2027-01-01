@@ -92,7 +92,7 @@ async function runOne(p,app,kind){
    }
    report.resizeSweeps.push({profile:p.id,app:app.id,samples});await page.setViewportSize({width:p.width,height:p.height});
   }
-  if(p.inputs&&['glitchyard','food-foundry','curioid-exchange','aether'].includes(app.id)){
+  if(p.inputs&&['devtoys','food-alchemy','curioid-exchange','aether-os'].includes(app.id)){
    const probe=await inertInputProbe(page,p.id,app.id);report.inputProbes.push({profile:p.id,app:app.id,...probe});
    if(probe.failure)fail(p.id,app.id,'input-boundary',probe.failure,probe);
   }
