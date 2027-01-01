@@ -47,6 +47,10 @@ if(cspNormalizationProbe!=="default-src 'self' https://curioid.pages.dev http://
 if(cspNormalizationProbe.includes('https:/https:')){
  throw new Error('Retired-origin CSP normalization left a malformed chained URL source.');
 }
+const chainedCspProbe=normalizeCsp("default-src 'self' https:/https:/http://127.0.0.1:*");
+if(chainedCspProbe!=="default-src 'self' http://127.0.0.1:*"){
+ throw new Error('Malformed CSP URL chain was not reduced to its final valid local preview origin: '+chainedCspProbe);
+}
 let metaChanges=0;
 for(const file of files().filter(p=>p.endsWith('.html'))){
  const before=fs.readFileSync(file,'utf8');
