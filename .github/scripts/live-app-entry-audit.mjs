@@ -153,7 +153,9 @@ async function inspect(page) {
     const worstFrames=animationFrames.slice(0,5).map(function(frame){
       return {durationMs:Math.round(frame.duration||0),blockingMs:Math.round(frame.blockingDuration||0),
         scripts:(frame.scripts||[]).slice(0,4).map(function(script){return {source:script.sourceURL||'',function:script.sourceFunctionName||'',invoker:script.invoker||'',
-          durationMs:Math.round(script.duration||0),forcedLayoutMs:Math.round(script.forcedStyleAndLayoutDuration||0)};})};
+          invokerType:script.invokerType||'',sourceCharPosition:Number.isFinite(script.sourceCharPosition)?script.sourceCharPosition:null,
+          executionStartMs:Math.round(script.executionStart||0),durationMs:Math.round(script.duration||0),
+          forcedLayoutMs:Math.round(script.forcedStyleAndLayoutDuration||0)};})};
     });
     const navigation=performance.getEntriesByType('navigation')[0]||null;
     // Browser memory is reported as an optional measurement, never guessed.
@@ -1463,6 +1465,9 @@ const firstPartyLoafApps = results.map(function (item) {
           return {
             source: String(script.source || script.invoker || '').slice(0, 240),
             function: String(script.function || '').slice(0, 100),
+            invokerType: String(script.invokerType || '').slice(0, 80),
+            sourceCharPosition: Number.isFinite(script.sourceCharPosition) ? script.sourceCharPosition : null,
+            executionStartMs: Math.round(Number(script.executionStartMs) || 0),
             durationMs: Math.round(Number(script.durationMs) || 0),
             forcedLayoutMs: Math.round(Number(script.forcedLayoutMs) || 0)
           };
