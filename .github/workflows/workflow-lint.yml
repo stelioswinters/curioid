@@ -197,7 +197,7 @@ jobs:
           for (const path of obsolete) assert.equal(exists(path), false, 'Obsolete secondary publisher/Worker source remains: ' + path);
 
           const rootRewrite = fs.readFileSync('.github/scripts/rewrite-curioid-pages-root.mjs', 'utf8');
-          assert.ok(rootRewrite.includes("const canonicalPathPrefix = '/';'));
+          assert.ok(rootRewrite.includes("const canonicalPathPrefix = '/';"));
           assert.ok(rootRewrite.includes('https://curioid.pages.dev'));
           const canonical = fs.readFileSync('.github/scripts/fix-curioid-canonical.mjs', 'utf8');
           assert.ok(canonical.includes("const newOrigin = 'https://curioid.pages.dev'"));
