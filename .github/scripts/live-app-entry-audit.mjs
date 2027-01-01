@@ -1412,6 +1412,49 @@ try {
       } finally {
         await mobileContext.close();
       }
+      const desktopPerformance = item.performance?.afterInteraction ||
+        item.performance?.entry || item.entry?.performance || {};
+      const desktopCls = desktopPerformance.cls;
+      const mobileCls = item.mobile?.performance?.cls;
+      if (Number.isFinite(desktopCls) && desktopCls > 0.1) {
+        throw new Error('Desktop cumulative layout shift ' + desktopCls +
+          ' exceeds the 0.10 budget.');
+      }
+      if (Number.isFinite(mobileCls) && mobileCls > 0.1) {
+        throw new Error('Mobile cumulative layout shift ' + mobileCls +
+          ' exceeds the 0.10 budget.');
+      }
+      if (app.id === 'sandbox-os') {
+        const shiftGroups = [
+          ...(item.performance?.entry?.layoutShiftAttributions || []),
+          ...(item.performance?.afterInteraction?.layoutShiftAttributions || [])
+        ];
+        const shiftSources = shiftGroups.flatMap(function (shift) { return shift.sources || []; });
+        const previewSources = shiftSources.filter(function (source) {
+          const classes = String(source.element?.className || '').split(/\s+/);
+          return classes.includes('sandbox-preview') ||
+            classes.includes('sandbox-preview-toolbar') ||
+            classes.includes('sandbox-safety-note') ||
+            classes.includes('sandbox-status');
+        });
+        const maximumPreviewMovementPx = previewSources.reduce(function (maximum, source) {
+          const before = source.previousRect || {};
+          const after = source.currentRect || {};
+          const x = Math.abs((Number(after.x) || 0) - (Number(before.x) || 0));
+          const y = Math.abs((Number(after.y) || 0) - (Number(before.y) || 0));
+          return Math.max(maximum, x, y);
+        }, 0);
+        item.sandboxPreviewStability = {
+          maximumMovementPx: Number(maximumPreviewMovementPx.toFixed(1)),
+          budgetPx: 8,
+          passed: maximumPreviewMovementPx <= 8
+        };
+        if (maximumPreviewMovementPx > 8) {
+          throw new Error('Sandbox preview/workshop controls shifted ' +
+            maximumPreviewMovementPx.toFixed(1) +
+            'px during startup; maximum allowed movement is 8px.');
+        }
+      }
       item.ok = true;
     } catch (e) {
       const confirmedBotChallenges = localFailures.filter(function (resource) {
