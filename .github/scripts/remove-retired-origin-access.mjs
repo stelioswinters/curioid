@@ -206,6 +206,14 @@ assert.ok(hypnoHtml.includes(moduleSri),'HYPNOGRAFT module SRI did not refresh.'
 assert.ok(worker.includes('"index.html": "'+indexHash+'"'),'HYPNOGRAFT index SHA-256 pin did not refresh.');
 assert.ok(worker.includes('"os-integration.mjs": "'+moduleHash+'"'),'HYPNOGRAFT module SHA-256 pin did not refresh.');
 
+let genericOriginsNormalized=0;
+for(const file of files()){
+ const before=fs.readFileSync(file,'utf8');
+ const after=before
+  .replace(/https?:\\/\\/(?:www\\.)?stelioswinters\\.com(?:\\/curioid)?/gi,'https://curioid.pages.dev')
+  .replace(/https?:\\/\\/(?:www\\.)?stelioswinters\\.github\\.io(?:\\/curioid)?/gi,'https://curioid.pages.dev');
+ if(after!==before){genericOriginsNormalized++;fs.writeFileSync(file,after,'utf8');}
+}
 let retiredEmailsRemoved=0;
 const retiredEmailPattern = new RegExp("[A-Z0-9._%+-]+@(?:www[.])?stelioswinters[.]com", "gi");
 const quoteChars = String.fromCharCode(34, 39);
@@ -224,12 +232,13 @@ for (const file of files()) {
 const remaining=[];
 for(const file of files()){
  const contents=fs.readFileSync(file,'utf8');
- const matches=contents.match(retiredHosts);
- if(matches?.length)remaining.push({file:relative(file),count:matches.length,hosts:[...new Set(matches.map(value=>value.trim()))]});
+ const matches=[...contents.matchAll(retiredHosts)];
+ if(matches.length)remaining.push({file:relative(file),count:matches.length,hosts:[...new Set(matches.map(value=>value[0]))],
+  snippets:matches.slice(0,4).map(match=>contents.slice(Math.max(0,match.index-110),Math.min(contents.length,match.index+180)).replace(/\\s+/g,' '))});
 }
 if(remaining.length)throw new Error('Retired host references remain in deploy output: '+JSON.stringify(remaining));
 const policy=JSON.parse(fs.readFileSync(path.join(dist,'edge-security-policy.json'),'utf8'));
 const digest=createHash('sha256').update(JSON.stringify({version:policy.version,source:policy.source,rules:policy.rules})).digest('hex');
 assert.equal(policy.fingerprint,digest,'Final edge-policy fingerprint does not match cleaned route rules.');
 for(const file of files()){const contents=fs.readFileSync(file,'utf8');for(const m of contents.matchAll(/sandbox-preview-sanitizer-[A-Za-z0-9_-]{8}\.js/g))assert.ok(fs.existsSync(path.join(chunks,m[0])),'Broken sandbox sanitizer reference: '+m[0]+' in '+relative(file));}
-console.log('Retired-origin cleanup passed: '+metaChanges+' CSP metadata tags updated; '+policiesPatched+' edge-policy exports re-fingerprinted; Health Check and lazy-loader SRI refreshed; sandbox sanitizer/importers re-hashed; no retired custom-domain or GitHub Pages hostname remains in production output; removed '+retiredEmailsRemoved+' obsolete retired-domain email reference(s).');
+console.log('Retired-origin cleanup passed: '+genericOriginsNormalized+' asset(s) had absolute retired URLs normalized; '+metaChanges+' CSP metadata tags updated; '+policiesPatched+' edge-policy exports re-fingerprinted; Health Check and lazy-loader SRI refreshed; sandbox sanitizer/importers re-hashed; no retired custom-domain or GitHub Pages hostname remains in production output; removed '+retiredEmailsRemoved+' obsolete retired-domain email reference(s).');
