@@ -312,6 +312,8 @@ async function assertPageClean(item, label) {
     label + ' requested the retired custom domain: ' + JSON.stringify(item.oldDomainRequests.slice(0, 3)));
   assert.equal(item.runtimeErrors.length, 0,
     label + ' produced uncaught runtime errors: ' + JSON.stringify(item.runtimeErrors.slice(0, 3)));
+  assert.equal(item.consoleErrors.length, 0,
+    label + ' produced browser console errors: ' + JSON.stringify(item.consoleErrors.slice(0, 5)));
   assert.equal(item.sameOriginFailures.length, 0,
     label + ' produced same-origin request failures: ' + JSON.stringify(item.sameOriginFailures.slice(0, 3)));
   assert.equal(state.objectPolluted, false, label + ' polluted Object.prototype.');
@@ -574,7 +576,7 @@ async function testGlitchyard() {
   const item = await openPage('apps/glitchyard/', 'GLITCHYARD');
   try {
     const page = item.page;
-    await checkPageClean(item, 'GLITCHYARD');
+    await assertPageClean(item, 'GLITCHYARD');
     await testLiveSyntax(item);
     const input = page.locator('textarea:visible').first();
     assert.ok(await input.count(), 'GLITCHYARD JSON formatter has no visible input textarea.');
@@ -637,7 +639,7 @@ async function testFoodFoundry() {
   const item = await openPage('apps/food-foundry/', 'Food Foundry');
   try {
     const page = item.page;
-    await checkPageClean(item, 'Food Foundry');
+    await assertPageClean(item, 'Food Foundry');
     await testLiveSyntax(item);
     const search = page.locator('input[placeholder*="Search" i]:visible').first();
     if (await search.count()) {
@@ -690,7 +692,7 @@ async function testExchange() {
   const item = await openPage('apps/curioid-exchange/', 'CURIOID Exchange');
   try {
     const page = item.page;
-    await checkPageClean(item, 'CURIOID Exchange');
+    await assertPageClean(item, 'CURIOID Exchange');
     await testLiveSyntax(item);
     const search = page.getByPlaceholder('Search title, text, source or type').first();
     assert.ok(await search.count(), 'CURIOID Exchange search field is missing.');
@@ -733,7 +735,7 @@ async function testExchange() {
 async function testDownloadOnRoute(route, label, pattern) {
   const item = await openPage(route, label);
   try {
-    await checkPageClean(item, label);
+    await assertPageClean(item, label);
     await testLiveSyntax(item);
     const result = await testDownloadJson(item, pattern, label);
     await assertPageClean(item, label + ' after export');
@@ -744,7 +746,7 @@ async function testDownloadOnRoute(route, label, pattern) {
 async function testImportsOnRoute(route, label) {
   const item = await openPage(route, label);
   try {
-    await checkPageClean(item, label);
+    await assertPageClean(item, label);
     await testLiveSyntax(item);
     const result = await uploadHostileJson(item, label);
     await assertPageClean(item, label + ' after import boundary');
@@ -757,7 +759,7 @@ async function testImportsOnRoute(route, label) {
 async function testAudioRoute(route, label, playPattern, stopPattern) {
   const item = await openPage(route, label);
   try {
-    await checkPageClean(item, label);
+    await assertPageClean(item, label);
     await testLiveSyntax(item);
     const page = item.page;
     const play = page.getByRole('button', { name: playPattern }).first();
@@ -791,7 +793,7 @@ async function testAudioRoute(route, label, playPattern, stopPattern) {
 async function testPrintAndFilters(route, label) {
   const item = await openPage(route, label);
   try {
-    await checkPageClean(item, label);
+    await assertPageClean(item, label);
     await testLiveSyntax(item);
     const print = await testPrintLayout(item);
     const filters = await testSearchAndSelectFilters(item);
