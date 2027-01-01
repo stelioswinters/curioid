@@ -121,6 +121,41 @@ for (const rel of rootRelativeFiles) {
   if (after !== before) fs.writeFileSync(file, after, 'utf8');
 }
 
+
+const hypnoDir=path.join(dist,'hypnograft');
+const hypnoIndex=path.join(hypnoDir,'index.html');
+const hypnoModule=path.join(hypnoDir,'os-integration.mjs');
+const hypnoWorker=path.join(hypnoDir,'sw.js');
+for(const file of [hypnoIndex,hypnoModule,hypnoWorker])if(!fs.existsSync(file))throw new Error('HYPNOGRAFT integrity file is missing: '+path.relative(dist,file));
+let hypnoHtml=fs.readFileSync(hypnoIndex,'utf8');
+const moduleBytes=fs.readFileSync(hypnoModule);
+const moduleSri='sha256-'+createHash('sha256').update(moduleBytes).digest('base64');
+const moduleSriPrefix='href="os-integration.mjs" integrity="sha256-';
+const moduleSriStart=hypnoHtml.indexOf(moduleSriPrefix);
+assert.ok(moduleSriStart>=0&&hypnoHtml.indexOf(moduleSriPrefix,moduleSriStart+1)<0,'Expected one HYPNOGRAFT os-integration modulepreload SRI pin.');
+const moduleSriValueStart=moduleSriStart+moduleSriPrefix.length;
+const moduleSriValueEnd=hypnoHtml.indexOf('"',moduleSriValueStart);
+assert.ok(moduleSriValueEnd>moduleSriValueStart,'HYPNOGRAFT module SRI value is malformed.');
+hypnoHtml=hypnoHtml.slice(0,moduleSriValueStart)+moduleSri.slice('sha256-'.length)+hypnoHtml.slice(moduleSriValueEnd);
+fs.writeFileSync(hypnoIndex,hypnoHtml,'utf8');
+const indexHash=createHash('sha256').update(fs.readFileSync(hypnoIndex)).digest('hex');
+const moduleHash=createHash('sha256').update(moduleBytes).digest('hex');
+let worker=fs.readFileSync(hypnoWorker,'utf8');
+for(const [name,hash] of [['index.html',indexHash],['os-integration.mjs',moduleHash]]){
+  const prefix='"'+name+'": "';
+  const start=worker.indexOf(prefix);
+  assert.ok(start>=0&&worker.indexOf(prefix,start+1)<0,'Expected one HYPNOGRAFT service-worker SHA-256 pin for '+name+'.');
+  const valueStart=start+prefix.length;
+  const prior=worker.slice(valueStart,valueStart+64);
+  assert.match(prior,/^[a-f0-9]{64}$/,'HYPNOGRAFT service-worker SHA-256 pin is malformed for '+name+'.');
+  assert.equal(worker[valueStart+64],'"','HYPNOGRAFT service-worker SHA-256 pin has an unexpected length for '+name+'.');
+  worker=worker.slice(0,valueStart)+hash+worker.slice(valueStart+64);
+}
+fs.writeFileSync(hypnoWorker,worker,'utf8');
+assert.ok(hypnoHtml.includes(moduleSri),'HYPNOGRAFT module SRI did not refresh.');
+assert.ok(worker.includes('"index.html": "'+indexHash+'"'),'HYPNOGRAFT index SHA-256 pin did not refresh.');
+assert.ok(worker.includes('"os-integration.mjs": "'+moduleHash+'"'),'HYPNOGRAFT module SHA-256 pin did not refresh.');
+
 const remaining=[];
 for(const file of files()){const contents=fs.readFileSync(file,'utf8');const matches=contents.match(oldOrigin);if(matches?.length)remaining.push({file:relative(file),count:matches.length});}
 if(remaining.length)throw new Error('Retired origin remains in deploy output: '+JSON.stringify(remaining));
