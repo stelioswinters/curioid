@@ -265,6 +265,64 @@ if (!patchedPanelSource.includes(healthLoadFallbackMarker)) {
 })();
 `;
 }
+// The homepage contains 58 visible cards, while the canonical manifest also includes
+// query-addressed experiences such as Sandbox. Keep the Control Panel count manifest-driven.
+const catalogueCountMarker = 'CURIOID_CONTROL_PANEL_MANIFEST_COUNT_V1';
+if (!patchedPanelSource.includes(catalogueCountMarker)) {
+  const countBefore = [
+    "    const appCount = new Set(Array.from(document.querySelectorAll('[data-experience-card]')).map(card => card.dataset.experienceId).filter(Boolean)).size;",
+    "    const appCountNode = dialog.querySelector('[data-control-app-count]');",
+    "    const aboutRelease = dialog.querySelector('[data-control-about-release]');",
+    "    const aboutOrigin = dialog.querySelector('[data-control-about-origin]');",
+    "    const releaseNode = dialog.querySelector('[data-control-release]');",
+    "    if (appCountNode) appCountNode.textContent = String(appCount || 'Unavailable');",
+    "    if (aboutRelease) aboutRelease.textContent = release;",
+    "    if (releaseNode) releaseNode.textContent = release;",
+    "    if (aboutOrigin) aboutOrigin.textContent = `\${location.origin} · \${window.isSecureContext ? 'Secure' : 'Not secure'}`;",
+  ].join(String.fromCharCode(10));
+  const countAfter = [
+    "    const appCountNode = dialog.querySelector('[data-control-app-count]');",
+    "    const aboutRelease = dialog.querySelector('[data-control-about-release]');",
+    "    const aboutOrigin = dialog.querySelector('[data-control-about-origin]');",
+    "    const releaseNode = dialog.querySelector('[data-control-release]');",
+    "    const cardCount = new Set(Array.from(document.querySelectorAll('[data-experience-card]')).map(card => card.dataset.experienceId).filter(Boolean)).size;",
+    "    if (appCountNode) {",
+    "      appCountNode.textContent = String(cardCount || 'Unavailable');",
+    "      appCountNode.dataset.catalogueCountSource = 'homepage-fallback';",
+    "    }",
+    "    // CURIOID_CONTROL_PANEL_MANIFEST_COUNT_V1: the manifest is authoritative, including query-addressed experiences.",
+    "    if (appCountNode && !appCountNode.dataset.catalogueCountRefresh) {",
+    "      appCountNode.dataset.catalogueCountRefresh = 'pending';",
+    "      fetch(new URL('/app-thumbnails/manifest.json', location.origin), { method:'GET', cache:'no-store', credentials:'same-origin', headers:{Accept:'application/json'}, signal:AbortSignal.timeout(8000) })",
+    "        .then(response => { if (!response.ok) throw new Error('Catalogue manifest returned HTTP ' + response.status); return response.json(); })",
+    "        .then(rows => {",
+    "          if (!Array.isArray(rows) || !rows.length) throw new Error('Catalogue manifest is empty or invalid.');",
+    "          const ids = rows.map(row => typeof row?.id === 'string' ? row.id.trim() : '').filter(Boolean);",
+    "          const uniqueIds = new Set(ids);",
+    "          if (uniqueIds.size !== rows.length) throw new Error('Catalogue manifest contains duplicate or invalid experience IDs.');",
+    "          if (appCountNode.isConnected) { appCountNode.textContent = String(uniqueIds.size); appCountNode.dataset.catalogueCountSource = 'manifest'; appCountNode.dataset.catalogueCountRefresh = 'complete'; }",
+    "        })",
+    "        .catch(() => { if (appCountNode.isConnected) { appCountNode.dataset.catalogueCountSource = 'homepage-fallback'; appCountNode.dataset.catalogueCountRefresh = 'unavailable'; } });",
+    "    }",
+    "    if (aboutRelease) aboutRelease.textContent = release;",
+    "    if (releaseNode) releaseNode.textContent = release;",
+    "    if (aboutOrigin) aboutOrigin.textContent = `\${location.origin} · \${window.isSecureContext ? 'Secure' : 'Not secure'}`;",
+  ].join(String.fromCharCode(10));
+  if (patchedPanelSource.includes(countBefore)) {
+    patchedPanelSource = patchedPanelSource.replace(countBefore, countAfter);
+    console.log('Control Panel catalogue count now resolves from the canonical manifest, including query-addressed apps.');
+  } else {
+    throw new Error('Could not locate the exact Control Panel app-count block for manifest-based reconciliation.');
+  }
+}
+const favouriteLimitBefore = "const clean = value => Array.isArray(value) ? [...new Set(value.filter(id => typeof id === 'string'))].slice(0, 58) : [];";
+const favouriteLimitAfter = "const clean = value => Array.isArray(value) ? [...new Set(value.filter(id => typeof id === 'string'))] : [];";
+if (patchedPanelSource.includes(favouriteLimitBefore)) {
+  patchedPanelSource = patchedPanelSource.replace(favouriteLimitBefore, favouriteLimitAfter);
+  console.log('Removed the obsolete 58-item cap from the Control Panel personal library.');
+} else if (!patchedPanelSource.includes(favouriteLimitAfter)) {
+  throw new Error('Could not locate the Control Panel personal-library limit for removal.');
+}
 const previousHealthSri = 'sha384-' + createHash('sha384').update(originalHealthBytes).digest('base64');
 const updatedHealthSri = 'sha384-' + createHash('sha384').update(patchedHealthBytes).digest('base64');
 if (patchedPanelSource.includes(previousHealthSri)) {
