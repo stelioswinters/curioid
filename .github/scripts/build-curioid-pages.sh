@@ -124,6 +124,9 @@ run_logged "Trust canonical Pages origin in Spark Palace wallet bridge" node "$R
 run_logged "Install dependencies (6-minute limit)" timeout --signal=TERM --kill-after=20s 6m npm install --save-dev @types/node@^26 --no-audit --no-fund
 run_logged "Dependency security audit (5-minute limit)" timeout --signal=TERM --kill-after=20s 5m npm audit --audit-level=low
 run_logged "Astro production build (10-minute limit)" timeout --signal=TERM --kill-after=20s 10m npm run build
+node --check "$ROOT/.github/scripts/patch-doors98-lazy-paint-canvas.mjs"
+run_logged "Allocate the Doors98 Paint canvas only while Paint is active" node "$ROOT/.github/scripts/patch-doors98-lazy-paint-canvas.mjs" dist
+run_logged "Syntax-check lazily allocated Doors98 Paint runtime" node --check dist/generated/doors98.js
 run_logged "Optimize Chromatic Fossils compiled runtime (2-minute limit)" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs" dist
 run_logged "Syntax-check optimized Chromatic Fossils runtime" node --check dist/games/digital-art/legacy-category.js
 node --check "$ROOT/.github/scripts/verify-moth-census-stylesheet.mjs"
@@ -372,6 +375,8 @@ if [[ "${CF_PAGES:-0}" != "1" || "${CURIOID_GITHUB_FULL_QA:-0}" == "1" ]]; then
   run_logged "Browser acceptance" node ../../.github/scripts/browser-acceptance.mjs http://127.0.0.1:4321/
   run_logged "Control Panel browser tests" node ../../.github/scripts/verify-site-control-panel-browser.mjs http://127.0.0.1:4321/
   run_logged "Live app-entry audit" node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/
+  node --check ../../.github/scripts/verify-doors98-paint-lifecycle.mjs
+  run_logged "Verify Doors98 Paint lazy allocation, persistence, undo/redo and export" node ../../.github/scripts/verify-doors98-paint-lifecycle.mjs http://127.0.0.1:4321/
   kill "$preview_pid" 2>/dev/null || true
   wait "$preview_pid" 2>/dev/null || true
   trap - EXIT
