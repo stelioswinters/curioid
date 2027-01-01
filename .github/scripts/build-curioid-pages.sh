@@ -221,6 +221,8 @@ run_logged "Raise homepage settings checkbox targets to 24px" node "$ROOT/.githu
 echo "=== START: Final production release finalization ==="
 run_logged "Check protected output cleanup script syntax" node --check "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs"
 run_logged "Normalize protected DUO copies and generated output text" node "$ROOT/.github/scripts/apply-protected-output-copy-cleanup.mjs" "$SITE_ROOT"
+node --check "$ROOT/.github/scripts/patch-espen-pro-startup-layout.mjs"
+run_logged "Prevent Espen Pro startup grid layout shift before first paint" node "$ROOT/.github/scripts/patch-espen-pro-startup-layout.mjs" dist
 node --check ../../.github/scripts/apply-interaction-fixes.mjs
 run_logged "Reapply Basic/Expert and dismissal fixes after all QOL output transforms" node ../../.github/scripts/apply-interaction-fixes.mjs dist
 node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs

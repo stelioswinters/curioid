@@ -1782,10 +1782,10 @@ const lines = [
   '- Primary policy artifact: ' + (report.edgePolicyAlignment?.primaryPolicyUrl || 'not available'),
   '- Actual fingerprint: ' + (report.edgePolicyAlignment?.actualFingerprint || 'missing'),
   '- Policy version header: ' + (report.edgePolicyAlignment?.actualPolicyVersion || 'missing'),
-  '- Speculation-Rules response header: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Canonical custom domain, Range GET')?.edge?.['speculation-rules'] || 'missing'),
-  '- Edge failure code: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Canonical custom domain, Range GET')?.edge?.['x-curioid-edge-failure'] || 'none reported'),
-  '- Edge policy mode: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Canonical custom domain, Range GET')?.edge?.['x-curioid-edge-policy-mode'] || 'missing'),
-  '- CSP nonce mode: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Canonical custom domain, Range GET')?.edge?.['x-curioid-csp-nonce-mode'] || 'missing'),
+  '- Speculation-Rules response header: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary Pages root, Range GET')?.edge?.['speculation-rules'] || 'missing'),
+  '- Edge failure code: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary Pages root, Range GET')?.edge?.['x-curioid-edge-failure'] || 'none reported'),
+  '- Edge policy mode: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary Pages root, Range GET')?.edge?.['x-curioid-edge-policy-mode'] || 'missing'),
+  '- CSP nonce mode: ' + ((report.securityHeaderProbes || []).find(item => item.label === 'Primary Pages root, Range GET')?.edge?.['x-curioid-csp-nonce-mode'] || 'missing'),
   '- Exact approved style hashes: ' + stillwaterStyleHashes.length,
   ...((report.stillwaterCsp?.audits || []).flatMap(item => [
     '- **' + item.loadType + '**: ' + (item.ok ? 'pass' : 'fail') +
