@@ -27,12 +27,36 @@ async function inspect(page){return page.evaluate(()=>{
   return {tag:e.tagName.toLowerCase(),id:e.id||'',right:Math.round(r.right),width:Math.round(r.width)};
  }).filter(Boolean).slice(0,8);
  const imgs=Array.from(document.images).filter(visible);
+ const canvases=Array.from(document.querySelectorAll('canvas')).map((canvas,index)=>{
+  const rect=canvas.getBoundingClientRect(),backingWidth=Number(canvas.width)||0,backingHeight=Number(canvas.height)||0;
+  const pixels=backingWidth*backingHeight;
+  return {index,backingWidth,backingHeight,cssWidth:Math.round(rect.width),cssHeight:Math.round(rect.height),backingPixels:pixels,rgbaMiB:Number((pixels*4/1048576).toFixed(2))};
+ });
+ const canvasPixels=canvases.reduce((sum,item)=>sum+item.backingPixels,0);
+ const resources=performance.getEntriesByType('resource');
+ const sameOriginResources=resources.filter(entry=>{try{return new URL(entry.name,location.href).origin===location.origin;}catch{return false;}});
+ const longTasks=performance.getEntriesByType('longtask');
+ const imagePixels=imgs.reduce((sum,image)=>sum+Math.max(0,Number(image.naturalWidth)||0)*Math.max(0,Number(image.naturalHeight)||0),0);
  return {title:document.title||'',bodyChars:(document.body?.innerText||'').trim().length,nodes:document.getElementsByTagName('*').length,
   controls:Array.from(document.querySelectorAll('button,[role="button"],input,select,textarea,a[href]')).filter(visible).length,
   brokenImages:imgs.filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.currentSrc||i.src).slice(0,6),
   width,scrollWidth:document.documentElement.scrollWidth,overflow,
+  canvas:{count:canvases.length,backingPixels:canvasPixels,rgbaMiB:Number((canvasPixels*4/1048576).toFixed(2)),surfaces:canvases.slice(0,40)},
+  media:{audioElements:document.querySelectorAll('audio').length,videoElements:document.querySelectorAll('video').length,playing:Array.from(document.querySelectorAll('audio,video')).filter(item=>!item.paused&&!item.ended).length},
+  images:{visibleCount:imgs.length,decodedPixelSurfaceMiB:Number((imagePixels*4/1048576).toFixed(2))},
+  resources:{count:resources.length,sameOriginCount:sameOriginResources.length,transferBytes:sameOriginResources.reduce((sum,item)=>sum+(Number(item.transferSize)||0),0),encodedBytes:sameOriginResources.reduce((sum,item)=>sum+(Number(item.encodedBodySize)||0),0),decodedBytes:sameOriginResources.reduce((sum,item)=>sum+(Number(item.decodedBodySize)||0),0)},
+  longTasks:{count:longTasks.length,totalDurationMs:Number(longTasks.reduce((sum,item)=>sum+(Number(item.duration)||0),0).toFixed(1)),maxDurationMs:longTasks.length?Number(Math.max(...longTasks.map(item=>Number(item.duration)||0)).toFixed(1)):0},
+  browserMemory:performance.memory?{usedJSHeapSize:Number(performance.memory.usedJSHeapSize)||null,totalJSHeapSize:Number(performance.memory.totalJSHeapSize)||null,jsHeapSizeLimit:Number(performance.memory.jsHeapSizeLimit)||null}:null,
   reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,dark:matchMedia('(prefers-color-scheme: dark)').matches};
 });}
+async function readCdpSnapshot(cdp){
+ const packet=await cdp.send('Performance.getMetrics').catch(()=>({metrics:[]}));
+ const values=Object.fromEntries((packet.metrics||[]).map(item=>[item.name,item.value]));
+ const dom=await cdp.send('Memory.getDOMCounters').catch(()=>null);
+ const bytes=name=>Number.isFinite(values[name])?Math.round(values[name]):null;
+ const milliseconds=name=>Number.isFinite(values[name])?Number((values[name]*1000).toFixed(1)):null;
+ return {source:'Chromium CDP Performance.getMetrics / Memory.getDOMCounters',jsHeapUsedBytes:bytes('JSHeapUsedSize'),jsHeapTotalBytes:bytes('JSHeapTotalSize'),domNodes:dom?.nodes??bytes('Nodes'),documents:dom?.documents??bytes('Documents'),jsEventListeners:dom?.jsEventListeners??bytes('JSEventListeners'),scriptDurationMs:milliseconds('ScriptDuration'),taskDurationMs:milliseconds('TaskDuration'),layoutDurationMs:milliseconds('LayoutDuration'),layoutCount:bytes('LayoutCount'),recalcStyleCount:bytes('RecalcStyleCount')};
+}
 async function inertInputProbe(page,pid,appId){
  const fields=page.locator('input[type="text"]:visible,input[type="search"]:visible,input[type="url"]:visible,input[type="email"]:visible,input[type="tel"]:visible,input[type="password"]:visible,textarea:visible');
  const count=Math.min(await fields.count(),4),mark='curioid-probe-'+pid+'-'+appId;
@@ -58,13 +82,13 @@ async function runOne(p,app,kind){
  page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text().slice(0,350));});
  page.on('requestfailed',r=>{const e=r.failure()?.errorText||'';if(!/net::ERR_ABORTED/i.test(e)){try{if(new URL(r.url()).origin===origin.origin)failedRequests.push({path:new URL(r.url()).pathname,error:e});}catch{}}});
  page.on('request',r=>{try{const u=new URL(r.url());if(u.hostname==='stelioswinters.com'||u.hostname.endsWith('.stelioswinters.com'))retired.push(u.href);}catch{}});
- const began=Date.now();let response=null,metrics=null,routeError=null,loadTimeout=false,cdp=null;
+ const began=Date.now();let response=null,metrics=null,routeError=null,loadTimeout=false,cdp=null;const cdpSnapshots={before:null,active:null,afterExit:null,retainedHeapDeltaBytes:null};
  try{
-  cdp=await context.newCDPSession(page);await cdp.send('Emulation.setCPUThrottlingRate',{rate:p.cpu});
+  cdp=await context.newCDPSession(page);await cdp.send('Performance.enable').catch(()=>{});await cdp.send('HeapProfiler.enable').catch(()=>{});await cdp.send('Emulation.setCPUThrottlingRate',{rate:p.cpu});await cdp.send('HeapProfiler.collectGarbage').catch(()=>{});cdpSnapshots.before=await readCdpSnapshot(cdp);
   if(p.latency){await cdp.send('Network.enable');await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:p.latency,downloadThroughput:p.down,uploadThroughput:p.up,connectionType:p.id==='maximum-stress-mobile'?'cellular3g':'cellular4g'});}
   response=await page.goto(app.route,{waitUntil:'domcontentloaded',timeout:40000});
   if(!response||response.status()!==200)routeError='Expected HTTP 200; received '+(response?response.status():'no response');
-  await page.waitForLoadState('load',{timeout:9000}).catch(()=>{loadTimeout=true;});await page.waitForTimeout(150);metrics=await inspect(page);
+  await page.waitForLoadState('load',{timeout:9000}).catch(()=>{loadTimeout=true;});await page.waitForTimeout(150);metrics=await inspect(page);cdpSnapshots.active=await readCdpSnapshot(cdp);
   if(metrics.bodyChars<24)routeError||='Page body is unexpectedly empty.';
   if(!metrics.title.trim())routeError||='Document title is empty.';
   if(p.width<=390&&metrics.overflow.length)fail(p.id,app.id,'responsive-overflow','Visible content extends past mobile viewport outside a scroll container.',metrics.overflow);
@@ -99,11 +123,16 @@ async function runOne(p,app,kind){
   const hasFinding=report.findings.some(f=>f.profile===p.id&&f.app===app.id);
   if(!routeError&&!errors.length&&!failedRequests.length&&!retired.length&&!hasFinding)report.passed++;
   report.completed++;
-  report.profiles.push({profile:p.id,app:app.id,kind,status:response?.status()||null,elapsedMs:Date.now()-began,metrics,consoleErrors:consoleErrors.length,runtimeErrors:errors.length,failedRequests:failedRequests.length,routeError});
   if(hasFinding||routeError||errors.length||failedRequests.length||retired.length)await page.screenshot({path:path.join(out,p.id+'-'+app.id+'.png')}).catch(()=>{});
+  await page.goto('about:blank',{waitUntil:'domcontentloaded',timeout:12000}).catch(()=>null);
+  await cdp.send('HeapProfiler.collectGarbage').catch(()=>{});
+  await page.waitForTimeout(75).catch(()=>{});
+  cdpSnapshots.afterExit=await readCdpSnapshot(cdp);
+  if(cdpSnapshots.before?.jsHeapUsedBytes!=null&&cdpSnapshots.afterExit?.jsHeapUsedBytes!=null)cdpSnapshots.retainedHeapDeltaBytes=cdpSnapshots.afterExit.jsHeapUsedBytes-cdpSnapshots.before.jsHeapUsedBytes;
+  report.profiles.push({profile:p.id,app:app.id,kind,status:response?.status()||null,elapsedMs:Date.now()-began,metrics,cdp:cdpSnapshots,consoleErrors:consoleErrors.length,runtimeErrors:errors.length,failedRequests:failedRequests.length,routeError});
  }catch(e){
   fail(p.id,app.id,'harness',String(e?.stack||e?.message||e));report.completed++;
-  report.profiles.push({profile:p.id,app:app.id,kind,elapsedMs:Date.now()-began,error:String(e?.message||e).slice(0,500),metrics});
+  report.profiles.push({profile:p.id,app:app.id,kind,elapsedMs:Date.now()-began,error:String(e?.message||e).slice(0,500),metrics,cdp:cdpSnapshots});
  }finally{await cdp?.detach().catch(()=>{});await context.close().catch(()=>{});}
 }
 try{
@@ -119,7 +148,11 @@ try{
  for(const scenario of plan){for(const app of scenario.apps)await runOne(scenario.p,app,scenario.kind);console.log('PROFILE '+scenario.p.id+': '+scenario.apps.length+' routes; '+report.passed+' passed; '+report.failed+' failed.');}
 }finally{if(browser)await browser.close().catch(()=>{});}
 report.durationMs=Date.now()-started;
-report.summary={expected:report.expected,completed:report.completed,passed:report.passed,failed:report.failed,warnings:report.warnings.length,inputProbes:report.inputProbes.length,inputFields:report.inputProbes.reduce((n,x)=>n+(x.tested||0),0),keyboardSweeps:report.keyboardSweeps.length,resizeSweeps:report.resizeSweeps.length};
+const desktopSnapshots=report.profiles.filter(item=>item.kind==='all-59'&&item.cdp?.active?.jsHeapUsedBytes!=null);
+const heapRanking=[...desktopSnapshots].sort((a,b)=>b.cdp.active.jsHeapUsedBytes-a.cdp.active.jsHeapUsedBytes).slice(0,8).map(item=>({app:item.app,heapMiB:Number((item.cdp.active.jsHeapUsedBytes/1048576).toFixed(1)),retainedDeltaMiB:item.cdp.retainedHeapDeltaBytes==null?null:Number((item.cdp.retainedHeapDeltaBytes/1048576).toFixed(1))}));
+const canvasRanking=[...report.profiles.filter(item=>item.kind==='all-59'&&Number.isFinite(item.metrics?.canvas?.rgbaMiB))].sort((a,b)=>b.metrics.canvas.rgbaMiB-a.metrics.canvas.rgbaMiB).slice(0,8).map(item=>({app:item.app,canvasCount:item.metrics.canvas.count,rgbaMiB:item.metrics.canvas.rgbaMiB}));
+report.measurementCaveats=['CDP JS heap is a Chromium renderer JavaScript-heap measurement, not total browser/tab/process RAM or GPU memory.','Canvas RGBA values are backing-store lower-bound estimates; they exclude browser/GPU overhead, duplicate buffers, decoded images and compositor copies.','The after-exit reading follows top-level navigation to about:blank and forced V8 garbage collection; it is not a full native app-close or real-device retention test.'];
+report.summary={expected:report.expected,completed:report.completed,passed:report.passed,failed:report.failed,warnings:report.warnings.length,inputProbes:report.inputProbes.length,inputFields:report.inputProbes.reduce((n,x)=>n+(x.tested||0),0),keyboardSweeps:report.keyboardSweeps.length,resizeSweeps:report.resizeSweeps.length,cdpHeapSnapshots:desktopSnapshots.length,heapRanking,canvasRanking};
 const summary=['# CURIOID independent production resilience matrix','',
 '- Canonical production origin: **'+origin.href+'**',
 '- Profiles: **4**, ordered maximum-stress mobile → constrained mobile → tablet → light desktop.',
@@ -128,7 +161,14 @@ const summary=['# CURIOID independent production resilience matrix','',
 '- Keyboard sweeps: **'+report.summary.keyboardSweeps+'**; resize sweeps: **'+report.summary.resizeSweeps+'**.',
 '- Duration: **'+report.durationMs+' ms**.',
 '- Profiles vary CPU 6x/4x/2x/1x, mobile/tablet/desktop, touch, dark/light, reduced motion and network throttling.',
+''- Chromium CDP heap + DOM snapshots captured before route load, while active and after navigating away / requesting garbage collection.',
+'- Canvas dimensions, backing-pixel estimates, visible decoded-image pixel estimates, same-origin resource timing and long-task timing are recorded per app.',
+'- CDP heap is JavaScript heap only; canvas RGBA is a lower-bound estimate. Neither is labelled as total RAM.',
 '- No production writes, form submissions, uploads or account actions; service workers blocked; fresh context per app.'];
+summary.push('- Valid desktop Chromium heap snapshots: **'+report.summary.cdpHeapSnapshots+' / '+report.manifestApps+'**; see per-app before/active/after-exit values in report.json.');
+if(report.summary.heapRanking.length)summary.push('','## Highest active JavaScript-heap snapshots (desktop profile)',...report.summary.heapRanking.map(item=>'- **'+item.app+'**: '+item.heapMiB+' MiB heap; post-exit delta '+(item.retainedDeltaMiB==null?'unavailable':item.retainedDeltaMiB+' MiB')+'.'));
+if(report.summary.canvasRanking.length)summary.push('','## Largest canvas backing-store estimates (desktop profile)',...report.summary.canvasRanking.map(item=>'- **'+item.app+'**: '+item.canvasCount+' canvas(es), '+item.rgbaMiB+' MiB RGBA lower-bound.'));
+summary.push('','## Measurement limitations',...report.measurementCaveats.map(item=>'- '+item));
 if(report.findings.length)summary.push('','## Findings',...report.findings.map(f=>'- ['+f.profile+' / '+f.app+' / '+f.layer+'] '+f.message));
 if(report.warnings.length)summary.push('','## Warnings',...report.warnings.slice(0,60).map(w=>'- ['+w.profile+' / '+w.app+'] '+w.message));
 await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));await fs.writeFile(path.join(out,'summary.md'),summary.join('\n')+'\n');
