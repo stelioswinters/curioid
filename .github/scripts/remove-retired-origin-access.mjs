@@ -12,7 +12,7 @@ const extensions=new Set(['.html','.js','.mjs','.json','.css','.txt','.xml','.we
 const relative=file=>path.relative(dist,file).split(path.sep).join('/');
 const walk=(dir,out=[])=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())walk(p,out);else if(e.isFile()&&(extensions.has(path.extname(e.name).toLowerCase())||e.name==='_headers'||e.name==='_redirects'))out.push(p);}return out;};
 const files=()=>walk(dist);
-const strip=value=>value.replace(oldOrigin,'');
+const strip=value=>value.replace(retiredHosts,'');
 let metaChanges=0;
 for(const file of files().filter(p=>p.endsWith('.html'))){
  const before=fs.readFileSync(file,'utf8');
