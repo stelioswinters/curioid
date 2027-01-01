@@ -78,7 +78,7 @@ try {
     }, null, { timeout: 8000 });
   };
   const closePaint = async () => {
-    await page.locator('[data-doors98-action="room-home"]').click();
+    await page.locator('.d98-native-program-header [data-doors98-action="room-home"]').click();
     await page.locator('[data-native-program-view="paint"]').waitFor({ state: 'hidden' });
     await page.waitForFunction(() => {
       const canvas = document.querySelector('[data-native-paint-canvas]');
