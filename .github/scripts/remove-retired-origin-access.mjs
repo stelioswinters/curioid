@@ -63,16 +63,47 @@ if(chainedCspProbe!=="default-src 'self' http://127.0.0.1:*"){
  throw new Error('Malformed CSP URL chain was not reduced to its final valid local preview origin: '+chainedCspProbe);
 }
 let metaChanges=0;
+let metaTagsChecked=0;
+const metaContentAttribute=/(\\bcontent\\s*=\\s*)(["'])([\\s\\S]*?)\\2/i;
+function normalizeMetaCspTag(tag,fileLabel){
+ if(!/http-equiv\\s*=\\s*(["'])Content-Security-Policy\\1/i.test(tag))return tag;
+ const attribute=tag.match(metaContentAttribute);
+ if(!attribute)throw new Error('CSP meta tag has no safely delimited content attribute: '+fileLabel);
+ metaTagsChecked++;
+ const normalized=normalizeCsp(attribute[3]);
+ if(!normalized)throw new Error('CSP meta tag normalized to an empty policy: '+fileLabel);
+ const next=tag.replace(attribute[0],attribute[1]+attribute[2]+normalized+attribute[2]);
+ const verified=next.match(metaContentAttribute);
+ if(!verified||verified[3]!==normalized)throw new Error('CSP meta attribute failed full-value read-back: '+fileLabel);
+ if(normalizeCsp(verified[3])!==verified[3])throw new Error('CSP meta policy is not idempotent after normalization: '+fileLabel);
+ if(/(?:^|\\s)''(?:none|self)|(?:none|self)''(?:\\s|$)/i.test(verified[3]))throw new Error('Malformed adjacent quoted CSP source remains: '+fileLabel);
+ if(next!==tag)metaChanges++;
+ return next;
+}
+// Regression: CSP source expressions contain apostrophes inside a double-quoted
+// HTML attribute. A quote-unaware [^"'] capture truncates the policy at 'self'.
+const malformedMetaProbe=String.raw\`<meta http-equiv="Content-Security-Policy" content="default-src ''none''none''self''; base-uri 'self'; object-src 'none'">\`;
+const malformedProbeAttribute=malformedMetaProbe.match(metaContentAttribute);
+assert.ok(malformedProbeAttribute,'Malformed CSP HTML regression fixture has no content attribute.');
+const repairedProbePolicy=normalizeCsp(malformedProbeAttribute[3]);
+assert.equal(repairedProbePolicy,"default-src 'self'; base-uri 'self'; object-src 'none'",
+ 'HTML meta CSP regression fixture did not repair the full malformed source list.');
+const repairedMetaProbe=malformedMetaProbe.replace(malformedProbeAttribute[0],
+ malformedProbeAttribute[1]+malformedProbeAttribute[2]+repairedProbePolicy+malformedProbeAttribute[2]);
+const repairedProbeAttribute=repairedMetaProbe.match(metaContentAttribute);
+assert.equal(repairedProbeAttribute?.[3],repairedProbePolicy,'Repaired meta CSP did not survive complete HTML-attribute replacement.');
+assert.equal(normalizeCsp(repairedProbeAttribute[3]),repairedProbePolicy,'Repaired meta CSP must be stable on a second pass.');
+const validMetaProbe=String.raw\`<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; object-src 'none'">\`;
+const validProbeAttribute=validMetaProbe.match(metaContentAttribute);
+assert.ok(validProbeAttribute,'Valid CSP HTML regression fixture has no content attribute.');
+assert.equal(normalizeCsp(validProbeAttribute[3]),validProbeAttribute[3],
+ 'A valid quoted CSP policy must remain unchanged.');
 for(const file of files().filter(p=>p.endsWith('.html'))){
  const before=fs.readFileSync(file,'utf8');
- const after=before.replace(/<meta\b[^>]*>/gi,tag=>{
-  if(!/http-equiv\s*=\s*["']Content-Security-Policy["']/i.test(tag))return tag;
-  const next=tag.replace(/(\bcontent\s*=\s*["'])([^"']*)(["'])/i,(_whole,prefix,value,suffix)=>prefix+normalizeCsp(value)+suffix);
-  if(next!==tag)metaChanges++;
-  return next;
- });
+ const after=before.replace(/<meta\\b[^>]*>/gi,tag=>normalizeMetaCspTag(tag,relative(file)));
  if(after!==before)fs.writeFileSync(file,after,'utf8');
 }
+console.log('Full-value HTML meta CSP normalization passed: '+metaTagsChecked+' policy tag(s) checked; '+metaChanges+' changed; quote-safe read-back and second-pass idempotence verified.');
 const headers=path.join(dist,'_headers');
 if(fs.existsSync(headers)){const before=fs.readFileSync(headers,'utf8');const after=before.replace(/(Content-Security-Policy\s*:\s*)([^\r\n]*)/gi,(_whole,prefix,value)=>prefix+normalizeCsp(value));if(after!==before)fs.writeFileSync(headers,after,'utf8');}
 
