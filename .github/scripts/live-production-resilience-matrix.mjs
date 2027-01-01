@@ -29,8 +29,14 @@ async function inspect(page){return page.evaluate(()=>{
  const imgs=Array.from(document.images).filter(visible);
  const canvases=Array.from(document.querySelectorAll('canvas')).map((canvas,index)=>{
   const rect=canvas.getBoundingClientRect(),backingWidth=Number(canvas.width)||0,backingHeight=Number(canvas.height)||0;
-  const pixels=backingWidth*backingHeight;
-  return {index,backingWidth,backingHeight,cssWidth:Math.round(rect.width),cssHeight:Math.round(rect.height),backingPixels:pixels,rgbaMiB:Number((pixels*4/1048576).toFixed(2))};
+  const pixels=backingWidth*backingHeight,ancestors=[];
+  let parent=canvas;
+  for(let depth=0;parent&&parent!==document.documentElement&&depth<6;depth++,parent=parent.parentElement){
+   const style=getComputedStyle(parent);
+   ancestors.push({tag:parent.tagName.toLowerCase(),id:parent.id||'',className:typeof parent.className==='string'?parent.className.slice(0,120):'',hidden:Boolean(parent.hidden),ariaHidden:parent.getAttribute('aria-hidden'),display:style.display,visibility:style.visibility,opacity:style.opacity});
+  }
+  const style=getComputedStyle(canvas);
+  return {index,id:canvas.id||'',className:typeof canvas.className==='string'?canvas.className.slice(0,120):'',ariaLabel:canvas.getAttribute('aria-label')||'',backingWidth,backingHeight,cssWidth:Math.round(rect.width),cssHeight:Math.round(rect.height),display:style.display,visibility:style.visibility,offsetParent:Boolean(canvas.offsetParent),hidden:Boolean(canvas.hidden),backingPixels:pixels,rgbaMiB:Number((pixels*4/1048576).toFixed(2)),ancestors};
  });
  const canvasPixels=canvases.reduce((sum,item)=>sum+item.backingPixels,0);
  const resources=performance.getEntriesByType('resource');
@@ -49,6 +55,31 @@ async function inspect(page){return page.evaluate(()=>{
   browserMemory:performance.memory?{usedJSHeapSize:Number(performance.memory.usedJSHeapSize)||null,totalJSHeapSize:Number(performance.memory.totalJSHeapSize)||null,jsHeapSizeLimit:Number(performance.memory.jsHeapSizeLimit)||null}:null,
   reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches,dark:matchMedia('(prefers-color-scheme: dark)').matches};
 });}
+// CURIOID_FRAME_OWNER_TRACE_V1: capture real iframe ownership and per-document burdens on known frame-heavy apps.
+async function inspectFrameInventory(page){
+ const frames=page.frames();
+ return Promise.all(frames.map(async(frame,index)=>{
+  const item={index,main:frame===page.mainFrame(),url:frame.url(),name:frame.name(),parentUrl:frame.parentFrame()?.url()||null,document:null,owner:null};
+  try{
+   item.document=await frame.evaluate(()=>({
+    title:document.title||'',
+    nodes:document.getElementsByTagName('*').length,
+    bodyChars:(document.body?.innerText||'').trim().length,
+    canvases:Array.from(document.querySelectorAll('canvas')).map(canvas=>({id:canvas.id||'',className:typeof canvas.className==='string'?canvas.className.slice(0,100):'',width:Number(canvas.width)||0,height:Number(canvas.height)||0,cssWidth:Math.round(canvas.getBoundingClientRect().width),cssHeight:Math.round(canvas.getBoundingClientRect().height)})).slice(0,12)
+   }));
+  }catch(e){item.documentError=String(e?.message||e).slice(0,180);}
+  if(!item.main){
+   try{
+    const owner=await frame.frameElement();
+    item.owner=await owner.evaluate(element=>{
+     const rect=element.getBoundingClientRect(),style=getComputedStyle(element);
+     return {tag:element.tagName.toLowerCase(),id:element.id||'',className:typeof element.className==='string'?element.className.slice(0,160):'',title:element.getAttribute('title')||'',src:element.getAttribute('src')||'',srcdocPresent:element.hasAttribute('srcdoc'),sandboxPresent:element.hasAttribute('sandbox'),sandbox:element.getAttribute('sandbox'),ariaHidden:element.getAttribute('aria-hidden'),hidden:Boolean(element.hidden),cssWidth:Math.round(rect.width),cssHeight:Math.round(rect.height),display:style.display,visibility:style.visibility,opacity:style.opacity};
+    });
+   }catch(e){item.ownerError=String(e?.message||e).slice(0,180);}
+  }
+  return item;
+ }));
+}
 async function readCdpSnapshot(cdp){
  const packet=await cdp.send('Performance.getMetrics').catch(()=>({metrics:[]}));
  const values=Object.fromEntries((packet.metrics||[]).map(item=>[item.name,item.value]));
@@ -88,7 +119,7 @@ async function runOne(p,app,kind){
   if(p.latency){await cdp.send('Network.enable');await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:p.latency,downloadThroughput:p.down,uploadThroughput:p.up,connectionType:p.id==='maximum-stress-mobile'?'cellular3g':'cellular4g'});}
   response=await page.goto(app.route,{waitUntil:'domcontentloaded',timeout:40000});
   if(!response||response.status()!==200)routeError='Expected HTTP 200; received '+(response?response.status():'no response');
-  await page.waitForLoadState('load',{timeout:9000}).catch(()=>{loadTimeout=true;});await page.waitForTimeout(150);metrics=await inspect(page);cdpSnapshots.active=await readCdpSnapshot(cdp);
+  await page.waitForLoadState('load',{timeout:9000}).catch(()=>{loadTimeout=true;});await page.waitForTimeout(150);metrics=await inspect(page);cdpSnapshots.active=await readCdpSnapshot(cdp);const frameInventory=['curioids','museum-almost','hypnograft','sandbox-os','dead-interface'].includes(app.id)?await inspectFrameInventory(page):null;
   if(metrics.bodyChars<24)routeError||='Page body is unexpectedly empty.';
   if(!metrics.title.trim())routeError||='Document title is empty.';
   if(p.width<=390&&metrics.overflow.length)fail(p.id,app.id,'responsive-overflow','Visible content extends past mobile viewport outside a scroll container.',metrics.overflow);
@@ -129,7 +160,7 @@ async function runOne(p,app,kind){
   await page.waitForTimeout(75).catch(()=>{});
   cdpSnapshots.afterExit=await readCdpSnapshot(cdp);
   if(cdpSnapshots.before?.jsHeapUsedBytes!=null&&cdpSnapshots.afterExit?.jsHeapUsedBytes!=null)cdpSnapshots.retainedHeapDeltaBytes=cdpSnapshots.afterExit.jsHeapUsedBytes-cdpSnapshots.before.jsHeapUsedBytes;
-  report.profiles.push({profile:p.id,app:app.id,kind,status:response?.status()||null,elapsedMs:Date.now()-began,metrics,cdp:cdpSnapshots,consoleErrors:consoleErrors.length,runtimeErrors:errors.length,failedRequests:failedRequests.length,routeError});
+  report.profiles.push({profile:p.id,app:app.id,kind,status:response?.status()||null,elapsedMs:Date.now()-began,metrics,cdp:cdpSnapshots,frameInventory,consoleErrors:consoleErrors.length,runtimeErrors:errors.length,failedRequests:failedRequests.length,routeError});
  }catch(e){
   fail(p.id,app.id,'harness',String(e?.stack||e?.message||e));report.completed++;
   report.profiles.push({profile:p.id,app:app.id,kind,elapsedMs:Date.now()-began,error:String(e?.message||e).slice(0,500),metrics,cdp:cdpSnapshots});
