@@ -207,11 +207,18 @@ assert.ok(worker.includes('"index.html": "'+indexHash+'"'),'HYPNOGRAFT index SHA
 assert.ok(worker.includes('"os-integration.mjs": "'+moduleHash+'"'),'HYPNOGRAFT module SHA-256 pin did not refresh.');
 
 let genericOriginsNormalized=0;
+function normalizeRetiredUrls(value) {
+ return String(value)
+  .replace(/https?:\/\/(?:www\.)?stelioswinters\.com(?:\/curioid)?/gi,'https://curioid.pages.dev')
+  .replace(/https?:\/\/(?:www\.)?stelioswinters\.github\.io(?:\/curioid)?/gi,'https://curioid.pages.dev');
+}
+const genericOriginProbe=normalizeRetiredUrls("https://www.stelioswinters.com/curioid/apps/duo/ https://stelioswinters.github.io/curioid/");
+if(genericOriginProbe!=="https://curioid.pages.dev/apps/duo/ https://curioid.pages.dev/"){
+ throw new Error('Retired absolute URL normalization failed: '+genericOriginProbe);
+}
 for(const file of files()){
  const before=fs.readFileSync(file,'utf8');
- const after=before
-  .replace(/https?:\\/\\/(?:www\\.)?stelioswinters\\.com(?:\\/curioid)?/gi,'https://curioid.pages.dev')
-  .replace(/https?:\\/\\/(?:www\\.)?stelioswinters\\.github\\.io(?:\\/curioid)?/gi,'https://curioid.pages.dev');
+ const after=normalizeRetiredUrls(before);
  if(after!==before){genericOriginsNormalized++;fs.writeFileSync(file,after,'utf8');}
 }
 let retiredEmailsRemoved=0;
