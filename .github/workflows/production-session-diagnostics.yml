@@ -41,6 +41,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 2
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -78,11 +79,19 @@ jobs:
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-production-browser/package.json
-          CURIOID_EXPECTED_COMMIT: ${{ github.event_name == 'push' && (contains(github.event.head_commit.modified, 'CURIOID.zip') || contains(github.event.head_commit.modified, '.github/release-version.txt')) && github.sha || '' }}
           CURIOID_REPORT_DIR: production-session-report
           CURIOID_RELEASE_WAIT_MS: '1200000'
         run: |
           set -Eeuo pipefail
+          expected_commit=""
+          if [[ "${GITHUB_EVENT_NAME:-}" == "push" ]]; then
+            changed_paths="$(git diff --name-only HEAD^ HEAD)"
+            if grep -Fxq -- 'CURIOID.zip' <<<"$changed_paths" || grep -Fxq -- '.github/release-version.txt' <<<"$changed_paths"; then
+              expected_commit="$GITHUB_SHA"
+            fi
+          fi
+          export CURIOID_EXPECTED_COMMIT="$expected_commit"
+          echo "Production audit exact-commit gate: ${CURIOID_EXPECTED_COMMIT:-none (audit current live release)}"
           node .github/scripts/production-session-audit.mjs https://curioid.pages.dev/
 
       - name: Extract release build patches for focused regression review
@@ -139,6 +148,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 2
 
       - name: Set up Node
         uses: actions/setup-node@v7
