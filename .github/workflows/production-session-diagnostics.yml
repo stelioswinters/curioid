@@ -104,26 +104,26 @@ jobs:
                   break 2
                 fi
               done <<'PAGES_BUILD_INPUTS'
-CURIOID.zip
-.github/release-version.txt
-.github/scripts/build-curioid-pages.sh
-.github/scripts/remove-retired-origin-access.mjs
-.github/scripts/rewrite-curioid-pages-root.mjs
-.github/scripts/verify-pages-only-origin.mjs
-.github/scripts/patch-spark-palace-pages-origin.mjs
-.github/scripts/verify-spark-palace-pages-origin.mjs
-.github/scripts/patch-sidebar-intent-navigation.mjs
-.github/scripts/patch-service-worker-cache.mjs
-.github/scripts/patch-doors98-lazy-paint-canvas.mjs
-.github/scripts/patch-chromatic-fossils-performance.mjs
-.github/scripts/patch-curioids-battle-replay-layout.mjs
-.github/scripts/patch-live-app-aria-semantics.mjs
-.github/scripts/finalize-site-control-panel-sri.mjs
-.github/scripts/fix-duo-legacy-route.mjs
-.github/scripts/homepage-assets/homepage-refinement.css
-.github/scripts/enhance-health-check.mjs
-.github/fast-patch/enhance-performance-diagnostics.mjs
-PAGES_BUILD_INPUTS
+          CURIOID.zip
+          .github/release-version.txt
+          .github/scripts/build-curioid-pages.sh
+          .github/scripts/remove-retired-origin-access.mjs
+          .github/scripts/rewrite-curioid-pages-root.mjs
+          .github/scripts/verify-pages-only-origin.mjs
+          .github/scripts/patch-spark-palace-pages-origin.mjs
+          .github/scripts/verify-spark-palace-pages-origin.mjs
+          .github/scripts/patch-sidebar-intent-navigation.mjs
+          .github/scripts/patch-service-worker-cache.mjs
+          .github/scripts/patch-doors98-lazy-paint-canvas.mjs
+          .github/scripts/patch-chromatic-fossils-performance.mjs
+          .github/scripts/patch-curioids-battle-replay-layout.mjs
+          .github/scripts/patch-live-app-aria-semantics.mjs
+          .github/scripts/finalize-site-control-panel-sri.mjs
+          .github/scripts/fix-duo-legacy-route.mjs
+          .github/scripts/homepage-assets/homepage-refinement.css
+          .github/scripts/enhance-health-check.mjs
+          .github/fast-patch/enhance-performance-diagnostics.mjs
+          PAGES_BUILD_INPUTS
             done < <(git rev-list -n 50 HEAD)
           fi
           export CURIOID_EXPECTED_COMMIT="$expected_commit"
