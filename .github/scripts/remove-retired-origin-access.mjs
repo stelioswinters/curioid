@@ -12,8 +12,6 @@ const extensions=new Set(['.html','.js','.mjs','.json','.css','.txt','.xml','.we
 const relative=file=>path.relative(dist,file).split(path.sep).join('/');
 const walk=(dir,out=[])=>{for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())walk(p,out);else if(e.isFile()&&(extensions.has(path.extname(e.name).toLowerCase())||e.name==='_headers'||e.name==='_redirects'))out.push(p);}return out;};
 const files=()=>walk(dist);
-const retiredComCspSource = /^(?:https?:\/\/)?(?:\*\.)?(?:www\.)?stelioswinters\.com(?::\d+)?(?:\/.*)?$/i;
-const retiredGithubCspSource = /^(?:https?:\/\/)?(?:www\.)?stelioswinters\.github\.io(?::\d+)?(?:\/.*)?$/i;
 function normalizeCsp(value) {
  return String(value).split(';').map(section=>{
   const tokens=section.trim().split(/\s+/).filter(Boolean);
@@ -23,13 +21,25 @@ function normalizeCsp(value) {
   for(const token of tokens){
    const quoted=token.length>=2&&((token[0]==="'"&&token.at(-1)==="'")||(token[0]==='"'&&token.at(-1)==='"'));
    const raw=quoted?token.slice(1,-1):token;
-   if(retiredComCspSource.test(raw)){sources.push(quoted?token[0]+'https://curioid.pages.dev'+token[0]:'https://curioid.pages.dev');continue;}
-   if(retiredGithubCspSource.test(raw))continue;
-   sources.push(token);
+   const lower=raw.toLowerCase();
+   const lastScheme=Math.max(lower.lastIndexOf('https://'),lower.lastIndexOf('http://'));
+   const normalized=lastScheme>0?raw.slice(lastScheme):raw;
+   let authority=normalized;
+   const scheme=authority.indexOf('://');
+   if(scheme>=0)authority=authority.slice(scheme+3);
+   authority=authority.replace(/^\*\./,'');
+   const host=authority.split(/[/:]/,1)[0].toLowerCase();
+   if(host==='stelioswinters.com'||host==='www.stelioswinters.com'||host.endsWith('.stelioswinters.com')){
+    sources.push(quoted?token[0]+'https://curioid.pages.dev'+token[0]:'https://curioid.pages.dev');
+    continue;
+   }
+   if(host==='stelioswinters.github.io'||host.endsWith('.stelioswinters.github.io'))continue;
+   sources.push(quoted?token[0]+normalized+token[0]:normalized);
   }
   return [directive,...new Set(sources.length?sources:["'none'"])].join(' ');
  }).filter(Boolean).join('; ');
 }
+
 const cspNormalizationProbe=normalizeCsp("default-src 'self' https://stelioswinters.com http://127.0.0.1:*; connect-src https://stelioswinters.github.io");
 if(cspNormalizationProbe!=="default-src 'self' https://curioid.pages.dev http://127.0.0.1:*; connect-src 'none'"){
  throw new Error('Retired-origin CSP token normalization failed: '+cspNormalizationProbe);
