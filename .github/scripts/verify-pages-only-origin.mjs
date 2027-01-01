@@ -83,7 +83,7 @@ for (const [file, selector] of [
   const source = fs.readFileSync(path.join(dist, file), 'utf8');
   const match = source.match(selector);
   assert.ok(match, file + ' is missing its parent-origin allowlist.');
-  assert.equal(match[1].trim(), '"' + canonicalOrigin + '"',
+  assert.equal(match[1].trim().replace(/^['"]|['"]$/g, ''), canonicalOrigin,
     file + ' must trust only ' + canonicalOrigin + '.');
 }
 
