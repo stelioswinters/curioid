@@ -183,7 +183,7 @@ if (!compactRoot.headers.some(line => /^Speculation-Rules\s*:/i.test(line))) {
 }
 
 const workerSource = [
-  '// CURIOID_PAGES_ADVANCED_MODE_SECURITY_V2',
+  '// CURIOID_PAGES_ADVANCED_MODE_SECURITY_V3',
   '// Loads the immutable, fingerprint-verified route policy once per isolate.',
   'const policyAssetPath = ' + JSON.stringify(policyAssetPath) + ';',
   'const expectedPolicyFingerprint = ' + JSON.stringify(policy.fingerprint.toLowerCase()) + ';',
@@ -266,18 +266,27 @@ const workerSource = [
   '',
   'export default {',
   '  async fetch(request, env) {',
-  '    const policy = await loadPolicy(request, env);',
   '    const sourceUrl = new URL(request.url);',
-  '    if (sourceUrl.pathname === "/curioid" || sourceUrl.pathname.startsWith("/curioid/")) {',
-  '      const target = new URL(request.url);',
-  '      target.pathname = sourceUrl.pathname === "/curioid" ? "/" : sourceUrl.pathname.slice("/curioid".length);',
-  '      const redirect = new Response(null, { status: 301, headers: { Location: target.toString() } });',
-  '      return applyPolicy(request, redirect, policy, target.pathname);',
+  '    try {',
+  '      const policy = await loadPolicy(request, env);',
+  '      if (sourceUrl.pathname === "/.well-known/curioid-edge-health") {',
+  '        const health = new Response(JSON.stringify({ ok: true, version: policy.version, revision: edgePolicyMetadata["X-CURIOID-Edge-Policy-Revision"], fingerprint: edgePolicyMetadata["X-CURIOID-Edge-Policy-Fingerprint"], rules: policy.rules.length }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });',
+  '        return applyPolicy(request, health, policy);',
+  '      }',
+  '      if (sourceUrl.pathname === "/curioid" || sourceUrl.pathname.startsWith("/curioid/")) {',
+  '        const target = new URL(request.url);',
+  '        target.pathname = sourceUrl.pathname === "/curioid" ? "/" : sourceUrl.pathname.slice("/curioid".length);',
+  '        const redirect = new Response(null, { status: 301, headers: { Location: target.toString() } });',
+  '        return applyPolicy(request, redirect, policy, target.pathname);',
+  '      }',
+  '      const response = await env.ASSETS.fetch(request);',
+  '      return applyPolicy(request, response, policy);',
+  '    } catch (error) {',
+  '      console.error("CURIOID_EDGE_POLICY_RUNTIME_FAILURE", { path: sourceUrl.pathname, message: error?.message || String(error) });',
+  '      return new Response(JSON.stringify({ ok: false, code: "edge-policy-runtime-unavailable" }), { status: 503, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-CURIOID-Edge-Failure": "policy-runtime-unavailable", "X-CURIOID-Edge-Policy-Mode": "fail-closed", "Content-Security-Policy": "default-src \'none\'; base-uri \'none\'; object-src \'none\'; form-action \'none\'; frame-ancestors \'none\'" } });',
   '    }',
-  '    const response = await env.ASSETS.fetch(request);',
-  '    return applyPolicy(request, response, policy);',
   '  },',
-  '};',
+  '};'
   '',
 ].join('\n');
 
@@ -294,7 +303,7 @@ const output = path.join(dist, '_worker.js');
 fs.writeFileSync(output, workerSource, 'utf8');
 const readBack = fs.readFileSync(output, 'utf8');
 assert.equal(readBack, workerSource, 'Generated Advanced Mode worker changed on read-back.');
-assert.ok(readBack.includes('CURIOID_PAGES_ADVANCED_MODE_SECURITY_V2'), 'Advanced Mode v2 marker is missing.');
+assert.ok(readBack.includes('CURIOID_PAGES_ADVANCED_MODE_SECURITY_V3'), 'Advanced Mode v3 marker is missing.');
 assert.ok(readBack.includes('env.ASSETS.fetch(request)'), 'Worker does not forward static requests to Pages assets.');
 assert.ok(readBack.length < 100000, 'Advanced Mode Worker unexpectedly embeds the full policy instead of loading the immutable policy asset.');
 const imported = await import('data:text/javascript;base64,' + Buffer.from(readBack).toString('base64'));
@@ -347,6 +356,24 @@ async function testPath(pathname) {
   }
   return response;
 }
+
+const edgeHealth = await testPath('/.well-known/curioid-edge-health');
+const edgeHealthBody = await edgeHealth.json();
+assert.equal(edgeHealthBody.ok, true, 'Pages edge-health endpoint did not confirm an active policy.');
+assert.equal(edgeHealthBody.revision, release.commit.toLowerCase(), 'Edge-health endpoint revision does not match the release.');
+assert.equal(edgeHealthBody.fingerprint, policy.fingerprint.toLowerCase(), 'Edge-health endpoint fingerprint does not match the immutable policy.');
+const failedWorkerSource = readBack + '\n// isolated fail-closed regression module';
+const failedWorkerModule = await import('data:text/javascript;base64,' + Buffer.from(failedWorkerSource).toString('base64'));
+const savedConsoleError = console.error;
+let failedWorkerResponse;
+try {
+  console.error = () => {};
+  failedWorkerResponse = await failedWorkerModule.default.fetch(new Request('https://curioid.pages.dev/'), { ASSETS: { fetch: async () => { throw new Error('simulated policy storage outage'); } } });
+} finally { console.error = savedConsoleError; }
+assert.equal(failedWorkerResponse.status, 503, 'Policy storage failure must fail closed instead of returning an unprotected page.');
+assert.equal(failedWorkerResponse.headers.get('X-CURIOID-Edge-Failure'), 'policy-runtime-unavailable', 'Fail-closed response must expose a stable, non-sensitive failure code.');
+assert.match(failedWorkerResponse.headers.get('Content-Security-Policy') || '', /default-src 'none'/, 'Fail-closed response must carry a deny-all CSP.');
+assert.equal((await failedWorkerResponse.json()).code, 'edge-policy-runtime-unavailable', 'Fail-closed response body code changed.');
 
 const homepage = await testPath('/');
 assert.ok(!/\bno-transform\b/i.test(homepage.headers.get('Cache-Control') || ''),
