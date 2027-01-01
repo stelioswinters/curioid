@@ -39,6 +39,10 @@ const finalHtml=fs.readFileSync(htmlPath,'utf8');
 const finalLinks=[...finalHtml.matchAll(/<link\b[^>]*data-curioid-critical-startup=["']v1["'][^>]*>/gi)];
 assert.equal(finalLinks.length,1,'Expected exactly one Espen critical stylesheet link.');
 assert.equal(finalLinks[0][0],link,'Espen critical stylesheet link changed on read-back.');
-assert.ok(finalHtml.indexOf(link)<finalHtml.indexOf('<link rel="stylesheet" href="/espen-pro/espen-pro.css"'),'Critical Espen stylesheet must load before the full app stylesheet.');
+const criticalLinkIndex=finalHtml.indexOf(link);
+const followingStylesheets=[...finalHtml.matchAll(/<link\\b(?=[^>]*\\brel=["']stylesheet["'])[^>]*>/gi)]
+  .filter(match=>!match[0].includes('data-curioid-critical-startup="v1"'));
+assert.ok(followingStylesheets.length>0,'Espen external stylesheet list is missing.');
+assert.ok(criticalLinkIndex>=0 && criticalLinkIndex<followingStylesheets[0].index,'Critical Espen stylesheet must load before all existing app stylesheets.');
 assert.equal(fs.readFileSync(cssPath,'utf8'),css,'Critical Espen CSS changed on read-back.');
 console.log('CURIOID_ESPEN_CRITICAL_STARTUP_V2: external render-blocking Minimal View CSS installed first in head; SHA-256='+sha256+'; SRI='+sri+'; no inline style or CSP relaxation added.');
