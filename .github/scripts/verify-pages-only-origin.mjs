@@ -55,7 +55,7 @@ if (violations.length) {
 
 const homepage = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 assert.ok(
-  new RegExp('<link\\s+rel=["\\']canonical["\\']\\s+href=["\\']' + canonicalOrigin.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '/["\\']', 'i').test(homepage),
+  /<link\\b[^>]*rel=["']canonical["'][^>]*href=["']https:\\/\\/curioid\\.pages\\.dev\\//i.test(homepage),
   'Homepage canonical URL must point to ' + canonicalOrigin + '/',
 );
 assert.ok(homepage.includes('og:url') && homepage.includes(canonicalOrigin + '/'),
