@@ -406,6 +406,12 @@ const routeInsights = new Map();
 const routeMetaPolicies = new Map();
 const routeStyleElementHashes = new Map();
 const routeStyleAttributeHashes = new Map();
+const routeAdditionalScriptHashes = new Map();
+const doors98BlobRuntimeScriptHash = 'sha256-dXIKZB8DJYS1m7SEEwyAWZ9ai9EHEKZ7D1OzSlusIsY=';
+for (const pattern of ['/apps/doors98/*', '/curioid/apps/doors98/*']) {
+  routeAdditionalScriptHashes.set(pattern, new Set([doors98BlobRuntimeScriptHash]));
+}
+
 
 // Browser-observed app style hashes are exact SHA-256 allowlist entries. Apply
 // them only to the route that emitted them; never copy app exceptions globally.
@@ -418,6 +424,11 @@ function addRouteHash(map, pattern, hash) {
   if (!map.has(pattern)) map.set(pattern, new Set());
   map.get(pattern).add(hash);
   if (!routeHashes.has(pattern)) routeHashes.set(pattern, new Set());
+}
+// The opaque Doors98 preview inherits the creator document's CSP. Authorize
+// only its byte-exact inline runtime, on Doors98 routes, never site-wide.
+for (const [pattern, hashes] of routeAdditionalScriptHashes) {
+  for (const hash of hashes) addRouteHash(routeHashes, pattern, hash);
 }
 let allowlistedStyleElementHashes = 0;
 let allowlistedStyleAttributeHashes = 0;
@@ -487,8 +498,16 @@ const metaInheritedDirectives = [
 for (const [file, hashes] of fileHashes) {
   const relative = path.relative(dist, file).split(path.sep).join('/');
   const localHashes = [...hashes].filter(hash => !observedHashes.includes(hash));
-  const metaTokens = [...new Set([...tokens, ...[...hashes].map(hash => "'" + hash + "'")])];
-  const responsePoliciesForPage = routePatternsWithCleanHtmlAliases(relative)
+  const pageRoutePatterns = routePatternsWithCleanHtmlAliases(relative);
+  const routeScopedHashes = [...new Set(pageRoutePatterns.flatMap(route =>
+    [...(routeAdditionalScriptHashes.get(route) || [])]
+  ))];
+  const metaTokens = [...new Set([
+    ...tokens,
+    ...[...hashes].map(hash => "'" + hash + "'"),
+    ...routeScopedHashes.map(hash => "'" + hash + "'")
+  ])];
+  const responsePoliciesForPage = pageRoutePatterns
     .map(route => effectiveEdgePolicyCsp(previousPolicy.rules, route, sourceGlobalCsp));
   const before = fs.readFileSync(file, 'utf8');
   const after = before.replace(/<meta\b[^>]*>/gi, tag => {
@@ -533,6 +552,14 @@ for (const [file, hashes] of fileHashes) {
     .filter(tag => /\bhttp-equiv\s*=\s*(["'])content-security-policy\1/i.test(tag))
     .map(tag => decodeHtmlAttribute(tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] || ''))
     .filter(Boolean);
+  if (relative === 'apps/doors98/index.html') {
+    const requiredRuntimeToken = "'" + doors98BlobRuntimeScriptHash + "'";
+    if (!pageMetaPolicies.length || pageMetaPolicies.some(policy =>
+      !directiveSources(policy, 'script-src').includes(requiredRuntimeToken)
+    )) {
+      throw new Error('Doors98 page meta CSP is missing its exact opaque-preview runtime hash.');
+    }
+  }
   if (pageMetaPolicies.length) {
     for (const pattern of routePatternsWithCleanHtmlAliases(relative)) {
       if (!routeMetaPolicies.has(pattern)) routeMetaPolicies.set(pattern, []);
@@ -710,6 +737,11 @@ for (const [pattern, hashes] of routeHashes) {
   }
   for (const token of tokens) {
     if (!csp.includes(token)) throw new Error(pattern + ' is missing a shared exact script hash ' + token);
+  }
+  for (const hash of routeAdditionalScriptHashes.get(pattern) || []) {
+    if (!csp.includes("'" + hash + "'")) {
+      throw new Error(pattern + ' is missing its exact route-scoped opaque-preview script hash: ' + hash);
+    }
   }
   if (/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(csp)) {
     throw new Error('Generated route script CSP contains unsafe-inline: ' + pattern);
