@@ -150,6 +150,7 @@ if (fs.existsSync(appManifestPath)) {
 const appAccessibilityCss = [
   '/* CURIOID_APP_ACCESSIBILITY_OVERRIDES_V1: app accessibility repairs verified by the live app audit. */',
   'html body footer > span { color: #b7c2ba !important; }',
+  'html body .sandbox-status { color: #40584a !important; }',
   'html body .sandbox-document-picker,',
   'html body .sandbox-document-picker *,',
   'html body .sandbox-title-field,',
