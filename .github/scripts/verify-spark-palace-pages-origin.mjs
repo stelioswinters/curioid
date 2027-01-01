@@ -24,9 +24,11 @@ assert.ok(hostScript.includes("event.source !== frame?.contentWindow") && hostSc
 assert.ok(html.includes('https://curioid.pages.dev'),
   'Built Spark Palace page does not trust the canonical Pages deployment origin.');
 const builtTrustedList = html.match(/const trusted = new Set\(\[([^\]]*)\]\);/);
-assert.ok(builtTrustedList && !builtTrustedList[1].includes('https://stelioswinters.com') &&
-  !builtTrustedList[1].includes('https://www.stelioswinters.com'),
-  'Built Spark Palace wallet bridge must reject the retired custom domains.');
+assert.ok(builtTrustedList, 'Built Spark Palace wallet bridge trusted-origin list is missing.');
+assert.equal(builtTrustedList[1].trim(), '\"https://curioid.pages.dev\"',
+  'Built Spark Palace wallet bridge must trust only the canonical Pages origin.');
+assert.ok(!html.includes('stelioswinters.com') && !html.includes('stelioswinters.github.io'),
+  'Built Spark Palace must not contain retired or alternate production hostnames.');
 assert.ok(!html.includes('https://*.pages.dev'), 'Built Spark Palace uses an unsafe wildcard Pages origin.');
 
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
@@ -55,8 +57,8 @@ function expectedOrigin(referrer, ownOrigin='null', topLevel=false) {
 assert.equal(expectedOrigin('https://curioid.pages.dev/apps/spark-palace/'), 'https://curioid.pages.dev');
 assert.equal(expectedOrigin('https://stelioswinters.com/curioid/apps/spark-palace/'), '');
 assert.equal(expectedOrigin('https://www.stelioswinters.com/curioid/apps/spark-palace/'), '');
-assert.equal(expectedOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), 'https://stelioswinters.github.io');
+assert.equal(expectedOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), '');
 assert.equal(expectedOrigin('https://evil.example/'), '');
 assert.equal(expectedOrigin('https://curioid.pages.dev/', 'null', true), '');
 
-console.log('Built Spark Palace wallet-origin and CSP regression passed: canonical Pages origin trusted, retired custom domains rejected, hostile origin rejected, standalone mode isolated, and inline SHA-256 pin matches.');
+console.log('Built Spark Palace wallet-origin and CSP regression passed: only canonical Pages origin trusted, retired and alternate hosts rejected, hostile origin rejected, standalone mode isolated, and inline SHA-256 pin matches.');
