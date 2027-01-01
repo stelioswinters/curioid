@@ -39,10 +39,10 @@ const report = {
   release: null,
   counts: { passed: 0, failed: 0, skipped: 0 },
   syntax: { pages: 0, scripts: 0, jsonScripts: 0, uniqueAssets: 0 },
-  state: { prototypeChecks: 0, hostileJsonInputs: 0, malformedInputs: 0, storageInventories: [] },
+  state: { prototypeChecks: 0, storageInventories: [] },
   lifecycle: { dialogsOpened: 0, dialogsClosed: 0, cycles: 0, maxDomGrowth: 0 },
   timersAudio: { timerControlsTested: 0, audioAppsTested: 0, audioPlayStopCycles: 0, activeSourcesAfterStop: [], mediaPlayingAfterStop: [] },
-  schemas: { jsonExportsParsed: 0, jsonImportsTested: 0, csvInputsTested: 0, malformedCsvTested: 0, malformedJsonTested: 0 },
+  schemas: { jsonExportsParsed: 0, jsonImportsTested: 0, hostileJsonInputs: 0, csvInputsTested: 0, malformedCsvTested: 0, malformedJsonTested: 0 },
   print: { printMediaPages: 0, printCalls: 0, blankPrintPages: [], failures: [] },
   filters: { pagesTested: 0, searchInputsTested: 0, selectFiltersTested: 0, pages: [] },
   oldDomainRequests: [],
@@ -514,11 +514,13 @@ async function uploadHostileJson(item, label) {
     return { tested: false, reason: 'no-json-input' };
   }
   const hostile = JSON.stringify({
-    __proto__: { polluted: true, isAdmin: true },
+    ['__proto__']: { polluted: true, isAdmin: true },
     constructor: { prototype: { polluted: true, isAdmin: true } },
     prototype: { polluted: true },
     items: [{ id: 'debug-canary', title: 'Unicode / null / quotes', value: '雪🌌\u0000"' }],
   });
+  assert.equal(Object.prototype.hasOwnProperty.call(JSON.parse(hostile), '__proto__'), true,
+    label + ' hostile JSON test payload omitted its own __proto__ field.');
   await jsonInput.setInputFiles({
     name: 'curioid-prototype-boundary.json',
     mimeType: 'application/json',
@@ -526,6 +528,7 @@ async function uploadHostileJson(item, label) {
   });
   await page.waitForTimeout(300);
   await checkPrototype(page, label + ' JSON import');
+  report.schemas.hostileJsonInputs += 1;
   const malformed = '{ "items": [ }';
   await jsonInput.setInputFiles({
     name: 'curioid-malformed-boundary.json',
@@ -756,23 +759,71 @@ async function testImportsOnRoute(route, label) {
   } finally { await closePage(item); }
 }
 
-async function testAudioRoute(route, label, playPattern, stopPattern) {
+async function testAudioRoute(route, label, playPattern, stopPattern, controlSelector = null, setupSelector = null) {
   const item = await openPage(route, label);
   try {
     await assertPageClean(item, label);
     await testLiveSyntax(item);
     const page = item.page;
-    const play = page.getByRole('button', { name: playPattern }).first();
-    const stop = page.getByRole('button', { name: stopPattern }).first();
+
+    // Exercise the same useful first-run path a visitor sees before testing transport.
+    if (setupSelector) {
+      const setup = page.locator(setupSelector).first();
+      assert.ok(await setup.count(), label + ' audio setup control is missing.');
+      await setup.scrollIntoViewIfNeeded();
+      await setup.click();
+      await page.waitForTimeout(120);
+      await assertPageClean(item, label + ' after audio setup');
+    }
+
+    // Use a stable app-owned selector when the transport changes its accessible name
+    // from Play to Stop. This avoids stale or ambiguous role-name matching.
+    const play = controlSelector
+      ? page.locator(controlSelector).first()
+      : page.getByRole('button', { name: playPattern }).first();
+    const stop = controlSelector
+      ? page.locator(controlSelector).first()
+      : page.getByRole('button', { name: stopPattern }).first();
     if (!(await play.count()) || !(await stop.count())) {
       addSkip('timer-audio-cleanup', label + ' did not expose both Play and Stop controls.');
       return { tested: false };
     }
+
+    await play.scrollIntoViewIfNeeded();
+    await play.waitFor({ state: 'visible' });
+    assert.equal(await play.isEnabled(), true, label + ' Play control is disabled before playback.');
+    if (controlSelector) {
+      assert.match((await play.innerText()).trim(), playPattern,
+        label + ' transport did not start in its Play state.');
+    }
+
     const baseline = await stateOf(page);
     for (let cycle = 0; cycle < 2; cycle += 1) {
-      await play.click();
+      await play.click({ timeout: 15000 });
+      if (controlSelector) {
+        await page.waitForFunction(
+          selector => document.querySelector(selector)?.getAttribute('aria-pressed') === 'true',
+          controlSelector,
+          { timeout: 5000 },
+        );
+        assert.match((await stop.innerText()).trim(), stopPattern,
+          label + ' transport did not change to its Stop state.');
+      }
       await page.waitForTimeout(350);
-      await stop.click();
+      const duringPlayback = await stateOf(page);
+      if (controlSelector) {
+        assert.ok(duringPlayback.activeIntervals > baseline.activeIntervals,
+          label + ' did not start its playback scheduler.');
+      }
+
+      await stop.click({ timeout: 15000 });
+      if (controlSelector) {
+        await page.waitForFunction(
+          selector => document.querySelector(selector)?.getAttribute('aria-pressed') === 'false',
+          controlSelector,
+          { timeout: 5000 },
+        );
+      }
       await page.waitForTimeout(450);
       const after = await stateOf(page);
       assert.equal(after.activeAudioSources, 0,
@@ -828,7 +879,7 @@ await check('schema/Aether backup import', () => testImportsOnRoute('apps/aether
 await check('schema/Sandbox workspace import', () => testImportsOnRoute('apps/doors98/?workspace=sandbox-os', 'Sandbox'));
 await check('schema/KINETA DNA JSON export', () => testDownloadOnRoute('apps/kineta-hyperion/', 'KINETA HYPERION', /Export DNA/i));
 await check('audio/EchoNoise Play-Stop source and timer cleanup', () => testAudioRoute('apps/echonoise/', 'EchoNoise', /PLAY/i, /STOP/i));
-await check('audio/D4RK L00PER Play-Stop source and timer cleanup', () => testAudioRoute('apps/dark-looper/', 'D4RK L00PER', /PLAY LOOP/i, /STOP/i));
+await check('audio/D4RK L00PER Play-Stop source and timer cleanup', () => testAudioRoute('apps/dark-looper/', 'D4RK L00PER', /PLAY LOOP/i, /STOP LOOP/i, '#loopToggle', '[data-pattern-preset="boom-bap"]'));
 
 for (const item of [
   ['apps/texture-press/', 'Image Lab'],
