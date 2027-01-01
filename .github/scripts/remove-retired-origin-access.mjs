@@ -102,6 +102,25 @@ if(newName!==oldName){
  }
 }
 
+// Rewrite the remaining generated canonical URLs and parent-origin references.
+const rootRelativeFiles = [
+  'hypnograft/index.html',
+  'hypnograft/os-integration.mjs',
+  'robots.txt',
+  'sitemap.xml',
+];
+for (const rel of rootRelativeFiles) {
+  const file = path.join(dist, rel);
+  if (!fs.existsSync(file)) throw new Error('Required canonical URL file is missing: ' + rel);
+  const before = fs.readFileSync(file, 'utf8');
+  const after = before
+    .replaceAll('https://www.stelioswinters.com/curioid/', 'https://curioid.pages.dev/')
+    .replaceAll('https://stelioswinters.com/curioid/', 'https://curioid.pages.dev/')
+    .replaceAll('https://www.stelioswinters.com', 'https://curioid.pages.dev')
+    .replaceAll('https://stelioswinters.com', 'https://curioid.pages.dev');
+  if (after !== before) fs.writeFileSync(file, after, 'utf8');
+}
+
 const remaining=[];
 for(const file of files()){const contents=fs.readFileSync(file,'utf8');const matches=contents.match(oldOrigin);if(matches?.length)remaining.push({file:relative(file),count:matches.length});}
 if(remaining.length)throw new Error('Retired origin remains in deploy output: '+JSON.stringify(remaining));
