@@ -110,8 +110,8 @@ script = replaceExactly(
   'Paint resume initialization'
 );
 
-const disposeStart = script.indexOf('async dispose() {');
-if (disposeStart < 0) throw new Error('Doors98 dispose() lifecycle hook is missing.');
+const disposeStart = script.lastIndexOf('async dispose() {');
+if (disposeStart < script.indexOf('const closeNativeProgram = async () => {')) throw new Error('Could not locate the final Doors98 dispose() lifecycle hook.');
 const disposeSave = script.indexOf('await saveNativePaint();', disposeStart);
 if (disposeSave < 0) throw new Error('Paint save in dispose() is missing.');
 script = script.slice(0, disposeSave) +
