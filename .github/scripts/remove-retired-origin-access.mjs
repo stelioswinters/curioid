@@ -17,6 +17,12 @@ function normalizeCsp(value) {
   const tokens=section.trim().split(/\s+/).filter(Boolean);
   if(!tokens.length)return '';
   const directive=tokens.shift();
+  const directiveName=directive.toLowerCase();
+  // These directives are presence-only. A fallback source such as 'none' is
+  // invalid syntax and causes browser CSP console errors on every page.
+  if(directiveName==='upgrade-insecure-requests'||directiveName==='block-all-mixed-content')return directive;
+  // CSP sandbox with no flags is valid and means the strictest sandbox.
+  if(directiveName==='sandbox'&&tokens.length===0)return directive;
   const sources=[];
   for(const token of tokens){
    const quoted=token.length>=2&&((token[0]==="'"&&token.at(-1)==="'")||(token[0]==='"'&&token.at(-1)==='"'));
@@ -47,6 +53,13 @@ function normalizeCsp(value) {
  }).filter(Boolean).join('; ');
 }
 
+const emptyValueDirectivesProbe=normalizeCsp("default-src 'self'; upgrade-insecure-requests 'none'; block-all-mixed-content 'none'; sandbox");
+if(emptyValueDirectivesProbe!=="default-src 'self'; upgrade-insecure-requests; block-all-mixed-content; sandbox"){
+ throw new Error('Value-less CSP directives received an invalid fallback source: '+emptyValueDirectivesProbe);
+}
+if(normalizeCsp(emptyValueDirectivesProbe)!==emptyValueDirectivesProbe){
+ throw new Error('Value-less CSP directive normalization is not idempotent.');
+}
 const malformedQuotedSourceProbe=normalizeCsp("default-src ''none''none''self''");
 if(malformedQuotedSourceProbe!=="default-src 'self'"){
  throw new Error('Malformed adjacent quoted CSP sources were not repaired safely: '+malformedQuotedSourceProbe);
