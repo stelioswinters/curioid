@@ -1,4 +1,4 @@
-name: CURIOID Pages Build and QA
+name: CURIOID Pages Build, QA and Production Deploy
 
 on:
   push:
@@ -23,7 +23,8 @@ permissions:
   actions: read
 
 concurrency:
-  # A slow or superseded artifact build must not block QA for the exact current commit.
+  # Build jobs may run for separate commits; the deploy job separately serializes
+  # production publishing and rejects artifacts that are no longer the main HEAD.
   group: curioid-pages-artifact-verification-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
@@ -45,8 +46,8 @@ jobs:
 
       - name: Build the Cloudflare Pages root output
         env:
-          # Build-only preflight: emulate the production marker contract for the
-          # artifact checks, but this workflow never publishes or activates it.
+          # Stamp the exact source commit into the release markers and immutable
+          # security policy. The production job publishes this exact artifact.
           CF_PAGES: "1"
           CF_PAGES_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           CF_PAGES_BRANCH: main
@@ -72,6 +73,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
           compression-level: 0
+          include-hidden-files: true
 
       - name: Record artifact details
         shell: bash
@@ -82,5 +84,167 @@ jobs:
             echo "- Source commit: $GITHUB_SHA"
             echo "- Output: website/v2/dist"
             echo "- Full Astro build and local browser acceptance completed."
-            echo "- This workflow is build and QA only; it never publishes. Canonical production is published by the Cloudflare Pages project curioid at https://curioid.pages.dev/. This workflow is build and QA only; it never publishes."
+            echo "- The exact verified artifact is published to Cloudflare Pages production after the deployment gate; there is no second build."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-production:
+    name: Publish verified artifact to Cloudflare Pages production
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: curioid-pages-production-publish
+      cancel-in-progress: false
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Download exact verified Pages artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: curioid-pages-root
+          path: website/v2/dist
+
+      - name: Confirm current main and validate release policy
+        id: preflight
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          set -Eeuo pipefail
+          latest_main="$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)"
+          if [[ "$latest_main" != "$EXPECTED_COMMIT" ]]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping superseded CURIOID artifact $EXPECTED_COMMIT; current main is $latest_main."
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const root = 'website/v2/dist';
+          const expected = process.env.EXPECTED_COMMIT;
+          assert.match(expected || '', /^[a-f0-9]{40,64}$/i, 'Expected source commit is invalid.');
+
+          const readJson = relative => JSON.parse(fs.readFileSync(path.join(root, relative), 'utf8'));
+          const release = readJson('curioid-release.json');
+          const hiddenRelease = readJson('.well-known/curioid-release.json');
+          assert.deepEqual(hiddenRelease, release, 'Root and .well-known production markers differ.');
+          assert.equal(release.site, 'CURIOID');
+          assert.equal(release.branch, 'main');
+          assert.equal(release.environment, 'production');
+          assert.equal(release.commit, expected, 'Artifact release marker does not match this workflow commit.');
+
+          const fingerprint = String(release.edgePolicyFingerprint || '');
+          assert.match(fingerprint, /^[a-f0-9]{64}$/i, 'Release policy fingerprint is invalid.');
+          const policyPath = 'edge-security-policy-' + expected + '-' + fingerprint + '.json';
+          const policy = readJson(policyPath);
+          assert.equal(policy.version, 1);
+          assert.equal(policy.fingerprint, fingerprint);
+          assert.ok(Array.isArray(policy.rules) && policy.rules.length >= 100, 'Immutable route policy is incomplete.');
+
+          const globalRule = policy.rules.find(rule => rule.pattern === '/*');
+          assert.ok(globalRule, 'The all-route edge security rule is missing.');
+          const headers = globalRule.headers || {};
+          for (const header of [
+            'Strict-Transport-Security',
+            'X-Frame-Options',
+            'Permissions-Policy',
+            'Content-Security-Policy',
+          ]) {
+            assert.ok(headers[header], 'Required security policy header is missing: ' + header);
+          }
+          assert.match(headers['Content-Security-Policy'], /frame-ancestors\s+'self'/i);
+          assert.doesNotMatch(headers['Content-Security-Policy'], /'unsafe-inline'|'unsafe-eval'/i);
+
+          const worker = fs.readFileSync(path.join(root, '_worker.js'), 'utf8');
+          assert.ok(worker.includes('/' + policyPath), 'Pages security Worker does not bind the exact immutable policy.');
+          const routes = readJson('_routes.json');
+          assert.ok(routes.include?.includes('/*'), 'Security Worker is not routed to every path.');
+          assert.deepEqual(routes.exclude || [], [], 'Security Worker route exclusions are not allowed.');
+
+          console.log('Preflight passed: ' + release.version + ', exact commit ' + expected + ', ' + policy.rules.length + ' security rules, strict CSP, and all-route Worker routing.');
+          NODE
+          node .github/scripts/verify-diagnostics-integrity.mjs website/v2/dist --worker-policy
+          node --check website/v2/dist/_worker.js
+
+      - name: Set up Node for Wrangler
+        if: steps.preflight.outputs.publish == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26.13.0
+
+      - name: Publish exact artifact to Cloudflare Pages production
+        if: steps.preflight.outputs.publish == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if [[ -z "${CLOUDFLARE_API_TOKEN:-}" || -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
+            echo "::error::Cloudflare Pages deployment credentials are not configured in GitHub repository secrets."
+            exit 1
+          fi
+          npx --yes wrangler@latest pages deploy website/v2/dist \
+            --project-name=curioid \
+            --branch=main \
+            --commit-hash="$GITHUB_SHA" \
+            --commit-message="Verified CURIOID production artifact" \
+            --commit-dirty=false
+
+      - name: Wait for the exact release marker on the production URL
+        if: steps.preflight.outputs.publish == 'true'
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --input-type=module <<'NODE'
+          const expected = process.env.EXPECTED_COMMIT;
+          const origin = 'https://curioid.pages.dev/';
+          const paths = ['curioid-release.json', '.well-known/curioid-release.json'];
+          let last = [];
+          for (let attempt = 0; attempt < 60; attempt += 1) {
+            last = await Promise.all(paths.map(async path => {
+              try {
+                const url = new URL(path + '?release=' + encodeURIComponent(expected), origin);
+                const response = await fetch(url, {
+                  cache: 'no-store',
+                  headers: { 'cache-control': 'no-cache' },
+                  signal: AbortSignal.timeout(12000),
+                });
+                const record = response.ok ? await response.json() : null;
+                return { path, status: response.status, commit: record?.commit || null };
+              } catch (error) {
+                return { path, error: String(error) };
+              }
+            }));
+            if (last.every(item => item.status === 200 && item.commit === expected)) {
+              console.log('Both production release markers now serve exact commit ' + expected + '.');
+              process.exit(0);
+            }
+            await new Promise(resolve => setTimeout(resolve, 2000));
+          }
+          throw new Error('Production did not publish the exact commit ' + expected + ': ' + JSON.stringify(last));
+          NODE
+
+      - name: Verify live response headers and all app routes
+        if: steps.preflight.outputs.publish == 'true'
+        run: node .github/scripts/verify-live-pages-deployment.mjs
+
+      - name: Record production verification
+        if: steps.preflight.outputs.publish == 'true'
+        shell: bash
+        run: |
+          {
+            echo "## CURIOID production deployment"
+            echo "- Published the exact verified artifact for $GITHUB_SHA."
+            echo "- Confirmed both production release markers."
+            echo "- Verified required security headers, strict CSP, app routes and thumbnails on the live Pages origin."
           } >> "$GITHUB_STEP_SUMMARY"
