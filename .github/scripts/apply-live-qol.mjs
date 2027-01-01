@@ -754,59 +754,6 @@ const doors98ContrastFix = '.d98-taskbar-status,.d98-clock{color:#35473b!importa
 const doors98Html = fs.readFileSync(path.join(dist, 'apps/doors98/index.html'), 'utf8');
 if (!doors98Html.includes(doors98ContrastFix)) throw new Error('Doors98 taskbar and clock contrast repair was not applied to the production HTML.');
 
-// CURIOID_SANDBOX_STATUS_CONTRAST_V1: this stylesheet is already linked by the
-// shared app shell. Keep the fix external so strict style-src needs no new
-// inline hash or unsafe-inline exception.
-{
-  const sharedCssPath = path.join(dist, 'curioid-accessibility-overrides.css');
-  if (!fs.existsSync(sharedCssPath)) {
-    throw new Error('The shared accessibility stylesheet is missing; cannot apply the Sandbox contrast repair safely.');
-  }
-  let sharedCss = fs.readFileSync(sharedCssPath, 'utf8');
-  const marker = 'CURIOID_SANDBOX_STATUS_CONTRAST_V1';
-  const rule = '/* ' + marker + ' */\n.sandbox-status{color:#40584a!important}\n';
-  if (!sharedCss.includes(marker)) {
-    sharedCss += (sharedCss.endsWith('\n') ? '' : '\n') + rule;
-    fs.writeFileSync(sharedCssPath, sharedCss, 'utf8');
-  }
-  const bytes = fs.readFileSync(sharedCssPath);
-  const htmlFiles = walk(dist).filter(file => /\.html?$/i.test(file));
-  let linkedPages = 0;
-  let sriPinsRefreshed = 0;
-  const refreshed = new Map();
-  for (const file of htmlFiles) {
-    const before = fs.readFileSync(file, 'utf8');
-    const after = before.replace(/<link\b[^>]*>/gi, tag => {
-      const href = tag.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
-      if (!href) return tag;
-      let pathname;
-      try { pathname = new URL(href, 'https://curioid.invalid/').pathname; } catch { return tag; }
-      if (!pathname.endsWith('/curioid-accessibility-overrides.css')) return tag;
-      linkedPages += 1;
-      const integrity = tag.match(/\bintegrity\s*=\s*(["'])(.*?)\1/i);
-      if (!integrity) return tag;
-      const nextTokens = integrity[2].trim().split(/\s+/).map(token => {
-        const match = token.match(/^(sha256|sha384|sha512)-/);
-        if (!match) return token;
-        const algorithm = match[1];
-        if (!refreshed.has(algorithm)) refreshed.set(algorithm, algorithm + '-' + createHash(algorithm).update(bytes).digest('base64'));
-        return refreshed.get(algorithm);
-      });
-      sriPinsRefreshed += 1;
-      return tag.replace(integrity[0], 'integrity="' + nextTokens.join(' ') + '"');
-    });
-    if (after !== before) fs.writeFileSync(file, after, 'utf8');
-  }
-  if (!linkedPages) {
-    throw new Error('The shared accessibility stylesheet is not linked by any generated HTML page; refusing to publish an unused contrast repair.');
-  }
-  const verifiedCss = fs.readFileSync(sharedCssPath, 'utf8');
-  if (!verifiedCss.includes('.sandbox-status{color:#40584a!important}')) {
-    throw new Error('Sandbox status contrast rule did not persist in the shared stylesheet.');
-  }
-  console.log('Sandbox status contrast repaired in shared same-origin CSS; linked HTML references=' + linkedPages + ', SRI pins refreshed=' + sriPinsRefreshed + '.');
-}
-
 // Threshold uses a shadow root, so a page-level selector cannot reach its text.
 editOutput('generated/threshold.js', source =>
   replaceExact(source, '--dim: #49525e;', '--dim: #a6b4c3;', 'raise Threshold dim-token contrast'),
