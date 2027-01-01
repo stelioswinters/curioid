@@ -40,89 +40,21 @@ const homePath=path.join(dist,'index.html');
 for(const p of [healthPath,panelPath,homePath])if(!fs.existsSync(p))throw new Error('Required diagnostics SRI file missing: '+relative(p));
 const originalHealth=fs.readFileSync(healthPath,'utf8');
 let health=originalHealth;
-const oldCanonical=[
-"        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);",
-"        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}.curioid.pages.dev$/i.test(location.hostname);",
-"        const canonicalPreviewOrigin = (localPreview || pagesAlias) && url.origin === 'https://stelioswinters.com';",
-"        const expectedOrigin = canonicalPreviewOrigin ? 'https://stelioswinters.com' : location.origin;",
-"        const canonicalPathPrefix = '/';",
-"        const currentPagePath = location.pathname;",
-"        const expectedPath = canonicalPreviewOrigin",
-"          ? (currentPagePath.startsWith(canonicalPathPrefix) ? currentPagePath : canonicalPathPrefix + currentPagePath.replace(/^\\\\/+/, ''))",
-"          : currentPagePath;",
-"        const aligned = url.origin === expectedOrigin && url.pathname === expectedPath;",
-"        const detail = canonicalPreviewOrigin",
-"          ? 'Canonical URL ' + (aligned ? 'matches the configured CURIOID primary host and route' : 'does not match the configured CURIOID primary host and route') + '; this is a Pages or local preview alias.'",
-"          : 'Canonical origin ' + (aligned ? 'matches' : 'differs from') + ' the active page origin; canonical path ' + url.pathname + '.';"
-].join('\n');
-const newCanonical=[
-"        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);",
-"        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\\\\.curioid\\\\.pages\\\\.dev$/i.test(location.hostname);",
-"        const canonicalPagesOrigin = (localPreview || pagesAlias) && url.origin === 'https://curioid.pages.dev';",
-"        const expectedOrigin = canonicalPagesOrigin ? 'https://curioid.pages.dev' : location.origin;",
-"        const currentPagePath = location.pathname;",
-"        const expectedPath = currentPagePath;",
-"        const aligned = url.origin === expectedOrigin && url.pathname === expectedPath;",
-"        const detail = canonicalPagesOrigin",
-"          ? 'Canonical URL ' + (aligned ? 'matches the canonical CURIOID Pages hostname and route' : 'does not match the canonical CURIOID Pages hostname and route') + '; this is a Pages or local preview alias.'",
-"          : 'Canonical origin ' + (aligned ? 'matches' : 'differs from') + ' the active page origin; canonical path ' + url.pathname + '.';"
-].join('\n');
-if(health.includes(oldCanonical))health=health.replace(oldCanonical,newCanonical);
-else if(!health.includes("const canonicalPagesOrigin = (localPreview || pagesAlias) && url.origin === 'https://curioid.pages.dev';"))throw new Error('Canonical Health Check block changed; refusing partial rewrite.');
-
-const oldSeo=[
-"        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);",
-"        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\\\\.curioid\\\\.pages\\\\.dev$/i.test(location.hostname);",
-"        const canonicalPreviewOrigin = (localPreview || pagesAlias) && canonical?.origin === 'https://stelioswinters.com';",
-"        const canonicalPathPrefix = '/';",
-"        const currentPagePath = location.pathname;",
-"        const expectedCanonicalPath = canonicalPreviewOrigin",
-"          ? (currentPagePath.startsWith(canonicalPathPrefix) ? currentPagePath : canonicalPathPrefix + currentPagePath.replace(/^\\\\/+/, ''))",
-"          : currentPagePath;",
-"        const canonicalSafe = Boolean(canonical && canonical.pathname === expectedCanonicalPath &&",
-"          (canonical.origin === location.origin || canonicalPreviewOrigin));"
-].join('\n');
-const newSeo=[
-"        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);",
-"        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\\\\.curioid\\\\.pages\\\\.dev$/i.test(location.hostname);",
-"        const canonicalPagesOrigin = (localPreview || pagesAlias) && canonical?.origin === 'https://curioid.pages.dev';",
-"        const expectedCanonicalPath = location.pathname;",
-"        const canonicalSafe = Boolean(canonical && canonical.pathname === expectedCanonicalPath &&",
-"          (canonical.origin === location.origin || canonicalPagesOrigin));"
-].join('\n');
-if(health.includes(oldSeo))health=health.replace(oldSeo,newSeo);
-else if(!health.includes("canonical?.origin === 'https://curioid.pages.dev'"))throw new Error('SEO canonical Health Check block changed; refusing partial rewrite.');
-
-const oldRobots=[
-"        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);",
-"        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\\\\.curioid\\\\.pages\\\\.dev$/i.test(location.hostname);",
-"        let expectedSiteOrigin = location.origin;",
-"        if (localPreview || pagesAlias) {",
-"          try {",
-"            const canonicalUrl = new URL(document.querySelector('link[rel=\"canonical\"]')?.href || '');",
-"            if (canonicalUrl.protocol === 'https:' && canonicalUrl.hostname === 'stelioswinters.com') expectedSiteOrigin = canonicalUrl.origin;",
-"          } catch { }",
-"        }",
-"        const canonicalPathPrefix = '/';",
-"        const expectedSitePath = expectedSiteOrigin === 'https://stelioswinters.com' ? canonicalPathPrefix : deployment.pathname;",
-"        const expectedSitemapPath = expectedSiteOrigin === 'https://stelioswinters.com' ? canonicalPathPrefix + 'sitemap.xml' : sitemapUrl.pathname;"
-].join('\n');
-const newRobots=[
-"        const localPreview = ['localhost', '127.0.0.1', '::1'].includes(location.hostname);",
-"        const pagesAlias = location.hostname === 'curioid.pages.dev' || /^[a-f0-9]{8}\\\\.curioid\\\\.pages\\\\.dev$/i.test(location.hostname);",
-"        let expectedSiteOrigin = location.origin;",
-"        if (localPreview || pagesAlias) {",
-"          try {",
-"            const canonicalUrl = new URL(document.querySelector('link[rel=\"canonical\"]')?.href || '');",
-"            if (canonicalUrl.protocol === 'https:' && canonicalUrl.hostname === 'curioid.pages.dev') expectedSiteOrigin = canonicalUrl.origin;",
-"          } catch { }",
-"        }",
-"        const expectedSitePath = expectedSiteOrigin === 'https://curioid.pages.dev' ? '/' : deployment.pathname;",
-"        const expectedSitemapPath = expectedSiteOrigin === 'https://curioid.pages.dev' ? '/sitemap.xml' : sitemapUrl.pathname;"
-].join('\n');
-if(health.includes(oldRobots))health=health.replace(oldRobots,newRobots);
-else if(!health.includes("canonicalUrl.hostname === 'curioid.pages.dev'"))throw new Error('Robots/sitemap Health Check block changed; refusing partial rewrite.');
-assert.ok(!oldOrigin.test(health),'Health Check still trusts the retired origin.');
+// The Health Check source is assembled and patched in several build stages. Avoid
+// brittle whole-block matching: rewrite only the retired absolute origin/hostname
+// literals, preserving every check and all route/path logic.
+const healthRewrites=[
+  ['https://www.stelioswinters.com','https://curioid.pages.dev'],
+  ['https://stelioswinters.com','https://curioid.pages.dev'],
+  ["'www.stelioswinters.com'","'curioid.pages.dev'"],
+  ['"www.stelioswinters.com"','"curioid.pages.dev"'],
+  ["'stelioswinters.com'","'curioid.pages.dev'"],
+  ['"stelioswinters.com"','"curioid.pages.dev"'],
+];
+for(const [before,after] of healthRewrites)health=health.replaceAll(before,after);
+if(/https:\/\/(?:www\\.)?stelioswinters\\.com|(?:^|[^A-Za-z0-9.-])(?:www\\.)?stelioswinters\\.com(?:$|[^A-Za-z0-9.-])/i.test(health)){
+  throw new Error('Health Check still contains a retired custom-domain reference after canonical-origin replacement.');
+}
 if(health!==originalHealth)fs.writeFileSync(healthPath,health,'utf8');
 
 const oldHealthSri='sha384-'+createHash('sha384').update(Buffer.from(originalHealth,'utf8')).digest('base64');
