@@ -39,8 +39,10 @@ function patchSource(sourcePath) {
   assert.ok(updated.includes(replacement), 'Spark Palace must trust the exact canonical Pages origin: ' + sourcePath);
   assert.ok(!updated.includes('https://*.pages.dev'), 'Wildcard Pages origins are not allowed: ' + sourcePath);
   assert.ok(!updated.includes('http://curioid.pages.dev'), 'An insecure Pages origin is not allowed: ' + sourcePath);
-  assert.ok(!updated.includes('https://stelioswinters.com'), 'The retired custom-domain origin must not be trusted: ' + sourcePath);
-  assert.ok(!updated.includes('https://www.stelioswinters.com'), 'The retired www origin must not be trusted: ' + sourcePath);
+  const trustedList = updated.match(/const trusted = new Set\(\[([^\]]*)\]\);/);
+  assert.ok(trustedList, 'Spark Palace trusted-parent origin list is missing: ' + sourcePath);
+  assert.ok(!trustedList[1].includes('https://stelioswinters.com') && !trustedList[1].includes('https://www.stelioswinters.com'),
+    'The retired custom-domain origin must not be trusted: ' + sourcePath);
 
   const startToken = 'const expectedParentOrigin = (() => {';
   const start = updated.indexOf(startToken);

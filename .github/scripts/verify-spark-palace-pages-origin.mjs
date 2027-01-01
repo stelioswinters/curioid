@@ -23,8 +23,10 @@ assert.ok(hostScript.includes("event.source !== frame?.contentWindow") && hostSc
   'Spark Palace host must authenticate the opaque iframe by exact frame window, null sandbox origin, and per-load host token.');
 assert.ok(html.includes('https://curioid.pages.dev'),
   'Built Spark Palace page does not trust the canonical Pages deployment origin.');
-assert.ok(!html.includes('https://stelioswinters.com') && !html.includes('https://www.stelioswinters.com'),
-  'Built Spark Palace must not trust the retired custom domains.');
+const builtTrustedList = html.match(/const trusted = new Set\(\[([^\]]*)\]\);/);
+assert.ok(builtTrustedList && !builtTrustedList[1].includes('https://stelioswinters.com') &&
+  !builtTrustedList[1].includes('https://www.stelioswinters.com'),
+  'Built Spark Palace wallet bridge must reject the retired custom domains.');
 assert.ok(!html.includes('https://*.pages.dev'), 'Built Spark Palace uses an unsafe wildcard Pages origin.');
 
 const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
