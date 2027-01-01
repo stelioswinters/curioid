@@ -138,6 +138,13 @@ jobs:
           CURIOID.zip
           .github/release-version.txt
           .github/scripts/build-curioid-pages.sh
+          .github/scripts/export-edge-security-policy.mjs
+          .github/scripts/patch-inline-script-csp.mjs
+          .github/scripts/patch-stillwater-worker-policy.mjs
+          .github/scripts/finalize-edge-security-release.mjs
+          .github/scripts/write-production-release-marker.mjs
+          .github/scripts/write-pages-advanced-worker.mjs
+          .github/scripts/verify-diagnostics-integrity.mjs
           .github/scripts/remove-retired-origin-access.mjs
           .github/scripts/rewrite-curioid-pages-root.mjs
           .github/scripts/verify-pages-only-origin.mjs
