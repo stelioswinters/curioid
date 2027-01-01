@@ -115,7 +115,7 @@ if (disposeStart < script.indexOf('const closeNativeProgram = async () => {')) t
 const disposeSave = script.indexOf('await saveNativePaint();', disposeStart);
 if (disposeSave < 0) throw new Error('Paint save in dispose() is missing.');
 script = script.slice(0, disposeSave) +
-  'await saveNativePaint();\n\t\t\t\treleaseNativePaintSurface();' +
+  'if (await saveNativePaint()) releaseNativePaintSurface();' +
   script.slice(disposeSave + 'await saveNativePaint();'.length);
 
 page = replaceExactly(
