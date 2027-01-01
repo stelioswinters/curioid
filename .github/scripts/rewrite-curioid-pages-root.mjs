@@ -22,9 +22,6 @@ const canonicalOriginMappings = [
   ['http://stelioswinters.com', 'https://curioid.pages.dev'],
   ['https://stelioswinters.github.io', 'https://curioid.pages.dev'],
   ['http://stelioswinters.github.io', 'https://curioid.pages.dev'],
-  ['www.stelioswinters.com', 'curioid.pages.dev'],
-  ['stelioswinters.com', 'curioid.pages.dev'],
-  ['stelioswinters.github.io', 'curioid.pages.dev'],
   ['https://curioid.pages.dev/curioid', 'https://curioid.pages.dev'],
 ];
 let rewrittenFiles = 0;
