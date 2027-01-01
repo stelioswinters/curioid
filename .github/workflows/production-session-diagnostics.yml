@@ -78,7 +78,7 @@ jobs:
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-production-browser/package.json
-          CURIOID_EXPECTED_COMMIT: ''
+          CURIOID_EXPECTED_COMMIT: ${{ github.event_name == 'push' && (contains(github.event.head_commit.modified, 'CURIOID.zip') || contains(github.event.head_commit.modified, '.github/release-version.txt')) && github.sha || '' }}
           CURIOID_REPORT_DIR: production-session-report
           CURIOID_RELEASE_WAIT_MS: '1200000'
         run: |
@@ -336,11 +336,11 @@ jobs:
             '- Scope: **read-only**, canonical-origin only; no form submissions, uploads, state changes or exploit payloads.'
           ];
           await fs.writeFile('production-route-stress-report/report.json', JSON.stringify(report, null, 2));
-          await fs.writeFile('production-route-stress-report/summary.md', summary.join('\\n') + '\\n');
+          await fs.writeFile('production-route-stress-report/summary.md', summary.join('\n') + '\n');
           if (process.env.GITHUB_STEP_SUMMARY) {
-            await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join('\\n') + '\\n');
+            await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');
           }
-          console.log(summary.join('\\n'));
+          console.log(summary.join('\n'));
           if (report.counts.failed) process.exitCode = 1;
           NODE
 
