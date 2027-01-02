@@ -42,7 +42,7 @@ Verify the deployed root, `curioid-release.json`, `manifest.webmanifest`, `apps/
 - Both release markers identify the same source commit and release version.
 - PWA `start_url` and `scope` are `/`.
 - All 59 catalogue experiences and their app routes remain present.
-- The generated publication contains no Cloudflare host references, edge Worker, custom response-header file, edge-policy payload or provider-specific redirect file.
+- The generated publication contains no legacy hosting references, edge Worker, custom response-header file, edge-policy payload or provider-specific redirect file.
 - The creator page remains available at `/creator/`.
 
 ## Recovery
