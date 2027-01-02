@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { createCurioidAuditUserAgent, persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
+import { attachCurioidOriginRateLimitBreaker, createCurioidAuditUserAgent, persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
 
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.resolve('package.json'));
 const { chromium } = require('playwright');
@@ -618,6 +618,7 @@ try {
     serviceWorkers: 'block',
     userAgent: productionAuditUserAgent,
   });
+  attachCurioidOriginRateLimitBreaker(probeContext, baseUrl.origin);
   release = await waitForExpectedRelease();
 } catch (error) {
   const details = {
@@ -1059,6 +1060,7 @@ async function measureRoute(route, viewport, label) {
     serviceWorkers: 'allow',
     reducedMotion: 'reduce',
   });
+  attachCurioidOriginRateLimitBreaker(context, baseUrl.origin);
   const page = await context.newPage();
   watchPage(page, label);
   await installSecurityPolicyObserver(page);
@@ -1165,6 +1167,7 @@ async function runHealthCheck(targetBaseUrl = baseUrl) {
     serviceWorkers: 'allow',
     reducedMotion: 'reduce',
   });
+  attachCurioidOriginRateLimitBreaker(context, targetBaseUrl?.origin || baseUrl.origin);
   const page = await context.newPage();
   watchPage(page, 'health-check', targetBaseUrl.origin);
   await installSecurityPolicyObserver(page);
