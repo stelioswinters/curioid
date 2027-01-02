@@ -100,6 +100,8 @@ run_logged "Check source syntax auditor" timeout --signal=TERM --kill-after=20s 
 run_logged "Audit source syntax (4-minute limit)" timeout --signal=TERM --kill-after=20s 4m node "$ROOT/.github/scripts/audit-source-syntax.mjs" "$ROOT"
 run_logged "Check Doors98 native-view lazy-mount patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/patch-doors98-lazy-native-panel.mjs"
 run_logged "Park hidden Doors98 native views after bootstrap for on-demand mounting" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-doors98-lazy-native-panel.mjs" "$SITE_ROOT"
+run_logged "Check Doors98 Start Menu lazy-mount patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/patch-doors98-lazy-start-menu.mjs"
+run_logged "Park closed Doors98 Start Menu catalogue after bootstrap for on-demand mounting" timeout --signal=TERM --kill-after=20s 2m node "$ROOT/.github/scripts/patch-doors98-lazy-start-menu.mjs" "$SITE_ROOT"
 
 cd "$SITE_ROOT"
 
