@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root=path.resolve(process.argv[2]||process.cwd());
-const INSPECTOR_SCHEMA_VERSION = 6;
+const INSPECTOR_SCHEMA_VERSION = 7;
 const siteRoot=fs.existsSync(path.join(root,'v2','src'))?path.join(root,'v2'):root;
 const target=path.join(siteRoot,'src','pages','apps','doors98','index.astro');
 if(!fs.existsSync(target))throw new Error('Doors98 index source not found: '+target);
@@ -175,6 +175,22 @@ canvasLifecycleCandidates.sort((a,b)=>{
  const priority=file=>/\bumbra\b/i.test(file)?0:/\bkineta\b/i.test(file)?1:/contact.?sheet/i.test(file)?2:/espen.?pro/i.test(file)?3:4;
  return priority(a.file)-priority(b.file)||b.counts.getContext-a.counts.getContext||a.file.localeCompare(b.file);
 });
+const canvasSourceWindows=[];
+for(const [target,start,end] of [
+ {target:'src/experiences/contact-sheet.ts',start:1,end:220},
+ {target:'src/pages/apps/contact-sheet/index.astro',start:1,end:130},
+ {target:'src/pages/apps/espen-pro/index.astro',start:85,end:160}
+]){
+ const file=candidates.find(candidate=>path.relative(siteRoot,candidate)===target);
+ if(!file)continue;
+ const lines=fs.readFileSync(file,'utf8').split('\n');
+ canvasSourceWindows.push({
+  file:target,
+  start,
+  end:Math.min(end,lines.length),
+  lines:lines.slice(start-1,Math.min(end,lines.length)).map((text,index)=>({line:start+index,text}))
+ });
+}
 const report={
  inspectorSchemaVersion:INSPECTOR_SCHEMA_VERSION,
  source:path.relative(root,target),
@@ -190,6 +206,7 @@ const report={
  sourceSnippets:snippets,
  runtimeLifecycle,
  runtimeStartMenuFlow,
- canvasLifecycleCandidates
+ canvasLifecycleCandidates,
+ canvasSourceWindows
 };
 console.log(JSON.stringify(report,null,2));
