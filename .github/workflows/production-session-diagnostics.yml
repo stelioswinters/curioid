@@ -435,3 +435,4 @@ jobs:
           path: production-app-entry-report/
           if-no-files-found: warn
           retention-days: 30
+# Post-retry production verification: keep this workflow eligible for an exact-release run.
