@@ -351,14 +351,14 @@ fs.writeFileSync(policyPath, serializedPolicy, 'utf8');
 
 // The immutable release policy must contain the same Stillwater and app-route
 // CSP rules as edge-security-policy.json, including after the final header export.
-const releaseCommit = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || '';
+const releaseCommit = process.env.CURIOID_SOURCE_SHA || process.env.GITHUB_SHA || '';
 if (/^[a-f0-9]{40,64}$/i.test(releaseCommit)) {
   const immutablePolicyPath = path.join(dist, 'edge-security-policy-' + releaseCommit.toLowerCase() + '.json');
   fs.writeFileSync(immutablePolicyPath, serializedPolicy, 'utf8');
 }
 
 console.log(
-  'Worker-backed CSP policy verified: ' + updatedGlobal.added +
+  'Static-host CSP policy verified: ' + updatedGlobal.added +
   ' global Stillwater hash additions; ' + metaAdditions +
   ' Stillwater meta additions; ' + appAllowlist.rules.length +
   ' exact app route rules (' + appElementAdditions + ' style-element and ' +
