@@ -38,7 +38,7 @@ const timedFetch = async (url) => {
       status: 429,
       url,
       retryAfter: response.headers.get('retry-after'),
-      cfRay: response.headers.get('cf-ray'),
+      
       cfErrorType: response.headers.get('cf-error-type'),
       cfErrorOrigin: response.headers.get('cf-error-origin'),
     };
