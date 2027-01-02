@@ -97,6 +97,7 @@ jobs:
           CURIOID_RELEASE_WAIT_MS: '1200000'
         run: |
           set -Eeuo pipefail
+          node --check .github/scripts/production-session-audit.mjs
           expected_commit=""
           if [[ "${GITHUB_EVENT_NAME:-}" == "push" ]]; then
             # Pin only when this push itself changes a Pages build input.
