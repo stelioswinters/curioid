@@ -80,7 +80,7 @@ export function attachCurioidOriginRateLimitBreaker(context, origin = 'https://s
         status: 429,
         url: url.href,
         retryAfter: headers['retry-after'] || null,
-        cfRay: headers['cf-ray'] || null,
+        
         server: headers.server || null,
         cfErrorType: headers['cf-error-type'] || null,
         cfErrorOrigin: headers['cf-error-origin'] || null,
