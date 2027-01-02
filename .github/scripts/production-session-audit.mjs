@@ -569,8 +569,6 @@ async function waitForExpectedRelease() {
     (expectedCommit || '(no expected commit)') + '. Last response: ' + JSON.stringify(last));
 }
 
-let browser;
-let probeContext;
 let release;
 try {
   browser = await chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] });
