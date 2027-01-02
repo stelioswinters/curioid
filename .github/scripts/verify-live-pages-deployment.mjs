@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import { persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
 
 const base = new URL(process.env.CURIOID_LIVE_BASE || 'https://curioid.pages.dev/');
 if (!['https:', 'http:'].includes(base.protocol)) throw new Error('Invalid live base URL.');
@@ -32,6 +33,7 @@ async function fetchChecked(path, label, options = {}) {
           server: response.headers.get('server'),
           cfCacheStatus: response.headers.get('cf-cache-status'),
         };
+        persistCurioidOriginRateLimit(sharedOriginRateLimit, 'Pages deployment verifier');
         const blocked = new Error('Production verification stopped on HTTP 429; no further requests will be issued. ' +
           JSON.stringify(sharedOriginRateLimit));
         blocked.code = 'CURIOID_AUDIT_RATE_LIMITED';
