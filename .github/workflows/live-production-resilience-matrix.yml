@@ -1,12 +1,6 @@
 name: CURIOID Independent Production Resilience Matrix
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/live-production-resilience-matrix.yml'
-      - '.github/scripts/live-production-resilience-matrix.mjs'
-      - '.github/scripts/live-multi-tier-debug-audit.mjs'
   workflow_dispatch:
 
 permissions:

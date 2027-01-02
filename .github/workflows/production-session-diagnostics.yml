@@ -4,35 +4,32 @@ on:
   push:
     branches:
       - main
+    # Only content-affecting release inputs trigger an automatic production audit.
+    # QA scripts/workflow edits are validated locally and must not probe Pages again.
     paths:
-      - '.github/scripts/production-session-audit.mjs'
-      - '.github/scripts/live-app-entry-audit.mjs'
-      - '.github/scripts/live-multi-tier-debug-audit.mjs'
-      - '.github/scripts/live-production-resilience-matrix.mjs'
-      - '.github/scripts/enhance-health-check.mjs'
-      - '.github/scripts/verify-live-pages-deployment.mjs'
+      - 'CURIOID.zip'
       - '.github/release-version.txt'
+      - '.github/scripts/build-curioid-pages.sh'
+      - '.github/scripts/export-edge-security-policy.mjs'
+      - '.github/scripts/finalize-edge-security-release.mjs'
+      - '.github/scripts/write-production-release-marker.mjs'
+      - '.github/scripts/write-pages-advanced-worker.mjs'
       - '.github/scripts/remove-retired-origin-access.mjs'
       - '.github/scripts/rewrite-curioid-pages-root.mjs'
-      - '.github/scripts/verify-pages-only-origin.mjs'
       - '.github/scripts/patch-spark-palace-pages-origin.mjs'
       - '.github/scripts/patch-inline-script-csp.mjs'
-      - '.github/diagnostics/inspect-live-doors98-dom.mjs'
-      - '.github/diagnostics/inspect-doors98-source-architecture.mjs'
-      - '.github/scripts/verify-spark-palace-pages-origin.mjs'
+      - '.github/scripts/patch-stillwater-worker-policy.mjs'
       - '.github/scripts/patch-doors98-lazy-paint-canvas.mjs'
-      - '.github/scripts/verify-doors98-lazy-native-panel.mjs'
       - '.github/scripts/patch-doors98-lazy-native-panel.mjs'
-      - '.github/scripts/verify-doors98-lazy-start-menu.mjs'
       - '.github/scripts/patch-doors98-lazy-start-menu.mjs'
-      - '.github/scripts/verify-doors98-paint-lifecycle.mjs'
-      - '.github/diagnostics/inspect-isolated-frame-csp-source.mjs'
-      - '.github/diagnostics/inspect-live-sandbox-preview.mjs'
-      - '.github/scripts/patch-sidebar-intent-navigation.mjs'
       - '.github/scripts/patch-service-worker-cache.mjs'
+      - '.github/scripts/patch-chromatic-fossils-performance.mjs'
+      - '.github/scripts/patch-curioids-battle-replay-layout.mjs'
+      - '.github/scripts/patch-live-app-aria-semantics.mjs'
+      - '.github/scripts/finalize-site-control-panel-sri.mjs'
+      - '.github/scripts/fix-duo-legacy-route.mjs'
+      - '.github/scripts/enhance-health-check.mjs'
       - '.github/scripts/homepage-assets/homepage-refinement.css'
-      - '.github/workflows/production-session-diagnostics.yml'
-      - '.github/workflows/pages-direct-release.yml'
   schedule:
     - cron: '17 4 * * *' # One full scheduled production audit per day; push and manual runs remain available.
   workflow_dispatch:
