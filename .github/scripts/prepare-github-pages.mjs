@@ -67,7 +67,7 @@ const allowlistPath=path.resolve(process.argv[3]||process.cwd(),'.github/scripts
 const allowlist=JSON.parse(fs.readFileSync(allowlistPath,'utf8'));
 if(allowlist.schemaVersion!==1||!Array.isArray(allowlist.rules))throw new Error('Reviewed app CSS hash allowlist is missing or invalid.');
 const styleRules=allowlist.rules;
-const policy=JSON.parse(fs.readFileSync(path.join(dist,'edge-security-policy.json'),'utf8'));
+const policy=JSON.parse(fs.readFileSync(path.join(dist,'static-security-policy.json'),'utf8'));
 const releaseTimestamp=new Date().toISOString();
 const globalCsp=policy.rules?.find(r=>r.pattern==='/*')?.headers?.['Content-Security-Policy']||'';
 if(!globalCsp)throw new Error('Generated global CSP policy is missing.');
@@ -130,8 +130,8 @@ for(const file of pages){
  });
  fs.writeFileSync(file,html,'utf8');
 }
-for(const name of fs.readdirSync(dist))if(name==='_worker.js'||name==='_headers'||name==='_redirects'||/^edge-security-policy(?:-|\.)/.test(name))fs.rmSync(path.join(dist,name),{recursive:true,force:true});
-for(const f of walk(dist))if(/(?:^|\/)(?:_worker\.js|_headers|_redirects)$/.test(rel(f))||/edge-security-policy/i.test(path.basename(f)))fs.rmSync(f,{force:true});
+for(const name of fs.readdirSync(dist))if(name==='_worker.js'||name==='_headers'||name==='_redirects'||/^static-security-policy(?:-|\.)/.test(name))fs.rmSync(path.join(dist,name),{recursive:true,force:true});
+for(const f of walk(dist))if(/(?:^|\/)(?:_worker\.js|_headers|_redirects)$/.test(rel(f))||/static-security-policy/i.test(path.basename(f)))fs.rmSync(f,{force:true});
 fs.writeFileSync(path.join(dist,'.nojekyll'),'');
 fs.writeFileSync(path.join(dist,'github-pages-frame-guard.js'),"(function(){'use strict';try{if(window.top!==window.self)window.top.location.href=window.location.href;}catch(_){document.documentElement.setAttribute('data-frame-guard','restricted');}})();\n");
 fs.writeFileSync(path.join(dist,'duo.html'),'<meta charset="utf-8"><meta name="referrer" content="strict-origin-when-cross-origin"><meta http-equiv="Content-Security-Policy" content="default-src \'self\'; base-uri \'self\'; object-src \'none\'; script-src \'none\'; style-src \'self\'"><meta http-equiv="refresh" content="0;url=/apps/duo/"><link rel="canonical" href="'+origin+'/apps/duo/"><title>DUO</title><a href="/apps/duo/">Continue to DUO</a>\n');
@@ -146,10 +146,10 @@ if(fs.existsSync(manifestPath)){const m=JSON.parse(fs.readFileSync(manifestPath,
 for(const name of ['curioid-release.json','.well-known/curioid-release.json']){
  const f=path.join(dist,name);if(!fs.existsSync(f))continue;const m=JSON.parse(fs.readFileSync(f,'utf8'));
  m.commit=commit.toLowerCase();m.deploymentUrl=origin+'/';m.platform='GitHub Pages';m.buildTimeUtc=releaseTimestamp;
- delete m.edgePolicyFingerprint;delete m.workerRevision;delete m.edgeWorker;
+ delete m.staticSecurityFingerprint;delete m.legacyWorkerRevision;delete m.legacyEdgeRuntime;
  fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,JSON.stringify(m,null,2)+'\n');
 }
-const forbidden=new RegExp([['cloud','flare'].join(''),'pages\\.dev',['CF','_PAGES'].join(''),'edge-security-policy','_worker\\.js'].join('|'),'i'),remaining=[];
+const forbidden=new RegExp([['cloud','flare'].join(''),'pages\\.dev',['CF','_PAGES'].join(''),'static-security-policy',['_','worker.js'].join('')].join('|'),'i'),remaining=[];
 for(const f of walk(dist))if(exts.has(path.extname(f).toLowerCase())&&forbidden.test(fs.readFileSync(f,'utf8')))remaining.push(rel(f));
 if(remaining.length)throw new Error('Obsolete retired-host references remain: '+remaining.slice(0,30).join(', '));
 console.log('GitHub Pages ready: '+walk(dist).length+' files, '+pages.length+' HTML pages, origin '+origin+', commit '+commit+'.');
