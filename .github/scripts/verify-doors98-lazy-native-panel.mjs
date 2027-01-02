@@ -52,6 +52,7 @@ try{
       directoryEntries:document.querySelectorAll('[data-doors98-program]').length,
       menuHidden:!!menu?.hidden,
       menuChildren:menu?.children.length??-1,
+      menuLazyMount:menu?.getAttribute('data-lazy-mount')??null,
       menuEntries:menu?.querySelectorAll('[data-doors98-program]').length??0,
       status:document.querySelector('[data-doors98-status]')?.textContent?.trim()||''
     };
