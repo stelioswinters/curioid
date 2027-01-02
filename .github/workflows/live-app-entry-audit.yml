@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_rate_limit_cooldown_complete:
-        description: Confirm Cloudflare has reviewed or cleared the previous 429 before retrying production checks.
+        description: Confirm hosting provider has reviewed or cleared the previous 429 before retrying production checks.
         required: false
         type: boolean
         default: false
@@ -46,7 +46,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo "::error::A production-origin HTTP 429 was already recorded today. No Pages requests were sent. Review the saved Ray ID and Cloudflare metrics/logs; confirm the cooldown before dispatching again."
+          echo "::error::A production-origin HTTP 429 was already recorded today. No Pages requests were sent. Review the saved Ray ID and hosting provider metrics/logs; confirm the cooldown before dispatching again."
           cat production-origin-rate-limit/blocked.json
           exit 1
 
@@ -71,7 +71,7 @@ jobs:
           set -Eeuo pipefail
           PLAYWRIGHT_PACKAGE_JSON="$RUNNER_TEMP/curioid-browser/package.json" \
             AUDIT_OUTPUT_DIR=qa-live-app-entry \
-            node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/
+            node .github/scripts/live-app-entry-audit.mjs https://stelioswinters.github.io/
 
       - name: Persist the daily production-origin 429 circuit-breaker
         if: always() && steps.origin-breaker.outputs.cache-hit != 'true' && hashFiles('production-origin-rate-limit/blocked.json') != ''
