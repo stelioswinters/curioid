@@ -10,6 +10,7 @@ on:
       - 'CURIOID.zip'
       - '.github/release-version.txt'
       - '.github/scripts/build-curioid-pages.sh'
+      - '.github/scripts/production-session-audit.mjs'
       - '.github/scripts/export-edge-security-policy.mjs'
       - '.github/scripts/finalize-edge-security-release.mjs'
       - '.github/scripts/write-production-release-marker.mjs'

@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 import path from 'node:path';
-import https from 'node:https';
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
@@ -20,15 +17,85 @@ const reportDir = path.resolve(process.env.CURIOID_REPORT_DIR || 'production-ses
 const waitBudgetMs = Number(process.env.CURIOID_RELEASE_WAIT_MS || 1200000);
 const startedAt = new Date().toISOString();
 let productionHttpRateLimit = null;
+let browser;
+let probeContext;
+const browserPagesByOrigin = new Map();
+const browserResourceResponseHeaders = [];
 await mkdir(reportDir, { recursive: true });
 
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 function round(value) { return Number.isFinite(value) ? Math.round(value * 10) / 10 : null; }
 function cleanError(value) { return String(value || '').replace(/\s+/g, ' ').slice(0, 500); }
 
-const ordinaryBrowserUserAgent = 'CURIOID-Production-Session-Audit/1.0 (+https://curioid.pages.dev/)';
+function blockedRateLimitError(evidence, source) {
+  productionHttpRateLimit = evidence;
+  const error = new Error(source + ' received HTTP 429; stopping all further automated origin requests. ' +
+    JSON.stringify(evidence));
+  error.code = 'CURIOID_AUDIT_RATE_LIMITED';
+  error.details = evidence;
+  return error;
+}
 
-function curlGetText(target, options = {}) {
+async function pageForOrigin(origin) {
+  if (!browser || !probeContext) throw new Error('Production browser session has not been initialized.');
+  if (browserPagesByOrigin.has(origin)) return browserPagesByOrigin.get(origin);
+
+  const page = await probeContext.newPage();
+  page.on('response', response => {
+    let url;
+    try { url = new URL(response.url()); } catch { return; }
+    if (url.origin !== origin) return;
+    const headers = response.headers();
+    if (response.status() === 429 && !productionHttpRateLimit) {
+      productionHttpRateLimit = {
+        status: 429, url: response.url(),
+        retryAfter: headers['retry-after'] || null, cfRay: headers['cf-ray'] || null,
+        server: headers.server || null, cfCacheStatus: headers['cf-cache-status'] || null,
+        cfMitigated: headers['cf-mitigated'] || null,
+      };
+    }
+    const contentType = String(headers['content-type'] || '').toLowerCase();
+    if (response.status() === 200 && isCompressibleTextContentType(contentType)) {
+      browserResourceResponseHeaders.push({
+        url: response.url(), contentType, contentEncoding: headers['content-encoding'] || 'identity',
+        contentLength: Number.parseInt(headers['content-length'] || '', 10) || null,
+        cacheStatus: headers['cf-cache-status'] || null,
+        cacheControl: headers['cache-control'] || null,
+        vary: headers.vary || null,
+      });
+    }
+  });
+
+  const landingUrl = new URL('/', origin).href;
+  const landing = await page.goto(landingUrl, { waitUntil: 'domcontentloaded', timeout: 35000 });
+  if (!landing) throw new Error('Chromium received no homepage response from ' + origin);
+  const headers = landing.headers();
+  const landingBody = await landing.text().catch(() => '');
+  if (landing.status() === 429) {
+    throw blockedRateLimitError({
+      status: 429, url: landing.url(),
+      retryAfter: headers['retry-after'] || null, cfRay: headers['cf-ray'] || null,
+      server: headers.server || null, cfCacheStatus: headers['cf-cache-status'] || null,
+      cfMitigated: headers['cf-mitigated'] || null,
+      bodyPreview: cleanError(landingBody),
+    }, 'Real-browser production homepage probe');
+  }
+  if (!landing.ok() || /Cloudflare\s*\|\s*Error\s+\d+|Error\s+1046/i.test(landingBody)) {
+    throw new Error('Real-browser production homepage was blocked or unhealthy: ' +
+      JSON.stringify({
+        status: landing.status(), url: landing.url(),
+        cfRay: headers['cf-ray'] || null, cfMitigated: headers['cf-mitigated'] || null,
+        server: headers.server || null, cfCacheStatus: headers['cf-cache-status'] || null,
+        bodyPreview: cleanError(landingBody),
+      }));
+  }
+  await page.waitForTimeout(1200);
+  if (productionHttpRateLimit) throw blockedRateLimitError(productionHttpRateLimit, 'Browser subresource request');
+  browserPagesByOrigin.set(origin, page);
+  return page;
+}
+
+async function browserGetText(target, options = {}) {
   if (productionHttpRateLimit) {
     const blocked = new Error('Production origin previously returned HTTP 429; no further production requests are sent in this audit.');
     blocked.code = 'CURIOID_AUDIT_RATE_LIMITED';
@@ -37,48 +104,43 @@ function curlGetText(target, options = {}) {
   }
   const requested = new URL(target);
   if (requested.protocol !== 'https:') throw new Error('Public production probes require HTTPS.');
-  const args = [
-    '--location', '--silent', '--show-error',
-    '--connect-timeout', '10', '--max-time', '25',
-    '--max-filesize', String(options.maxBytes || 1048576),
-    '--proto', '=https', '--proto-redir', '=https',
-    '--user-agent', ordinaryBrowserUserAgent,
-    '--header', 'Accept: ' + (options.accept || '*/*'),
-    '--header', 'Accept-Language: en-US,en;q=0.9',
-    '--header', 'Upgrade-Insecure-Requests: 1',
-  ];
-  if (options.range) args.push('--header', 'Range: bytes=0-0');
-  args.push('--write-out',
-    '\\n__CURIOID_HTTP__%{http_code}\\t%{url_effective}\\t%header{retry-after}\\t%header{cf-ray}\\t%header{server}\\t%header{cf-cache-status}',
-    requested.href);
-  const output = execFileSync('curl', args, {
-    encoding: 'utf8',
-    timeout: 35000,
-    maxBuffer: 2 * 1024 * 1024,
-  });
-  const marker = output.match(/\n__CURIOID_HTTP__(\d{3})\t([^\r\n]+)$/);
-  if (!marker) throw new Error('curl returned no HTTP status or final URL marker.');
-  const fields = marker[0].slice('\n__CURIOID_HTTP__'.length).split('\t');
-  const status = Number(fields[0]);
-  const finalUrl = new URL(fields[1]);
-  if (finalUrl.origin !== requested.origin) throw new Error('Production probe redirected outside its selected origin.');
-  const response = {
-    status, finalUrl: finalUrl.href,
-    retryAfter: fields[2] || null, cfRay: fields[3] || null,
-    server: fields[4] || null, cfCacheStatus: fields[5] || null,
-    body: output.slice(0, marker.index),
-  };
-  if (status === 429) {
-    productionHttpRateLimit = {
-      status: 429, url: finalUrl.href, retryAfter: response.retryAfter,
-      cfRay: response.cfRay, server: response.server,
-      cfCacheStatus: response.cfCacheStatus, bodyPreview: cleanError(response.body),
+  const page = await pageForOrigin(requested.origin);
+  if (productionHttpRateLimit) throw blockedRateLimitError(productionHttpRateLimit, 'Browser subresource request');
+  const result = await page.evaluate(async ({ href, accept, range, maxBytes }) => {
+    const headers = { Accept: accept || '*/*' };
+    if (range) headers.Range = 'bytes=0-0';
+    const response = await fetch(href, {
+      method: 'GET', redirect: 'follow', cache: 'default',
+      credentials: 'same-origin', headers,
+    });
+    const body = await response.text();
+    return {
+      status: response.status, finalUrl: response.url,
+      headers: Object.fromEntries(response.headers.entries()),
+      body: body.slice(0, maxBytes || 1048576),
     };
-    const error = new Error('CURIOID production audit blocked by HTTP 429; stopping immediately to avoid amplifying the rate limit. ' +
-      JSON.stringify(productionHttpRateLimit));
-    error.code = 'CURIOID_AUDIT_RATE_LIMITED';
-    error.details = productionHttpRateLimit;
-    throw error;
+  }, {
+    href: requested.href, accept: options.accept || '*/*',
+    range: Boolean(options.range), maxBytes: options.maxBytes || 1048576,
+  });
+  const finalUrl = new URL(result.finalUrl || requested.href);
+  if (finalUrl.origin !== requested.origin) {
+    throw new Error('Real-browser production probe redirected outside its selected origin: ' + finalUrl.href);
+  }
+  const response = {
+    status: Number(result.status), finalUrl: finalUrl.href,
+    headers: result.headers || {}, retryAfter: result.headers?.['retry-after'] || null,
+    cfRay: result.headers?.['cf-ray'] || null, server: result.headers?.server || null,
+    cfCacheStatus: result.headers?.['cf-cache-status'] || null,
+    cfMitigated: result.headers?.['cf-mitigated'] || null,
+    body: result.body || '',
+  };
+  if (response.status === 429) {
+    throw blockedRateLimitError({
+      status: 429, url: response.finalUrl, retryAfter: response.retryAfter,
+      cfRay: response.cfRay, server: response.server, cfCacheStatus: response.cfCacheStatus,
+      cfMitigated: response.cfMitigated, bodyPreview: cleanError(response.body),
+    }, 'Real-browser production probe');
   }
   return response;
 }
@@ -285,61 +347,28 @@ async function collectSecurityPolicyViolations(page, label, loadType) {
 async function probeResponseHeaders(label, target, useRange = true) {
   const requested = new URL(target);
   try {
-    const response = curlGetText(requested.href, {
+    const response = await browserGetText(requested.href, {
       accept: 'text/html,application/json,text/plain,*/*',
       range: useRange,
       maxBytes: 1048576,
     });
-    const headers = Object.fromEntries(securityHeaderNames.map(name => [name, null]));
-    const headerOutput = execFileSync('curl', [
-      '--silent', '--show-error', '--connect-timeout', '10', '--max-time', '25',
-      '--proto', '=https', '--proto-redir', '=https',
-      '--user-agent', ordinaryBrowserUserAgent,
-      '--header', 'Accept: text/html,application/json,text/plain,*/*',
-      '--header', 'Accept-Language: en-US,en;q=0.9',
-      '--header', 'Upgrade-Insecure-Requests: 1',
-      ...(useRange ? ['--header', 'Range: bytes=0-0'] : []),
-      '--dump-header', '-', '--output', '/dev/null', requested.href,
-    ], { encoding: 'utf8', timeout: 35000, maxBuffer: 256 * 1024 });
-    const headerBlocks = headerOutput.replaceAll(String.fromCharCode(13), '').split(String.fromCharCode(10) + String.fromCharCode(10)).filter(Boolean);
-    const finalBlock = headerBlocks.filter(block => block.trimStart().startsWith('HTTP/')).slice(-1)[0] || '';
-    const headerLines = finalBlock.split(String.fromCharCode(10));
-    const statusLine = headerLines[0] || '';
-    const statusParts = statusLine.trim().split(' ').filter(Boolean);
-    const statusCandidate = Number(statusParts[1]);
-    const status = statusLine.startsWith('HTTP/') && statusParts[1]?.length === 3 && Number.isInteger(statusCandidate)
-      ? statusCandidate
-      : response.status;
-    const headerMap = new Map(headerLines.slice(1).map(line => {
-      const index = line.indexOf(':');
-      return index < 0 ? ['', ''] : [line.slice(0, index).trim().toLowerCase(), line.slice(index + 1).trim()];
-    }).filter(([name]) => name));
+    const headerMap = new Map(Object.entries(response.headers || {}));
+    const headers = Object.fromEntries(securityHeaderNames.map(name => [name, headerMap.get(name) || null]));
+    const missing = securityHeaderNames.filter(name => !headers[name]);
     const responseEdge = Object.fromEntries([
       'retry-after', 'cf-ray', 'server', 'cf-cache-status', 'cf-mitigated',
     ].map(name => [name, headerMap.get(name) || null]));
-    if (status === 429) {
-      productionHttpRateLimit = {
-        status: 429, url: requested.href,
-        retryAfter: responseEdge['retry-after'], cfRay: responseEdge['cf-ray'],
-        server: responseEdge.server, cfCacheStatus: responseEdge['cf-cache-status'],
-      };
-      const blocked = new Error('Production response-header probe stopped on HTTP 429: ' + JSON.stringify(productionHttpRateLimit));
-      blocked.code = 'CURIOID_AUDIT_RATE_LIMITED';
-      throw blocked;
-    }
-    for (const name of securityHeaderNames) headers[name] = headerMap.get(name.toLowerCase()) || null;
-    const missing = securityHeaderNames.filter(name => !headers[name]);
     const edge = Object.fromEntries([
       'server', 'cf-ray', 'cf-cache-status', 'cf-mitigated',
       ...edgeMetadataHeaderNames,
     ].map(name => [name, headerMap.get(name) || null]));
     return {
       label,
-      requestType: useRange ? 'GET with one-byte Range' : 'ordinary GET',
+      requestType: useRange ? 'Chromium same-origin fetch with one-byte Range' : 'Chromium same-origin ordinary GET',
       requestedUrl: requested.origin + requested.pathname,
       finalUrl: new URL(response.finalUrl).origin + new URL(response.finalUrl).pathname,
-      status,
-      ok: status === 200 || status === 206,
+      status: response.status,
+      ok: response.status === 200 || response.status === 206,
       edge: { ...edge, ...responseEdge },
       headers,
       missing,
@@ -349,102 +378,17 @@ async function probeResponseHeaders(label, target, useRange = true) {
     if (error?.code === 'CURIOID_AUDIT_RATE_LIMITED') throw error;
     return {
       label,
-      requestType: useRange ? 'GET with one-byte Range' : 'ordinary GET',
+      requestType: useRange ? 'Chromium same-origin fetch with one-byte Range' : 'Chromium same-origin ordinary GET',
       requestedUrl: requested.origin + requested.pathname,
-      status: null,
-      ok: false,
-      edge: {},
-      headers: {},
-      missing: securityHeaderNames,
-      allPresent: false,
+      status: null, ok: false, edge: {}, headers: {},
+      missing: securityHeaderNames, allPresent: false,
       error: cleanError(error.message || error),
     };
   }
 }
 
-
 function isCompressibleTextContentType(value) {
   return /^(?:text\/|application\/(?:javascript|x-javascript|ecmascript|json|[^;]+\+json|xml|[^;]+\+xml)|image\/svg\+xml)/i.test(value || '');
-}
-
-function rawHttpsGet(target, acceptEncoding, bypassCache = false) {
-  return new Promise(resolve => {
-    let request;
-    try {
-      const headers = {
-        'accept-encoding': acceptEncoding,
-        'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-        accept: 'text/html,application/json,text/plain,*/*',
-        'accept-language': 'en-US,en;q=0.9',
-        'upgrade-insecure-requests': '1',
-      };
-      if (bypassCache) {
-        headers['cache-control'] = 'no-cache';
-        headers.pragma = 'no-cache';
-      }
-      request = https.request(new URL(target), {
-        method: 'GET',
-        headers,
-      }, response => {
-        const chunks = [];
-        response.on('data', chunk => chunks.push(Buffer.from(chunk)));
-        response.on('end', () => {
-          const body = Buffer.concat(chunks);
-          const contentEncoding = String(response.headers['content-encoding'] || 'identity').trim().toLowerCase();
-          const responseHeaders = {
-            cacheControl: response.headers['cache-control'] || null,
-            cacheStatus: response.headers['cf-cache-status'] || null,
-            server: response.headers.server || null,
-            cfRay: response.headers['cf-ray'] || null,
-            age: response.headers.age || null,
-            vary: response.headers.vary || null,
-            etag: response.headers.etag || null,
-            lastModified: response.headers['last-modified'] || null,
-          };
-          let decodedBytes = null;
-          let decodedHash = null;
-          let decodeError = null;
-          try {
-            let decoded = body;
-            if (contentEncoding === 'br') decoded = brotliDecompressSync(body);
-            else if (contentEncoding === 'gzip') decoded = gunzipSync(body);
-            else if (contentEncoding === 'deflate') decoded = inflateSync(body);
-            else if (contentEncoding !== 'identity' && contentEncoding !== '') {
-              throw new Error('Unsupported content-encoding: ' + contentEncoding);
-            }
-            decodedBytes = decoded.length;
-            decodedHash = createHash('sha256').update(decoded).digest('hex');
-          } catch (error) {
-            decodeError = cleanError(error.message || error);
-          }
-          resolve({
-            status: response.statusCode || null,
-            contentType: response.headers['content-type'] || null,
-            contentEncoding,
-            responseHeaders,
-            declaredBytes: Number.parseInt(response.headers['content-length'] || '', 10) || null,
-            bytes: body.length,
-            decodedBytes,
-            decodedHash,
-            decodeError,
-          });
-        });
-      });
-      request.setTimeout(20000, () => request.destroy(new Error('Request timed out after 20 seconds')));
-      request.on('error', error => resolve({
-        status: null, contentType: null, contentEncoding: null, responseHeaders: {},
-        declaredBytes: null, bytes: 0, decodedBytes: null, decodedHash: null,
-        decodeError: cleanError(error.message || error),
-      }));
-      request.end();
-    } catch (error) {
-      resolve({
-        status: null, contentType: null, contentEncoding: null, responseHeaders: {},
-        declaredBytes: null, bytes: 0, decodedBytes: null, decodedHash: null,
-        decodeError: cleanError(error.message || error),
-      });
-    }
-  });
 }
 
 function classifyDecodedBodyEquivalence(contentType, pathName, compressed, identity) {
@@ -463,122 +407,69 @@ function classifyDecodedBodyEquivalence(contentType, pathName, compressed, ident
 }
 
 async function probeTextAssetCompression() {
-  const candidates = [...textAssetCandidates.values()];
-  if (!candidates.some(item => new URL(item.url).pathname === baseUrl.pathname)) {
-    candidates.push({
-      url: baseUrl.href,
-      path: baseUrl.pathname,
-      contentType: 'text/html',
-      observedLength: 0,
-      status: null,
-    });
-  }
-  const groups = [
-    { test: type => type.includes('html'), limit: 1 },
-    { test: type => type.includes('css'), limit: 2 },
-    { test: type => type.includes('javascript') || type.includes('ecmascript'), limit: 3 },
-    { test: type => type.includes('json'), limit: 1 },
-    { test: () => true, limit: 1 },
-  ];
-  const selected = [];
-  const selectedUrls = new Set();
-  for (const group of groups) {
-    const matches = candidates
-      .filter(item => group.test(item.contentType || ''))
-      .sort((a, b) => (b.observedLength || 0) - (a.observedLength || 0));
-    for (const item of matches.slice(0, group.limit)) {
-      if (selectedUrls.has(item.url)) continue;
-      selectedUrls.add(item.url);
-      selected.push(item);
-    }
-  }
-  for (const item of candidates.sort((a, b) => (b.observedLength || 0) - (a.observedLength || 0))) {
-    if (selected.length >= 8) break;
-    if (!selectedUrls.has(item.url)) {
-      selectedUrls.add(item.url);
-      selected.push(item);
-    }
-  }
-
-  const results = await Promise.all(selected.map(async item => {
-    const target = new URL(item.url);
-    const [compressed, identity, bypassCompressed, bypassIdentity] = await Promise.all([
-      rawHttpsGet(target.href, 'br, gzip'),
-      rawHttpsGet(target.href, 'identity'),
-      rawHttpsGet(target.href, 'br, gzip', true),
-      rawHttpsGet(target.href, 'identity', true),
-    ]);
-    const comparable = compressed.status === 200 && identity.status === 200 &&
-      compressed.bytes > 0 && identity.bytes > 0;
-    const savedBytes = comparable ? identity.bytes - compressed.bytes : null;
-    const bypassComparable = bypassCompressed.status === 200 && bypassIdentity.status === 200 &&
-      bypassCompressed.bytes > 0 && bypassIdentity.bytes > 0;
-    const bypassSavedBytes = bypassComparable ? bypassIdentity.bytes - bypassCompressed.bytes : null;
+  const page = browserPagesByOrigin.get(baseUrl.origin);
+  if (!page) {
     return {
-      path: item.path,
-      observedContentType: item.contentType,
-      observedLength: item.observedLength || null,
-      compressed,
-      identity,
-      comparable,
-      savedBytes,
-      savingsPercent: comparable ? round((savedBytes / identity.bytes) * 100) : null,
-      decodedBodiesMatch: compressed.decodedHash && identity.decodedHash
-        ? compressed.decodedHash === identity.decodedHash
-        : null,
-      decodedBodyClassification: classifyDecodedBodyEquivalence(compressed.contentType||identity.contentType,item.path,compressed,identity),
-      compressionDecodeSucceeded: compressed.status===200&&Boolean(compressed.decodedHash)&&!compressed.decodeError&&
-        ['br','gzip','deflate'].includes(compressed.contentEncoding),
-      cacheBypass: {
-        compressed: bypassCompressed,
-        identity: bypassIdentity,
-        comparable: bypassComparable,
-        savedBytes: bypassSavedBytes,
-        savingsPercent: bypassComparable ? round((bypassSavedBytes / bypassIdentity.bytes) * 100) : null,
-        decodedBodiesMatch: bypassCompressed.decodedHash && bypassIdentity.decodedHash
-          ? bypassCompressed.decodedHash === bypassIdentity.decodedHash
-          : null,
-        decodedBodyClassification: classifyDecodedBodyEquivalence(bypassCompressed.contentType||bypassIdentity.contentType,item.path,bypassCompressed,bypassIdentity),
-        compressionDecodeSucceeded: bypassCompressed.status===200&&Boolean(bypassCompressed.decodedHash)&&!bypassCompressed.decodeError&&
-          ['br','gzip','deflate'].includes(bypassCompressed.contentEncoding),
-      },
+      method: 'Chromium same-origin resource timing; browser page unavailable.',
+      sampleCount: 0, comparableCount: 0, compressedResponseCount: 0,
+      totalIdentityBytes: 0, totalCompressedBytes: 0, totalSavedBytes: null,
+      overallSavingsPercent: null, cacheBypassComparableCount: 0,
+      cacheBypassCompressedResponseCount: 0, cacheBypassSavingsPercent: null,
+      decodedBodiesMatch: null, contentEquivalence: null, results: [],
+      measurementNote: 'Wire-level identity/cache-bypass requests are omitted to avoid extra production-origin traffic.',
     };
-  }));
-  const contentEquivalence = {
-    identical: results.filter(item=>item.decodedBodyClassification==='identical').length,
-    requestVariantHtml: results.filter(item=>item.decodedBodyClassification==='request-variant-html').length,
-    immutableAssetMismatches: results.filter(item=>item.decodedBodyClassification==='immutable-asset-body-mismatch').length,
-    otherNonIdenticalResponses: results.filter(item=>item.decodedBodyClassification==='non-identical-response-body').length,
-    unverified: results.filter(item=>item.decodedBodyClassification==='unverified').length,
-  };
-  const comparableRows = results.filter(item => item.comparable);
-  const identityBytes = comparableRows.reduce((sum, item) => sum + item.identity.bytes, 0);
-  const compressedBytes = comparableRows.reduce((sum, item) => sum + item.compressed.bytes, 0);
-  const bypassRows = results.filter(item => item.cacheBypass.comparable);
-  const bypassIdentityBytes = bypassRows.reduce((sum, item) => sum + item.cacheBypass.identity.bytes, 0);
-  const bypassCompressedBytes = bypassRows.reduce((sum, item) => sum + item.cacheBypass.compressed.bytes, 0);
+  }
+  const timings = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => ({
+    url: entry.name, transferBytes: entry.transferSize || 0,
+    encodedBytes: entry.encodedBodySize || 0, decodedBytes: entry.decodedBodySize || 0,
+    initiatorType: entry.initiatorType || '',
+  })));
+  const headersByUrl = new Map(browserResourceResponseHeaders.map(item => [item.url, item]));
+  const rows = timings.filter(item => {
+    try {
+      return new URL(item.url).origin === baseUrl.origin &&
+        item.encodedBytes > 0 && item.decodedBytes > 0 && item.decodedBytes > 512 &&
+        isCompressibleTextContentType(headersByUrl.get(item.url)?.contentType || '');
+    } catch { return false; }
+  }).map(item => {
+    const headers = headersByUrl.get(item.url) || {};
+    const savedBytes = Math.max(0, item.decodedBytes - item.encodedBytes);
+    return {
+      path: new URL(item.url).pathname,
+      contentType: headers.contentType || null,
+      contentEncoding: headers.contentEncoding || 'identity',
+      cacheStatus: headers.cacheStatus || null,
+      cacheControl: headers.cacheControl || null,
+      vary: headers.vary || null,
+      transferBytes: item.transferBytes,
+      encodedBytes: item.encodedBytes,
+      decodedBytes: item.decodedBytes,
+      savedBytes,
+      savingsPercent: item.decodedBytes ? round(savedBytes / item.decodedBytes * 100) : null,
+      comparable: true,
+    };
+  });
+  const encoded = rows.reduce((sum, item) => sum + item.encodedBytes, 0);
+  const decoded = rows.reduce((sum, item) => sum + item.decodedBytes, 0);
+  const saved = decoded - encoded;
   return {
-    method: 'Raw Node HTTPS response bodies. No automatic decompression. Normal requests and Cache-Control: no-cache requests compare the same exact asset URLs without adding query parameters.',
-    sampleCount: results.length,
-    comparableCount: comparableRows.length,
-    compressedResponseCount: comparableRows.filter(item => item.compressed.contentEncoding !== 'identity').length,
-    totalIdentityBytes: identityBytes,
-    totalCompressedBytes: compressedBytes,
-    totalSavedBytes: comparableRows.length ? identityBytes - compressedBytes : null,
-    overallSavingsPercent: identityBytes ? round(((identityBytes - compressedBytes) / identityBytes) * 100) : null,
-    cacheBypassComparableCount: bypassRows.length,
-    cacheBypassCompressedResponseCount: bypassRows.filter(item => item.cacheBypass.compressed.contentEncoding !== 'identity').length,
-    cacheBypassSavingsPercent: bypassIdentityBytes ? round(((bypassIdentityBytes - bypassCompressedBytes) / bypassIdentityBytes) * 100) : null,
-    decodedBodiesMatch: comparableRows.filter(item => item.decodedBodiesMatch === true).length,
-    contentEquivalence,
-    results,
+    method: 'Real Chromium same-origin PerformanceResourceTiming and captured response headers; no synthetic clients, extra asset requests or cache-bypass probes.',
+    sampleCount: rows.length, comparableCount: rows.length,
+    compressedResponseCount: rows.filter(item => item.savedBytes > 0).length,
+    totalIdentityBytes: decoded, totalCompressedBytes: encoded,
+    totalSavedBytes: rows.length ? saved : null,
+    overallSavingsPercent: decoded ? round(saved / decoded * 100) : null,
+    cacheBypassComparableCount: 0, cacheBypassCompressedResponseCount: 0,
+    cacheBypassSavingsPercent: null, decodedBodiesMatch: null,
+    contentEquivalence: null, results: rows,
+    measurementNote: 'Encoded and decoded sizes come from same-origin browser resource timing. Byte-for-byte identity-body comparison is not measured.',
   };
 }
 
 async function fetchEdgePolicy(target) {
   const url = new URL(target);
   try {
-    const response = curlGetText(url.href, {
+    const response = await browserGetText(url.href, {
       accept: 'application/json,text/plain,*/*',
       maxBytes: 1048576,
     });
@@ -592,6 +483,7 @@ async function fetchEdgePolicy(target) {
       textPreview: policy ? null : cleanError(response.body),
     };
   } catch (error) {
+    if (error?.code === 'CURIOID_AUDIT_RATE_LIMITED') throw error;
     return { status: null, ok: false, error: cleanError(error.message || error) };
   }
 }
@@ -609,7 +501,7 @@ async function waitForExpectedRelease() {
     for (const [index, markerPath] of markerPaths.entries()) {
       let response;
       try {
-        response = curlGetText(new URL(markerPath, baseUrl).href, {
+        response = await browserGetText(new URL(markerPath, baseUrl).href, {
           accept: 'application/json,text/plain,*/*',
           maxBytes: 65536,
         });
@@ -677,8 +569,12 @@ async function waitForExpectedRelease() {
     (expectedCommit || '(no expected commit)') + '. Last response: ' + JSON.stringify(last));
 }
 
+let browser;
+let probeContext;
 let release;
 try {
+  browser = await chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] });
+  probeContext = await browser.newContext({ serviceWorkers: 'block' });
   release = await waitForExpectedRelease();
 } catch (error) {
   const details = {
@@ -700,15 +596,13 @@ try {
     '- Detail: ' + details.message.replace(/\|/g, ' '),
   ].join('\n') + '\n');
   console.error('CURIOID AUDIT BLOCKED: ' + JSON.stringify(details));
+  await probeContext?.close().catch(() => {});
+  await browser?.close().catch(() => {});
   throw error;
 }
 
-const browser = await chromium.launch({ headless: true });
-const chromiumVersion = String(browser.version() || '131.0.0.0').match(/\d+(?:\.\d+){1,3}/)?.[0] || '131.0.0.0';
-const browserRequestProfile = {
-  userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + chromiumVersion + ' Safari/537.36',
-  locale: 'en-US',
-};
+if (!browser) throw new Error('Production Chromium session was not initialized.');
+const browserRequestProfile = { locale: 'en-US' };
 const diagnostics = {
   consoleErrors: [],
   expectedSandboxScriptBlocks: [],
@@ -1648,14 +1542,19 @@ try {
   // The Cloudflare Pages hostname root is the canonical production origin.
   // Its release marker and immutable policy must be checked on this exact host.
   const pagesOrigin = baseUrl;
-  const securityHeaderProbes = await Promise.all([
-    probeResponseHeaders('Primary Pages root, Range GET', baseUrl.href, true),
-    probeResponseHeaders('Primary Pages root, ordinary GET', baseUrl.href, false),
-    probeResponseHeaders('Primary Pages edge-health endpoint', new URL('.well-known/curioid-edge-health', baseUrl).href, false),
+  const securityHeaderProbes = [];
+  const securityHeaderTargets = [
+    ['Primary Pages root, Range GET', baseUrl.href, true],
+    ['Primary Pages root, ordinary GET', baseUrl.href, false],
+    ['Primary Pages edge-health endpoint', new URL('.well-known/curioid-edge-health', baseUrl).href, false],
     ...(release.record?.deploymentUrl
-      ? [probeResponseHeaders('Recorded Pages deployment alias (informational)', release.record.deploymentUrl, true)]
+      ? [['Recorded Pages deployment alias (informational)', release.record.deploymentUrl, true]]
       : []),
-  ]);
+  ];
+  for (const [label, target, useRange] of securityHeaderTargets) {
+    if (productionHttpRateLimit) throw blockedRateLimitError(productionHttpRateLimit, 'Production header audit');
+    securityHeaderProbes.push(await probeResponseHeaders(label, target, useRange));
+  }
   const edgePolicy = await fetchEdgePolicy(new URL('edge-security-policy.json', baseUrl));
   const primaryPolicyFingerprint = release.record.edgePolicyFingerprint || null;
   const primaryPolicyUrl = primaryPolicyFingerprint
@@ -1670,7 +1569,7 @@ try {
   const edgeHealthProbe = securityHeaderProbes.find(item => item.label === 'Primary Pages edge-health endpoint');
   let edgePolicyHealth;
   try {
-    const healthResponse = curlGetText(new URL('.well-known/curioid-edge-health', baseUrl).href, {
+    const healthResponse = await browserGetText(new URL('.well-known/curioid-edge-health', baseUrl).href, {
       accept: 'application/json',
       maxBytes: 20000,
     });
@@ -1691,6 +1590,7 @@ try {
       error: typeof healthBody?.code === 'string' ? healthBody.code : null,
     };
   } catch (error) {
+    if (error?.code === 'CURIOID_AUDIT_RATE_LIMITED') throw error;
     edgePolicyHealth = {
       status: edgeHealthProbe?.status ?? null,
       ok: false,
@@ -1935,42 +1835,20 @@ const lines = [
     ...Object.entries(item.headers || {}).map(([name,value]) => '  - ' + name + ': ' + (value || 'not returned')),
   ]),
   '',
-  '## Wire-level text asset compression probe',
+  '## Browser-observed text asset compression',
   '',
-  '- Method: raw HTTPS response-body byte counts, comparing normal browser-style requests and Cache-Control: no-cache requests on the same exact asset URLs. The Node HTTPS client does not automatically decompress the response.',
-  '- Samples: ' + (report.wireCompression?.sampleCount ?? 0) +
-    '; normal compressed responses: ' + (report.wireCompression?.compressedResponseCount ?? 0) +
-    '; normal savings: ' + (report.wireCompression?.overallSavingsPercent ?? 'n/a') + '%' +
-    '; cache-bypass compressed responses: ' + (report.wireCompression?.cacheBypassCompressedResponseCount ?? 0) +
-    '; cache-bypass savings: ' + (report.wireCompression?.cacheBypassSavingsPercent ?? 'n/a') + '%',
+  '- Method: real Chromium same-origin PerformanceResourceTiming and captured response headers. No command-line HTTP clients, synthetic User-Agents, additional identity requests or cache-bypass probes are used.',
+  '- Measurable same-origin text resources: ' + (report.wireCompression?.sampleCount ?? 0) +
+    '; encoded bytes: ' + (report.wireCompression?.totalCompressedBytes ?? 'n/a') +
+    '; decoded bytes: ' + (report.wireCompression?.totalIdentityBytes ?? 'n/a') +
+    '; observed savings: ' + (report.wireCompression?.overallSavingsPercent ?? 'n/a') + '%.',
+  '- Cache-bypass/identity comparison: intentionally not performed. Decoded-body equivalence is not inferred from resource timing.',
   ...((report.wireCompression?.results || []).map(item =>
-    '- **' + item.path + '** (' + item.observedContentType + '): normal compressed response ' +
-    (item.compressed.contentEncoding || 'unknown encoding') + ', ' + item.compressed.bytes + ' bytes; identity ' +
-    item.identity.bytes + ' bytes; saved ' + (item.savingsPercent ?? 'n/a') + '%; response Cache-Control=' +
-    (item.compressed.responseHeaders?.cacheControl || '(none)') + '; Vary=' +
-    (item.compressed.responseHeaders?.vary || '(none)') + '; cache-bypass encoding=' +
-    (item.cacheBypass.compressed.contentEncoding || 'unknown encoding') + ', saved ' +
-    (item.cacheBypass.savingsPercent ?? 'n/a') + '%; cache-bypass Cache-Control=' +
-    (item.cacheBypass.compressed.responseHeaders?.cacheControl || '(none)') +
-    '; decoded bodies match: ' +
-    (item.decodedBodyClassification === 'request-variant-html'
-      ? 'request-variant HTML (not treated as a compression defect)'
-      : item.decodedBodyClassification === 'immutable-asset-body-mismatch'
-        ? 'non-identical immutable asset body (review required)'
-        : item.decodedBodyClassification === 'non-identical-response-body'
-          ? 'non-identical response body (review evidence)'
-          : item.decodedBodyClassification === 'identical' ? 'identical' : 'unverified') +
-    (item.compressed.decodeError ? '; compressed decode: ' + item.compressed.decodeError : '') +
-    (item.identity.decodeError ? '; identity decode: ' + item.identity.decodeError : '')
+    '- **' + item.path + '** (' + (item.contentType || 'unknown type') + '): ' +
+    (item.contentEncoding || 'identity') + ', ' + item.encodedBytes + '/' + item.decodedBytes +
+    ' encoded/decoded bytes; ' + item.savedBytes + ' bytes saved; cache=' +
+    (item.cacheStatus || 'unknown') + '.'
   )),
-  '',
-  '## Wire-level decoded-body equivalence',
-  '',
-  '- Identical decoded response bodies: ' + (report.wireCompression?.contentEquivalence?.identical ?? 0),
-  '- Request-variant HTML bodies (not treated as compression failures): ' + (report.wireCompression?.contentEquivalence?.requestVariantHtml ?? 0),
-  '- Non-identical immutable asset bodies requiring review: ' + (report.wireCompression?.contentEquivalence?.immutableAssetMismatches ?? 0),
-  '- Other non-identical response bodies requiring review: ' + (report.wireCompression?.contentEquivalence?.otherNonIdenticalResponses ?? 0),
-  '- Unverified body comparisons: ' + (report.wireCompression?.contentEquivalence?.unverified ?? 0),
   '',
   '## Production delivery verification gate',
   '',
