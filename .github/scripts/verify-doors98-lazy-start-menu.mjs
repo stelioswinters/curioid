@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { createCurioidAuditUserAgent } from './curioid-audit-user-agent.mjs';
+import { attachCurioidOriginRateLimitBreaker, createCurioidAuditUserAgent } from './curioid-audit-user-agent.mjs';
 
 const require=createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON||process.cwd()+'/package.json');
 const {chromium}=require('playwright');
@@ -18,6 +18,7 @@ const context=await browser.newContext({
   reducedMotion:'reduce',
   serviceWorkers:'block'
 });
+attachCurioidOriginRateLimitBreaker(context, origin.origin);
 const page=await context.newPage();
 page.setDefaultTimeout(15000);
 const consoleErrors=[];
