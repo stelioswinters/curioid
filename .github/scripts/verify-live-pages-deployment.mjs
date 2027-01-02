@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
 
-const base = new URL(process.env.CURIOID_LIVE_BASE || 'https://curioid.pages.dev/');
+const base = new URL(process.env.CURIOID_LIVE_BASE || 'https://stelioswinters.github.io/');
 if (!['https:', 'http:'].includes(base.protocol)) throw new Error('Invalid live base URL.');
 if (!base.pathname.endsWith('/')) base.pathname += '/';
 
@@ -20,7 +20,7 @@ async function fetchChecked(path, label, options = {}) {
         redirect: options.redirect || 'follow',
         cache: options.cache || 'default',
         headers: {
-          'user-agent': 'CURIOID-Pages-Deployment-Verifier/1.0 (+https://curioid.pages.dev/)',
+          'user-agent': 'CURIOID-Pages-Deployment-Verifier/1.0 (+https://stelioswinters.github.io/)',
           ...(options.headers || {}),
         },
         signal: options.signal || AbortSignal.timeout(20000),
@@ -45,7 +45,7 @@ async function fetchChecked(path, label, options = {}) {
         response.headers.get('x-curioid-edge-policy-mode') === 'unavailable'
       )) {
         sharedEdgeUnavailable = response.headers.get('x-curioid-edge-failure') || 'edge-policy-unavailable';
-        lastError = new Error(label + ' blocked by shared Worker policy failure (' + sharedEdgeUnavailable + ') at ' + url.href);
+        lastError = new Error(label + ' blocked by shared static security policy failure (' + sharedEdgeUnavailable + ') at ' + url.href);
         break;
       }
       lastError = new Error(label + ' returned HTTP ' + response.status + ' at ' + url.href);
