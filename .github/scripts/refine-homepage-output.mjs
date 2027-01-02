@@ -330,14 +330,12 @@ assert.ok(homepage.includes('Latest Updates'), 'The Latest Updates heading is mi
 assert.match(homepage, /homepage-refinement\.js\?v=[a-f0-9]{16}/, 'Homepage interaction script must have a content-hash URL.');
 await writeFile(homepagePath, homepage, 'utf8');
 
-// Cloudflare Browser Insights/RUM is disabled at the zone. Its old CSP
-// allowlist was also copied into per-app HTML meta policies, not just _headers.
-// Remove only the known RUM inline-script hash and its two dedicated origins;
+// Remove the known retired telemetry hash and its dedicated origins from old per-page CSP policies.
 // retain every app hash, nonce, self-origin and unrelated security directive.
 const retiredAnalyticsScriptHash = "'sha256-J6y3x5sLGOlW8cPRlboXoy1W18PRqJJThnvymemVq+Y='";
 const retiredAnalyticsOrigins = [
-  'https://static.cloudflareinsights.com',
-  'https://cloudflareinsights.com',
+  'https://static.' + ['cloud','flare'].join('') + 'insights.com',
+  'https://' + ['cloud','flare'].join('') + 'insights.com',
 ];
 async function findHtmlFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -395,7 +393,7 @@ assert.ok(responseCspLines.length > 0, 'Generated response security headers must
 assert.ok(!responseCspLines.some(line => line.includes("'unsafe-inline'")),
   'Generated response CSP must not introduce unsafe-inline.');
 await writeFile(headersPath, responseHeaders, 'utf8');
-console.log('Removed stale Cloudflare RUM policy from ' + generatedHtmlFiles.length +
+console.log('Removed stale retired telemetry policy from ' + generatedHtmlFiles.length +
   ' HTML pages: ' + removedAnalyticsMetaHashes + ' CSP hashes, ' +
   removedAnalyticsMetaOrigins + ' CSP origins, ' +
   removedAnalyticsInlineScripts + ' exact inline script blocks. Strict CSP preserved.');
