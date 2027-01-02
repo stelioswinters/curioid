@@ -16,6 +16,7 @@ on:
       - '.github/scripts/rewrite-curioid-pages-root.mjs'
       - '.github/scripts/verify-pages-only-origin.mjs'
       - '.github/scripts/patch-spark-palace-pages-origin.mjs'
+      - '.github/scripts/patch-inline-script-csp.mjs'
       - '.github/scripts/verify-spark-palace-pages-origin.mjs'
       - '.github/scripts/patch-doors98-lazy-paint-canvas.mjs'
       - '.github/scripts/verify-doors98-paint-lifecycle.mjs'
