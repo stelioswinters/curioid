@@ -60,12 +60,18 @@ try{
   assert.equal(initial.panelHidden,true,'Native program panel must stay hidden at startup.');
   assert.equal(initial.nativeViews,0,'Native program view markup must be parked outside the initial document tree.');
   assert.equal(initial.panelChildren,1,'Only the native panel header should remain connected before first launch.');
-  assert.equal(initial.directoryEntries,186,'All 186 original program directory entries must remain available.');
-  assert.ok(initial.totalNodes<2200,'Initial Doors98 DOM should exclude the 3,281 hidden native view nodes.');
+  assert.equal(initial.directoryEntries,0,'Program directory entries should be parked outside the initial document tree.');
   assert.equal(initial.menuHidden,true,'Start Menu should remain closed on initial desktop load.');
+  assert.equal(initial.menuChildren,1,'Only the original Start Menu header should remain connected at startup.');
+  assert.equal(initial.menuLazyMount,'true','The live Start Menu must advertise its verified lazy-mount lifecycle.');
+  assert.equal(initial.menuEntries,0,'All 186 original program entries must be parked before the Start Menu opens.');
+  assert.ok(initial.totalNodes<700,'Initial Doors98 DOM should exclude both the 3,281 native-view and 1,187 Start Menu subtrees.');
 
   await page.locator('[data-doors98-action="start"]').click();
-  await page.waitForFunction(()=>document.querySelector('[data-doors98-start-menu]')?.hidden===false);
+  await page.waitForFunction(()=>{
+    const menu=document.querySelector('[data-doors98-start-menu]');
+    return !!menu&&!menu.hidden&&menu.querySelectorAll('[data-doors98-program]').length===186;
+  });
   const target=page.locator('.d98-start-menu [data-doors98-action="program"][data-program-id="text-toolkit"]').first();
   assert.equal(await target.count(),1,'Text Toolkit launch control must remain accessible from the Start Menu.');
   await target.click();
