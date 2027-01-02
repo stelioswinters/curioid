@@ -389,23 +389,27 @@ patchOnce('.github/scripts/live-app-entry-audit.mjs',
   "if (!Array.isArray(manifest) || manifest.length !== 58) throw new Error('Expected 58 app entries; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));",
   "if (!Array.isArray(manifest) || manifest.length === 0) throw new Error('Expected a non-empty app manifest; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));",
   'live app manifest size');
-patchOnce('.github/scripts/live-app-entry-audit.mjs',
-  'expectedCatalogueApps: 58, catalogueAppsTested: catalogueCount,',
-  'expectedCatalogueApps: catalogueCount, catalogueAppsTested: catalogueCount,',
-  'live audit expected app count');
 {
   const auditPath = path.join(repoRoot, '.github/scripts/live-app-entry-audit.mjs');
   required(auditPath, 'live app audit');
   const audit = fs.readFileSync(auditPath, 'utf8');
+  const requiredGuards = [
+    "if (!Array.isArray(manifest) || manifest.length === 0)",
+    "auditStatus: rateLimitEvidence ? 'BLOCKED_RATE_LIMITED'",
+    "expectedCatalogueApps: catalogueCount || null",
+    "appsNotEvaluated: totalRoutes ? Math.max(0, totalRoutes - results.length) : null",
+    "report.testedApps !== report.catalogueAppsTested + report.additionalRoutesTested",
+    "report.catalogueAppsTested !== report.expectedCatalogueApps",
+  ];
+  const missing = requiredGuards.filter(guard => !audit.includes(guard));
+  if (missing.length) {
+    throw new Error('Live app audit is missing dynamic coverage or rate-limit safeguards: ' + missing.join('; '));
+  }
   if (!audit.includes("report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '")) {
     throw new Error('Live app audit summary must display its dynamically detected catalogue count.');
   }
-  console.log('Verified dynamic live audit summary count.');
+  console.log('Verified dynamic app catalogue count, actual evaluated totals, and fail-fast rate-limit classification.');
 }
-patchOnce('.github/scripts/live-app-entry-audit.mjs',
-  'report.catalogueAppsTested !== 58 ||',
-  'report.catalogueAppsTested !== report.expectedCatalogueApps ||',
-  'live audit final catalogue assertion');
 
 patchOnce('.github/scripts/fix-health-check-catalogue-identity.mjs',
   "getAttribute('data-catalogue-count') || 58)",
