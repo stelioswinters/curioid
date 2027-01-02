@@ -21,11 +21,11 @@ assert.ok(parentPage.includes("games/spark-palace.html"), 'Spark Palace host rou
 assert.ok(hostScript.includes("event.source !== frame?.contentWindow") && hostScript.includes("event.origin !== 'null'") &&
   hostScript.includes("message.hostToken !== hostToken"),
   'Spark Palace host must authenticate the opaque iframe by exact frame window, null sandbox origin, and per-load host token.');
-assert.ok(html.includes('https://curioid.pages.dev'),
+assert.ok(html.includes('https://stelioswinters.github.io'),
   'Built Spark Palace page does not trust the canonical Pages deployment origin.');
 const builtTrustedList = html.match(/const trusted = new Set\(\[([^\]]*)\]\);/);
 assert.ok(builtTrustedList, 'Built Spark Palace wallet bridge trusted-origin list is missing.');
-assert.equal(builtTrustedList[1].trim(), '\"https://curioid.pages.dev\"',
+assert.equal(builtTrustedList[1].trim(), '\"https://stelioswinters.github.io\"',
   'Built Spark Palace wallet bridge must trust only the canonical Pages origin.');
 // The final artifact-wide Pages-only origin scan runs after all CSP and metadata cleanup.
 assert.ok(!html.includes('https://*.pages.dev'), 'Built Spark Palace uses an unsafe wildcard Pages origin.');
@@ -53,11 +53,11 @@ function expectedOrigin(referrer, ownOrigin='null', topLevel=false) {
   vm.runInNewContext(resolver, sandbox, { timeout: 1000 });
   return sandbox.__sparkExpectedParentOrigin;
 }
-assert.equal(expectedOrigin('https://curioid.pages.dev/apps/spark-palace/'), 'https://curioid.pages.dev');
+assert.equal(expectedOrigin('https://stelioswinters.github.io/apps/spark-palace/'), 'https://stelioswinters.github.io');
 assert.equal(expectedOrigin('https://stelioswinters.com/curioid/apps/spark-palace/'), '');
 assert.equal(expectedOrigin('https://www.stelioswinters.com/curioid/apps/spark-palace/'), '');
 assert.equal(expectedOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), '');
 assert.equal(expectedOrigin('https://evil.example/'), '');
-assert.equal(expectedOrigin('https://curioid.pages.dev/', 'null', true), '');
+assert.equal(expectedOrigin('https://stelioswinters.github.io/', 'null', true), '');
 
 console.log('Built Spark Palace wallet-origin and CSP regression passed: only canonical Pages origin trusted, retired and alternate hosts rejected, hostile origin rejected, standalone mode isolated, and inline SHA-256 pin matches.');
