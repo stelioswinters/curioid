@@ -43,7 +43,7 @@ function normalizeCsp(value) {
    authority=authority.replace(/^\*\./,'');
    const host=authority.split(/[/:]/,1)[0].toLowerCase();
    if(host==='stelioswinters.com'||host==='www.stelioswinters.com'||host.endsWith('.stelioswinters.com')){
-    sources.push(quoted?token[0]+'https://curioid.pages.dev'+token[0]:'https://curioid.pages.dev');
+    sources.push(quoted?token[0]+'https://stelioswinters.github.io'+token[0]:'https://stelioswinters.github.io');
     continue;
    }
    if(host==='stelioswinters.github.io'||host.endsWith('.stelioswinters.github.io'))continue;
@@ -65,7 +65,7 @@ if(malformedQuotedSourceProbe!=="default-src 'self'"){
  throw new Error('Malformed adjacent quoted CSP sources were not repaired safely: '+malformedQuotedSourceProbe);
 }
 const cspNormalizationProbe=normalizeCsp("default-src 'self' https://stelioswinters.com http://127.0.0.1:*; connect-src https://stelioswinters.github.io");
-if(cspNormalizationProbe!=="default-src 'self' https://curioid.pages.dev http://127.0.0.1:*; connect-src 'none'"){
+if(cspNormalizationProbe!=="default-src 'self' https://stelioswinters.github.io http://127.0.0.1:*; connect-src 'none'"){
  throw new Error('Retired-origin CSP token normalization failed: '+cspNormalizationProbe);
 }
 if(cspNormalizationProbe.includes('https:/https:')){
@@ -128,10 +128,10 @@ const replaceOne=(rel,before,after,label)=>{
 };
 replaceOne('apps/duo/index.html',
  "const trusted = new Set(['https://stelioswinters.com','https://www.stelioswinters.com','https://stelioswinters.github.io']);",
- "const trusted = new Set(['https://curioid.pages.dev']);",'DUO parent-origin allowlist');
+ "const trusted = new Set(['https://stelioswinters.github.io']);",'DUO parent-origin allowlist');
 replaceOne('games/spark-palace.html',
- 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io","https://curioid.pages.dev"]);',
- 'const trusted = new Set(["https://curioid.pages.dev"]);','Spark Palace parent-origin allowlist');
+ 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io","https://stelioswinters.github.io"]);',
+ 'const trusted = new Set(["https://stelioswinters.github.io"]);','Spark Palace parent-origin allowlist');
 
 const healthPath=path.join(dist,'runtime/diagnostics/health-check.js');
 const panelPath=path.join(dist,'site-control-panel.js');
@@ -143,18 +143,18 @@ let health=originalHealth;
 // brittle whole-block matching: rewrite only the retired absolute origin/hostname
 // literals, preserving every check and all route/path logic.
 const healthRewrites=[
-  ['https://www.stelioswinters.com','https://curioid.pages.dev'],
-  ['https://stelioswinters.com','https://curioid.pages.dev'],
-  ['http://www.stelioswinters.com','https://curioid.pages.dev'],
-  ['http://stelioswinters.com','https://curioid.pages.dev'],
-  ['https://stelioswinters.github.io','https://curioid.pages.dev'],
-  ['http://stelioswinters.github.io','https://curioid.pages.dev'],
-  ["'www.stelioswinters.com'","'curioid.pages.dev'"],
-  ['"www.stelioswinters.com"','"curioid.pages.dev"'],
-  ["'stelioswinters.com'","'curioid.pages.dev'"],
-  ['"stelioswinters.com"','"curioid.pages.dev"'],
-  ["'stelioswinters.github.io'","'curioid.pages.dev'"],
-  ['"stelioswinters.github.io"','"curioid.pages.dev"'],
+  ['https://www.stelioswinters.com','https://stelioswinters.github.io'],
+  ['https://stelioswinters.com','https://stelioswinters.github.io'],
+  ['http://www.stelioswinters.com','https://stelioswinters.github.io'],
+  ['http://stelioswinters.com','https://stelioswinters.github.io'],
+  ['https://stelioswinters.github.io','https://stelioswinters.github.io'],
+  ['http://stelioswinters.github.io','https://stelioswinters.github.io'],
+  ["'www.stelioswinters.com'","'stelioswinters.github.io'"],
+  ['"www.stelioswinters.com"','"stelioswinters.github.io"'],
+  ["'stelioswinters.com'","'stelioswinters.github.io'"],
+  ['"stelioswinters.com"','"stelioswinters.github.io"'],
+  ["'stelioswinters.github.io'","'stelioswinters.github.io'"],
+  ['"stelioswinters.github.io"','"stelioswinters.github.io"'],
 ];
 for(const [before,after] of healthRewrites)health=health.replaceAll(before,after);
 if(/https?:\/\/(?:www\.)?stelioswinters\.com|(?:^|[^A-Za-z0-9.-])(?:www\.)?stelioswinters\.com(?:$|[^A-Za-z0-9.-])|https?:\/\/stelioswinters\.github\.io|(?:^|[^A-Za-z0-9.-])stelioswinters\.github\.io(?:$|[^A-Za-z0-9.-])/i.test(health)){
@@ -176,7 +176,7 @@ home=home.replace(attr,'data-panel-sri="'+panelSri+'"');
 fs.writeFileSync(homePath,home,'utf8');
 
 let policiesPatched=0;
-for(const file of files().filter(p=>/^edge-security-policy(?:-primary)?(?:-[a-f0-9-]+)?\.json$/i.test(path.basename(p)))){
+for(const file of files().filter(p=>/^static-security-policy(?:-primary)?(?:-[a-f0-9-]+)?\.json$/i.test(path.basename(p)))){
  let policy;try{policy=JSON.parse(fs.readFileSync(file,'utf8'));}catch{continue;}
  if(!Array.isArray(policy.rules))continue;
  let changed=false;
@@ -189,8 +189,8 @@ const candidates=fs.existsSync(chunks)?fs.readdirSync(chunks).filter(n=>/^sandbo
 assert.equal(candidates.length,1,'Expected one hashed sandbox preview sanitizer chunk.');
 const oldName=candidates[0],oldPath=path.join(chunks,oldName);
 let code=fs.readFileSync(oldPath,'utf8');
-const oldList="['https://stelioswinters.com', 'https://www.stelioswinters.com', 'https://stelioswinters.github.io', 'https://curioid.pages.dev'";
-const newList="['https://curioid.pages.dev'";
+const oldList="['https://stelioswinters.com', 'https://www.stelioswinters.com', 'https://stelioswinters.github.io', 'https://stelioswinters.github.io'";
+const newList="['https://stelioswinters.github.io'";
 if(code.includes(oldList))code=code.replace(oldList,newList);
 else if(oldOrigin.test(code))throw new Error('Sandbox sanitizer allowlist changed; refusing an unsafe partial rewrite.');
 const prefix=oldName.replace(/[A-Za-z0-9_-]{8}\.js$/,'');
@@ -219,10 +219,10 @@ for (const rel of rootRelativeFiles) {
   if (!fs.existsSync(file)) throw new Error('Required canonical URL file is missing: ' + rel);
   const before = fs.readFileSync(file, 'utf8');
   const after = before
-    .replaceAll('https://www.stelioswinters.com/curioid/', 'https://curioid.pages.dev/')
-    .replaceAll('https://stelioswinters.com/curioid/', 'https://curioid.pages.dev/')
-    .replaceAll('https://www.stelioswinters.com', 'https://curioid.pages.dev')
-    .replaceAll('https://stelioswinters.com', 'https://curioid.pages.dev');
+    .replaceAll('https://www.stelioswinters.com/curioid/', 'https://stelioswinters.github.io/')
+    .replaceAll('https://stelioswinters.com/curioid/', 'https://stelioswinters.github.io/')
+    .replaceAll('https://www.stelioswinters.com', 'https://stelioswinters.github.io')
+    .replaceAll('https://stelioswinters.com', 'https://stelioswinters.github.io');
   if (after !== before) fs.writeFileSync(file, after, 'utf8');
 }
 
@@ -264,11 +264,11 @@ assert.ok(worker.includes('"os-integration.mjs": "'+moduleHash+'"'),'HYPNOGRAFT 
 let genericOriginsNormalized=0;
 function normalizeRetiredUrls(value) {
  return String(value)
-  .replace(/https?:\/\/(?:www\.)?stelioswinters\.com(?:\/curioid)?/gi,'https://curioid.pages.dev')
-  .replace(/https?:\/\/(?:www\.)?stelioswinters\.github\.io(?:\/curioid)?/gi,'https://curioid.pages.dev');
+  .replace(/https?:\/\/(?:www\.)?stelioswinters\.com(?:\/curioid)?/gi,'https://stelioswinters.github.io')
+  .replace(/https?:\/\/(?:www\.)?stelioswinters\.github\.io(?:\/curioid)?/gi,'https://stelioswinters.github.io');
 }
 const genericOriginProbe=normalizeRetiredUrls("https://www.stelioswinters.com/curioid/apps/duo/ https://stelioswinters.github.io/curioid/");
-if(genericOriginProbe!=="https://curioid.pages.dev/apps/duo/ https://curioid.pages.dev/"){
+if(genericOriginProbe!=="https://stelioswinters.github.io/apps/duo/ https://stelioswinters.github.io/"){
  throw new Error('Retired absolute URL normalization failed: '+genericOriginProbe);
 }
 for(const file of files()){
@@ -299,8 +299,8 @@ for(const file of files()){
   snippets:matches.slice(0,4).map(match=>contents.slice(Math.max(0,match.index-110),Math.min(contents.length,match.index+180)).replace(/\\s+/g,' '))});
 }
 if(remaining.length)throw new Error('Retired host references remain in deploy output: '+JSON.stringify(remaining));
-const policy=JSON.parse(fs.readFileSync(path.join(dist,'edge-security-policy.json'),'utf8'));
+const policy=JSON.parse(fs.readFileSync(path.join(dist,'static-security-policy.json'),'utf8'));
 const digest=createHash('sha256').update(JSON.stringify({version:policy.version,source:policy.source,rules:policy.rules})).digest('hex');
-assert.equal(policy.fingerprint,digest,'Final edge-policy fingerprint does not match cleaned route rules.');
+assert.equal(policy.fingerprint,digest,'Final static-policy fingerprint does not match cleaned route rules.');
 for(const file of files()){const contents=fs.readFileSync(file,'utf8');for(const m of contents.matchAll(/sandbox-preview-sanitizer-[A-Za-z0-9_-]{8}\.js/g))assert.ok(fs.existsSync(path.join(chunks,m[0])),'Broken sandbox sanitizer reference: '+m[0]+' in '+relative(file));}
-console.log('Retired-origin cleanup passed: '+genericOriginsNormalized+' asset(s) had absolute retired URLs normalized; '+metaChanges+' CSP metadata tags updated; '+policiesPatched+' edge-policy exports re-fingerprinted; Health Check and lazy-loader SRI refreshed; sandbox sanitizer/importers re-hashed; no retired custom-domain or GitHub Pages hostname remains in production output; removed '+retiredEmailsRemoved+' obsolete retired-domain email reference(s).');
+console.log('Retired-origin cleanup passed: '+genericOriginsNormalized+' asset(s) had absolute retired URLs normalized; '+metaChanges+' CSP metadata tags updated; '+policiesPatched+' static-policy exports re-fingerprinted; Health Check and lazy-loader SRI refreshed; sandbox sanitizer/importers re-hashed; no retired custom-domain or GitHub Pages hostname remains in production output; removed '+retiredEmailsRemoved+' obsolete retired-domain email reference(s).');
