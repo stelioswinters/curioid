@@ -78,8 +78,9 @@ jobs:
           cd "$RUNNER_TEMP/curioid-production-browser"
           npm init -y
           npm install --no-audit --no-fund playwright@1.66.1
-          npx playwright install --with-deps chromium
-          node --input-type=module <<'NODE'
+          npx playwright install chromium
+          launch_chromium_smoke() {
+            node --input-type=module <<'NODE'
           import { createRequire } from 'node:module';
           const require = createRequire(process.cwd() + '/package.json');
           const { chromium } = require('playwright');
@@ -87,6 +88,12 @@ jobs:
           console.log('Production-audit Chromium ready: ' + browser.version());
           await browser.close();
           NODE
+          }
+          if ! launch_chromium_smoke; then
+            echo "Chromium launch needs additional OS libraries; installing them once."
+            npx playwright install-deps chromium
+            launch_chromium_smoke
+          fi
 
       # Static fallback without the fingerprint-bound edge CSP is not an acceptable success state.
       - name: Resolve the current production release and measure it
@@ -221,8 +228,9 @@ jobs:
           cd "$RUNNER_TEMP/curioid-app-browser"
           npm init -y
           npm install --no-audit --no-fund playwright@1.66.1
-          npx playwright install --with-deps chromium
-          node --input-type=module <<'NODE'
+          npx playwright install chromium
+          launch_chromium_smoke() {
+            node --input-type=module <<'NODE'
           import { createRequire } from 'node:module';
           const require = createRequire(process.cwd() + '/package.json');
           const { chromium } = require('playwright');
@@ -230,6 +238,12 @@ jobs:
           console.log('Production-audit Chromium ready: ' + browser.version());
           await browser.close();
           NODE
+          }
+          if ! launch_chromium_smoke; then
+            echo "Chromium launch needs additional OS libraries; installing them once."
+            npx playwright install-deps chromium
+            launch_chromium_smoke
+          fi
 
       - name: Syntax-check the expanded safe-interaction audit
         shell: bash
