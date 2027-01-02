@@ -25,8 +25,8 @@ for (const file of [workerPath, cssPath, homepageScriptPath]) {
   if (!fs.existsSync(file)) throw new Error('Required live QoL output is missing: ' + file);
 }
 
-// Homepage refinements: retire only the obsolete Pages-hosted /curioid/ worker.
-// This does not delete Cache Storage or application data.
+// Homepage refinements: retire only an obsolete nested-scope CURIOID service-worker registration.
+ // This does not delete Cache Storage or application data.
 let homepageScript = fs.readFileSync(homepageScriptPath, 'utf8');
 if (!homepageScript.includes('CURIOID_LEGACY_PAGES_SCOPE_CLEANUP_V1')) {
   homepageScript += [
@@ -35,7 +35,7 @@ if (!homepageScript.includes('CURIOID_LEGACY_PAGES_SCOPE_CLEANUP_V1')) {
     "  const marker = 'CURIOID_LEGACY_PAGES_SCOPE_CLEANUP_V1';",
     '  if (window[marker]) return;',
     '  Object.defineProperty(window, marker, { value: true });',
-    "  if (location.hostname !== 'curioid.pages.dev' || location.pathname !== '/') return;",
+    "  if (location.hostname !== 'stelioswinters.github.io' || location.pathname !== '/') return;",
     "  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.getRegistrations) return;",
     '  navigator.serviceWorker.getRegistrations().then(registrations => {',
     '    const obsolete = registrations.filter(registration => {',
@@ -149,12 +149,8 @@ homepageHtml = homepageHtml.replace(personalLinkPattern, anchor => {
   personalLinkCount += 1;
   const opening = anchor.match(/^<a\b[^>]*>/i)?.[0];
   const href = opening?.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
-  const acceptedCreatorDestinations = new Set([
-    'https://swinters.pages.dev/',
-    'https://stelioswinters.github.io/creator/',
-  ]);
-  if (!acceptedCreatorDestinations.has(href)) {
-    throw new Error('The original creator destination changed unexpectedly: ' + String(href));
+  if (href !== 'https://stelioswinters.github.io/creator/') {
+    throw new Error('The Creator shortcut is not using the canonical GitHub Pages route: ' + String(href));
   }
   const closingIndex = anchor.toLowerCase().lastIndexOf('</a>');
   const inner = anchor.slice(opening.length, closingIndex);
@@ -178,9 +174,8 @@ if (!homepageHtml.includes('data-curioid-wordmark-link-target="v1"')) {
   const href = opening.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
   let destinationPath = '';
   try { destinationPath = new URL(href || '', 'https://stelioswinters.com').pathname.replace(/\/+$/, ''); } catch {}
-  // The primary host mounts CURIOID under /curioid/, while the Pages alias
-  // publishes the same site at /. Both are valid build targets; the browser
-  // acceptance test verifies the link matches the active deployment base URL.
+  // The canonical GitHub Pages deployment publishes CURIOID at the hostname root.
+  // Transitional nested paths are rewritten by the final build pass before publication.
   if (!href || !['', '/curioid'].includes(destinationPath)) {
     throw new Error('Topbar wordmark does not point to the CURIOID homepage: ' + String(href));
   }
@@ -1075,7 +1070,7 @@ const espenRuntimeIntegrity = sha384For('espen-pro/espen-pro-app.js');
 const espenLoaderCandidates = walk(dist).filter(file => {
   if (!/\.m?js$/i.test(file)) return false;
   const source = fs.readFileSync(file, 'utf8');
-  // The primary /curioid/ build and the root-based Cloudflare Pages build
+  // The primary /curioid/ build and the GitHub Pages root build
   // intentionally use different public asset prefixes. Match either published
   // form while still requiring the unique Espen Pro lifecycle loader.
   return (source.includes('/curioid/espen-pro/espen-pro-app.js') ||
