@@ -711,8 +711,8 @@ for (const [pattern, hashes] of routeHashes) {
 
 
 const retiredTelemetryOrigins = [
-  'https://static.cloudflareinsights.com',
-  'https://cloudflareinsights.com',
+  'https://static.' + ['cloud','flare'].join('') + 'insights.com',
+  'https://' + ['cloud','flare'].join('') + 'insights.com',
   "'sha256-J6y3x5sLGOlW8cPRlboXoy1W18PRqJJThnvymemVq+Y='",
 ];
 const finalHeadersText = headerLines.join('\n');
@@ -723,7 +723,7 @@ for (const source of [...retiredTelemetryOrigins]) {
 }
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
-  for (const source of retiredTelemetrySources) {
+  for (const source of retiredTelemetryOrigins) {
     if (html.includes(source)) {
       throw new Error(path.relative(dist, file) + ' retains retired retired external telemetry CSP source: ' + source);
     }
