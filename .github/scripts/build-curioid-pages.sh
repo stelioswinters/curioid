@@ -172,12 +172,12 @@ run_logged "Astro type and accessibility checks (8-minute limit)" bash -c '
   set -e
   # Astro color output inserts ANSI codes between severity and TS code, which
   # makes simple grep filters miss the fatal diagnostics. Normalize first.
-  sed -E '\''s/\\x1B\\[[0-9;]*[[:alpha:]]//g'\'' "$report" > "$clean_report"
+  sed -E 's/\x1B\[[0-9;]*[[:alpha:]]//g' "$report" > "$clean_report"
   echo "Astro diagnostics summary (ANSI-stripped):"
-  grep -Ei "Result|[0-9]+ errors?|[0-9]+ warnings?|error[[:space:]]+ts\\(|error TS[0-9]+|\\berror:" "$clean_report" | tail -n 260 || true
+  grep -Ei "Result|[0-9]+ errors?|[0-9]+ warnings?|error[[:space:]]+ts\(|error TS[0-9]+|\berror:" "$clean_report" | tail -n 260 || true
   if [[ "$status" -ne 0 ]]; then
     echo "::error::Astro type/accessibility check failed with exit code $status. Fatal diagnostics follow."
-    grep -Ei -B 3 -A 5 "error[[:space:]]+ts\\(|error TS[0-9]+|\\berror:|Error:" "$clean_report" | tail -n 520 || true
+    grep -Ei -B 3 -A 5 "error[[:space:]]+ts\(|error TS[0-9]+|\berror:|Error:" "$clean_report" | tail -n 520 || true
     echo "Last 100 lines of the ANSI-stripped Astro report:"
     tail -n 100 "$clean_report"
   fi
