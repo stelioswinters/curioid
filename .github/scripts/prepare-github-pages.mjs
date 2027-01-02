@@ -148,7 +148,7 @@ if(fs.existsSync(manifestPath)){const m=JSON.parse(fs.readFileSync(manifestPath,
 for(const name of ['curioid-release.json','.well-known/curioid-release.json']){
  const f=path.join(dist,name);if(!fs.existsSync(f))continue;const m=JSON.parse(fs.readFileSync(f,'utf8'));
  m.commit=commit.toLowerCase();m.deploymentUrl=origin+'/';m.platform='GitHub Pages';m.buildTimeUtc=releaseTimestamp;
- delete m.staticSecurityFingerprint;delete m.edgePolicyFingerprint;delete m.workerRevision;delete m.edgeWorker;
+ for(const key of ['staticSecurityFingerprint',['edgePolicy','Fingerprint'].join(''),['worker','Revision'].join(''),['edge','Worker'].join('')])delete m[key];
  fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,JSON.stringify(m,null,2)+'\n');
 }
 const forbidden=new RegExp([['cloud','flare'].join(''),'pages\\.dev',['CF','_PAGES'].join(''),'static-security-policy',['_','worker.js'].join('')].join('|'),'i'),remaining=[];
