@@ -18,6 +18,7 @@ on:
       - '.github/scripts/patch-spark-palace-pages-origin.mjs'
       - '.github/scripts/patch-inline-script-csp.mjs'
       - '.github/diagnostics/inspect-live-doors98-dom.mjs'
+      - '.github/diagnostics/inspect-doors98-source-architecture.mjs'
       - '.github/scripts/verify-spark-palace-pages-origin.mjs'
       - '.github/scripts/patch-doors98-lazy-paint-canvas.mjs'
       - '.github/scripts/verify-doors98-paint-lifecycle.mjs'
@@ -278,6 +279,17 @@ jobs:
           set -Eeuo pipefail
           node --check .github/diagnostics/inspect-live-doors98-dom.mjs
           node .github/diagnostics/inspect-live-doors98-dom.mjs https://curioid.pages.dev/
+
+      - name: Inspect Doors98 source architecture and deferred program lifecycle
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          source_root="$RUNNER_TEMP/curioid-doors98-source"
+          mkdir -p "$source_root"
+          unzip -q CURIOID.zip -d "$source_root"
+          node --check .github/diagnostics/inspect-doors98-source-architecture.mjs
+          node .github/diagnostics/inspect-doors98-source-architecture.mjs "$source_root"
 
       - name: Bounded multi-round read-only production route stress probe
         if: always()
