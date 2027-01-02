@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root=path.resolve(process.argv[2]||process.cwd());
-const INSPECTOR_SCHEMA_VERSION = 4;
+const INSPECTOR_SCHEMA_VERSION = 5;
 const siteRoot=fs.existsSync(path.join(root,'v2','src'))?path.join(root,'v2'):root;
 const target=path.join(siteRoot,'src','pages','apps','doors98','index.astro');
 if(!fs.existsSync(target))throw new Error('Doors98 index source not found: '+target);
@@ -118,6 +118,7 @@ const runtimeRanges=[
  {name:'initial-view-bindings-and-native-controls',start:1320,end:1645},
  {name:'native-panel-open-close-and-program-selection',start:3300,end:3510},
  {name:'program-launch-delegation-and-cleanup',start:3540,end:3700},
+ {name:'start-menu-click-and-keyboard-routing',start:3700,end:3895},
  {name:'runtime-module-tail',start:Math.max(1,runtimeLines.length-180),end:runtimeLines.length}
 ];
 const runtimeLifecycle=runtimeRanges.map(range=>({
