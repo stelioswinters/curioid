@@ -7,7 +7,7 @@ SITE_ROOT="$ROOT/website/v2"
 
 # Pages built-in commit environment values can remain stale across some
 # orchestration paths. The checked-out repository HEAD is the source of truth
-# for this exact build. Pin every downstream release-marker, policy and Worker
+# for this exact build. Pin every downstream release-marker and static security policy
 # generator to one immutable commit before any of them run.
 if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   checked_out_commit="$(git -C "$ROOT" rev-parse --verify 'HEAD^{commit}')"
@@ -160,7 +160,7 @@ run_logged "Verify Spark Palace wallet handshake origin and CSP pin" node "$ROOT
 run_logged "Install cached Playwright Chromium with retries and launch smoke test" install_cached_chromium
 run_logged "Capture app thumbnails (12-minute limit)" timeout --signal=TERM --kill-after=20s 12m node ../../.github/scripts/capture-app-thumbnails.mjs
 run_logged "Refine homepage output" node ../../.github/scripts/refine-homepage-output.mjs dist
-run_logged "Export initial edge security policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
+run_logged "Export initial edge security policy" node ../../.github/scripts/export-static-security-policy.mjs dist
 run_logged "Fix canonical routes" node ../../.github/scripts/fix-curioid-canonical.mjs dist
 run_logged "Astro type and accessibility checks (8-minute limit)" bash -c '
   report="$(mktemp)"
@@ -194,8 +194,8 @@ run_logged "Verify STRATUM V high-pitch/high-Z audio stability" node ../../.gith
 for file in \
   dist/index.html \
   dist/_headers \
-  dist/edge-security-policy.json \
-  "dist/edge-security-policy-${CURIOID_SOURCE_SHA}.json" \
+  dist/static-security-policy.json \
+  "dist/static-security-policy-${CURIOID_SOURCE_SHA}.json" \
   dist/service-worker-current.js \
   dist/manifest.webmanifest \
   dist/homepage-refinement.js \
@@ -213,10 +213,10 @@ cp node_modules/axe-core/axe.min.js dist/axe.min.js
 
 # Delay the Pages root rewrite until the release HTML and service-worker registration
 # have reached their final bytes. This preserves the exact primary-site bootstrap hash.
-node --check ../../.github/scripts/export-edge-security-policy.mjs
-run_logged "Re-export final root-based Pages edge policy after header transforms" node ../../.github/scripts/export-edge-security-policy.mjs dist
-node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
-run_logged "Allow exact Stillwater style hashes in generated Pages policy" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+node --check ../../.github/scripts/export-static-security-policy.mjs
+run_logged "Re-export final root-based Pages static security policy after header transforms" node ../../.github/scripts/export-static-security-policy.mjs dist
+node --check ../../.github/scripts/patch-static-csp-routes.mjs
+run_logged "Allow exact Stillwater style hashes in generated Pages policy" node ../../.github/scripts/patch-static-csp-routes.mjs dist
 
 node --check ../../.github/fast-patch/enhance-performance-diagnostics.mjs
 run_logged "Enhance compiled performance and image diagnostics" node ../../.github/fast-patch/enhance-performance-diagnostics.mjs dist
@@ -262,8 +262,8 @@ node --check "$ROOT/.github/scripts/patch-sidebar-health-diagnostics.mjs"
 run_logged "Remove retired sidebar diagnostics after final transforms" node "$ROOT/.github/scripts/patch-sidebar-health-diagnostics.mjs" dist
 node --check "$ROOT/.github/scripts/fix-health-check-catalogue-identity.mjs"
 run_logged "Refresh final Health Check integrity after sidebar cleanup" node "$ROOT/.github/scripts/fix-health-check-catalogue-identity.mjs" dist
-node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
-run_logged "Re-seal Stillwater CSP after final output cleanup" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+node --check ../../.github/scripts/patch-static-csp-routes.mjs
+run_logged "Re-seal Stillwater CSP after final output cleanup" node ../../.github/scripts/patch-static-csp-routes.mjs dist
 node --check ../../.github/scripts/patch-built-release-labels.mjs
 run_logged "Normalize final release labels after all output transforms" node ../../.github/scripts/patch-built-release-labels.mjs dist
 node --check ../../.github/scripts/verify-curioid-release.mjs
@@ -277,23 +277,23 @@ node --check ../../.github/scripts/patch-service-worker-cache.mjs
 run_logged "Repair service-worker caches and unversioned script revalidation" node ../../.github/scripts/patch-service-worker-cache.mjs dist
 node --check "$ROOT/.github/scripts/patch-live-catalogue-count.mjs"
 run_logged "Stamp Control Panel count from the validated unique catalogue manifest" node "$ROOT/.github/scripts/patch-live-catalogue-count.mjs" dist
-# Preserve the exact custom-domain CSP before transforming this Pages
+# Preserve the exact static-host CSP before transforming this Pages
 # build into its separate hostname-root alias. The deploy gate compares this
 # immutable policy fingerprint with the independent primary build.
 node --check ../../.github/scripts/patch-inline-script-csp.mjs
-run_logged "Finalize primary custom-domain inline-script CSP" node ../../.github/scripts/patch-inline-script-csp.mjs dist
-node --check ../../.github/scripts/export-edge-security-policy.mjs
-run_logged "Export primary custom-domain edge policy" node ../../.github/scripts/export-edge-security-policy.mjs dist
-node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
-run_logged "Seal primary custom-domain app and Stillwater style CSP" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+run_logged "Finalize primary static-host inline-script CSP" node ../../.github/scripts/patch-inline-script-csp.mjs dist
+node --check ../../.github/scripts/export-static-security-policy.mjs
+run_logged "Export primary static-host static security policy" node ../../.github/scripts/export-static-security-policy.mjs dist
+node --check ../../.github/scripts/patch-static-csp-routes.mjs
+run_logged "Seal primary static-host app and Stillwater style CSP" node ../../.github/scripts/patch-static-csp-routes.mjs dist
 node --check "$ROOT/.github/scripts/remove-retired-origin-access.mjs"
-run_logged "Remove retired custom-domain trust and align Pages diagnostics" node "$ROOT/.github/scripts/remove-retired-origin-access.mjs" dist
+run_logged "Remove retired static-host trust and align Pages diagnostics" node "$ROOT/.github/scripts/remove-retired-origin-access.mjs" dist
 node --check ../../.github/scripts/write-production-release-marker.mjs
-run_logged "Stamp primary custom-domain release identity" node ../../.github/scripts/write-production-release-marker.mjs dist
-node --check ../../.github/scripts/finalize-edge-security-release.mjs
-run_logged "Bind primary custom-domain policy fingerprint" node ../../.github/scripts/finalize-edge-security-release.mjs dist
+run_logged "Stamp primary static-host release identity" node ../../.github/scripts/write-production-release-marker.mjs dist
+node --check ../../.github/scripts/finalize-static-security-release.mjs
+run_logged "Bind static security policy fingerprint" node ../../.github/scripts/finalize-static-security-release.mjs dist
 
-# Capture the nested custom-domain bootstrap only after every HTML mutation and
+# Capture the nested static-host bootstrap only after every HTML mutation and
 # release-version alignment. The generated verifier then requires this exact hash
 # on every nested route before the alias can deploy.
 node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
@@ -302,24 +302,24 @@ node --check "$ROOT/.github/scripts/fix-duo-legacy-route.mjs"
 run_logged "Repair DUO companion links and preserve its canonical launch route" node "$ROOT/.github/scripts/fix-duo-legacy-route.mjs" dist
 # Derive exact inline style hashes only after the hostname-root rewrite. The CSP
 # hashes are over final response bytes; pre-rewrite hashes are not valid after URL rewrites.
-node --check ../../.github/scripts/export-edge-security-policy.mjs
-run_logged "Export rewritten Pages headers before exact style hash derivation" node ../../.github/scripts/export-edge-security-policy.mjs dist
-node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
-run_logged "Derive exact CSP style hashes from final Pages HTML" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+node --check ../../.github/scripts/export-static-security-policy.mjs
+run_logged "Export rewritten Pages headers before exact style hash derivation" node ../../.github/scripts/export-static-security-policy.mjs dist
+node --check ../../.github/scripts/patch-static-csp-routes.mjs
+run_logged "Derive exact CSP style hashes from final Pages HTML" node ../../.github/scripts/patch-static-csp-routes.mjs dist
 node --check ../../.github/scripts/patch-inline-script-csp.mjs
 run_logged "Allow only browser-observed inline script hashes in CSP" node ../../.github/scripts/patch-inline-script-csp.mjs dist
 # Refresh the exported policy from the final root-based _headers file before
-node --check ../../.github/scripts/export-edge-security-policy.mjs
-run_logged "Export final root-based CSP and cache headers for Advanced Mode" node ../../.github/scripts/export-edge-security-policy.mjs dist
-node --check ../../.github/scripts/export-edge-security-policy.mjs
-run_logged "Publish immutable edge policy from final CSP headers" node ../../.github/scripts/export-edge-security-policy.mjs dist
-node --check ../../.github/scripts/patch-stillwater-worker-policy.mjs
-run_logged "Restore exact Stillwater and app style hashes after final export" node ../../.github/scripts/patch-stillwater-worker-policy.mjs dist
+node --check ../../.github/scripts/export-static-security-policy.mjs
+run_logged "Export final root-based CSP and cache headers for static host" node ../../.github/scripts/export-static-security-policy.mjs dist
+node --check ../../.github/scripts/export-static-security-policy.mjs
+run_logged "Publish immutable static security policy from final CSP headers" node ../../.github/scripts/export-static-security-policy.mjs dist
+node --check ../../.github/scripts/patch-static-csp-routes.mjs
+run_logged "Restore exact Stillwater and app style hashes after final export" node ../../.github/scripts/patch-static-csp-routes.mjs dist
 node --check "$ROOT/.github/scripts/remove-retired-origin-access.mjs"
-run_logged "Remove retired custom-domain trust and align Pages diagnostics" node "$ROOT/.github/scripts/remove-retired-origin-access.mjs" dist
-node --check ../../.github/scripts/finalize-edge-security-release.mjs
-run_logged "Bind immutable CSP policy to the exact release fingerprint" node ../../.github/scripts/finalize-edge-security-release.mjs dist
-node -e 'const fs=require("node:fs"); const commit=process.env.CURIOID_SOURCE_SHA||""; if(!/^[a-f0-9]{40,64}$/i.test(commit)) throw new Error("CURIOID source commit SHA is unavailable for immutable security-policy verification."); const stable=JSON.parse(fs.readFileSync("dist/edge-security-policy.json","utf8")); const immutablePath="dist/edge-security-policy-"+commit.toLowerCase()+".json"; if(!fs.existsSync(immutablePath)) throw new Error("Exact immutable release security policy is missing: "+immutablePath); const immutable=JSON.parse(fs.readFileSync(immutablePath,"utf8")); if(stable.version!==1||immutable.version!==1||stable.fingerprint!==immutable.fingerprint||JSON.stringify(stable.rules)!==JSON.stringify(immutable.rules)) throw new Error("Immutable release policy does not exactly match the final stable security policy."); console.log("Verified immutable edge policy for "+commit+" with fingerprint "+stable.fingerprint+".");'
+run_logged "Remove retired static-host trust and align Pages diagnostics" node "$ROOT/.github/scripts/remove-retired-origin-access.mjs" dist
+node --check ../../.github/scripts/finalize-static-security-release.mjs
+run_logged "Bind immutable CSP policy to the exact release fingerprint" node ../../.github/scripts/finalize-static-security-release.mjs dist
+node -e 'const fs=require("node:fs"); const commit=process.env.CURIOID_SOURCE_SHA||""; if(!/^[a-f0-9]{40,64}$/i.test(commit)) throw new Error("CURIOID source commit SHA is unavailable for immutable security-policy verification."); const stable=JSON.parse(fs.readFileSync("dist/static-security-policy.json","utf8")); const immutablePath="dist/static-security-policy-"+commit.toLowerCase()+".json"; if(!fs.existsSync(immutablePath)) throw new Error("Exact immutable release security policy is missing: "+immutablePath); const immutable=JSON.parse(fs.readFileSync(immutablePath,"utf8")); if(stable.version!==1||immutable.version!==1||stable.fingerprint!==immutable.fingerprint||JSON.stringify(stable.rules)!==JSON.stringify(immutable.rules)) throw new Error("Immutable release policy does not exactly match the final stable security policy."); console.log("Verified immutable static security policy for "+commit+" with fingerprint "+stable.fingerprint+".");'
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
 run_logged "Reapply Chromatic Fossils optimization after all output transforms" node "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs" dist
 run_logged "Syntax-check final Chromatic Fossils runtime" node --check dist/games/digital-art/legacy-category.js
@@ -338,14 +338,14 @@ run_logged "Syntax-check final lazily allocated Doors98 runtime" node --check di
 run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
 run_logged "Verify homepage interaction dismissal SRI pin" node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
 run_logged "Verify lazy Control Panel bootstrap and static cache strategy" node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); if (!h.includes("CURIOID_LAZY_CONTROL_PANEL_LOADER_V1") || !h.includes("data-panel-sri=")) throw new Error("Homepage does not contain the SRI-pinned lazy Control Panel bootstrap."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); if (!sw.includes("CURIOID_CACHE_FIRST_STATIC_V1")) throw new Error("The live static-cache strategy is missing.");'
-node -e 'const fs=require("node:fs"),crypto=require("node:crypto"); const p=JSON.parse(fs.readFileSync("dist/edge-security-policy.json","utf8")); const fp=crypto.createHash("sha256").update(JSON.stringify({version:p.version,source:p.source,rules:p.rules})).digest("hex"); if(fp!==p.fingerprint) throw new Error("Final edge-policy fingerprint mismatch."); console.log("Final edge-policy fingerprint is exact: "+fp);'
+node -e 'const fs=require("node:fs"),crypto=require("node:crypto"); const p=JSON.parse(fs.readFileSync("dist/static-security-policy.json","utf8")); const fp=crypto.createHash("sha256").update(JSON.stringify({version:p.version,source:p.source,rules:p.rules})).digest("hex"); if(fp!==p.fingerprint) throw new Error("Final static-policy fingerprint mismatch."); console.log("Final static-policy fingerprint is exact: "+fp);'
 
 
 for file in \
   dist/index.html \
   dist/_headers \
   dist/_redirects \
-  dist/edge-security-policy.json \
+  dist/static-security-policy.json \
   dist/service-worker-current.js \
   dist/manifest.webmanifest \
   dist/homepage-refinement.js \
@@ -364,7 +364,7 @@ for file in \
 done
 
 node -e 'const fs=require("node:fs"); const rows=JSON.parse(fs.readFileSync("dist/app-thumbnails/manifest.json","utf8")); const app=rows.find(x=>x.id==="stillwater"); if (!app || !String(app.route||"").includes("apps/stillwater/")) throw new Error("Stillwater is missing or has an invalid root-based route."); console.log("Pages root output ready: " + rows.length + " app entries, including Stillwater.");'
-node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); const body=h.split("https://curioid.pages.dev/").join(""); if (!h.includes("CURIOID") || body.includes("/curioid/")) throw new Error("Homepage still contains nested /curioid URLs."); if (!h.includes("https://curioid.pages.dev/")) throw new Error("Pages-root canonical URL was not preserved.");'
+node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); const body=h.split("https://stelioswinters.github.io/").join(""); if (!h.includes("CURIOID") || body.includes("/curioid/")) throw new Error("Homepage still contains nested /curioid URLs."); if (!h.includes("https://stelioswinters.github.io/")) throw new Error("GitHub Pages canonical URL was not preserved.");'
 node -e 'const fs=require("node:fs"); const r=fs.readFileSync("dist/_redirects","utf8"); if (!r.includes("/curioid/* /:splat 301")) throw new Error("Legacy route redirects are missing."); const m=JSON.parse(fs.readFileSync("dist/manifest.webmanifest","utf8")); if(m.start_url!=="/"||m.scope!=="/") throw new Error("PWA manifest must use the Pages root scope."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); const singleScope="SCOPE_PATH = "+String.fromCharCode(39)+"/"+String.fromCharCode(39)+";"; if(!sw.includes("SCOPE_PATH = \"/\";") && !sw.includes(singleScope)) throw new Error("Service worker scope must be /");'
 node -e 'const fs=require("node:fs"); for (const file of ["dist/curioid-release.json","dist/.well-known/curioid-release.json"]) { const marker=JSON.parse(fs.readFileSync(file,"utf8")); const expected=process.env.CURIOID_SOURCE_SHA; if (!expected || marker.commit!==expected || marker.branch!=="main" || marker.environment!=="production") throw new Error("The published release marker does not identify this exact GitHub production commit: " + file); } console.log("Root and well-known release markers verified for " + process.env.CURIOID_SOURCE_SHA + ".");'
 
