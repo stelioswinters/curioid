@@ -132,8 +132,6 @@ const normalizeParentOriginAllowlist=(rel,label)=>{
   'https://stelioswinters.com',
   'https://www.stelioswinters.com',
   'https://stelioswinters.github.io',
-  'https://curioid.pages.dev',
-  'https://swinters.pages.dev',
  ]);
  const unknown=origins.filter(origin=>!allowed.has(origin));
  assert.deepEqual(unknown,[],label+': refusing to silently trust or rewrite an unrecognized origin.');
