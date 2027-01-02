@@ -793,9 +793,6 @@ try {
             sameOrigin:u.origin===b.origin,
             server:responseHeaders.server || '',
             contentType:responseHeaders['content-type'] || ''
-            edgePolicyMode:responseHeaders['x-curioid-edge-policy-mode'] || '',
-            edgeFailure:responseHeaders['x-curioid-edge-failure'] || '',
-            edgeRevision:responseHeaders['x-curioid-edge-policy-revision'] || ''
           };
           if (u.origin === b.origin && u.pathname.startsWith(b.pathname)) localFailures.push(failure);
           else nonLocalFailures.push(failure);
