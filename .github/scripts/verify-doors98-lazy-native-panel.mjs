@@ -1,0 +1,152 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require=createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON||process.cwd()+'/package.json');
+const {chromium}=require('playwright');
+const origin=new URL((process.argv[2]||'https://curioid.pages.dev/').replace(/\/?$/,'/'));
+if(origin.origin!=='https://curioid.pages.dev'||origin.pathname!=='/') {
+  throw new Error('Doors98 lazy-native-panel verification is restricted to the canonical production origin.');
+}
+
+const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
+const context=await browser.newContext({
+  viewport:{width:1365,height:960},
+  deviceScaleFactor:1,
+  reducedMotion:'reduce',
+  serviceWorkers:'block'
+});
+const page=await context.newPage();
+page.setDefaultTimeout(15000);
+const consoleErrors=[];
+const pageErrors=[];
+const failedRequests=[];
+page.on('console',message=>{if(message.type()==='error')consoleErrors.push(message.text().slice(0,1000));});
+page.on('pageerror',error=>pageErrors.push(String(error?.message||error).slice(0,1000)));
+page.on('requestfailed',request=>{
+  const failure=request.failure()?.errorText||'';
+  if(request.url().startsWith(origin.origin)&&!/ERR_ABORTED/i.test(failure)) {
+    failedRequests.push({url:request.url(),failure});
+  }
+});
+
+try{
+  const route=new URL('apps/doors98/',origin).href;
+  const response=await page.goto(route,{waitUntil:'domcontentloaded',timeout:45000});
+  assert.equal(response?.status(),200,'Doors98 route must load successfully.');
+  await page.waitForFunction(()=>{
+    const root=document.querySelector('[data-experience-root]');
+    const status=root?.querySelector('[data-doors98-status]');
+    return !!root&&!!status&&/DESKTOP READY|SANDBOX OPEN/.test(status.textContent||'');
+  },null,{timeout:30000});
+
+  const initial=await page.evaluate(()=>{
+    const panel=document.querySelector('[data-doors98-native-panel]');
+    const menu=document.querySelector('[data-doors98-start-menu]');
+    return {
+      totalNodes:document.querySelectorAll('*').length,
+      panelExists:!!panel,
+      panelHidden:!!panel?.hidden,
+      panelChildren:panel?.children.length??-1,
+      nativeViews:document.querySelectorAll('[data-native-program-view]').length,
+      directoryEntries:document.querySelectorAll('[data-doors98-program]').length,
+      menuHidden:!!menu?.hidden,
+      menuEntries:menu?.querySelectorAll('[data-doors98-program]').length??0,
+      status:document.querySelector('[data-doors98-status]')?.textContent?.trim()||''
+    };
+  });
+
+  assert.equal(initial.panelExists,true,'Native program panel shell must remain mounted.');
+  assert.equal(initial.panelHidden,true,'Native program panel must stay hidden at startup.');
+  assert.equal(initial.nativeViews,0,'Native program view markup must be parked outside the initial document tree.');
+  assert.equal(initial.panelChildren,1,'Only the native panel header should remain connected before first launch.');
+  assert.equal(initial.directoryEntries,186,'All 186 original program directory entries must remain available.');
+  assert.ok(initial.totalNodes<2200,'Initial Doors98 DOM should exclude the 3,281 hidden native view nodes.');
+  assert.equal(initial.menuHidden,true,'Start Menu should remain closed on initial desktop load.');
+
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-doors98-start-menu]')?.hidden===false);
+  const target=page.locator('.d98-start-menu [data-doors98-program][data-program-id="unit-converter"]').first();
+  assert.equal(await target.count(),1,'Unit Converter must remain accessible from the unchanged Doors98 directory.');
+  await target.click();
+
+  await page.waitForFunction(()=>{
+    const panel=document.querySelector('[data-doors98-native-panel]');
+    const view=panel?.querySelector('[data-native-program-view="unit-converter"]');
+    return !!panel&&!panel.hidden&&!!view&&!view.hidden;
+  },null,{timeout:15000});
+
+  const opened=await page.evaluate(()=>{
+    const panel=document.querySelector('[data-doors98-native-panel]');
+    const view=panel?.querySelector('[data-native-program-view="unit-converter]');
+    return {
+      connectedViews:document.querySelectorAll('[data-native-program-view]').length,
+      panelChildren:panel?.children.length??-1,
+      viewFound:!!view,
+      input:panel?.querySelector('[data-native-converter-value]')?.value??null,
+      output:panel?.querySelector('[data-native-converter-result]')?.textContent?.trim()??'',
+      title:panel?.querySelector('[data-native-program-title]')?.textContent?.trim()??''
+    };
+  });
+  assert.equal(opened.connectedViews,161,'All native view nodes must restore together before the first program launch.');
+  assert.equal(opened.panelChildren,162,'The original 161 program views plus header must be restored in source order.');
+  assert.equal(opened.viewFound,true,'Unit Converter view must be available after restoration.');
+  assert.equal(opened.title,'Unit Converter','The correct native program should open.');
+  await page.evaluate(()=>{
+    const view=document.querySelector('[data-native-program-view="unit-converter"]');
+    window.__curioidLazyNativeViewIdentity=view;
+  });
+
+  const value=page.locator('[data-native-program-view="unit-converter"] [data-native-converter-value]');
+  await value.fill('5');
+  await value.dispatchEvent('input');
+  await page.waitForFunction(()=>document.querySelector('[data-native-converter-result]')?.textContent?.includes('5'));
+  const calculated=await page.locator('[data-native-converter-result]').textContent();
+  assert.ok(calculated?.includes('5'),'Native converter input listener and calculation must work after restoration.');
+
+  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-doors98-native-panel]')?.hidden===true);
+  assert.equal(await page.locator('[data-native-program-view]').count(),161,'Closing the native program must keep the original views mounted for future launches.');
+
+  await page.locator('[data-doors98-action="start"]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-doors98-start-menu]')?.hidden===false);
+  await page.locator('.d98-start-menu [data-doors98-program][data-program-id="unit-converter"]').first().click();
+  await page.waitForFunction(()=>document.querySelector('[data-doors98-native-panel]')?.hidden===false);
+  const reopened=await page.evaluate(()=>{
+    const view=document.querySelector('[data-native-program-view="unit-converter]');
+    return {
+      sameNode:view===window.__curioidLazyNativeViewIdentity,
+      value:document.querySelector('[data-native-program-view="unit-converter"] [data-native-converter-value]')?.value??null,
+      viewCount:document.querySelectorAll('[data-native-program-view]').length,
+      duplicateIds:(()=>{
+        const counts=new Map();
+        for(const element of document.querySelectorAll('[id]'))counts.set(element.id,(counts.get(element.id)||0)+1);
+        return [...counts.values()].filter(count=>count>1).length;
+      })()
+    };
+  });
+  assert.equal(reopened.sameNode,true,'Close/reopen must reuse the exact original native view node.');
+  assert.equal(reopened.value,'5','Input state must survive close/reopen without remounting.');
+  assert.equal(reopened.viewCount,161,'Native view inventory must not duplicate after repeated launches.');
+  assert.equal(reopened.duplicateIds,0,'Lazy restoration must not introduce duplicate IDs.');
+
+  assert.deepEqual(consoleErrors,[],'Doors98 lazy-native-panel test must not produce browser console errors.');
+  assert.deepEqual(pageErrors,[],'Doors98 lazy-native-panel test must not produce uncaught page errors.');
+  assert.deepEqual(failedRequests,[],'Doors98 lazy-native-panel test must not fail same-origin requests.');
+
+  console.log(JSON.stringify({
+    status:'passed',
+    route,
+    initial,
+    firstOpen:opened,
+    calculated:calculated?.trim(),
+    afterReopen:reopened,
+    consoleErrors:consoleErrors.length,
+    pageErrors:pageErrors.length,
+    failedRequests:failedRequests.length,
+    assertion:'Initial native DOM parked; 186 directory items intact; native program restores once; event handling, same-node reopen and input state preserved.'
+  },null,2));
+}finally{
+  await context.close().catch(()=>{});
+  await browser.close().catch(()=>{});
+}
