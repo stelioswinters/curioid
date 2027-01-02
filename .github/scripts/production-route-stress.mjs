@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import { persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
 
-const origin = new URL('https://curioid.pages.dev/');
+const origin = new URL('https://stelioswinters.github.io/');
 const reportDir = 'production-route-stress-report';
 await fs.mkdir(reportDir, { recursive: true });
 const report = {
@@ -28,7 +28,7 @@ const timedFetch = async (url) => {
     redirect: 'follow',
     headers: {
       'Accept': 'text/html,application/xhtml+xml',
-      'User-Agent': 'CURIOID-Production-Route-Stress/1.1 (+https://curioid.pages.dev/)'
+      'User-Agent': 'CURIOID-Production-Route-Stress/1.1 (+https://stelioswinters.github.io/)'
     },
     signal: AbortSignal.timeout(15000)
   });
@@ -72,7 +72,7 @@ const manifestResponse = await fetch(new URL('/app-thumbnails/manifest.json', or
   method: 'GET',
   headers: {
     'Accept': 'application/json',
-    'User-Agent': 'CURIOID-Production-Route-Stress/1.1 (+https://curioid.pages.dev/)',
+    'User-Agent': 'CURIOID-Production-Route-Stress/1.1 (+https://stelioswinters.github.io/)',
   },
   signal: AbortSignal.timeout(15000)
 });
