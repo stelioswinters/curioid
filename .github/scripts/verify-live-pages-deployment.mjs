@@ -15,10 +15,14 @@ async function fetchChecked(path, label, options = {}) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const response = await fetch(url, {
-        redirect: 'follow',
-        cache: 'default',
-        signal: AbortSignal.timeout(20000),
         ...options,
+        redirect: options.redirect || 'follow',
+        cache: options.cache || 'default',
+        headers: {
+          'user-agent': 'CURIOID-Pages-Deployment-Verifier/1.0 (+https://curioid.pages.dev/)',
+          ...(options.headers || {}),
+        },
+        signal: options.signal || AbortSignal.timeout(20000),
       });
       if (response.status === 429) {
         sharedOriginRateLimit = {

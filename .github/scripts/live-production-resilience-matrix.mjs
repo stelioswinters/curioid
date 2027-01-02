@@ -168,7 +168,10 @@ async function runOne(p,app,kind){
 }
 try{
  browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--mute-audio']});
- const res=await fetch(new URL('/app-thumbnails/manifest.json',origin),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});
+ const res=await fetch(new URL('/app-thumbnails/manifest.json',origin),{
+  headers:{Accept:'application/json','User-Agent':'CURIOID-Resilience-Matrix/1.0 (+https://curioid.pages.dev/)'},
+  signal:AbortSignal.timeout(20000)
+ });
  if(!res.ok)throw new Error('Manifest HTTP '+res.status);
  const manifest=await res.json();if(!Array.isArray(manifest)||manifest.length!==59)throw new Error('Expected 59 manifest apps.');
  const focus=focusIds.map(id=>manifest.find(a=>a.id===id)).filter(Boolean).map(a=>({...a,route:new URL(a.route,origin).href}));

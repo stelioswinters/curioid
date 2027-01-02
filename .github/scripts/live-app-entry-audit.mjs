@@ -489,13 +489,13 @@ let catalogueCount = 0, additionalRouteCount = 0, totalRoutes = 0;
 try {
   const manifestUrl = new URL('app-thumbnails/manifest.json', baseUrl);
   const curlProtocol = isLoopbackPreview ? '=http' : '=https';
-  const browserUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const auditRequestUserAgent = 'CURIOID-App-Entry-Audit/1.0 (+https://curioid.pages.dev/)';
   const output = execFileSync('curl', [
     '--location', '--silent', '--show-error',
     '--connect-timeout', '10', '--max-time', '20',
     '--max-filesize', '1048576',
     '--proto', curlProtocol, '--proto-redir', curlProtocol,
-    '--user-agent', browserUserAgent,
+    '--user-agent', auditRequestUserAgent,
     '--header', 'Accept: application/json,*/*',
     '--header', 'Accept-Language: en-US,en;q=0.9',
     '--header', 'Upgrade-Insecure-Requests: 1',
@@ -567,7 +567,7 @@ try {
         '--connect-timeout', '8', '--max-time', '15',
         '--max-filesize', '2097152',
         '--proto', thumbnailAllowedProtocol, '--proto-redir', thumbnailAllowedProtocol,
-        '--user-agent', browserUserAgent,
+        '--user-agent', auditRequestUserAgent,
         '--header', 'Accept: image/webp,image/avif,image/*;q=0.9,*/*;q=0.5',
         '--header', 'Accept-Language: en-US,en;q=0.9',
         '--write-out', '\n__CURIOID_THUMB_HTTP__%{http_code}\t%{url_effective}\t%{content_type}\t%{size_download}\t%header{retry-after}\t%header{cf-ray}\t%header{server}\t%header{cf-cache-status}',

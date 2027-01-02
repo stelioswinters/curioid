@@ -255,7 +255,10 @@ jobs:
               let response;
               try {
                 response = await fetch(new URL(path, origin), {
-                  headers: { accept: 'application/json' },
+                  headers: {
+                    accept: 'application/json',
+                    'user-agent': 'CURIOID-Production-Release-Verifier/1.0 (+https://curioid.pages.dev/)',
+                  },
                   signal: AbortSignal.timeout(12000),
                 });
               } catch (error) {

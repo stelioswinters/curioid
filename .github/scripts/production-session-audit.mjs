@@ -26,7 +26,7 @@ function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 function round(value) { return Number.isFinite(value) ? Math.round(value * 10) / 10 : null; }
 function cleanError(value) { return String(value || '').replace(/\s+/g, ' ').slice(0, 500); }
 
-const ordinaryBrowserUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const ordinaryBrowserUserAgent = 'CURIOID-Production-Session-Audit/1.0 (+https://curioid.pages.dev/)';
 
 function curlGetText(target, options = {}) {
   if (productionHttpRateLimit) {
@@ -293,13 +293,10 @@ async function probeResponseHeaders(label, target, useRange = true) {
     const headers = Object.fromEntries(securityHeaderNames.map(name => [name, null]));
     const headerOutput = execFileSync('curl', [
       '--silent', '--show-error', '--connect-timeout', '10', '--max-time', '25',
-      '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
       '--proto', '=https', '--proto-redir', '=https',
       '--user-agent', ordinaryBrowserUserAgent,
       '--header', 'Accept: text/html,application/json,text/plain,*/*',
       '--header', 'Accept-Language: en-US,en;q=0.9',
-      '--header', 'Cache-Control: no-cache',
-      '--header', 'Pragma: no-cache',
       '--header', 'Upgrade-Insecure-Requests: 1',
       ...(useRange ? ['--header', 'Range: bytes=0-0'] : []),
       '--dump-header', '-', '--output', '/dev/null', requested.href,
@@ -317,6 +314,19 @@ async function probeResponseHeaders(label, target, useRange = true) {
       const index = line.indexOf(':');
       return index < 0 ? ['', ''] : [line.slice(0, index).trim().toLowerCase(), line.slice(index + 1).trim()];
     }).filter(([name]) => name));
+    const responseEdge = Object.fromEntries([
+      'retry-after', 'cf-ray', 'server', 'cf-cache-status', 'cf-mitigated',
+    ].map(name => [name, headerMap.get(name) || null]));
+    if (status === 429) {
+      productionHttpRateLimit = {
+        status: 429, url: requested.href,
+        retryAfter: responseEdge['retry-after'], cfRay: responseEdge['cf-ray'],
+        server: responseEdge.server, cfCacheStatus: responseEdge['cf-cache-status'],
+      };
+      const blocked = new Error('Production response-header probe stopped on HTTP 429: ' + JSON.stringify(productionHttpRateLimit));
+      blocked.code = 'CURIOID_AUDIT_RATE_LIMITED';
+      throw blocked;
+    }
     for (const name of securityHeaderNames) headers[name] = headerMap.get(name.toLowerCase()) || null;
     const missing = securityHeaderNames.filter(name => !headers[name]);
     const edge = Object.fromEntries([
@@ -330,7 +340,7 @@ async function probeResponseHeaders(label, target, useRange = true) {
       finalUrl: new URL(response.finalUrl).origin + new URL(response.finalUrl).pathname,
       status,
       ok: status === 200 || status === 206,
-      edge,
+      edge: { ...edge, ...responseEdge },
       headers,
       missing,
       allPresent: missing.length === 0,
