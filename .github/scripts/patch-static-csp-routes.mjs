@@ -59,12 +59,12 @@ function representativePath(pattern) {
   return pattern.endsWith('/*') ? pattern.slice(0, -1) + '__csp-verification__' : pattern;
 }
 
-if (!fs.existsSync(policyPath)) throw new Error('Generated edge security policy is missing: ' + policyPath);
+if (!fs.existsSync(policyPath)) throw new Error('Generated static security policy is missing: ' + policyPath);
 if (!fs.existsSync(appAllowlistPath)) throw new Error('App style CSP allowlist is missing: ' + appAllowlistPath);
 
 const policy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
 if (policy?.version !== 1 || !Array.isArray(policy.rules) || !policy.rules.length) {
-  throw new Error('Generated edge security policy has an unsupported schema.');
+  throw new Error('Generated static security policy has an unsupported schema.');
 }
 const appAllowlist = JSON.parse(fs.readFileSync(appAllowlistPath, 'utf8'));
 if (appAllowlist?.schemaVersion !== 1 || !Array.isArray(appAllowlist.rules) || appAllowlist.rules.length < 25) {
@@ -145,13 +145,13 @@ let globalCsp = globalRule.headers['Content-Security-Policy'];
 const updatedGlobal = extendDirective(globalCsp, 'style-src-elem', stillwaterHashes);
 globalCsp = updatedGlobal.policy;
 for (const directive of ["default-src 'self'", "base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'"]) {
-  if (!globalCsp.includes(directive)) throw new Error('Global edge CSP is missing required directive: ' + directive);
+  if (!globalCsp.includes(directive)) throw new Error('Global static CSP is missing required directive: ' + directive);
 }
 if (/style-src-elem[^;]*'unsafe-inline'/i.test(globalCsp)) {
-  throw new Error('Global edge CSP style-src-elem must not use unsafe-inline.');
+  throw new Error('Global static CSP style-src-elem must not use unsafe-inline.');
 }
 for (const hash of stillwaterHashes) {
-  if (!globalCsp.includes(hash)) throw new Error('Global edge CSP is missing an approved Stillwater style hash: ' + hash);
+  if (!globalCsp.includes(hash)) throw new Error('Global static CSP is missing an approved Stillwater style hash: ' + hash);
 }
 globalRule.headers['Content-Security-Policy'] = globalCsp;
 
