@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { createCurioidAuditUserAgent } from './curioid-audit-user-agent.mjs';
 
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.resolve('package.json'));
 const { chromium } = require('playwright');
@@ -601,10 +602,7 @@ try {
   // Cloudflare Pages applies Browser Integrity Check to *.pages.dev hosts.
   // Include a stable CURIOID application identity while retaining the real
   // Chromium version and browser capabilities; never disable or bypass BIC.
-  const chromiumVersion = browser.version();
-  productionAuditUserAgent = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 ' +
-    '(KHTML, like Gecko) Chrome/' + chromiumVersion + ' Safari/537.36 ' +
-    'CURIOID-Production-Audit/1.2 (+https://curioid.pages.dev/)';
+  productionAuditUserAgent = createCurioidAuditUserAgent(browser, 'Production-Audit');
   probeContext = await browser.newContext({
     serviceWorkers: 'block',
     userAgent: productionAuditUserAgent,
