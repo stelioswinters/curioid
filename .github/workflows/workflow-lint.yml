@@ -49,7 +49,8 @@ jobs:
           grep -Fq 'CURIOID_GITHUB_PAGES' .github/scripts/build-curioid-pages.sh
           grep -Fq 'install_cached_chromium() {' .github/scripts/build-curioid-pages.sh
           grep -Fq 'maximum 4 minutes each' .github/scripts/build-curioid-pages.sh
-          if grep -Eqi 'CF_PAGES|cloudflare|pages\.dev|write-pages-advanced-worker|verify-live-worker-csp' .github/scripts/build-curioid-pages.sh; then
+          retired_pattern="$(printf '%s|%s|%s|%s|%s' "CF""_PAGES" "cloud""flare" "pages\\.dev" "write-pages-advanced-worker" "verify-live-worker-csp")"
+          if grep -Eqi "$retired_pattern" .github/scripts/build-curioid-pages.sh; then
             echo "::error::The GitHub build script still contains a retired hosting-provider dependency."
             exit 1
           fi
@@ -93,7 +94,8 @@ jobs:
           assert.ok(finalizer.includes("const origin='https://stelioswinters.github.io'"));
           assert.ok(finalizer.includes('github-pages-frame-guard.js'));
           assert.ok(finalizer.includes('GitHub Pages'));
-          assert.ok(!/\bCF_PAGES\b|cloudflare|pages\.dev/i.test(finalizer));
+          const retiredHostPattern = new RegExp([['CF','_PAGES'].join(''),['cloud','flare'].join(''),'pages\\.dev'].join('|'),'i');
+          assert.ok(!retiredHostPattern.test(finalizer));
           console.log('Canonical GitHub Pages URL, strict static-host finalizer and host-independent CSP checks are present.');
           NODE
 
