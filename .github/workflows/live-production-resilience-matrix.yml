@@ -51,7 +51,7 @@ jobs:
       - name: Build the exact Pages root output for local profiling
         shell: bash
         env:
-          CF_PAGES: '1'
+          CURIOID_GITHUB_PAGES: '1'
         run: |
           set -Eeuo pipefail
           bash .github/scripts/build-curioid-pages.sh
