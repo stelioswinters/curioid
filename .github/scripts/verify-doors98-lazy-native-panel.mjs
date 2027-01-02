@@ -78,7 +78,7 @@ try{
 
   const opened=await page.evaluate(()=>{
     const panel=document.querySelector('[data-doors98-native-panel]');
-    const view=panel?.querySelector('[data-native-program-view="unit-converter]');
+    const view=panel?.querySelector('[data-native-program-view="unit-converter"]');
     return {
       connectedViews:document.querySelectorAll('[data-native-program-view]').length,
       panelChildren:panel?.children.length??-1,
@@ -113,7 +113,7 @@ try{
   await page.locator('.d98-start-menu [data-doors98-program][data-program-id="unit-converter"]').first().click();
   await page.waitForFunction(()=>document.querySelector('[data-doors98-native-panel]')?.hidden===false);
   const reopened=await page.evaluate(()=>{
-    const view=document.querySelector('[data-native-program-view="unit-converter]');
+    const view=document.querySelector('[data-native-program-view="unit-converter"]');
     return {
       sameNode:view===window.__curioidLazyNativeViewIdentity,
       value:document.querySelector('[data-native-program-view="unit-converter"] [data-native-converter-value]')?.value??null,
