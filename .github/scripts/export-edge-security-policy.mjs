@@ -61,9 +61,9 @@ const output = path.join(dist, 'edge-security-policy.json');
 fs.writeFileSync(output, serializedPolicy);
 
 // The release-aware edge Worker loads the policy from an immutable path that
-// contains the exact Pages/GitHub commit. This avoids dependence on CDN query
+// contains the exact GitHub source commit. This avoids dependence on CDN query
 // string cache-key settings when a new release changes its CSP hashes.
-const releaseCommit = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || '';
+const releaseCommit = process.env.CURIOID_SOURCE_SHA || process.env.GITHUB_SHA || '';
 let versionedOutput = null;
 if (/^[a-f0-9]{40,64}$/i.test(releaseCommit)) {
   versionedOutput = path.join(dist, 'edge-security-policy-' + releaseCommit.toLowerCase() + '.json');
