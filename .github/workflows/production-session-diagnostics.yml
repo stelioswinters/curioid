@@ -19,6 +19,7 @@ on:
       - '.github/scripts/verify-spark-palace-pages-origin.mjs'
       - '.github/scripts/patch-doors98-lazy-paint-canvas.mjs'
       - '.github/scripts/verify-doors98-paint-lifecycle.mjs'
+      - '.github/diagnostics/inspect-live-sandbox-preview.mjs'
       - '.github/scripts/patch-sidebar-intent-navigation.mjs'
       - '.github/scripts/patch-service-worker-cache.mjs'
       - '.github/scripts/homepage-assets/homepage-refinement.css'
@@ -254,6 +255,16 @@ jobs:
           set -Eeuo pipefail
           node --check .github/scripts/verify-doors98-paint-lifecycle.mjs
           node .github/scripts/verify-doors98-paint-lifecycle.mjs https://curioid.pages.dev/
+
+      - name: Inspect exact live Sandbox Blob scripts and CSP hashes
+        if: always() && !cancelled()
+        shell: bash
+        env:
+          PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json
+        run: |
+          set -Eeuo pipefail
+          node --check .github/diagnostics/inspect-live-sandbox-preview.mjs
+          node .github/diagnostics/inspect-live-sandbox-preview.mjs https://curioid.pages.dev/
 
       - name: Bounded multi-round read-only production route stress probe
         if: always()
