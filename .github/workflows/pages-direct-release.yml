@@ -8,6 +8,7 @@ on:
       - '.github/release-version.txt'
       - '.github/scripts/**'
       - '.github/fast-patch/**'
+      - '.github/diagnostics/**'
   pull_request:
     branches: [main]
     paths:
@@ -138,6 +139,8 @@ jobs:
           CURIOID.zip
           .github/release-version.txt
           .github/scripts/build-curioid-pages.sh
+          .github/diagnostics/inspect-isolated-frame-csp-source.mjs
+          .github/diagnostics/inspect-live-sandbox-preview.mjs
           .github/scripts/export-edge-security-policy.mjs
           .github/scripts/patch-inline-script-csp.mjs
           .github/scripts/patch-stillwater-worker-policy.mjs
