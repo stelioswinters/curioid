@@ -36,6 +36,12 @@ on:
   schedule:
     - cron: '17 4 * * *' # One full scheduled production audit per day; push and manual runs remain available.
   workflow_dispatch:
+    inputs:
+      confirm_rate_limit_cooldown_complete:
+        description: Confirm Cloudflare has reviewed or cleared the previous 429 before retrying production checks.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,12 +57,37 @@ jobs:
     name: Measure live production and run Health Check
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    env:
+      CURIOID_RATE_LIMIT_BREAKER_PATH: production-origin-rate-limit/blocked.json
     steps:
       - name: Check out current audit tooling for the live release
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 50
+
+      - name: Compute UTC daily production-origin breaker key
+        id: origin-breaker-key
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          echo "key=curioid-live-origin-429-v1-$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore daily production-origin 429 circuit-breaker
+        id: origin-breaker
+        uses: actions/cache/restore@v5
+        with:
+          path: production-origin-rate-limit/blocked.json
+          key: ${{ steps.origin-breaker-key.outputs.key }}
+
+      - name: Stop duplicate production probes after a recorded HTTP 429
+        if: steps.origin-breaker.outputs.cache-hit == 'true' && github.event.inputs.confirm_rate_limit_cooldown_complete != 'true'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          echo "::error::A production-origin HTTP 429 was already recorded today. No Pages requests were sent. Review the saved Ray ID and Cloudflare Functions Metrics/logs; dispatch again only after confirming the cooldown is complete."
+          cat production-origin-rate-limit/blocked.json
+          exit 1
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -176,6 +207,13 @@ jobs:
           NODE
           node --check "$output/patch-stratum-v-audio.mjs"
           node --check "$output/apply-outsider-qol.mjs"
+
+      - name: Persist the daily production-origin 429 circuit-breaker
+        if: always() && steps.origin-breaker.outputs.cache-hit != 'true' && hashFiles('production-origin-rate-limit/blocked.json') != ''
+        uses: actions/cache/save@v5
+        with:
+          path: production-origin-rate-limit/blocked.json
+          key: ${{ steps.origin-breaker-key.outputs.key }}
 
       - name: Add diagnostic summary to the workflow run
         if: always()
