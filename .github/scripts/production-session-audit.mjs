@@ -104,45 +104,64 @@ async function browserGetText(target, options = {}) {
   }
   const requested = new URL(target);
   if (requested.protocol !== 'https:') throw new Error('Public production probes require HTTPS.');
-  const page = await pageForOrigin(requested.origin);
+
+  // Keep the genuine Chromium page alive for actual browser/runtime measurements,
+  // but use a descriptive application identity for machine-readable release,
+  // manifest and response-header probes. Cloudflare Pages applies its own
+  // Browser Integrity Check to *.pages.dev; it recommends descriptive UAs for
+  // automated clients, which browser-origin fetch() cannot set.
+  await pageForOrigin(requested.origin);
   if (productionHttpRateLimit) throw blockedRateLimitError(productionHttpRateLimit, 'Browser subresource request');
-  const result = await page.evaluate(async ({ href, accept, range, maxBytes }) => {
-    const headers = { Accept: accept || '*/*' };
-    if (range) headers.Range = 'bytes=0-0';
-    const response = await fetch(href, {
-      method: 'GET', redirect: 'follow', cache: 'default',
-      credentials: 'same-origin', headers,
-    });
-    const body = await response.text();
-    return {
-      status: response.status, finalUrl: response.url,
-      headers: Object.fromEntries(response.headers.entries()),
-      body: body.slice(0, maxBytes || 1048576),
-    };
-  }, {
-    href: requested.href, accept: options.accept || '*/*',
-    range: Boolean(options.range), maxBytes: options.maxBytes || 1048576,
+
+  const headers = {
+    Accept: options.accept || '*/*',
+    'User-Agent': 'CURIOID-Production-Audit/1.1 (+https://curioid.pages.dev/)',
+  };
+  if (options.range) headers.Range = 'bytes=0-0';
+  const response = await fetch(requested.href, {
+    method: 'GET',
+    redirect: 'follow',
+    cache: 'no-store',
+    headers,
+    signal: AbortSignal.timeout(options.timeoutMs || 30000),
   });
-  const finalUrl = new URL(result.finalUrl || requested.href);
+  const finalUrl = new URL(response.url || requested.href);
   if (finalUrl.origin !== requested.origin) {
-    throw new Error('Real-browser production probe redirected outside its selected origin: ' + finalUrl.href);
+    throw new Error('Production probe redirected outside its selected origin: ' + finalUrl.href);
   }
-  const response = {
-    status: Number(result.status), finalUrl: finalUrl.href,
-    headers: result.headers || {}, retryAfter: result.headers?.['retry-after'] || null,
-    cfRay: result.headers?.['cf-ray'] || null, server: result.headers?.server || null,
-    cfCacheStatus: result.headers?.['cf-cache-status'] || null,
-    cfMitigated: result.headers?.['cf-mitigated'] || null,
-    body: result.body || '',
+  const body = await response.text();
+  const responseHeaders = Object.fromEntries(response.headers.entries());
+  const evidence = {
+    status: Number(response.status),
+    url: finalUrl.href,
+    retryAfter: response.headers.get('retry-after'),
+    cfRay: response.headers.get('cf-ray'),
+    server: response.headers.get('server'),
+    cfCacheStatus: response.headers.get('cf-cache-status'),
+    cfMitigated: response.headers.get('cf-mitigated'),
+    cfErrorType: response.headers.get('cf-error-type'),
+    cfErrorOrigin: response.headers.get('cf-error-origin'),
   };
   if (response.status === 429) {
     throw blockedRateLimitError({
-      status: 429, url: response.finalUrl, retryAfter: response.retryAfter,
-      cfRay: response.cfRay, server: response.server, cfCacheStatus: response.cfCacheStatus,
-      cfMitigated: response.cfMitigated, bodyPreview: cleanError(response.body),
-    }, 'Real-browser production probe');
+      ...evidence,
+      userAgent: headers['User-Agent'],
+      bodyPreview: cleanError(body),
+    }, 'CURIOID descriptive-identity production probe');
   }
-  return response;
+  return {
+    status: Number(response.status),
+    finalUrl: finalUrl.href,
+    headers: responseHeaders,
+    retryAfter: evidence.retryAfter,
+    cfRay: evidence.cfRay,
+    server: evidence.server,
+    cfCacheStatus: evidence.cfCacheStatus,
+    cfMitigated: evidence.cfMitigated,
+    cfErrorType: evidence.cfErrorType,
+    cfErrorOrigin: evidence.cfErrorOrigin,
+    body: body.slice(0, options.maxBytes || 1048576),
+  };
 }
 function detailText(value) {
   if (typeof value === 'string') return cleanError(value);
@@ -364,7 +383,7 @@ async function probeResponseHeaders(label, target, useRange = true) {
     ].map(name => [name, headerMap.get(name) || null]));
     return {
       label,
-      requestType: useRange ? 'Chromium same-origin fetch with one-byte Range' : 'Chromium same-origin ordinary GET',
+      requestType: useRange ? 'CURIOID descriptive-identity GET with one-byte Range' : 'CURIOID descriptive-identity ordinary GET',
       requestedUrl: requested.origin + requested.pathname,
       finalUrl: new URL(response.finalUrl).origin + new URL(response.finalUrl).pathname,
       status: response.status,
@@ -378,7 +397,7 @@ async function probeResponseHeaders(label, target, useRange = true) {
     if (error?.code === 'CURIOID_AUDIT_RATE_LIMITED') throw error;
     return {
       label,
-      requestType: useRange ? 'Chromium same-origin fetch with one-byte Range' : 'Chromium same-origin ordinary GET',
+      requestType: useRange ? 'CURIOID descriptive-identity GET with one-byte Range' : 'CURIOID descriptive-identity ordinary GET',
       requestedUrl: requested.origin + requested.pathname,
       status: null, ok: false, edge: {}, headers: {},
       missing: securityHeaderNames, allPresent: false,
