@@ -151,6 +151,10 @@ async function browserGetText(target, options = {}) {
     cfMitigated: response.headers.get('cf-mitigated'),
     cfErrorType: response.headers.get('cf-error-type'),
     cfErrorOrigin: response.headers.get('cf-error-origin'),
+    curioidEdgePolicy: response.headers.get('x-curioid-edge-policy'),
+    curioidEdgePolicyRevision: response.headers.get('x-curioid-edge-policy-revision'),
+    curioidEdgePolicyFingerprint: response.headers.get('x-curioid-edge-policy-fingerprint'),
+    curioidEdgeFailure: response.headers.get('x-curioid-edge-failure'),
   };
   if (response.status === 429) {
     throw blockedRateLimitError({
