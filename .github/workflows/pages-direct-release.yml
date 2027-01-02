@@ -153,6 +153,7 @@ jobs:
           .github/scripts/patch-sidebar-intent-navigation.mjs
           .github/scripts/patch-service-worker-cache.mjs
           .github/scripts/patch-doors98-lazy-paint-canvas.mjs
+          .github/scripts/patch-doors98-lazy-native-panel.mjs
           .github/scripts/patch-chromatic-fossils-performance.mjs
           .github/scripts/patch-curioids-battle-replay-layout.mjs
           .github/scripts/patch-live-app-aria-semantics.mjs
