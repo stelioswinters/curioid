@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root=path.resolve(process.argv[2]||process.cwd());
-const INSPECTOR_SCHEMA_VERSION = 5;
+const INSPECTOR_SCHEMA_VERSION = 6;
 const siteRoot=fs.existsSync(path.join(root,'v2','src'))?path.join(root,'v2'):root;
 const target=path.join(siteRoot,'src','pages','apps','doors98','index.astro');
 if(!fs.existsSync(target))throw new Error('Doors98 index source not found: '+target);
@@ -137,6 +137,46 @@ for(let index=0;index<runtimeLines.length;index++){
 for(const line of [...includedRuntimeLines].sort((a,b)=>a-b)){
  runtimeStartMenuFlow.push({line:line+1,text:runtimeLines[line]});
 }
+const canvasPattern=/canvas|getContext|OffscreenCanvas|devicePixelRatio|ResizeObserver|requestAnimationFrame|cancelAnimationFrame|transferControlToOffscreen/i;
+const canvasLifecycleCandidates=[];
+for(const file of candidates){
+ const text=fs.readFileSync(file,'utf8');
+ const lines=text.split('\\n');
+ const relevant=[];
+ const counts={
+  canvasTags:(text.match(/<canvas\\b/gi)||[]).length,
+  getContext:(text.match(/\\.getContext\\s*\\(/g)||[]).length,
+  widthWrites:(text.match(/\\.width\\s*=/g)||[]).length,
+  heightWrites:(text.match(/\\.height\\s*=/g)||[]).length,
+  devicePixelRatio:(text.match(/devicePixelRatio/g)||[]).length,
+  resizeObserver:(text.match(/ResizeObserver/g)||[]).length,
+  requestAnimationFrame:(text.match(/requestAnimationFrame/g)||[]).length,
+  cancelAnimationFrame:(text.match(/cancelAnimationFrame/g)||[]).length,
+  offscreenCanvas:(text.match(/OffscreenCanvas|transferControlToOffscreen/g)||[]).length,
+  contextLoss:(text.match(/contextlost|contextrestored|webglcontextlost|webglcontextrestored/g)||[]).length
+ };
+ for(let i=0;i<lines.length;i++){
+  if(canvasPattern.test(lines[i])){
+   relevant.push({
+    line:i+1,
+    text:lines[i].trim().slice(0,420)
+   });
+  }
+ }
+ const total=Object.values(counts).reduce((sum,value)=>sum+value,0);
+ if(total>0&&(/\\bumbra\\b|\\bkineta\\b|contact.?sheet|espen.?pro/i.test(path.relative(siteRoot,file))||counts.getContext>0)){
+  canvasLifecycleCandidates.push({
+   file:path.relative(siteRoot,file),
+   chars:text.length,
+   counts,
+   keyLines:relevant.slice(0,100)
+  });
+ }
+}
+canvasLifecycleCandidates.sort((a,b)=>{
+ const priority=file=>/\\bumbra\\b/i.test(file)?0:/\\bkineta\\b/i.test(file)?1:/contact.?sheet/i.test(file)?2:/espen.?pro/i.test(file)?3:4;
+ return priority(a.file)-priority(b.file)||b.counts.getContext-a.counts.getContext||a.file.localeCompare(b.file);
+});
 const report={
  inspectorSchemaVersion:INSPECTOR_SCHEMA_VERSION,
  source:path.relative(root,target),
@@ -151,6 +191,7 @@ const report={
  nativeAndMenuLines:moduleHits.sort((a,b)=>a.file.localeCompare(b.file)),
  sourceSnippets:snippets,
  runtimeLifecycle,
- runtimeStartMenuFlow
+ runtimeStartMenuFlow,
+ canvasLifecycleCandidates
 };
 console.log(JSON.stringify(report,null,2));
