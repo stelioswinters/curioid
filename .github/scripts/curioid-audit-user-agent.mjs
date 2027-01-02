@@ -49,14 +49,7 @@ export function persistCurioidOriginRateLimit(evidence, source = 'production aud
     statusCode: Number(evidence?.status || 429),
     url: String(evidence?.url || '').slice(0, 1024),
     retryAfter: evidence?.retryAfter || null,
-    cfRay: evidence?.cfRay || null,
     server: evidence?.server || null,
-    cfErrorType: evidence?.cfErrorType || null,
-    cfErrorOrigin: evidence?.cfErrorOrigin || null,
-    curioidEdgePolicy: evidence?.curioidEdgePolicy || null,
-    curioidEdgePolicyRevision: evidence?.curioidEdgePolicyRevision || null,
-    curioidEdgePolicyFingerprint: evidence?.curioidEdgePolicyFingerprint || null,
-    curioidEdgeFailure: evidence?.curioidEdgeFailure || null,
   };
   writeFileSync(file, JSON.stringify(record, null, 2) + '\n', { mode: 0o600 });
   return true;
@@ -80,14 +73,7 @@ export function attachCurioidOriginRateLimitBreaker(context, origin = 'https://s
         status: 429,
         url: url.href,
         retryAfter: headers['retry-after'] || null,
-        
         server: headers.server || null,
-        cfErrorType: headers['cf-error-type'] || null,
-        cfErrorOrigin: headers['cf-error-origin'] || null,
-        curioidEdgePolicy: headers['x-curioid-edge-policy'] || null,
-        curioidEdgePolicyRevision: headers['x-curioid-edge-policy-revision'] || null,
-        curioidEdgePolicyFingerprint: headers['x-curioid-edge-policy-fingerprint'] || null,
-        curioidEdgeFailure: headers['x-curioid-edge-failure'] || null,
       }, 'Playwright browser context');
     } catch (error) {
       // Telemetry must not crash or mask the production test itself.
