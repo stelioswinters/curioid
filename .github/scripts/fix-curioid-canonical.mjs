@@ -4,115 +4,111 @@ import path from 'node:path';
 
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const origin = 'https://stelioswinters.github.io';
-const projectOrigin = origin;
-const creatorOrigin = origin + '/creator';
-const retiredProjectHost = ['curioid','.pages','.dev'].join('');
-const retiredCreatorHost = ['swinters','.pages','.dev'].join('');
+const retiredProjectHost = ['curioid', '.pages', '.dev'].join('');
+const retiredCreatorHost = ['swinters', '.pages', '.dev'].join('');
+const retiredProjectPattern = new RegExp('https?:\\/\\/' + retiredProjectHost.replaceAll('.', '\\.') + '(?=\\/|\\b)', 'gi');
+const retiredCreatorPattern = new RegExp('https?:\\/\\/' + retiredCreatorHost.replaceAll('.', '\\.') + '(?=\\/|\\b)', 'gi');
 const originMappings = [
-  ['https://www.stelioswinters.com/curioid', projectOrigin],
-  ['https://stelioswinters.com/curioid', projectOrigin],
-  ['http://www.stelioswinters.com/curioid', projectOrigin],
-  ['http://stelioswinters.com/curioid', projectOrigin],
-  ['https://www.stelioswinters.com', creatorOrigin],
-  ['https://stelioswinters.com', creatorOrigin],
-  ['http://www.stelioswinters.com', creatorOrigin],
-  ['http://stelioswinters.com', creatorOrigin],
-  ['https://www.stelioswinters.github.io/curioid', projectOrigin],
-  ['https://stelioswinters.github.io/curioid', projectOrigin],
-  ['http://stelioswinters.github.io/curioid', projectOrigin],
-];
-const retiredMappings = [
-  { pattern: new RegExp('https?:\\\\/\\\\/' + retiredProjectHost.replaceAll('.', '\\\\.') + '(?=\\\\/|\\\\b)', 'gi'), replacement: projectOrigin },
-  { pattern: new RegExp('https?:\\\\/\\\\/' + retiredCreatorHost.replaceAll('.', '\\\\.') + '(?=\\\\/|\\\\b)', 'gi'), replacement: creatorOrigin },
+  ['https://www.stelioswinters.com/curioid', origin],
+  ['https://stelioswinters.com/curioid', origin],
+  ['http://www.stelioswinters.com/curioid', origin],
+  ['http://stelioswinters.com/curioid', origin],
+  ['https://www.stelioswinters.com', origin + '/creator'],
+  ['https://stelioswinters.com', origin + '/creator'],
+  ['http://www.stelioswinters.com', origin + '/creator'],
+  ['http://stelioswinters.com', origin + '/creator'],
+  ['https://www.stelioswinters.github.io/curioid', origin],
+  ['https://stelioswinters.github.io/curioid', origin],
+  ['http://stelioswinters.github.io/curioid', origin],
 ];
 let pages = 0;
 let changedPages = 0;
 let metadataRefs = 0;
-const assertHead = html => {
-  if (!/<head\\b[^>]*>/i.test(html)) throw new Error('An HTML page has no head element; canonical metadata cannot be installed.');
-};
+
 function routeFor(relativePath) {
   const relative = relativePath.split(path.sep).join('/');
   if (relative === 'index.html') return '/';
   if (relative.endsWith('/index.html')) return '/' + relative.slice(0, -'index.html'.length);
   return '/' + relative;
 }
-function replaceAttribute(tag, name, value) {
-  const pattern = new RegExp('\\\\b' + name + '\\\\s*=\\\\s*([\"\\\\x27])([\\\\s\\\\S]*?)\\\\1', 'i');
-  if (pattern.test(tag)) return tag.replace(pattern, name + '="' + value + '"');
-  return tag.replace(/>$/, ' ' + name + '="' + value + '">');
+function replaceCanonicalTag(html, canonical) {
+  let found = false;
+  const updated = html.replace(/<link\b[^>]*>/gi, tag => {
+    if (!/\brel\s*=\s*(["'])canonical\1/i.test(tag)) return tag;
+    if (found) return '';
+    found = true;
+    metadataRefs += 1;
+    return '<link rel="canonical" href="' + canonical + '">';
+  });
+  if (found) return updated;
+  if (!/<head\b[^>]*>/i.test(updated)) throw new Error('HTML page has no head element for canonical metadata.');
+  metadataRefs += 1;
+  return updated.replace(/<head\b[^>]*>/i, tag => tag + '<link rel="canonical" href="' + canonical + '">');
 }
-async function walk(directory, relative = '') {
+async function walk(directory, relativeDirectory = '') {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
-    const fullPath = path.join(directory, entry.name);
-    const rel = path.join(relative, entry.name);
-    if (entry.isDirectory()) { await walk(fullPath, rel); continue; }
+    const absolute = path.join(directory, entry.name);
+    const relative = path.join(relativeDirectory, entry.name);
+    if (entry.isDirectory()) { await walk(absolute, relative); continue; }
     if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.html')) continue;
     pages += 1;
-    const original = await readFile(fullPath, 'utf8');
-    const canonical = origin + routeFor(rel);
+    const canonical = origin + routeFor(relative);
+    const original = await readFile(absolute, 'utf8');
     let updated = original;
     for (const [oldOrigin, newOrigin] of originMappings) {
-      const occurrences = updated.split(oldOrigin).length - 1;
-      if (occurrences) { updated = updated.replaceAll(oldOrigin, newOrigin); metadataRefs += occurrences; }
+      const count = updated.split(oldOrigin).length - 1;
+      if (count) { updated = updated.replaceAll(oldOrigin, newOrigin); metadataRefs += count; }
     }
-    for (const item of retiredMappings) {
-      const occurrences = [...updated.matchAll(item.pattern)].length;
-      if (occurrences) { updated = updated.replace(item.pattern, item.replacement); metadataRefs += occurrences; }
-    }
-    let canonicalFound = false;
-    updated = updated.replace(/<link\\b[^>]*>/gi, tag => {
-      if (!/\\brel\\s*=\\s*([\"'])canonical\\1/i.test(tag)) return tag;
-      if (canonicalFound) return '';
-      canonicalFound = true;
-      metadataRefs += 1;
-      return '<link rel="canonical" href="' + canonical + '">';
-    });
-    if (!canonicalFound) {
-      assertHead(updated);
-      updated = updated.replace(/<head\\b[^>]*>/i, tag => tag + '<link rel="canonical" href="' + canonical + '">');
-      metadataRefs += 1;
-    }
-    updated = updated.replace(/<meta\\b[^>]*>/gi, tag => {
-      if (!/\\bproperty\\s*=\\s*([\"'])og:url\\1/i.test(tag)) return tag;
+    const beforeRetired = updated;
+    updated = updated.replace(retiredProjectPattern, origin).replace(retiredCreatorPattern, origin + '/creator');
+    if (updated !== beforeRetired) metadataRefs += 1;
+    updated = replaceCanonicalTag(updated, canonical);
+    updated = updated.replace(/<meta\b[^>]*>/gi, tag => {
+      if (!/\bproperty\s*=\s*(["'])og:url\1/i.test(tag)) return tag;
       metadataRefs += 1;
       return '<meta property="og:url" content="' + canonical + '">';
     });
-    updated = updated.replace(/(<script\\b[^>]*type=[\"']application\\/ld\\+json[\"'][^>]*>)([\\s\\S]*?)(<\\/script>)/gi,
+    updated = updated.replace(
+      /(<script\b[^>]*type=["']application\/ld\+json["'][^>]*>)([\s\S]*?)(<\/script>)/gi,
       (whole, open, body, close) => {
         let next = body;
         for (const [oldOrigin, newOrigin] of originMappings) next = next.replaceAll(oldOrigin, newOrigin);
-        for (const item of retiredMappings) next = next.replace(item.pattern, item.replacement);
+        next = next.replace(retiredProjectPattern, origin).replace(retiredCreatorPattern, origin + '/creator');
         try {
           const value = JSON.parse(next);
-          const rewriteUrls = node => {
-            if (Array.isArray(node)) { node.forEach(rewriteUrls); return; }
+          const rewrite = node => {
+            if (Array.isArray(node)) { node.forEach(rewrite); return; }
             if (!node || typeof node !== 'object') return;
-            for (const key of ['url','@id','mainEntityOfPage']) {
-              if (typeof node[key] === 'string' && (node[key].startsWith('https://stelioswinters.com') || node[key].startsWith('http://stelioswinters.com'))) {
-                node[key] = canonical;
+            for (const key of ['url', '@id', 'mainEntityOfPage']) {
+              if (typeof node[key] === 'string') {
+                try {
+                  const parsed = new URL(node[key]);
+                  if (parsed.hostname === 'stelioswinters.com' || parsed.hostname === 'www.stelioswinters.com') node[key] = canonical;
+                  if (parsed.hostname === retiredProjectHost) node[key] = origin;
+                  if (parsed.hostname === retiredCreatorHost) node[key] = origin + '/creator';
+                } catch {}
               }
             }
-            Object.values(node).forEach(rewriteUrls);
+            Object.values(node).forEach(rewrite);
           };
-          rewriteUrls(value);
+          rewrite(value);
           next = JSON.stringify(value);
-        } catch { /* Preserve valid JSON-LD text when it is not valid JSON. */ }
+        } catch { /* Leave non-JSON script bodies untouched. */ }
         return open + next + close;
       });
-    if (!/<link\\b[^>]*rel=[\"']canonical[\"'][^>]*href=[\"']https:\\/\\/stelioswinters\\.github\\.io/i.test(updated)) {
-      throw new Error('Canonical URL is not aligned to the GitHub Pages route: ' + rel);
+    const canonicalTag = [...updated.matchAll(/<link\b[^>]*>/gi)]
+      .map(match => match[0])
+      .find(tag => /\brel\s*=\s*(["'])canonical\1/i.test(tag));
+    const canonicalHref = canonicalTag?.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
+    if (canonicalHref !== canonical) throw new Error('Canonical URL is not aligned to the GitHub Pages route: ' + relative + ' expected ' + canonical);
+    if (retiredProjectPattern.test(updated) || retiredCreatorPattern.test(updated)) {
+      throw new Error('A retired Pages host remains in HTML: ' + relative);
     }
-    if (updated.includes('https://' + retiredProjectHost) || updated.includes('https://' + retiredCreatorHost)) {
-      throw new Error('A retired Pages host remains in canonical metadata: ' + rel);
-    }
-    if (updated !== original) { await writeFile(fullPath, updated, 'utf8'); changedPages += 1; }
+    if (updated !== original) { await writeFile(absolute, updated, 'utf8'); changedPages += 1; }
   }
 }
+
 await walk(dist);
-if (!pages || changedPages !== pages) {
-  console.log('Canonical URL alignment completed: ' + pages + ' HTML pages inspected; ' + metadataRefs + ' metadata references normalized across ' + changedPages + ' pages.');
-} else {
-  console.log('Canonical URL alignment completed: ' + pages + ' HTML pages inspected; ' + metadataRefs + ' metadata references normalized across ' + changedPages + ' pages.');
-}
-console.log('GitHub Pages is the single canonical origin: ' + origin + '/.');
+if (!pages) throw new Error('No HTML pages were found for canonical URL validation.');
+console.log('GitHub Pages canonical URL alignment passed: ' + pages + ' HTML pages inspected; ' +
+  metadataRefs + ' metadata references normalized across ' + changedPages + ' pages.');
