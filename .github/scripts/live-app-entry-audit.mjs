@@ -3,7 +3,7 @@ import path from 'node:path';
 import { mkdir, writeFile, appendFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { createCurioidAuditUserAgent, persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
+import { attachCurioidOriginRateLimitBreaker, createCurioidAuditUserAgent, persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 const baseUrl = (process.argv[2] || 'https://curioid.pages.dev/').replace(/\/?$/, '/');
@@ -631,6 +631,7 @@ try {
   for (let index = 0; index < routesToTest.length && !rateLimitEvidence; index++) {
     const app = routesToTest[index], url = new URL(app.route, baseUrl).toString();
     const context = await browser.newContext({ ...browserRequestProfile, viewport: { width: 1365, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    attachCurioidOriginRateLimitBreaker(context, baseUrl.origin);
     await context.addInitScript(function () {
       if (Object.prototype.hasOwnProperty.call(window, '__curioidCspCapture')) return;
       const capture = { events: [], styleElements: [], styleAttributes: [], performance: { lcp: [], layoutShifts: [], eventTiming: [], longAnimationFrames: [], unsupported: [] } };
@@ -1232,6 +1233,7 @@ try {
       item.screenshots.after = path.join(screenshotDir, app.id + '-after.png');
       await page.screenshot({path:item.screenshots.after,fullPage:false,animations:'disabled'});
       const mobileContext = await browser.newContext({...browserRequestProfile,viewport:{width:390,height:844},deviceScaleFactor:1,reducedMotion:'reduce',serviceWorkers:'block'});
+      attachCurioidOriginRateLimitBreaker(mobileContext, baseUrl.origin);
       try {
         const mobilePage = await mobileContext.newPage();
         mobilePage.setDefaultTimeout(7000);
