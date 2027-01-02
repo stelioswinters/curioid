@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/**"
       - ".github/scripts/production-session-audit.mjs"
+      - ".github/diagnostics/**"
+      - ".github/edge-worker/**"
       - ".github/scripts/build-curioid-pages.sh"
       - ".github/scripts/refine-homepage-output.mjs"
       - ".github/scripts/final-homepage-consistency.mjs"
@@ -19,6 +21,8 @@ on:
       - ".github/scripts/verify-live-app-style-csp.mjs"
       - ".github/scripts/live-app-style-csp-allowlist.json"
       - ".github/scripts/production-session-audit.mjs"
+      - ".github/diagnostics/**"
+      - ".github/edge-worker/**"
       - ".github/scripts/build-curioid-pages.sh"
       - ".github/scripts/verify-site-control-panel-browser.mjs"
       - ".github/scripts/refine-homepage-output.mjs"
@@ -59,7 +63,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          mapfile -t scripts < <(find .github/scripts .github/fast-patch -type f \( -name '*.mjs' -o -name '*.js' \) -print | sort)
+          mapfile -t scripts < <(find .github/scripts .github/fast-patch .github/diagnostics .github/edge-worker -type f \( -name '*.mjs' -o -name '*.js' \) -print | sort)
           [[ "${#scripts[@]}" -gt 0 ]] || { echo "::error::No automation or edge scripts were found."; exit 1; }
           failed=0
           for script in "${scripts[@]}"; do
