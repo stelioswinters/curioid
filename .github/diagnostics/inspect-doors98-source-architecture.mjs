@@ -40,18 +40,17 @@ function countElements(fragment){
  }
  return {total:tags.length,byTag:Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8)};
 }
-function sectionsWithAttribute(attribute){
+function sectionsWithNativeView(){
  const values=[];
  const tagPattern=/<section\b[^>]*>/gi;
  let match;
  while((match=tagPattern.exec(source))){
-  const tag=match[0];
-  const attrMatch=tag.match(new RegExp('\\b'+attribute+'\\s*=\\s*["\\']([^"\\']+)["\\']','i'));
+  const attrMatch=match[0].match(/\bdata-native-program-view\s*=\s*(["'])([^"']+)\1/i);
   if(!attrMatch)continue;
   const end=matchingSectionEnd(source,match.index);
   if(end<0)continue;
   const html=source.slice(match.index,end);
-  values.push({value:attrMatch[1],chars:html.length,...countElements(html)});
+  values.push({value:attrMatch[2],chars:html.length,...countElements(html)});
  }
  return values.sort((a,b)=>b.total-a.total);
 }
@@ -65,12 +64,12 @@ function containerInventory(marker){
  const html=source.slice(start,end);
  return {marker,sourceIndex:index,chars:html.length,...countElements(html),openingTag:html.slice(0,500)};
 }
-const views=sectionsWithAttribute('data-native-program-view');
+const views=sectionsWithNativeView();
 const modulePatterns=[
  'data-native-program-view','d98-native-program-panel','data-doors98-native-panel',
  'd98-start-menu','data-doors98-start-menu','nativeProgramPanel',
  'querySelectorAll','insertAdjacentHTML','innerHTML','replaceChildren',
- 'createDoors98DeferredBatch','createElement(\'template\')'
+ 'createDoors98DeferredBatch',"createElement('template')"
 ];
 const moduleHits=[];
 for(const file of candidates){
@@ -86,7 +85,7 @@ for(const file of candidates){
   moduleHits.push({
    file:path.relative(siteRoot,file),
    chars:text.length,
-   matches:matches.slice(0,80)
+   matches:matches.slice(0,100)
   });
  }
 }
