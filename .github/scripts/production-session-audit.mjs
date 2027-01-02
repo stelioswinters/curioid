@@ -113,13 +113,13 @@ async function browserGetText(target, options = {}) {
   const requested = new URL(target);
   if (requested.protocol !== 'https:') throw new Error('Public production probes require HTTPS.');
 
-  // Keep the genuine Chromium page alive for actual browser/runtime measurements,
-  // but use a descriptive application identity for machine-readable release,
-  // manifest and response-header probes. Cloudflare Pages applies its own
-  // Browser Integrity Check to *.pages.dev; it recommends descriptive UAs for
-  // automated clients, which browser-origin fetch() cannot set.
-  await pageForOrigin(requested.origin);
-  if (productionHttpRateLimit) throw blockedRateLimitError(productionHttpRateLimit, 'Browser subresource request');
+  // Keep machine-readable release/manifest probes independent from the
+  // browser navigation gate. This lets the audit distinguish an origin data
+  // response from a Pages Browser Integrity Check on Chromium navigation.
+  if (!options.networkOnly) {
+    await pageForOrigin(requested.origin);
+    if (productionHttpRateLimit) throw blockedRateLimitError(productionHttpRateLimit, 'Browser subresource request');
+  }
 
   const headers = {
     Accept: options.accept || '*/*',
@@ -531,6 +531,7 @@ async function waitForExpectedRelease() {
         response = await browserGetText(new URL(markerPath, baseUrl).href, {
           accept: 'application/json,text/plain,*/*',
           maxBytes: 65536,
+          networkOnly: true,
         });
       } catch (error) {
         if (error?.code === 'CURIOID_AUDIT_RATE_LIMITED') throw error;
