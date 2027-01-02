@@ -75,14 +75,15 @@ for (const file of files) {
   }
 }
 
-const exactPreviewModules = [...files].filter(file =>
-  /^(?:sandbox-preview-runtime\\.mjs|sandbox-preview-frame\\.ts)$/i.test(path.basename(file))
-).sort((a,b)=>a.localeCompare(b));
+const exactPreviewModules = [...files].filter(file => {
+  const name = path.basename(file).toLowerCase();
+  return name === 'sandbox-preview-runtime.mjs' || name === 'sandbox-preview-frame.ts';
+}).sort((a,b)=>a.localeCompare(b));
 if (exactPreviewModules.length !== 2) {
   throw new Error('Expected the two exact extracted Sandbox renderer source modules; found ' + exactPreviewModules.length + '.');
 }
 for (const file of exactPreviewModules) {
-  console.log('\\n=== EXACT SANDBOX PREVIEW MODULE ' + path.relative(root,file) + ' ===');
+  console.log('\n=== EXACT SANDBOX PREVIEW MODULE ' + path.relative(root,file) + ' ===');
   console.log(fs.readFileSync(file,'utf8'));
   console.log('=== END SANDBOX PREVIEW MODULE ===');
 }
