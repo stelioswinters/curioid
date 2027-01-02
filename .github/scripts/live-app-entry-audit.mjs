@@ -500,7 +500,7 @@ try {
     '--header', 'Accept: application/json,*/*',
     '--header', 'Accept-Language: en-US,en;q=0.9',
     '--header', 'Upgrade-Insecure-Requests: 1',
-    '--write-out', '\n__CURIOID_HTTP__%{http_code}\t%{url_effective}\t%header{retry-after}\t%header{cf-ray}\t%header{server}\t%header{cf-cache-status}',
+    '--write-out', '\n__CURIOID_HTTP__%{http_code}\t%{url_effective}\t%header{retry-after}\t%header{server}\t',
     manifestUrl.href
   ], { encoding: 'utf8', timeout: 35000, maxBuffer: 2 * 1024 * 1024 });
   const marker = output.match(/\n__CURIOID_HTTP__(\d{3})\t([^\r\n]+)$/);
@@ -572,7 +572,7 @@ try {
         '--user-agent', auditRequestUserAgent,
         '--header', 'Accept: image/webp,image/avif,image/*;q=0.9,*/*;q=0.5',
         '--header', 'Accept-Language: en-US,en;q=0.9',
-        '--write-out', '\n__CURIOID_THUMB_HTTP__%{http_code}\t%{url_effective}\t%{content_type}\t%{size_download}\t%header{retry-after}\t%header{cf-ray}\t%header{server}\t%header{cf-cache-status}',
+        '--write-out', '\n__CURIOID_THUMB_HTTP__%{http_code}\t%{url_effective}\t%{content_type}\t%{size_download}\t%header{retry-after}\t%header{server}\t',
         assetUrl.href
       ], { encoding: null, timeout: 18000, maxBuffer: 3 * 1024 * 1024 });
       const marker = Buffer.from('\n__CURIOID_THUMB_HTTP__');
@@ -584,10 +584,10 @@ try {
       const finalUrl = new URL(metadata[1] || assetUrl.href);
       const contentType = String(metadata[2] || '').split(';')[0].trim().toLowerCase();
       const reportedBytes = Number(metadata[3] || 0);
-      const retryAfter = metadata[4] || null, cfRay = metadata[5] || null;
-      const server = metadata[6] || null, cfCacheStatus = metadata[7] || null;
+      const retryAfter = metadata[4] || null;
+      const server = metadata[5] || null;
       if (status === 429) {
-        rateLimitEvidence = { status: 429, url: finalUrl.href, retryAfter, cfRay, server, cfCacheStatus };
+        rateLimitEvidence = { status: 429, url: finalUrl.href, retryAfter, server };
         persistCurioidOriginRateLimit(rateLimitEvidence, 'App-entry thumbnail request');
         const blocked = new Error('Direct thumbnail pass stopped on HTTP 429: ' + JSON.stringify(rateLimitEvidence));
         blocked.code = 'CURIOID_AUDIT_RATE_LIMITED';
