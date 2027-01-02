@@ -21,10 +21,10 @@ permissions:
   actions: read
 
 concurrency:
-  # Build jobs may run for separate commits; the deploy job separately serializes
-  # production publishing and rejects artifacts that are no longer the main HEAD.
-  group: curioid-pages-artifact-verification-${{ github.event.pull_request.head.sha || github.sha }}
-  cancel-in-progress: false
+  # Only the newest main artifact matters. Cancel obsolete builds instead of running
+  # multiple expensive full-site builds for successive tooling/content commits.
+  group: curioid-pages-artifact-verification
+  cancel-in-progress: true
 
 jobs:
   build:
