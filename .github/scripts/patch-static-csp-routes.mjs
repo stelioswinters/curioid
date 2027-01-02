@@ -136,9 +136,9 @@ const requiredHeaders = [
   'Content-Security-Policy',
 ];
 const globalRule = policy.rules.find(rule => rule.pattern === '/*');
-if (!globalRule || !globalRule.headers) throw new Error('Generated edge policy has no global /* header rule.');
+if (!globalRule || !globalRule.headers) throw new Error('Generated static policy has no global /* header rule.');
 for (const name of requiredHeaders) {
-  if (!globalRule.headers[name]) throw new Error('Global edge policy is missing ' + name + '.');
+  if (!globalRule.headers[name]) throw new Error('Global static policy is missing ' + name + '.');
 }
 
 let globalCsp = globalRule.headers['Content-Security-Policy'];
@@ -157,7 +157,7 @@ globalRule.headers['Content-Security-Policy'] = globalCsp;
 
 // Preserve exact Stillwater style hashes in the static hosting source.
 // The static-policy export already ran earlier in this build, so the final global
-// CSP is synchronized back into the static CSP policy below before route hashing.
+// CSP is synchronized back into the static policy below before route hashing.
 if (!fs.existsSync(headersPath)) throw new Error('Production _headers is missing: ' + headersPath);
 const headerLines = fs.readFileSync(headersPath, 'utf8').split(/\r?\n/);
 let activeHeaderPattern = null;
@@ -180,8 +180,8 @@ for (let index = 0; index < headerLines.length; index += 1) {
 if (!rootStyleHeaderUpdated) throw new Error('Global /* _headers CSP has no Content-Security-Policy directive.');
 fs.writeFileSync(headersPath, headerLines.join('\n'), 'utf8');
 
-// The edge policy was exported before this route-specific style pass. Re-read
-// the final global CSP from _headers so the static CSP policy cannot discard exact
+// The static policy was exported before this route-specific style pass. Re-read
+// the final global CSP from _headers so the static policy cannot discard exact
 // inline-script hashes added by patch-inline-script-csp.mjs.
 const finalRootHeaderCsp = (() => {
   let activePattern = '';
