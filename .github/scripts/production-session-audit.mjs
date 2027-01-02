@@ -541,8 +541,16 @@ async function waitForExpectedRelease() {
           JSON.stringify(last));
       }
       last = {
-        path: markerPath, status: response.status, retryAfter: response.retryAfter,
-        cfRay: response.cfRay, server: response.server, cfCacheStatus: response.cfCacheStatus,
+        path: markerPath,
+        status: response.status,
+        retryAfter: response.retryAfter,
+        cfRay: response.cfRay,
+        server: response.server,
+        cfCacheStatus: response.cfCacheStatus,
+        cfMitigated: response.cfMitigated || null,
+        cfErrorType: response.cfErrorType || null,
+        cfErrorOrigin: response.cfErrorOrigin || null,
+        userAgent: productionAuditUserAgent,
         bodyPreview: response.status === 200 ? null : cleanError(response.body),
       };
       if (response.status === 429) {
