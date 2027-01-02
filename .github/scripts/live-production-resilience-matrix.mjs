@@ -5,7 +5,9 @@ import { createRequire } from 'node:module';
 const require=createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON||path.join(process.cwd(),'package.json'));
 const {chromium}=require('playwright');
 const origin=new URL(process.argv[2]||'https://curioid.pages.dev/');
-if(origin.origin!=='https://curioid.pages.dev'||origin.pathname!=='/')throw new Error('Only canonical production Pages root is allowed.');
+const isCanonicalProduction=origin.protocol==='https:'&&origin.origin==='https://curioid.pages.dev'&&origin.pathname==='/';
+const isIsolatedLocalPreview=origin.protocol==='http:'&&['127.0.0.1','localhost'].includes(origin.hostname)&&origin.port==='4321'&&origin.pathname==='/';
+if(!isCanonicalProduction&&!isIsolatedLocalPreview)throw new Error('Only the canonical production Pages root or the isolated local root preview at 127.0.0.1:4321 is allowed.');
 const out=path.resolve(process.env.CURIOID_RESILIENCE_OUTPUT_DIR||'production-resilience-matrix');await fs.mkdir(out,{recursive:true});
 const focusIds=['devtoys','food-alchemy','curioid-exchange','idea-tumbler','aether-os','sandbox-os','echonoise-os','dark-looper','kineta-hyperion','texture-press','contact-sheet','missing-minutes','unreturned-doors','umbra-os'];
 const profiles=[
@@ -14,7 +16,7 @@ const profiles=[
 {id:'tablet-mixed',width:768,height:1024,dpr:2,mobile:false,touch:true,scheme:'dark',motion:'no-preference',cpu:2,latency:60,down:524288,up:262144,resize:true,keyboard:false,inputs:false},
 {id:'light-desktop',width:1920,height:1080,dpr:1,mobile:false,touch:false,scheme:'light',motion:'reduce',cpu:1,latency:0,down:0,up:0,resize:false,keyboard:false,inputs:false}
 ];
-const report={site:origin.href,testedAt:new Date().toISOString(),method:'Read-only isolated browser contexts; CPU/network/media/viewport emulation; keyboard and inert HTML-shaped input probes; no submits, uploads or persistent production writes.',manifestApps:0,expected:0,completed:0,passed:0,failed:0,findings:[],warnings:[],profiles:[],inputProbes:[],keyboardSweeps:[],resizeSweeps:[],durationMs:0};
+const report={site:origin.href,target:isIsolatedLocalPreview?'isolated local production-build preview':'canonical production',testedAt:new Date().toISOString(),method:'Read-only isolated browser contexts; CPU/network/media/viewport emulation; keyboard and inert HTML-shaped input probes; no submits, uploads or persistent writes.',manifestApps:0,expected:0,completed:0,passed:0,failed:0,findings:[],warnings:[],profiles:[],inputProbes:[],keyboardSweeps:[],resizeSweeps:[],durationMs:0};
 const started=Date.now();let browser;
 function fail(profile,app,layer,message,evidence){report.failed++;report.findings.push({profile,app,layer,message:String(message).slice(0,800),evidence:evidence||null});}
 function warn(profile,app,message,evidence){report.warnings.push({profile,app,message,evidence:evidence||null});}

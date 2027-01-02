@@ -1,4 +1,4 @@
-name: CURIOID Independent Production Resilience Matrix
+name: CURIOID Local App Resilience Matrix
 
 on:
   workflow_dispatch:
@@ -7,14 +7,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: curioid-live-production-origin-audits
+  group: curioid-local-deep-app-profiling
   cancel-in-progress: false
 
 jobs:
   production-resilience:
-    name: Independent multi-tier and harsh-to-light matrix
+    name: Local 101-profile app-by-app stress and memory matrix
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Check out the latest main diagnostics revision
         uses: actions/checkout@v7
@@ -43,36 +43,53 @@ jobs:
           console.log('Independent production browser ready: ' + browser.version());
           await browser.close();
           NODE
-      - name: Run harsh-to-light responsive, keyboard and input boundary matrix
+      - name: Build the exact Pages root output for local profiling
         shell: bash
         env:
-          CURIOID_RESILIENCE_OUTPUT_DIR: production-resilience-matrix
+          CF_PAGES: '1'
+        run: |
+          set -Eeuo pipefail
+          bash .github/scripts/build-curioid-pages.sh
+      - name: Start isolated root preview
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          nohup node .github/scripts/static-preview-server.mjs website/v2/dist 4321 / > "$RUNNER_TEMP/curioid-local-preview.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/curioid-local-preview.pid"
+          ready=0
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:4321/ >/dev/null && curl --fail --silent http://127.0.0.1:4321/apps/doors98/ >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            cat "$RUNNER_TEMP/curioid-local-preview.log"
+            echo "Isolated local CURIOID preview did not start or critical route is absent." >&2
+            exit 1
+          fi
+          echo "Local production-build preview is ready at http://127.0.0.1:4321/."
+      - name: Run 101-profile app-by-app memory, DOM, canvas, responsiveness and interaction matrix
+        shell: bash
+        env:
+          CURIOID_RESILIENCE_OUTPUT_DIR: local-app-resilience-matrix
         run: |
           set -Eeuo pipefail
           node --check .github/scripts/live-production-resilience-matrix.mjs
-          node .github/scripts/live-production-resilience-matrix.mjs https://curioid.pages.dev/
-      - name: Run multi-tier state, lifecycle, schema, timer, audio, print and filter audit independently
-        if: success() && !cancelled()
+          node .github/scripts/live-production-resilience-matrix.mjs http://127.0.0.1:4321/
+      - name: Stop isolated local preview
+        if: always()
         shell: bash
-        env:
-          CURIOID_MULTI_TIER_REPORT_DIR: production-independent-multi-tier
         run: |
-          set -Eeuo pipefail
-          node --check .github/scripts/live-multi-tier-debug-audit.mjs
-          node .github/scripts/live-multi-tier-debug-audit.mjs https://curioid.pages.dev/
+          if [[ -f "$RUNNER_TEMP/curioid-local-preview.pid" ]]; then
+            kill "$(cat "$RUNNER_TEMP/curioid-local-preview.pid")" 2>/dev/null || true
+          fi
       - name: Upload resilience matrix findings
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: curioid-independent-resilience-matrix
-          path: production-resilience-matrix/
-          if-no-files-found: warn
-          retention-days: 30
-      - name: Upload independent multi-tier findings
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: curioid-independent-multi-tier
-          path: production-independent-multi-tier/
+          name: curioid-local-app-resilience-matrix
+          path: local-app-resilience-matrix/
           if-no-files-found: warn
           retention-days: 30
