@@ -5,7 +5,7 @@
  * This identifies the test client; it does not skip, weaken, or bypass edge controls.
  */
 export function createCurioidAuditUserAgent(browser, purpose = 'Production-Audit') {
-  const version = String(browser?.version?.() || '').match(/\\d+(?:\\.\\d+){1,3}/)?.[0];
+  const version = String(browser?.version?.() || '').match(/\d+(?:\.\d+){1,3}/)?.[0];
   if (!version) throw new Error('Cannot identify the Chromium version for the CURIOID audit client.');
 
   const label = String(purpose || 'Production-Audit')
