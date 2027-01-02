@@ -62,6 +62,8 @@ if(fs.existsSync(healthPath)){
  ].join('\n');
  h=h.slice(0,securityStart)+githubSecurityBlock+'\n      '+h.slice(securityEnd);
  fs.writeFileSync(healthPath,h,'utf8');
+ const { execFileSync } = await import('node:child_process');
+ execFileSync(process.execPath,['--check',healthPath],{stdio:'pipe'});
 }
 const allowlistPath=path.resolve(process.argv[3]||process.cwd(),'.github/scripts/live-app-style-csp-allowlist.json');
 const allowlist=JSON.parse(fs.readFileSync(allowlistPath,'utf8'));
