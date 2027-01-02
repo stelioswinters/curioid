@@ -51,6 +51,7 @@ try{
       nativeViews:document.querySelectorAll('[data-native-program-view]').length,
       directoryEntries:document.querySelectorAll('[data-doors98-program]').length,
       menuHidden:!!menu?.hidden,
+      menuChildren:menu?.children.length??-1,
       menuEntries:menu?.querySelectorAll('[data-doors98-program]').length??0,
       status:document.querySelector('[data-doors98-status]')?.textContent?.trim()||''
     };
@@ -111,7 +112,20 @@ try{
   const calculated=await page.locator('[data-native-text-stats]').textContent();
   assert.ok(calculated?.trim().length>0,'Native text statistics listener must work after restoration.');
 
-  await page.locator('.d98-native-program-header [data-doors98-action="room-home"]').click();
+  const nativePanel=page.locator('[data-doors98-native-panel]');
+  const nativeHeader=page.locator('[data-doors98-native-panel] > .d98-native-program-header');
+  const nativeClose=nativeHeader.locator('[data-doors98-action="room-home"]');
+  const closeSelectorCounts={
+    allRoomHomeButtons:await page.locator('[data-doors98-action="room-home"]').count(),
+    nativePanel:await nativePanel.count(),
+    nativeHeader:await nativeHeader.count(),
+    nativeHeaderRoomHome:await nativeClose.count()
+  };
+  assert.equal(closeSelectorCounts.nativePanel,1,'Exactly one native program panel must be mounted.');
+  assert.equal(closeSelectorCounts.nativeHeader,1,'The native panel must expose exactly one direct native header.');
+  assert.equal(closeSelectorCounts.nativeHeaderRoomHome,1,
+    'The native header must expose exactly one room-home close control; workspace room-home controls are intentionally excluded.');
+  await nativeClose.click();
   await page.waitForFunction(()=>document.querySelector('[data-doors98-native-panel]')?.hidden===true);
   assert.equal(await page.locator('[data-native-program-view]').count(),161,'Closing the native program must keep the original views mounted for future launches.');
 
@@ -151,6 +165,7 @@ try{
     initial,
     firstOpen:opened,
     calculated:calculated?.trim(),
+    closeSelector:closeSelectorCounts,
     afterReopen:reopened,
     consoleErrors:consoleErrors.length,
     pageErrors:pageErrors.length,
