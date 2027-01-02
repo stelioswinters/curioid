@@ -176,7 +176,7 @@ canvasLifecycleCandidates.sort((a,b)=>{
  return priority(a.file)-priority(b.file)||b.counts.getContext-a.counts.getContext||a.file.localeCompare(b.file);
 });
 const canvasSourceWindows=[];
-for(const [target,start,end] of [
+for(const {target,start,end} of [
  {target:'src/experiences/contact-sheet.ts',start:1,end:220},
  {target:'src/pages/apps/contact-sheet/index.astro',start:1,end:130},
  {target:'src/pages/apps/espen-pro/index.astro',start:85,end:160}
