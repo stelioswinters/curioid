@@ -56,7 +56,7 @@ function expectedOrigin(referrer, ownOrigin='null', topLevel=false) {
 assert.equal(expectedOrigin('https://stelioswinters.github.io/apps/spark-palace/'), 'https://stelioswinters.github.io');
 assert.equal(expectedOrigin('https://stelioswinters.com/curioid/apps/spark-palace/'), '');
 assert.equal(expectedOrigin('https://www.stelioswinters.com/curioid/apps/spark-palace/'), '');
-assert.equal(expectedOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), '');
+assert.equal(expectedOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), 'https://stelioswinters.github.io');
 assert.equal(expectedOrigin('https://evil.example/'), '');
 assert.equal(expectedOrigin('https://stelioswinters.github.io/', 'null', true), '');
 
