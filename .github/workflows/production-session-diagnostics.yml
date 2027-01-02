@@ -37,7 +37,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_rate_limit_cooldown_complete:
-        description: Confirm Cloudflare has reviewed or cleared the previous 429 before retrying production checks.
+        description: Confirm hosting provider has reviewed or cleared the previous 429 before retrying production checks.
         required: false
         type: boolean
         default: false
@@ -84,7 +84,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          echo "::error::A production-origin HTTP 429 was already recorded today. No Pages requests were sent. Review the saved Ray ID and Cloudflare Functions Metrics/logs; dispatch again only after confirming the cooldown is complete."
+          echo "::error::A production-origin HTTP 429 was already recorded today. No Pages requests were sent. Review the saved Ray ID and hosting provider Functions Metrics/logs; dispatch again only after confirming the cooldown is complete."
           cat production-origin-rate-limit/blocked.json
           exit 1
 
@@ -180,7 +180,7 @@ jobs:
           fi
           export CURIOID_EXPECTED_COMMIT="$expected_commit"
           echo "Production audit exact-commit gate: ${CURIOID_EXPECTED_COMMIT:-none (audit current live release)}"
-          node .github/scripts/production-session-audit.mjs https://curioid.pages.dev/
+          node .github/scripts/production-session-audit.mjs https://stelioswinters.github.io/
 
       - name: Extract release build patches for focused regression review
         shell: bash
@@ -299,7 +299,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check .github/scripts/live-app-entry-audit.mjs
-          node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/
+          node .github/scripts/live-app-entry-audit.mjs https://stelioswinters.github.io/
 
       - name: Verify Doors98 Paint lazy allocation and full lifecycle on live production
         if: success() && !cancelled()
@@ -309,7 +309,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check .github/scripts/verify-doors98-paint-lifecycle.mjs
-          node .github/scripts/verify-doors98-paint-lifecycle.mjs https://curioid.pages.dev/
+          node .github/scripts/verify-doors98-paint-lifecycle.mjs https://stelioswinters.github.io/
 
       - name: Verify Doors98 native panel lazy mounting and state preservation on live production
         if: success() && !cancelled()
@@ -319,7 +319,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check .github/scripts/verify-doors98-lazy-native-panel.mjs
-          node .github/scripts/verify-doors98-lazy-native-panel.mjs https://curioid.pages.dev/
+          node .github/scripts/verify-doors98-lazy-native-panel.mjs https://stelioswinters.github.io/
 
       - name: Verify Doors98 Start Menu lazy mounting, keyboard search and original program launch on live production
         if: success() && !cancelled()
@@ -329,7 +329,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check .github/scripts/verify-doors98-lazy-start-menu.mjs
-          node .github/scripts/verify-doors98-lazy-start-menu.mjs https://curioid.pages.dev/
+          node .github/scripts/verify-doors98-lazy-start-menu.mjs https://stelioswinters.github.io/
 
       - name: Inspect exact live Sandbox Blob scripts and CSP hashes
         if: success() && !cancelled()
@@ -339,7 +339,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check .github/diagnostics/inspect-live-sandbox-preview.mjs
-          node .github/diagnostics/inspect-live-sandbox-preview.mjs https://curioid.pages.dev/
+          node .github/diagnostics/inspect-live-sandbox-preview.mjs https://stelioswinters.github.io/
 
       - name: Inspect live Doors98 and Sandbox DOM structure without changing workspace state
         if: success() && !cancelled()
@@ -349,7 +349,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check .github/diagnostics/inspect-live-doors98-dom.mjs
-          node .github/diagnostics/inspect-live-doors98-dom.mjs https://curioid.pages.dev/
+          node .github/diagnostics/inspect-live-doors98-dom.mjs https://stelioswinters.github.io/
 
       - name: Inspect Doors98 source architecture and deferred program lifecycle
         if: always() && !cancelled()
@@ -379,7 +379,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check .github/scripts/live-multi-tier-debug-audit.mjs
-          node .github/scripts/live-multi-tier-debug-audit.mjs https://curioid.pages.dev/
+          node .github/scripts/live-multi-tier-debug-audit.mjs https://stelioswinters.github.io/
 
       - name: Upload bounded route stress report
         if: always()
