@@ -70,4 +70,17 @@ for(const item of matched.slice(0,30)){
   }
   if(excerpts>=55)break;
 }
+
+const namedPreviewSources=[...files].filter(file=>
+  /^(?:sandbox-preview-runtime\\.mjs|sandbox-preview-frame\\.ts)$/i.test(path.basename(file))
+).sort((a,b)=>a.localeCompare(b));
+if(namedPreviewSources.length!==2){
+  throw new Error('Expected both extracted Sandbox preview source modules; found '+namedPreviewSources.length+'.');
+}
+for(const file of namedPreviewSources){
+  console.log('\\n=== EXACT SANDBOX PREVIEW MODULE '+path.relative(root,file)+' ===');
+  console.log(fs.readFileSync(file,'utf8'));
+  console.log('=== END SANDBOX PREVIEW MODULE ===');
+}
+
 console.log('\nIsolated frame source inspection complete: '+excerpts+' bounded source windows printed. No source was modified.');
