@@ -16,7 +16,7 @@ const userAgent = createCurioidAuditUserAgent(
 );
 assert.match(userAgent, /Chrome\/134\.0\.6998\.35/);
 assert.match(userAgent, /CURIOID-Production-Audit\/1\.0/);
-assert.match(userAgent, /https:\/\/curioid\.pages\.dev\//);
+assert.match(userAgent, /https:\/\/stelioswinters\.github\.io\//);
 
 const headers = createCurioidAuditRequestHeaders('Route Stress', 'application/json');
 assert.equal(headers.Accept, 'application/json');
