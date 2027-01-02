@@ -105,7 +105,7 @@ try{
   const calculated=await page.locator('[data-native-text-stats]').textContent();
   assert.ok(calculated?.trim().length>0,'Native text statistics listener must work after restoration.');
 
-  await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
+  await page.locator('.d98-native-program-header [data-doors98-action="room-home"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-doors98-native-panel]')?.hidden===true);
   assert.equal(await page.locator('[data-native-program-view]').count(),161,'Closing the native program must keep the original views mounted for future launches.');
 
