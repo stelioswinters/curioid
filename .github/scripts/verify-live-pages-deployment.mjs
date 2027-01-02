@@ -29,7 +29,7 @@ async function fetchChecked(path, label, options = {}) {
         sharedOriginRateLimit = {
           status: 429, url: url.href,
           retryAfter: response.headers.get('retry-after'),
-          cfRay: response.headers.get('cf-ray'),
+          
           server: response.headers.get('server'),
           cfCacheStatus: response.headers.get('cf-cache-status'),
         };
