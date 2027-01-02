@@ -120,18 +120,34 @@ console.log('Full-value HTML meta CSP normalization passed: '+metaTagsChecked+' 
 const headers=path.join(dist,'_headers');
 if(fs.existsSync(headers)){const before=fs.readFileSync(headers,'utf8');const after=before.replace(/(Content-Security-Policy\s*:\s*)([^\r\n]*)/gi,(_whole,prefix,value)=>prefix+normalizeCsp(value));if(after!==before)fs.writeFileSync(headers,after,'utf8');}
 
-const replaceOne=(rel,before,after,label)=>{
+const normalizeParentOriginAllowlist=(rel,label)=>{
  const file=path.join(dist,rel);if(!fs.existsSync(file))throw new Error(label+' missing: '+rel);
- const source=fs.readFileSync(file,'utf8');if(source.includes(after))return;
- const count=source.split(before).length-1;assert.equal(count,1,label+': expected one exact legacy allowlist, found '+count+'.');
- fs.writeFileSync(file,source.replace(before,after),'utf8');
+ const source=fs.readFileSync(file,'utf8');
+ const matches=[...source.matchAll(/const trusted\s*=\s*new Set\s*\(\s*\[([^\]]*)\]\s*\)\s*;/g)];
+ assert.equal(matches.length,1,label+': expected one trusted-origin list, found '+matches.length+'.');
+ const match=matches[0];
+ const origins=[...match[1].matchAll(/["'](https?:\/\/[^"']+)["']/g)].map(item=>item[1]);
+ assert.ok(origins.length>0,label+': trusted-origin list contains no explicit origins.');
+ const allowed=new Set([
+  'https://stelioswinters.com',
+  'https://www.stelioswinters.com',
+  'https://stelioswinters.github.io',
+  'https://curioid.pages.dev',
+  'https://swinters.pages.dev',
+ ]);
+ const unknown=origins.filter(origin=>!allowed.has(origin));
+ assert.deepEqual(unknown,[],label+': refusing to silently trust or rewrite an unrecognized origin.');
+ const canonical='const trusted = new Set(["https://stelioswinters.github.io"]);';
+ if(match[0]===canonical)return;
+ const updated=source.slice(0,match.index)+canonical+source.slice(match.index+match[0].length);
+ const checked=[...updated.matchAll(/const trusted\s*=\s*new Set\s*\(\s*\[([^\]]*)\]\s*\)\s*;/g)];
+ assert.equal(checked.length,1,label+': normalized trusted-origin list is ambiguous.');
+ assert.deepEqual([...checked[0][1].matchAll(/["'](https?:\/\/[^"']+)["']/g)].map(item=>item[1]),['https://stelioswinters.github.io'],label+': final trusted-origin list is not canonical.');
+ fs.writeFileSync(file,updated,'utf8');
+ console.log(label+': reduced '+origins.length+' known origin(s) to the single canonical GitHub Pages origin.');
 };
-replaceOne('apps/duo/index.html',
- "const trusted = new Set(['https://stelioswinters.com','https://www.stelioswinters.com','https://stelioswinters.github.io']);",
- "const trusted = new Set(['https://stelioswinters.github.io']);",'DUO parent-origin allowlist');
-replaceOne('games/spark-palace.html',
- 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io","https://stelioswinters.github.io"]);',
- 'const trusted = new Set(["https://stelioswinters.github.io"]);','Spark Palace parent-origin allowlist');
+normalizeParentOriginAllowlist('apps/duo/index.html','DUO parent-origin allowlist');
+normalizeParentOriginAllowlist('games/spark-palace.html','Spark Palace parent-origin allowlist');
 
 const healthPath=path.join(dist,'runtime/diagnostics/health-check.js');
 const panelPath=path.join(dist,'site-control-panel.js');
