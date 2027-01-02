@@ -6,8 +6,10 @@ if (!['https:', 'http:'].includes(base.protocol)) throw new Error('Invalid live 
 if (!base.pathname.endsWith('/')) base.pathname += '/';
 
 let sharedEdgeUnavailable = null;
+let sharedOriginRateLimit = null;
 async function fetchChecked(path, label, options = {}) {
   const url = new URL(path.replace(/^\/+/, ''), base);
+  if (sharedOriginRateLimit) throw new Error(label + ' skipped after shared production HTTP 429: ' + JSON.stringify(sharedOriginRateLimit));
   if (sharedEdgeUnavailable) throw new Error(label + ' skipped after shared CURIOID edge failure: ' + sharedEdgeUnavailable);
   let lastError;
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -18,6 +20,19 @@ async function fetchChecked(path, label, options = {}) {
         signal: AbortSignal.timeout(20000),
         ...options,
       });
+      if (response.status === 429) {
+        sharedOriginRateLimit = {
+          status: 429, url: url.href,
+          retryAfter: response.headers.get('retry-after'),
+          cfRay: response.headers.get('cf-ray'),
+          server: response.headers.get('server'),
+          cfCacheStatus: response.headers.get('cf-cache-status'),
+        };
+        const blocked = new Error('Production verification stopped on HTTP 429; no further requests will be issued. ' +
+          JSON.stringify(sharedOriginRateLimit));
+        blocked.code = 'CURIOID_AUDIT_RATE_LIMITED';
+        throw blocked;
+      }
       if (response.ok) return response;
       if (response.status === 503 && (
         response.headers.get('x-curioid-edge-policy') === 'unavailable' ||
@@ -30,6 +45,7 @@ async function fetchChecked(path, label, options = {}) {
       lastError = new Error(label + ' returned HTTP ' + response.status + ' at ' + url.href);
       if (response.status < 500 && response.status !== 429) break;
     } catch (error) {
+      if (error?.code === 'CURIOID_AUDIT_RATE_LIMITED') throw error;
       lastError = error;
     }
     if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 750 * (attempt + 1)));
@@ -105,7 +121,7 @@ async function verifyEntry(item) {
 
 let cursor = 0;
 const workers = Array.from({ length: 3 }, async () => {
-  while (cursor < manifest.length) {
+  while (cursor < manifest.length && !sharedOriginRateLimit) {
     const index = cursor++;
     await verifyEntry(manifest[index]);
   }

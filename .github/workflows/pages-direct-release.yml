@@ -241,30 +241,88 @@ jobs:
           node --input-type=module <<'NODE'
           const expected = process.env.EXPECTED_COMMIT;
           const origin = 'https://curioid.pages.dev/';
-          const paths = ['curioid-release.json', '.well-known/curioid-release.json'];
-          let last = [];
-          for (let attempt = 0; attempt < 420; attempt += 1) {
-            last = await Promise.all(paths.map(async path => {
+          const paths = ['.well-known/curioid-release.json', 'curioid-release.json'];
+          const started = Date.now();
+          const budgetMs = 20 * 60 * 1000;
+          let delayMs = 5000;
+          let last = null;
+          let verified = [];
+          
+          while (Date.now() - started < budgetMs) {
+            verified = [];
+            let retry = false;
+            for (const path of paths) {
+              let response;
               try {
-                const url = new URL(path + '?release=' + encodeURIComponent(expected), origin);
-                const response = await fetch(url, {
-                  cache: 'no-store',
-                  headers: { 'cache-control': 'no-cache' },
+                response = await fetch(new URL(path, origin), {
+                  headers: { accept: 'application/json' },
                   signal: AbortSignal.timeout(12000),
                 });
-                const record = response.ok ? await response.json() : null;
-                return { path, status: response.status, commit: record?.commit || null };
               } catch (error) {
-                return { path, error: String(error) };
+                last = { path, error: String(error).slice(0, 400) };
+                retry = true;
+                break;
               }
-            }));
-            if (last.every(item => item.status === 200 && item.commit === expected)) {
+          
+              const headers = response.headers;
+              const evidence = {
+                path,
+                status: response.status,
+                retryAfter: headers.get('retry-after'),
+                cfRay: headers.get('cf-ray'),
+                server: headers.get('server'),
+                cfCacheStatus: headers.get('cf-cache-status'),
+              };
+              if (response.status === 429) {
+                throw new Error('Production release gate stopped on HTTP 429; no retry or further origin request was made. ' +
+                  JSON.stringify(evidence));
+              }
+              if (response.status === 404 && path === paths[0]) {
+                last = evidence;
+                continue;
+              }
+              if (!response.ok) {
+                last = evidence;
+                if (response.status >= 500) {
+                  retry = true;
+                  break;
+                }
+                throw new Error('Production release marker returned an unexpected response: ' + JSON.stringify(evidence));
+              }
+          
+              let record;
+              try {
+                record = await response.json();
+              } catch (error) {
+                throw new Error('Production release marker is not valid JSON: ' + JSON.stringify({
+                  ...evidence, parseError: String(error).slice(0, 300),
+                }));
+              }
+              evidence.commit = record.commit || null;
+              evidence.branch = record.branch || null;
+              evidence.environment = record.environment || null;
+              last = evidence;
+              if (record.commit !== expected || record.branch !== 'main' || record.environment !== 'production') {
+                retry = true;
+                break;
+              }
+              verified.push(path);
+            }
+          
+            if (verified.length === paths.length) {
               console.log('Both production release markers now serve exact commit ' + expected + '.');
               process.exit(0);
             }
-            await new Promise(resolve => setTimeout(resolve, 2000));
+            if (!retry && verified.length !== paths.length) retry = true;
+            const remaining = budgetMs - (Date.now() - started);
+            if (remaining <= 0) break;
+            const wait = Math.round(Math.min(delayMs, remaining) * (0.8 + Math.random() * 0.4));
+            console.log('Waiting ' + wait + 'ms for the exact Pages release marker. Last response: ' + JSON.stringify(last));
+            await new Promise(resolve => setTimeout(resolve, wait));
+            delayMs = Math.min(60000, delayMs * 2);
           }
-          throw new Error('Cloudflare Pages did not publish the exact commit ' + expected + ' within the verification window: ' + JSON.stringify(last));
+          throw new Error('Cloudflare Pages did not publish the exact commit ' + expected +
+            ' within the verification window. Last response: ' + JSON.stringify(last));
           NODE
 
       - name: Verify live response headers and all app routes
