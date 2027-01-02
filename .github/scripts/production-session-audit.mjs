@@ -17,6 +17,7 @@ const reportDir = path.resolve(process.env.CURIOID_REPORT_DIR || 'production-ses
 const waitBudgetMs = Number(process.env.CURIOID_RELEASE_WAIT_MS || 1200000);
 const startedAt = new Date().toISOString();
 let productionHttpRateLimit = null;
+let productionAuditUserAgent = null;
 let browser;
 let probeContext;
 const browserPagesByOrigin = new Map();
@@ -52,6 +53,9 @@ async function pageForOrigin(origin) {
         retryAfter: headers['retry-after'] || null, cfRay: headers['cf-ray'] || null,
         server: headers.server || null, cfCacheStatus: headers['cf-cache-status'] || null,
         cfMitigated: headers['cf-mitigated'] || null,
+        cfErrorType: headers['cf-error-type'] || null,
+        cfErrorOrigin: headers['cf-error-origin'] || null,
+        userAgent: productionAuditUserAgent,
       };
     }
     const contentType = String(headers['content-type'] || '').toLowerCase();
@@ -77,6 +81,9 @@ async function pageForOrigin(origin) {
       retryAfter: headers['retry-after'] || null, cfRay: headers['cf-ray'] || null,
       server: headers.server || null, cfCacheStatus: headers['cf-cache-status'] || null,
       cfMitigated: headers['cf-mitigated'] || null,
+      cfErrorType: headers['cf-error-type'] || null,
+      cfErrorOrigin: headers['cf-error-origin'] || null,
+      userAgent: productionAuditUserAgent,
       bodyPreview: cleanError(landingBody),
     }, 'Real-browser production homepage probe');
   }
@@ -591,7 +598,17 @@ async function waitForExpectedRelease() {
 let release;
 try {
   browser = await chromium.launch({ headless: true, args: ['--disable-dev-shm-usage'] });
-  probeContext = await browser.newContext({ serviceWorkers: 'block' });
+  // Cloudflare Pages applies Browser Integrity Check to *.pages.dev hosts.
+  // Include a stable CURIOID application identity while retaining the real
+  // Chromium version and browser capabilities; never disable or bypass BIC.
+  const chromiumVersion = browser.version();
+  productionAuditUserAgent = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 ' +
+    '(KHTML, like Gecko) Chrome/' + chromiumVersion + ' Safari/537.36 ' +
+    'CURIOID-Production-Audit/1.2 (+https://curioid.pages.dev/)';
+  probeContext = await browser.newContext({
+    serviceWorkers: 'block',
+    userAgent: productionAuditUserAgent,
+  });
   release = await waitForExpectedRelease();
 } catch (error) {
   const details = {
