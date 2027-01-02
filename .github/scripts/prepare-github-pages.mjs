@@ -19,7 +19,7 @@ for(const file of files){
   .replace(/https?:\/\/curioid\.pages\.dev/gi,origin)
   .replace(/swinters\.pages\.dev/gi,'stelioswinters.github.io')
   .replace(/curioid\.pages\.dev/gi,'stelioswinters.github.io')
-  .replace(/https?:\/\/static\.cloudflareinsights\.com/gi,''))
+  .replace(/https?:\/\/static\.cloudflareinsights\.com/gi,'')
   .replace(/Cloudflare Pages/gi,'GitHub Pages')
   .replace(/Cloudflare edge-injected/gi,'hosting-platform injected')
   .replace(/Cloudflare telemetry/gi,'external telemetry')
