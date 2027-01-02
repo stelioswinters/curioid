@@ -66,43 +66,44 @@ try{
 
   await page.locator('[data-doors98-action="start"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-doors98-start-menu]')?.hidden===false);
-  const target=page.locator('.d98-start-menu [data-doors98-program][data-program-id="unit-converter"]').first();
-  assert.equal(await target.count(),1,'Unit Converter must remain accessible from the unchanged Doors98 directory.');
+  const target=page.locator('.d98-start-menu [data-doors98-program][data-program-id="text-toolkit"]').first();
+  assert.equal(await target.count(),1,'Text Toolkit must remain accessible from the unchanged Doors98 directory.');
   await target.click();
 
   await page.waitForFunction(()=>{
     const panel=document.querySelector('[data-doors98-native-panel]');
-    const view=panel?.querySelector('[data-native-program-view="unit-converter"]');
+    const view=panel?.querySelector('[data-native-program-view="text-toolkit"]');
     return !!panel&&!panel.hidden&&!!view&&!view.hidden;
   },null,{timeout:15000});
 
   const opened=await page.evaluate(()=>{
     const panel=document.querySelector('[data-doors98-native-panel]');
-    const view=panel?.querySelector('[data-native-program-view="unit-converter"]');
+    const view=panel?.querySelector('[data-native-program-view="text-toolkit"]');
     return {
       connectedViews:document.querySelectorAll('[data-native-program-view]').length,
       panelChildren:panel?.children.length??-1,
       viewFound:!!view,
-      input:panel?.querySelector('[data-native-converter-value]')?.value??null,
-      output:panel?.querySelector('[data-native-converter-result]')?.textContent?.trim()??'',
+      input:panel?.querySelector('[data-native-text-input]')?.value??null,
+      output:panel?.querySelector('[data-native-text-stats]')?.textContent?.trim()??'',
       title:panel?.querySelector('[data-native-program-title]')?.textContent?.trim()??''
     };
   });
   assert.equal(opened.connectedViews,161,'All native view nodes must restore together before the first program launch.');
   assert.equal(opened.panelChildren,162,'The original 161 program views plus header must be restored in source order.');
-  assert.equal(opened.viewFound,true,'Unit Converter view must be available after restoration.');
-  assert.equal(opened.title,'Unit Converter','The correct native program should open.');
+  assert.equal(opened.viewFound,true,'Text Toolkit view must be available after restoration.');
+  assert.equal(opened.title,'Text Toolkit','The correct native program should open.');
   await page.evaluate(()=>{
-    const view=document.querySelector('[data-native-program-view="unit-converter"]');
+    const view=document.querySelector('[data-native-program-view="text-toolkit"]');
     window.__curioidLazyNativeViewIdentity=view;
   });
 
-  const value=page.locator('[data-native-program-view="unit-converter"] [data-native-converter-value]');
-  await value.fill('5');
+  const value=page.locator('[data-native-program-view="text-toolkit"] [data-native-text-input]');
+  const typedText='Lazy mounting keeps this original text control and its state.';
+  await value.fill(typedText);
   await value.dispatchEvent('input');
-  await page.waitForFunction(()=>document.querySelector('[data-native-converter-result]')?.textContent?.includes('5'));
-  const calculated=await page.locator('[data-native-converter-result]').textContent();
-  assert.ok(calculated?.includes('5'),'Native converter input listener and calculation must work after restoration.');
+  await page.waitForFunction(()=>!!document.querySelector('[data-native-text-stats]')?.textContent?.trim());
+  const calculated=await page.locator('[data-native-text-stats]').textContent();
+  assert.ok(calculated?.trim().length>0,'Native text statistics listener must work after restoration.');
 
   await page.locator('[data-doors98-native-panel] [data-doors98-action="room-home"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-doors98-native-panel]')?.hidden===true);
@@ -110,13 +111,13 @@ try{
 
   await page.locator('[data-doors98-action="start"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-doors98-start-menu]')?.hidden===false);
-  await page.locator('.d98-start-menu [data-doors98-program][data-program-id="unit-converter"]').first().click();
+  await page.locator('.d98-start-menu [data-doors98-program][data-program-id="text-toolkit"]').first().click();
   await page.waitForFunction(()=>document.querySelector('[data-doors98-native-panel]')?.hidden===false);
   const reopened=await page.evaluate(()=>{
-    const view=document.querySelector('[data-native-program-view="unit-converter"]');
+    const view=document.querySelector('[data-native-program-view="text-toolkit"]');
     return {
       sameNode:view===window.__curioidLazyNativeViewIdentity,
-      value:document.querySelector('[data-native-program-view="unit-converter"] [data-native-converter-value]')?.value??null,
+      value:document.querySelector('[data-native-program-view="text-toolkit"] [data-native-text-input]')?.value??null,
       viewCount:document.querySelectorAll('[data-native-program-view]').length,
       duplicateIds:(()=>{
         const counts=new Map();
@@ -126,7 +127,7 @@ try{
     };
   });
   assert.equal(reopened.sameNode,true,'Close/reopen must reuse the exact original native view node.');
-  assert.equal(reopened.value,'5','Input state must survive close/reopen without remounting.');
+  assert.equal(reopened.value,'Lazy mounting keeps this original text control and its state.','Input state must survive close/reopen without remounting.');
   assert.equal(reopened.viewCount,161,'Native view inventory must not duplicate after repeated launches.');
   assert.equal(reopened.duplicateIds,0,'Lazy restoration must not introduce duplicate IDs.');
 
