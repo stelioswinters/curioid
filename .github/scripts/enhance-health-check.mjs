@@ -1094,18 +1094,18 @@ function applyDiagnosticWarningPrecisionPatch() {
   replaceNamedRunCheck('Cross-origin script policy', 'Security', [
     "      await run('Cross-origin script policy', () => {",
     "        const origins = new Set([...document.scripts].filter(item => item.src).map(item => { try { const url = new URL(item.src); return /^https?:$/.test(url.protocol) ? url.origin : null; } catch { return null; } }).filter(origin => origin && origin !== location.origin));",
-    "        const approvedInfrastructure = new Set(['https://static.cloudflareinsights.com']);",
+    "        const approvedInfrastructure = new Set(['https://cdn.jsdelivr.net','https://unpkg.com']);",
     "        const approved = [...origins].filter(origin => approvedInfrastructure.has(origin));",
     "        const unapproved = [...origins].filter(origin => !approvedInfrastructure.has(origin));",
     "        const activePolicies = [headerValue('content-security-policy') || '', ...[...document.querySelectorAll('meta[http-equiv]')].filter(meta => (meta.httpEquiv || '').toLowerCase() === 'content-security-policy').map(meta => meta.content)].filter(Boolean);",
     "        const policySources = (policy, order) => { const directives = new Map(policy.split(';').map(part => part.trim()).filter(Boolean).map(part => { const tokens = part.split(/\\s+/); return [tokens.shift().toLowerCase(), tokens]; })); for (const name of order) if (directives.has(name)) return directives.get(name); return []; };",
-    "        const policyAllowsCloudflare = activePolicies.length > 0 && activePolicies.every(policy => policySources(policy, ['script-src-elem','script-src','default-src']).includes('https://static.cloudflareinsights.com'));",
-    "        const policyMismatch = approved.length > 0 && !policyAllowsCloudflare;",
+    "        const policyAllowsExternal = approved.length === 0 || (activePolicies.length > 0 && approved.every(origin => activePolicies.every(policy => policySources(policy, ['script-src-elem','script-src','default-src']).some(source => source === origin || source.startsWith(origin + '/')))));",
+    "        const policyMismatch = approved.length > 0 && !policyAllowsExternal;",
     "        const ok = unapproved.length === 0 && !policyMismatch;",
-    "        const detail = origins.size + ' third-party script origin(s) observed; ' + approved.length + ' approved Cloudflare telemetry origin(s) authorised by CSP; ' + unapproved.length + ' unapproved origin(s).' + (policyMismatch ? ' Cloudflare telemetry is not listed in the active CSP.' : '') + (unapproved.length ? ' Unapproved: ' + unapproved.join(', ') + '.' : '');",
+    "        const detail = origins.size + ' third-party script origin(s) observed; ' + approved.length + ' approved external dependency origin(s) authorised by CSP; ' + unapproved.length + ' unapproved origin(s).' + (policyMismatch ? ' An approved external dependency is not listed in the active CSP.' : '') + (unapproved.length ? ' Unapproved: ' + unapproved.join(', ') + '.' : '');",
     "        return { ok, warning: !ok, detail };",
     "      }, 'Security');",
-  ], 'classify approved Cloudflare telemetry and flag only unapproved script origins');
+  ], 'classify approved external dependencies and flag only unapproved script origins');
 
   replaceNamedRunCheck('WebGPU adapter discovery', 'Graphics', [
     "      await run('WebGPU adapter discovery', async () => {",
