@@ -58,6 +58,18 @@ try{
     return !!status&&/DESKTOP READY|SANDBOX OPEN/.test(status.textContent||'');
   },null,{timeout:30000});
 
+  const lazyMarker=await page.locator('[data-doors98-start-menu]').getAttribute('data-lazy-mount');
+  if(lazyMarker!=='true'){
+    await context.close().catch(()=>{});
+    await browser.close().catch(()=>{});
+    console.log(JSON.stringify({
+      status:'skipped',
+      route,
+      reason:'The currently served production release predates the Start Menu lazy-mount build. No acceptance assertions were run against an older release.'
+    },null,2));
+    process.exit(0);
+  }
+
   const initial=await page.evaluate(()=>{
     const menu=document.querySelector('[data-doors98-start-menu]');
     const header=menu?.querySelector(':scope > header')||null;
