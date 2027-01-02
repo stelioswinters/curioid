@@ -3,6 +3,7 @@ import path from 'node:path';
 import { mkdir, writeFile, appendFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import { createCurioidAuditUserAgent } from './curioid-audit-user-agent.mjs';
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 const baseUrl = (process.argv[2] || 'https://curioid.pages.dev/').replace(/\/?$/, '/');
@@ -618,12 +619,11 @@ try {
     thumbnailDelivery.expected + ' verified; ' + thumbnailDelivery.failed + ' failed; ' +
     thumbnailDelivery.inconclusive + ' inconclusive. Browser service workers are not involved.');
   browser = await chromium.launch({ headless: true });
-  const chromiumVersion = String(browser.version() || '131.0.0.0').match(/\\d+(?:\\.\\d+){1,3}/)?.[0] || '131.0.0.0';
   // Use the browser-compatible request profile accepted by the public edge.
   // This is a standards-compliant UA/locale configuration, not a challenge
   // bypass; Cloudflare protections remain enabled and 403s remain test failures.
   const browserRequestProfile = {
-    userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + chromiumVersion + ' Safari/537.36',
+    userAgent: createCurioidAuditUserAgent(browser, 'App-Entry-Audit'),
     locale: 'en-US',
   };
   for (let index = 0; index < routesToTest.length && !rateLimitEvidence; index++) {
