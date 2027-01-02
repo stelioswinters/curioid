@@ -149,13 +149,18 @@ homepageHtml = homepageHtml.replace(personalLinkPattern, anchor => {
   personalLinkCount += 1;
   const opening = anchor.match(/^<a\b[^>]*>/i)?.[0];
   const href = opening?.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
-  if (href !== 'https://swinters.pages.dev/') {
+  const acceptedCreatorDestinations = new Set([
+    'https://swinters.pages.dev/',
+    'https://stelioswinters.github.io/creator/',
+  ]);
+  if (!acceptedCreatorDestinations.has(href)) {
     throw new Error('The original creator destination changed unexpectedly: ' + String(href));
   }
   const closingIndex = anchor.toLowerCase().lastIndexOf('</a>');
   const inner = anchor.slice(opening.length, closingIndex);
   const externalIcon = inner.match(/<span\b(?=[^>]*\baria-hidden=["']true["'])[^>]*>[\s\S]*?<\/span>/i)?.[0] || '';
-  const nextOpening = opening.replace(/\baria-label\s*=\s*(["']).*?\1/i, 'aria-label="Visit the Creator."');
+  let nextOpening = opening.replace(/\bhref\s*=\s*(["']).*?\1/i, 'href="https://stelioswinters.github.io/creator/"');
+  nextOpening = nextOpening.replace(/\baria-label\s*=\s*(["']).*?\1/i, 'aria-label="Visit the Creator."');
   return nextOpening + 'Visit the Creator.' + (externalIcon ? ' ' + externalIcon : '') + '</a>';
 });
 if (personalLinkCount !== 1) throw new Error('Expected exactly one sidebar creator link on the homepage, found ' + personalLinkCount + '.');
