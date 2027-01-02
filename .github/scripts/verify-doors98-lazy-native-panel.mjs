@@ -111,8 +111,12 @@ try{
 
   await page.locator('[data-doors98-action="start"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-doors98-start-menu]')?.hidden===false);
-  await page.locator('.d98-start-menu [data-doors98-program][data-program-id="text-toolkit"]').first().click();
-  await page.waitForFunction(()=>document.querySelector('[data-doors98-native-panel]')?.hidden===false);
+  await page.locator('.d98-start-menu [data-doors98-action="program"][data-program-id="text-toolkit"]').first().click();
+  await page.waitForFunction(()=>{
+    const panel=document.querySelector('[data-doors98-native-panel]');
+    const view=panel?.querySelector('[data-native-program-view="text-toolkit"]');
+    return !!panel&&!panel.hidden&&!!view&&!view.hidden;
+  },null,{timeout:15000});
   const reopened=await page.evaluate(()=>{
     const view=document.querySelector('[data-native-program-view="text-toolkit"]');
     return {
