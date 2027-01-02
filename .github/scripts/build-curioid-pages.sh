@@ -5,6 +5,27 @@ ROOT="$(pwd)"
 SOURCE_ARCHIVE="$ROOT/CURIOID.zip"
 SITE_ROOT="$ROOT/website/v2"
 
+# Pages built-in commit environment values can remain stale across some
+# orchestration paths. The checked-out repository HEAD is the source of truth
+# for this exact build. Pin every downstream release-marker, policy and Worker
+# generator to one immutable commit before any of them run.
+if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  checked_out_commit="$(git -C "$ROOT" rev-parse --verify 'HEAD^{commit}')"
+  if [[ ! "$checked_out_commit" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "The checked-out CURIOID commit SHA is invalid." >&2
+    exit 1
+  fi
+  if [[ -n "${CF_PAGES_COMMIT_SHA:-}" && "$CF_PAGES_COMMIT_SHA" != "$checked_out_commit" ]]; then
+    echo "::warning::CF_PAGES_COMMIT_SHA did not match the checked-out source; using exact Git HEAD for this build."
+  fi
+  export CF_PAGES_COMMIT_SHA="$checked_out_commit"
+  export GITHUB_SHA="$checked_out_commit"
+  echo "CURIOID release identity pinned to checked-out source commit: $checked_out_commit"
+else
+  echo "A Git checkout is required to build a verifiable CURIOID production release." >&2
+  exit 1
+fi
+
 run_logged() {
   local label="$1"
   shift
