@@ -3,7 +3,7 @@ import path from 'node:path';
 import { mkdir, writeFile, appendFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { createCurioidAuditUserAgent } from './curioid-audit-user-agent.mjs';
+import { createCurioidAuditUserAgent, persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 const baseUrl = (process.argv[2] || 'https://curioid.pages.dev/').replace(/\/?$/, '/');
@@ -515,6 +515,7 @@ try {
   };
   if (manifestStatus === 429) {
     rateLimitEvidence = manifestEvidence;
+    persistCurioidOriginRateLimit(manifestEvidence, 'App-entry manifest request');
     throw new Error('CURIOID audit stopped at the app manifest after HTTP 429: ' + JSON.stringify(manifestEvidence));
   }
   if (effectiveUrl.origin !== canonicalBase.origin || effectiveUrl.pathname !== manifestUrl.pathname) {
@@ -587,6 +588,7 @@ try {
       const server = metadata[6] || null, cfCacheStatus = metadata[7] || null;
       if (status === 429) {
         rateLimitEvidence = { status: 429, url: finalUrl.href, retryAfter, cfRay, server, cfCacheStatus };
+        persistCurioidOriginRateLimit(rateLimitEvidence, 'App-entry thumbnail request');
         const blocked = new Error('Direct thumbnail pass stopped on HTTP 429: ' + JSON.stringify(rateLimitEvidence));
         blocked.code = 'CURIOID_AUDIT_RATE_LIMITED';
         throw blocked;
@@ -779,6 +781,7 @@ try {
             cfRay: h['cf-ray'] || null, server: h.server || null,
             cfCacheStatus: h['cf-cache-status'] || null,
           };
+          persistCurioidOriginRateLimit(rateLimitEvidence, 'App-entry route response');
         }
         if (r.status() >= 400) {
           const responseHeaders = r.headers();
@@ -1246,6 +1249,7 @@ try {
               const h=response.headers();
               rateLimitEvidence={status:429,url:response.url(),retryAfter:h['retry-after']||null,
                 cfRay:h['cf-ray']||null,server:h.server||null,cfCacheStatus:h['cf-cache-status']||null};
+              persistCurioidOriginRateLimit(rateLimitEvidence, 'App-entry mobile response');
             }
             if(response.status()>=400&&u.origin===b.origin&&u.pathname.startsWith(b.pathname))
               mobileHttpFailures.push({status:response.status(),url:response.url(),type:response.request().resourceType()});
