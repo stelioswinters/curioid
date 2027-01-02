@@ -17,6 +17,8 @@ on:
       - '.github/scripts/verify-pages-only-origin.mjs'
       - '.github/scripts/patch-spark-palace-pages-origin.mjs'
       - '.github/scripts/verify-spark-palace-pages-origin.mjs'
+      - '.github/scripts/patch-doors98-lazy-paint-canvas.mjs'
+      - '.github/scripts/verify-doors98-paint-lifecycle.mjs'
       - '.github/scripts/patch-sidebar-intent-navigation.mjs'
       - '.github/scripts/patch-service-worker-cache.mjs'
       - '.github/scripts/homepage-assets/homepage-refinement.css'
@@ -242,6 +244,16 @@ jobs:
           set -Eeuo pipefail
           node --check .github/scripts/live-app-entry-audit.mjs
           node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/
+
+      - name: Verify Doors98 Paint lazy allocation and full lifecycle on live production
+        if: always() && !cancelled()
+        shell: bash
+        env:
+          PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json
+        run: |
+          set -Eeuo pipefail
+          node --check .github/scripts/verify-doors98-paint-lifecycle.mjs
+          node .github/scripts/verify-doors98-paint-lifecycle.mjs https://curioid.pages.dev/
 
       - name: Bounded multi-round read-only production route stress probe
         if: always()
