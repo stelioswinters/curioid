@@ -196,7 +196,7 @@ function runNoTelemetryCspSelfTest() {
     const connectResult = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, 'same-origin connect self-test');
     for (const forbidden of ['https://static.' + ['cloud','flare'].join('') + 'insights.com', 'https://' + ['cloud','flare'].join('') + 'insights.com']) {
       if (scriptResult.includes(forbidden) || connectResult.includes(forbidden)) {
-        throw new Error('Retired retired external telemetry origin re-entered a CSP self-test policy: ' + forbidden);
+        throw new Error('Retired external telemetry origin re-entered a CSP self-test policy: ' + forbidden);
       }
     }
     if (!connectResult.split(';').map(value => value.trim()).some(value =>
@@ -718,14 +718,14 @@ const retiredTelemetryOrigins = [
 const finalHeadersText = headerLines.join('\n');
 for (const source of [...retiredTelemetryOrigins]) {
   if (finalHeadersText.includes(source)) {
-    throw new Error('Retired retired external telemetry source remains in final _headers CSP: ' + source);
+    throw new Error('Retired external telemetry source remains in final _headers CSP: ' + source);
   }
 }
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
   for (const source of retiredTelemetryOrigins) {
     if (html.includes(source)) {
-      throw new Error(path.relative(dist, file) + ' retains retired retired external telemetry CSP source: ' + source);
+      throw new Error(path.relative(dist, file) + ' retains retired external telemetry CSP source: ' + source);
     }
   }
 }
@@ -797,4 +797,4 @@ console.log('Exact inline-script CSP repaired: ' + tokens.length + ' shared hash
 console.log('Applied browser-observed app style allowlist to route-scoped response CSP: ' +
   allowlistedStyleElementHashes + ' exact style-element hashes and ' +
   allowlistedStyleAttributeHashes + ' exact style-attribute hashes (including clean *.html aliases).');
-console.log('retired external telemetry and the same-origin telemetry endpoint are authorized explicitly; no unsafe-inline or unsafe-eval was added.');
+console.log('Only same-origin connections are permitted; no unsafe-inline or unsafe-eval was added.');
