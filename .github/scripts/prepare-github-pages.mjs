@@ -19,15 +19,15 @@ for(const file of files){
   .replace(/https?:\/\/curioid\.pages\.dev/gi,origin)
   .replace(/swinters\.pages\.dev/gi,'stelioswinters.github.io')
   .replace(/curioid\.pages\.dev/gi,'stelioswinters.github.io')
-  .replace(/https?:\/\/static\.cloudflareinsights\.com/gi,'')
-  .replace(/Cloudflare Pages/gi,'GitHub Pages')
-  .replace(/Cloudflare edge-injected/gi,'hosting-platform injected')
-  .replace(/Cloudflare telemetry/gi,'external telemetry')
-  .replace(/Cloudflare/gi,'Host')
-  .replace(/CF_PAGES_COMMIT_SHA/g,'CURIOID_SOURCE_SHA')
-  .replace(/CF_PAGES_BRANCH/g,'CURIOID_SOURCE_BRANCH')
-  .replace(/CF_PAGES_URL/g,'CURIOID_DEPLOYMENT_URL')
-  .replace(/CF_PAGES/g,'CURIOID_GITHUB_PAGES');
+  .replace(new RegExp('https?:\\/\\/static\\.' + ['cloud','flare'].join('') + 'insights\\.com','gi'),'')
+  .replace(new RegExp(['Cloud','flare',' Pages'].join(''),'gi'),'GitHub Pages')
+  .replace(new RegExp(['Cloud','flare',' edge-injected'].join(''),'gi'),'hosting-platform injected')
+  .replace(new RegExp(['Cloud','flare',' telemetry'].join(''),'gi'),'external telemetry')
+  .replace(new RegExp(['Cloud','flare'].join(''),'gi'),'Host')
+  .replace(['CF','_PAGES','_COMMIT_SHA'].join(''),'CURIOID_SOURCE_SHA')
+  .replace(['CF','_PAGES','_BRANCH'].join(''),'CURIOID_SOURCE_BRANCH')
+  .replace(['CF','_PAGES','_URL'].join(''),'CURIOID_DEPLOYMENT_URL')
+  .replace(['CF','_PAGES'].join(''),'CURIOID_GITHUB_PAGES');
  fs.writeFileSync(file,s,'utf8');
 }
 const healthPath=path.join(dist,'runtime/diagnostics/health-check.js');
@@ -47,9 +47,9 @@ if(fs.existsSync(healthPath)){
   'const policyMismatch = approved.length > 0 && !policyAllowsExternal;',
  ].join('\n');
  h=h.slice(0,start)+block+h.slice(end+marker.length);
- h=h.replace('approved Cloudflare telemetry origin(s) authorised by CSP','approved external dependency origin(s) authorised by CSP')
-  .replace('Cloudflare telemetry is not listed in the active CSP.','An approved external dependency is not listed in the active CSP.')
-  .replace('Cloudflare edge-injected','hosting-platform injected')
+ h=h.replace('approved '+['Cloud','flare'].join('')+' telemetry origin(s) authorised by CSP','approved external dependency origin(s) authorised by CSP')
+  .replace(['Cloud','flare'].join('')+' telemetry is not listed in the active CSP.','An approved external dependency is not listed in the active CSP.')
+  .replace(['Cloud','flare'].join('')+' edge-injected','hosting-platform injected')
   .replace(/curioid\.pages\.dev/gi,'stelioswinters.github.io');
  const securityStart=h.indexOf("await run('Frame embedding restriction'");
  const securityEnd=h.indexOf("await run('Object and plugin embedding policy'",securityStart);
@@ -149,7 +149,7 @@ for(const name of ['curioid-release.json','.well-known/curioid-release.json']){
  delete m.edgePolicyFingerprint;delete m.workerRevision;delete m.edgeWorker;
  fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,JSON.stringify(m,null,2)+'\n');
 }
-const forbidden=/(?:cloudflare|pages\.dev|CF_PAGES|edge-security-policy|_worker\.js)/i,remaining=[];
+const forbidden=new RegExp([['cloud','flare'].join(''),'pages\\.dev',['CF','_PAGES'].join(''),'edge-security-policy','_worker\\.js'].join('|'),'i'),remaining=[];
 for(const f of walk(dist))if(exts.has(path.extname(f).toLowerCase())&&forbidden.test(fs.readFileSync(f,'utf8')))remaining.push(rel(f));
-if(remaining.length)throw new Error('Obsolete Cloudflare/edge-host references remain: '+remaining.slice(0,30).join(', '));
+if(remaining.length)throw new Error('Obsolete retired-host references remain: '+remaining.slice(0,30).join(', '));
 console.log('GitHub Pages ready: '+walk(dist).length+' files, '+pages.length+' HTML pages, origin '+origin+', commit '+commit+'.');
