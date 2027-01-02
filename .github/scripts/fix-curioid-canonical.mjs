@@ -8,7 +8,12 @@ const retiredProjectHost = ['curioid', '.pages', '.dev'].join('');
 const retiredCreatorHost = ['swinters', '.pages', '.dev'].join('');
 const retiredProjectPattern = new RegExp('https?:\\/\\/' + retiredProjectHost.replaceAll('.', '\\.') + '(?=\\/|\\b)', 'gi');
 const retiredCreatorPattern = new RegExp('https?:\\/\\/' + retiredCreatorHost.replaceAll('.', '\\.') + '(?=\\/|\\b)', 'gi');
+const retiredProjectOrigin = 'https://' + retiredProjectHost;
+const retiredCreatorOrigin = 'https://' + retiredCreatorHost;
 const originMappings = [
+  [retiredProjectOrigin + '/curioid', origin],
+  [retiredProjectOrigin, origin],
+  [retiredCreatorOrigin, origin + '/creator'],
   ['https://www.stelioswinters.com/curioid', origin],
   ['https://stelioswinters.com/curioid', origin],
   ['http://www.stelioswinters.com/curioid', origin],
