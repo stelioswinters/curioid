@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
+import { createCurioidAuditUserAgent } from '../scripts/curioid-audit-user-agent.mjs';
 
 const require=createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON||process.cwd()+'/package.json');
 const {chromium}=require('playwright');
 const origin=new URL((process.argv[2]||'https://curioid.pages.dev/').replace(/\/?$/,'/'));
 if(origin.origin!=='https://curioid.pages.dev'||origin.pathname!=='/')throw new Error('Inspector is restricted to the canonical production origin.');
 const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
-const context=await browser.newContext({viewport:{width:1365,height:960},serviceWorkers:'block'});
+const context=await browser.newContext({userAgent:createCurioidAuditUserAgent(browser,'Sandbox-Preview-Inspector'),viewport:{width:1365,height:960},serviceWorkers:'block'});
 const page=await context.newPage();
 page.setDefaultTimeout(12000);
 const consoleErrors=[];
