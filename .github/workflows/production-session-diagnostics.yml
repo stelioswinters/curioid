@@ -10,7 +10,8 @@ on:
       - 'CURIOID.zip'
       - '.github/release-version.txt'
       - '.github/scripts/build-curioid-pages.sh'
-      - '.github/scripts/production-session-audit.mjs'
+      # Audit-script edits are syntax-tested by workflow-lint; they must not
+      # automatically re-probe Pages and create a feedback loop during 429 recovery.
       - '.github/scripts/export-edge-security-policy.mjs'
       - '.github/scripts/finalize-edge-security-release.mjs'
       - '.github/scripts/write-production-release-marker.mjs'
@@ -339,7 +340,7 @@ jobs:
             testedAt: new Date().toISOString(),
             method: 'GET only; no writes, no cache-busting query strings, no destructive payloads',
             rounds: 3,
-            maxConcurrency: 6,
+            maxConcurrency: 3,
             expectedRoutes: 59,
             routes: [],
             counts: { requested: 0, passed: 0, failed: 0 },
@@ -348,6 +349,8 @@ jobs:
             errors: []
           };
 
+          let sharedOriginRateLimit = null;
+
           const timedFetch = async (url) => {
             const started = performance.now();
             const response = await fetch(url, {
@@ -355,11 +358,30 @@ jobs:
               redirect: 'follow',
               headers: {
                 'Accept': 'text/html,application/xhtml+xml',
-                'User-Agent': 'CURIOID-Production-ReadOnly-Stress/1.0'
+                'User-Agent': 'CURIOID-Production-Route-Stress/1.1 (+https://curioid.pages.dev/)'
               },
               signal: AbortSignal.timeout(15000)
             });
             const headersAt = performance.now();
+            if (response.status === 429) {
+              sharedOriginRateLimit = {
+                status: 429,
+                url,
+                retryAfter: response.headers.get('retry-after'),
+                cfRay: response.headers.get('cf-ray'),
+                cfErrorType: response.headers.get('cf-error-type'),
+                cfErrorOrigin: response.headers.get('cf-error-origin'),
+              };
+              return {
+                status: response.status,
+                ttfbMs: Number((headersAt - started).toFixed(1)),
+                totalMs: Number((headersAt - started).toFixed(1)),
+                bytes: 0,
+                contentType: response.headers.get('content-type') || '',
+                finalUrl: response.url,
+                sameOrigin: new URL(response.url).origin === origin.origin,
+              };
+            }
             const bytes = await response.arrayBuffer();
             const finished = performance.now();
             const finalUrl = new URL(response.url);
@@ -410,7 +432,7 @@ jobs:
           for (let round = 1; round <= report.rounds; round += 1) {
             let cursor = 0;
             const workers = Array.from({ length: report.maxConcurrency }, async () => {
-              while (cursor < routes.length) {
+              while (cursor < routes.length && !sharedOriginRateLimit) {
                 const index = cursor++;
                 const route = routes[index];
                 report.counts.requested += 1;
@@ -437,7 +459,8 @@ jobs:
               }
             });
             await Promise.all(workers);
-            if (round < report.rounds) await new Promise(resolve => setTimeout(resolve, 500));
+            if (sharedOriginRateLimit) break;
+            if (round < report.rounds) await new Promise(resolve => setTimeout(resolve, 1000));
           }
 
           const percentile = (values, p) => {
@@ -455,6 +478,7 @@ jobs:
           };
           report.maxBodyBytes = valid.length ? Math.max(...valid.map(sample => sample.bytes)) : null;
           report.routeCount = routes.length;
+          report.sharedOriginRateLimit = sharedOriginRateLimit;
           report.samples = samples;
 
           const summary = [
@@ -464,6 +488,7 @@ jobs:
             '- Requests: **' + report.counts.requested + ' GETs** across **' + report.rounds +
               ' rounds** of all **' + routes.length + ' apps**',
             '- Maximum concurrency: **' + report.maxConcurrency + '**',
+            '- Shared rate-limit breaker: **' + (sharedOriginRateLimit ? 'TRIPPED; stopped remaining requests' : 'not tripped') + '**',
             '- Passed: **' + report.counts.passed + '**; failed: **' + report.counts.failed + '**',
             '- HTTP status counts: **' + JSON.stringify(report.statusCounts) + '**',
             '- TTFB: **p50 ' + report.percentilesMs.ttfbP50 + ' ms / p95 ' + report.percentilesMs.ttfbP95 + ' ms**',
