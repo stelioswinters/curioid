@@ -6,13 +6,35 @@ on:
     paths:
       - 'CURIOID.zip'
       - '.github/release-version.txt'
-      - '.github/scripts/**'
+      - '.github/scripts/build-curioid-pages.sh'
+      - '.github/scripts/patch-*'
+      - '.github/scripts/fix-*.mjs'
+      - '.github/scripts/finalize-*.mjs'
+      - '.github/scripts/write-*.mjs'
+      - '.github/scripts/integrate-mirrormind.mjs'
+      - '.github/scripts/enhance-health-check.mjs'
+      - '.github/scripts/export-edge-security-policy.mjs'
+      - '.github/scripts/remove-retired-origin-access.mjs'
+      - '.github/scripts/rewrite-curioid-pages-root.mjs'
+      - '.github/fast-patch/**'
+      - '.github/edge-worker/**'
       - '.github/fast-patch/**'
   pull_request:
     branches: [main]
     paths:
       - 'CURIOID.zip'
-      - '.github/scripts/**'
+      - '.github/scripts/build-curioid-pages.sh'
+      - '.github/scripts/patch-*'
+      - '.github/scripts/fix-*.mjs'
+      - '.github/scripts/finalize-*.mjs'
+      - '.github/scripts/write-*.mjs'
+      - '.github/scripts/integrate-mirrormind.mjs'
+      - '.github/scripts/enhance-health-check.mjs'
+      - '.github/scripts/export-edge-security-policy.mjs'
+      - '.github/scripts/remove-retired-origin-access.mjs'
+      - '.github/scripts/rewrite-curioid-pages-root.mjs'
+      - '.github/fast-patch/**'
+      - '.github/edge-worker/**'
       - '.github/fast-patch/**'
   workflow_dispatch:
 
