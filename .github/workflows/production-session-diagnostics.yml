@@ -363,7 +363,10 @@ jobs:
 
           const manifestResponse = await fetch(new URL('/app-thumbnails/manifest.json', origin), {
             method: 'GET',
-            headers: { 'Accept': 'application/json' },
+            headers: {
+              'Accept': 'application/json',
+              'User-Agent': 'CURIOID-Production-Route-Stress/1.1 (+https://curioid.pages.dev/)',
+            },
             signal: AbortSignal.timeout(15000)
           });
           if (!manifestResponse.ok) {
