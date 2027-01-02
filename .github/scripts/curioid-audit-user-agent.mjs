@@ -3,7 +3,7 @@ import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 /**
- * Truthful, stable identity for automated Chromium checks against Cloudflare Pages.
+ * Truthful, stable identity for automated Chromium checks against GitHub Pages.
  * Includes the real Chromium build and a descriptive CURIOID client token.
  * This identifies the test client; it does not skip, weaken, or bypass edge controls.
  * Keep this helper's version parsing covered by test-curioid-audit-user-agent.mjs.
@@ -18,7 +18,7 @@ export function createCurioidAuditUserAgent(browser, purpose = 'Production-Audit
 
   return 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 ' +
     '(KHTML, like Gecko) Chrome/' + version + ' Safari/537.36 ' +
-    'CURIOID-' + label + '/1.0 (+https://curioid.pages.dev/)';
+    'CURIOID-' + label + '/1.0 (+https://stelioswinters.github.io/)';
 }
 
 export function createCurioidAuditRequestHeaders(purpose = 'Production-Audit', accept = '*/*') {
@@ -27,7 +27,7 @@ export function createCurioidAuditRequestHeaders(purpose = 'Production-Audit', a
     .replace(/^-+|-+$/g, '') || 'Production-Audit';
   return {
     Accept: accept,
-    'User-Agent': 'CURIOID-' + label + '/1.0 (+https://curioid.pages.dev/)',
+    'User-Agent': 'CURIOID-' + label + '/1.0 (+https://stelioswinters.github.io/)',
   };
 }
 
@@ -66,7 +66,7 @@ export function persistCurioidOriginRateLimit(evidence, source = 'production aud
  * Attach the persistent rate-limit breaker to any Playwright browser context.
  * It only records same-origin HTTP 429 responses; it never changes the request.
  */
-export function attachCurioidOriginRateLimitBreaker(context, origin = 'https://curioid.pages.dev') {
+export function attachCurioidOriginRateLimitBreaker(context, origin = 'https://stelioswinters.github.io') {
   if (!context || typeof context.on !== 'function') {
     throw new TypeError('A Playwright BrowserContext is required for the CURIOID rate-limit breaker.');
   }
