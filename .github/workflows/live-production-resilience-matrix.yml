@@ -63,6 +63,7 @@ jobs:
           echo "$!" > "$RUNNER_TEMP/curioid-local-preview.pid"
           ready=0
           for attempt in $(seq 1 45); do
+            echo "Checking local preview readiness (${attempt}/45)."
             if curl --fail --silent http://127.0.0.1:4321/ >/dev/null && curl --fail --silent http://127.0.0.1:4321/apps/doors98/ >/dev/null; then
               ready=1
               break
