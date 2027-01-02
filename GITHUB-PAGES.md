@@ -14,6 +14,16 @@
 
 There is one production origin. Internal links, canonical metadata, sitemap, manifest, release markers, offline service worker and production verification use this root.
 
+## One-time GitHub Pages settings
+
+In the publisher repository, open **Settings → Pages** and verify all three settings before the first GitHub Actions deployment:
+
+1. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+2. Under **Custom domain**, remove `stelioswinters.com` and leave the field empty. The repository-level `CNAME` file has already been removed.
+3. Keep **Enforce HTTPS** enabled.
+
+The connected GitHub workflow can build and deploy artifacts, but its `GITHUB_TOKEN` cannot change repository Pages administration settings. The workflow checks the deployment URL and will stop rather than falsely report a successful migration if Pages still uses the old domain or publishing source.
+
 ## Publishing
 
 1. The workflow checks out the public source repository using its SHA-256 Git object format.
