@@ -81,7 +81,7 @@ for(const file of candidates){
    matches.push({line:i+1,text:lines[i].trim().slice(0,360)});
   }
  }
- if(matches.length){
+ if(matches.length && /doors98/i.test(path.relative(siteRoot,file))){
   moduleHits.push({
    file:path.relative(siteRoot,file),
    chars:text.length,
