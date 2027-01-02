@@ -178,7 +178,7 @@ try{
   report.auditStatus='BLOCKED_RATE_LIMITED';
   report.blockedByRateLimit={
    status:429,url:res.url||new URL('/app-thumbnails/manifest.json',origin).href,
-   retryAfter:res.headers.get('retry-after'),cfRay:res.headers.get('cf-ray'),
+   retryAfter:res.headers.get('retry-after'),
    server:res.headers.get('server'),cfCacheStatus:res.headers.get('cf-cache-status')
   };
   throw new Error('Production resilience matrix stopped at the first HTTP 429; no app profiles were started.');
