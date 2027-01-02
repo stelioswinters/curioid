@@ -6,6 +6,7 @@ import os from 'node:os';
 import {
   createCurioidAuditRequestHeaders,
   createCurioidAuditUserAgent,
+  attachCurioidOriginRateLimitBreaker,
   persistCurioidOriginRateLimit,
 } from './curioid-audit-user-agent.mjs';
 
@@ -47,6 +48,27 @@ try {
   if (previousBreakerPath === undefined) delete process.env.CURIOID_RATE_LIMIT_BREAKER_PATH;
   else process.env.CURIOID_RATE_LIMIT_BREAKER_PATH = previousBreakerPath;
   rmSync(tempDir, { recursive: true, force: true });
+}
+
+
+const previousBreakerPathForBrowser = process.env.CURIOID_RATE_LIMIT_BREAKER_PATH;
+try {
+  const browserBreakerPath = path.join(tempDir, 'state', 'browser-blocked.json');
+  process.env.CURIOID_RATE_LIMIT_BREAKER_PATH = browserBreakerPath;
+  let responseListener;
+  const fakeContext = { on: (event, listener) => { assert.equal(event, 'response'); responseListener = listener; } };
+  attachCurioidOriginRateLimitBreaker(fakeContext);
+  responseListener({
+    status: () => 429,
+    url: () => 'https://curioid.pages.dev/apps/example/',
+    headers: () => ({ 'cf-ray': 'browser-ray', server: 'cloudflare' }),
+  });
+  const browserMarker = JSON.parse(readFileSync(browserBreakerPath, 'utf8'));
+  assert.equal(browserMarker.cfRay, 'browser-ray');
+  assert.equal(browserMarker.source, 'Playwright browser context');
+} finally {
+  if (previousBreakerPathForBrowser === undefined) delete process.env.CURIOID_RATE_LIMIT_BREAKER_PATH;
+  else process.env.CURIOID_RATE_LIMIT_BREAKER_PATH = previousBreakerPathForBrowser;
 }
 
 console.log('CURIOID audit client identity and daily breaker unit tests passed.');
