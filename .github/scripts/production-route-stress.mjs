@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 
 const origin = new URL('https://curioid.pages.dev/');
+const reportDir = 'production-route-stress-report';
+await fs.mkdir(reportDir, { recursive: true });
 const report = {
   site: origin.href,
   testedAt: new Date().toISOString(),
@@ -164,8 +166,8 @@ const summary = [
   '- Maximum HTML body: **' + report.maxBodyBytes + ' bytes**',
   '- Scope: **read-only**, canonical-origin only; no form submissions, uploads, state changes or exploit payloads.'
 ];
-await fs.writeFile('production-route-stress-report/report.json', JSON.stringify(report, null, 2));
-await fs.writeFile('production-route-stress-report/summary.md', summary.join('\n') + '\n');
+await fs.writeFile(reportDir + '/report.json', JSON.stringify(report, null, 2));
+await fs.writeFile(reportDir + '/summary.md', summary.join('\n') + '\n');
 if (process.env.GITHUB_STEP_SUMMARY) {
   await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');
 }
