@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root=path.resolve(process.argv[2]||process.cwd());
-const INSPECTOR_SCHEMA_VERSION = 2;
+const INSPECTOR_SCHEMA_VERSION = 3;
 const siteRoot=fs.existsSync(path.join(root,'v2','src'))?path.join(root,'v2'):root;
 const target=path.join(siteRoot,'src','pages','apps','doors98','index.astro');
 if(!fs.existsSync(target))throw new Error('Doors98 index source not found: '+target);
@@ -109,6 +109,23 @@ for(const marker of markerList){
   cursor+=marker.length;count++;
  }
 }
+const runtimeFile=candidates.find(file=>path.relative(siteRoot,file)==='src/experiences/doors98.ts');
+if(!runtimeFile)throw new Error('Doors98 runtime module was not extracted from CURIOID.zip.');
+const runtimeText=fs.readFileSync(runtimeFile,'utf8');
+const runtimeLines=runtimeText.split('\n');
+const runtimeRanges=[
+ {name:'boot-and-static-view-cache',start:350,end:560},
+ {name:'initial-view-bindings-and-native-controls',start:1320,end:1645},
+ {name:'native-panel-open-close-and-program-selection',start:3300,end:3510},
+ {name:'program-launch-delegation-and-cleanup',start:3540,end:3700},
+ {name:'runtime-module-tail',start:Math.max(1,runtimeLines.length-180),end:runtimeLines.length}
+];
+const runtimeLifecycle=runtimeRanges.map(range=>({
+ name:range.name,start:range.start,end:Math.min(range.end,runtimeLines.length),
+ lines:runtimeLines.slice(range.start-1,Math.min(range.end,runtimeLines.length)).map((text,index)=>({
+  line:range.start+index,text
+ }))
+}));
 const report={
  inspectorSchemaVersion:INSPECTOR_SCHEMA_VERSION,
  source:path.relative(root,target),
@@ -121,6 +138,7 @@ const report={
  nativeViewElementTotals:views.reduce((sum,item)=>sum+item.total,0),
  topNativeViews:views.slice(0,25),
  nativeAndMenuLines:moduleHits.sort((a,b)=>a.file.localeCompare(b.file)),
- sourceSnippets:snippets
+ sourceSnippets:snippets,
+ runtimeLifecycle
 };
 console.log(JSON.stringify(report,null,2));
