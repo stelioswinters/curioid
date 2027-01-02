@@ -60,10 +60,10 @@ try {
   }, null, { timeout: 20000 });
 
   const canvas = page.locator('[data-native-paint-canvas]');
-  assert.equal(await canvas.getAttribute('width'), '1', 'Paint must start with a 1px-wide placeholder, not a 960px backing store.');
-  assert.equal(await canvas.getAttribute('height'), '1', 'Paint must start with a 1px-high placeholder, not a 540px backing store.');
+  assert.equal(await canvas.count(), 0,
+    'Paint canvas markup must stay disconnected until the native Paint program is opened.');
   assert.equal(await page.evaluate(() => window.__doors98PaintContextCalls), 0,
-    'The hidden Paint canvas must not create a 2D context during desktop startup.');
+    'The parked Paint canvas must not create a 2D context during desktop startup.');
 
   const openPaint = async () => {
     await page.locator('[data-doors98-action="start"]').click();
