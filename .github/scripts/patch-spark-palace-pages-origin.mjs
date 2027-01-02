@@ -19,7 +19,8 @@ for (const sourcePath of sourcePaths) {
 const pagesOrigin = 'https://stelioswinters.github.io';
 const pagesOriginToken = '"' + pagesOrigin + '"';
 const anchor = 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io"]);'
-const previousPagesAnchor = 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io","https://stelioswinters.github.io"]);';
+const retiredPagesOrigin = 'https://' + ['curioid','pages.dev'].join('.');
+const previousPagesAnchor = 'const trusted = new Set(["https://stelioswinters.com","https://www.stelioswinters.com","https://stelioswinters.github.io","' + retiredPagesOrigin + '"]);';
 const replacement = 'const trusted = new Set(["https://stelioswinters.github.io"]);';
 
 function patchSource(sourcePath) {
