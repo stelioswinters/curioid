@@ -408,8 +408,12 @@ const routeStyleElementHashes = new Map();
 const routeStyleAttributeHashes = new Map();
 const routeAdditionalScriptHashes = new Map();
 const doors98BlobRuntimeScriptHash = 'sha256-dXIKZB8DJYS1m7SEEwyAWZ9ai9EHEKZ7D1OzSlusIsY=';
+const sandboxPreviewBootstrapHash = 'sha256-3nTVxj3xw5QfJoTwhYSXBfciigC35vzR0yqGbShhRa4=';
 for (const pattern of ['/apps/doors98/*', '/curioid/apps/doors98/*']) {
-  routeAdditionalScriptHashes.set(pattern, new Set([doors98BlobRuntimeScriptHash]));
+  routeAdditionalScriptHashes.set(pattern, new Set([
+    doors98BlobRuntimeScriptHash,
+    sandboxPreviewBootstrapHash,
+  ]));
 }
 
 
@@ -553,11 +557,14 @@ for (const [file, hashes] of fileHashes) {
     .map(tag => decodeHtmlAttribute(tag.match(/\bcontent\s*=\s*(["'])([\s\S]*?)\1/i)?.[2] || ''))
     .filter(Boolean);
   if (relative === 'apps/doors98/index.html') {
-    const requiredRuntimeToken = "'" + doors98BlobRuntimeScriptHash + "'";
+    const requiredRuntimeTokens = [
+      "'" + doors98BlobRuntimeScriptHash + "'",
+      "'" + sandboxPreviewBootstrapHash + "'",
+    ];
     if (!pageMetaPolicies.length || pageMetaPolicies.some(policy =>
-      !directiveSources(policy, 'script-src').includes(requiredRuntimeToken)
+      requiredRuntimeTokens.some(token => !directiveSources(policy, 'script-src').includes(token))
     )) {
-      throw new Error('Doors98 page meta CSP is missing its exact opaque-preview runtime hash.');
+      throw new Error('Doors98 page meta CSP is missing an exact opaque-preview runtime hash.');
     }
   }
   if (pageMetaPolicies.length) {
