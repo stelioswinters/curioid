@@ -76,6 +76,7 @@ jobs:
           done
           [[ "$failed" -eq 0 ]] || exit 1
           echo "Parsed ${#scripts[@]} maintained build and automation scripts."
+          node .github/scripts/test-curioid-audit-user-agent.mjs
 
       - name: Check homepage and CSP tightening transform syntax
         shell: bash
