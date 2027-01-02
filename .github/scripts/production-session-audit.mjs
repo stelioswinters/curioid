@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { createCurioidAuditUserAgent } from './curioid-audit-user-agent.mjs';
+import { createCurioidAuditUserAgent, persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
 
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.resolve('package.json'));
 const { chromium } = require('playwright');
@@ -31,6 +31,7 @@ function cleanError(value) { return String(value || '').replace(/\s+/g, ' ').sli
 
 function blockedRateLimitError(evidence, source) {
   productionHttpRateLimit = evidence;
+  persistCurioidOriginRateLimit(evidence, source);
   const error = new Error(source + ' received HTTP 429; stopping all further automated origin requests. ' +
     JSON.stringify(evidence));
   error.code = 'CURIOID_AUDIT_RATE_LIMITED';
@@ -58,6 +59,7 @@ async function pageForOrigin(origin) {
         cfErrorOrigin: headers['cf-error-origin'] || null,
         userAgent: productionAuditUserAgent,
       };
+      persistCurioidOriginRateLimit(productionHttpRateLimit, 'Chromium response event');
     }
     const contentType = String(headers['content-type'] || '').toLowerCase();
     if (response.status() === 200 && isCompressibleTextContentType(contentType)) {
