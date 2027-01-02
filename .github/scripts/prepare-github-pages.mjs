@@ -59,8 +59,8 @@ if(fs.existsSync(healthPath)){
   "await run('MIME sniffing protection', () => { const value=headerValue('x-content-type-options'); const staticHost=location.hostname==='stelioswinters.github.io'; if(staticHost)return {ok:true,warning:false,detail:'GitHub Pages does not expose a repository-configurable X-Content-Type-Options response header; this control is managed by the static host.'}; return {ok:/nosniff/i.test(value),warning:!value,detail:'X-Content-Type-Options: '+(value||'not exposed')+'.'}; }, 'Security');",
   "await run('Permissions policy', () => { const value=headerValue('permissions-policy'); const staticHost=location.hostname==='stelioswinters.github.io'; if(staticHost)return {ok:true,warning:false,detail:'GitHub Pages does not expose repository-defined Permissions-Policy response headers. Browser capabilities are not requested or enumerated.'}; return {ok:Boolean(value),warning:!value,detail:'Permissions-Policy '+(value?'is present':'is not exposed')+'.'}; }, 'Security');",
   "await run('HTTPS transport policy', () => { const staticHost=location.hostname==='stelioswinters.github.io'; const localPreview=['localhost','127.0.0.1','::1'].includes(location.hostname); if(staticHost)return {ok:location.protocol==='https:',warning:location.protocol!=='https:',detail:'Page protocol '+location.protocol+'; HTTPS enforcement is enabled in GitHub Pages. HSTS response-header visibility is not configurable or asserted by this check.'}; const hsts=headerValue('strict-transport-security'); const ok=Boolean(hsts)&&(location.protocol==='https:'||localPreview); return {ok:ok||localPreview,warning:!hsts&&!localPreview,detail:'Page protocol '+location.protocol+'; HSTS '+(hsts||'not exposed')+'.'}; }, 'Security');"
- ].join('\\n');
- h=h.slice(0,securityStart)+githubSecurityBlock+'\\n      '+h.slice(securityEnd);
+ ].join('\n');
+ h=h.slice(0,securityStart)+githubSecurityBlock+'\n      '+h.slice(securityEnd);
  fs.writeFileSync(healthPath,h,'utf8');
 }
 const allowlistPath=path.resolve(process.argv[3]||process.cwd(),'.github/scripts/live-app-style-csp-allowlist.json');
