@@ -83,7 +83,7 @@ export function attachCurioidOriginRateLimitBreaker(context, origin = 'https://c
       }, 'Playwright browser context');
     } catch (error) {
       // Telemetry must not crash or mask the production test itself.
-      process.stderr.write('CURIOID rate-limit marker could not be saved: ' + String(error) + '\\n');
+      process.stderr.write('CURIOID rate-limit marker could not be saved: ' + String(error) + '\n');
     }
   });
   return context;
