@@ -53,7 +53,7 @@ const styleRules=JSON.parse(allow[1]);
 const policy=JSON.parse(fs.readFileSync(path.join(dist,'edge-security-policy.json'),'utf8'));
 const globalCsp=policy.rules?.find(r=>r.pattern==='/*')?.headers?.['Content-Security-Policy']||'';
 if(!globalCsp)throw new Error('Generated global CSP is missing.');
-const attr=(tag,n)=>tag.match(new RegExp("\\\\b"+n+"\\\\s*=\\\\s*([\\"'])([\\\\s\\\\S]*?)\\\\1",'i'))?.[2]??null;
+const attr=(tag,n)=>tag.match(new RegExp('\\b'+n+'\\s*=\\s*(["\\x27])([\\s\\S]*?)\\1','i'))?.[2]??null;
 const route=r=>r==='index.html'?'/':'/'+r.replace(/\\/index\\.html$/,'/');
 const matches=(p,pattern)=>pattern.endsWith('/*')?p.startsWith(pattern.slice(0,-1)):p===pattern;
 const routeHashes=(p,key)=>{const s=new Set();for(const r of styleRules)if(matches(p,r.path))for(const v of r[key]||[])s.add("'sha256-"+v+"'");return s;};
