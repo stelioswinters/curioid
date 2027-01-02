@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/**"
       - ".github/scripts/production-session-audit.mjs"
+      - ".github/scripts/**"
       - ".github/diagnostics/**"
       - ".github/edge-worker/**"
       - ".github/scripts/build-curioid-pages.sh"
@@ -21,6 +22,7 @@ on:
       - ".github/scripts/verify-live-app-style-csp.mjs"
       - ".github/scripts/live-app-style-csp-allowlist.json"
       - ".github/scripts/production-session-audit.mjs"
+      - ".github/scripts/**"
       - ".github/diagnostics/**"
       - ".github/edge-worker/**"
       - ".github/scripts/build-curioid-pages.sh"
