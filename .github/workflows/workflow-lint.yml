@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/**"
+      - ".github/scripts/production-session-audit.mjs"
       - ".github/scripts/build-curioid-pages.sh"
       - ".github/scripts/refine-homepage-output.mjs"
       - ".github/scripts/final-homepage-consistency.mjs"
@@ -17,6 +18,7 @@ on:
       - ".github/workflows/**"
       - ".github/scripts/verify-live-app-style-csp.mjs"
       - ".github/scripts/live-app-style-csp-allowlist.json"
+      - ".github/scripts/production-session-audit.mjs"
       - ".github/scripts/build-curioid-pages.sh"
       - ".github/scripts/verify-site-control-panel-browser.mjs"
       - ".github/scripts/refine-homepage-output.mjs"
