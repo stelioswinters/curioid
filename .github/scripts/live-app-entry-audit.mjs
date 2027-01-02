@@ -6,15 +6,15 @@ import { execFileSync } from 'node:child_process';
 import { attachCurioidOriginRateLimitBreaker, createCurioidAuditUserAgent, persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
-const baseUrl = (process.argv[2] || 'https://curioid.pages.dev/').replace(/\/?$/, '/');
+const baseUrl = (process.argv[2] || 'https://stelioswinters.github.io/').replace(/\/?$/, '/');
 const canonicalBase = new URL(baseUrl);
-const isCanonicalProduction = canonicalBase.origin === 'https://curioid.pages.dev' &&
+const isCanonicalProduction = canonicalBase.origin === 'https://stelioswinters.github.io' &&
   canonicalBase.pathname === '/' && !canonicalBase.username && !canonicalBase.password;
 const isLoopbackPreview = canonicalBase.protocol === 'http:' &&
   ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(canonicalBase.hostname) &&
   canonicalBase.pathname === '/' && !canonicalBase.username && !canonicalBase.password;
 if (!isCanonicalProduction && !isLoopbackPreview) {
-  throw new Error('Live app-entry audit permits only https://curioid.pages.dev/ or an isolated loopback preview on /.');
+  throw new Error('Live app-entry audit permits only https://stelioswinters.github.io/ or an isolated loopback preview on /.');
 }
 
 const out = path.resolve(process.env.AUDIT_OUTPUT_DIR || 'qa-live-app-entry');
@@ -132,7 +132,7 @@ async function inspect(page) {
     const interactions=Array.from(interactionDurations.values()).sort(function(a,b){return a-b;});
     const p75=interactions.length?interactions[Math.min(interactions.length-1,Math.ceil(interactions.length*.75)-1)]:null;
     const animationFrames=(observedPerformance.longAnimationFrames?.length?observedPerformance.longAnimationFrames:(performance.getEntriesByType('long-animation-frame')||[])).sort(function(a,b){return b.duration-a.duration;});
-    const longFrameAttribution={firstParty:0,cloudflareEdge:0,thirdParty:0,mixed:0,unattributed:0,blockingFirstParty:0};
+    const longFrameAttribution={firstParty:0,hostingEdge:0,thirdParty:0,mixed:0,unattributed:0,blockingFirstParty:0};
     animationFrames.forEach(function(frame){
       const sources=Array.from(frame.scripts||[]).map(function(script){return script.sourceURL||script.invoker||'';}).filter(Boolean);
       let appScript=false,edgeScript=false,externalScript=false;
@@ -145,7 +145,7 @@ async function inspect(page) {
         }catch(_){}
       });
       if(appScript&&edgeScript)longFrameAttribution.mixed++;
-      else if(edgeScript)longFrameAttribution.cloudflareEdge++;
+      else if(edgeScript)longFrameAttribution.hostingEdge++;
       else if(appScript)longFrameAttribution.firstParty++;
       else if(externalScript)longFrameAttribution.thirdParty++;
       else longFrameAttribution.unattributed++;
@@ -218,13 +218,13 @@ async function inspect(page) {
       performance:{...performanceSummary,interactionSampleQuality:interactions.length>=10?'usable scripted sample':'limited scripted sample',fieldInpMeasured:false}};
   });
 }
-function isCloudflareChallenge(state) {
+function ishostingChallenge(state) {
   const content = String((state && state.title) || '') + ' ' + String((state && state.bodyPreview) || '');
   return /just a moment|performing security verification|verify you are not a bot|checking your browser/i.test(content);
 }
-async function waitForCloudflareChallenge(page) {
+async function waitForhostingChallenge(page) {
   const initialState = await inspect(page);
-  if (!isCloudflareChallenge(initialState)) {
+  if (!ishostingChallenge(initialState)) {
     return { detected:false, resolved:true, waitMs:0, initialState:initialState };
   }
   const started = Date.now();
@@ -238,7 +238,7 @@ async function waitForCloudflareChallenge(page) {
   const state = await inspect(page);
   return {
     detected:true,
-    resolved:!isCloudflareChallenge(state),
+    resolved:!ishostingChallenge(state),
     waitMs:Date.now()-started,
     initialTitle:initialState.title,
     initialBodyPreview:String(initialState.bodyPreview || '').slice(0,500),
@@ -439,7 +439,7 @@ async function interact(page, popupScreenshotPath, context) {
       });
       await popup.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(function () {});
       await popup.waitForTimeout(500);
-      const challengeInfo = await waitForCloudflareChallenge(popup);
+      const challengeInfo = await waitForhostingChallenge(popup);
       let appState = challengeInfo.detected ? challengeInfo.initialState : await inspect(popup);
       let appInteraction = null;
       let appErrors = popupErrors;
@@ -447,9 +447,9 @@ async function interact(page, popupScreenshotPath, context) {
       let appResourceFailures = popupFailures;
       if (challengeInfo.detected && !challengeInfo.resolved) {
         appInteraction = {
-          method: 'cloudflare-challenge',
+          method: 'hosting-challenge',
           ok: false,
-          error: 'Cloudflare verification did not finish on the canonical Pages origin within 15 seconds.'
+          error: 'hosting verification did not finish on the canonical Pages origin within 15 seconds.'
         };
       } else {
         appState = await inspect(popup);
@@ -490,7 +490,7 @@ let catalogueCount = 0, additionalRouteCount = 0, totalRoutes = 0;
 try {
   const manifestUrl = new URL('app-thumbnails/manifest.json', baseUrl);
   const curlProtocol = isLoopbackPreview ? '=http' : '=https';
-  const auditRequestUserAgent = 'CURIOID-App-Entry-Audit/1.0 (+https://curioid.pages.dev/)';
+  const auditRequestUserAgent = 'CURIOID-App-Entry-Audit/1.0 (+https://stelioswinters.github.io/)';
   const output = execFileSync('curl', [
     '--location', '--silent', '--show-error',
     '--connect-timeout', '10', '--max-time', '20',
@@ -510,8 +510,8 @@ try {
   const effectiveUrl = new URL(markerFields[1] || manifestUrl.href);
   const manifestEvidence = {
     status: manifestStatus, url: effectiveUrl.href,
-    retryAfter: markerFields[2] || null, cfRay: markerFields[3] || null,
-    server: markerFields[4] || null, cfCacheStatus: markerFields[5] || null,
+    retryAfter: markerFields[2] || null, 
+    server: markerFields[4] || null, 
   };
   if (manifestStatus === 429) {
     rateLimitEvidence = manifestEvidence;
@@ -623,7 +623,7 @@ try {
   browser = await chromium.launch({ headless: true });
   // Use the browser-compatible request profile accepted by the public edge.
   // This is a standards-compliant UA/locale configuration, not a challenge
-  // bypass; Cloudflare protections remain enabled and 403s remain test failures.
+  // bypass; hosting protections remain enabled and 403s remain test failures.
   const browserRequestProfile = {
     userAgent: createCurioidAuditUserAgent(browser, 'App-Entry-Audit'),
     locale: 'en-US',
@@ -779,8 +779,8 @@ try {
           const h = r.headers();
           rateLimitEvidence = {
             status: 429, url: r.url(), retryAfter: h['retry-after'] || null,
-            cfRay: h['cf-ray'] || null, server: h.server || null,
-            cfCacheStatus: h['cf-cache-status'] || null,
+             server: h.server || null,
+            
           };
           persistCurioidOriginRateLimit(rateLimitEvidence, 'App-entry route response');
         }
@@ -792,11 +792,7 @@ try {
             type:r.request().resourceType(),
             sameOrigin:u.origin===b.origin,
             server:responseHeaders.server || '',
-            contentType:responseHeaders['content-type'] || '',
-            cfMitigated:responseHeaders['cf-mitigated'] || '',
-            cfRay:responseHeaders['cf-ray'] || '',
-            cfCacheStatus:responseHeaders['cf-cache-status'] || '',
-            edgePolicy:responseHeaders['x-curioid-edge-policy'] || '',
+            contentType:responseHeaders['content-type'] || ''
             edgePolicyMode:responseHeaders['x-curioid-edge-policy-mode'] || '',
             edgeFailure:responseHeaders['x-curioid-edge-failure'] || '',
             edgeRevision:responseHeaders['x-curioid-edge-policy-revision'] || ''
@@ -1250,7 +1246,7 @@ try {
             if(response.status()===429&&u.origin===b.origin&&!rateLimitEvidence){
               const h=response.headers();
               rateLimitEvidence={status:429,url:response.url(),retryAfter:h['retry-after']||null,
-                cfRay:h['cf-ray']||null,server:h.server||null,cfCacheStatus:h['cf-cache-status']||null};
+                server:h.server||null,
               persistCurioidOriginRateLimit(rateLimitEvidence, 'App-entry mobile response');
             }
             if(response.status()>=400&&u.origin===b.origin&&u.pathname.startsWith(b.pathname))
@@ -1378,43 +1374,11 @@ try {
       if(rateLimitEvidence)throw new Error('Production origin rate-limited the app audit: '+JSON.stringify(rateLimitEvidence));
       item.ok = true;
     } catch (e) {
-      const confirmedBotChallenges = localFailures.filter(function (resource) {
-        return resource.sameOrigin === true &&
-          String(resource.server || '').toLowerCase() === 'cloudflare' &&
-          String(resource.cfMitigated || '').toLowerCase() === 'challenge';
-      });
-      const challengeOnly = localFailures.length > 0 &&
-        confirmedBotChallenges.length === localFailures.length &&
-        pageErrors.length === 0 &&
-        nonLocalFailures.length === 0 &&
-        requestFailures.every(function (request) {
-          return confirmedBotChallenges.some(function (resource) { return resource.url === request.url; }) ||
-            request.error === 'net::ERR_ABORTED';
-        }) &&
-        !consoleErrors.some(function (message) { return /content security policy|violates the following/i.test(message); });
       if (rateLimitEvidence) {
         item.inconclusive = true;
         item.inconclusiveReason = 'The production origin returned HTTP 429; this app was not scored and remaining routes were not requested.';
         item.rateLimitEvidence = rateLimitEvidence;
         item.failure = null;
-      } else if (challengeOnly) {
-        item.inconclusive = true;
-        item.inconclusiveReason = 'Cloudflare Bot Fight Mode issued managed challenges to this automated browser; runtime was not marked as passed or as an application defect.';
-        item.protectionChallenge = {
-          product: 'Cloudflare Bot Fight Mode',
-          action: 'managed_challenge',
-          affectedResourceCount: confirmedBotChallenges.length,
-          sampleResources: confirmedBotChallenges.slice(0, 12).map(function (resource) {
-            return {
-              status: resource.status,
-              url: resource.url,
-              cfRay: resource.cfRay,
-              cfMitigated: resource.cfMitigated
-            };
-          })
-        };
-        item.failure = null;
-        item.diagnostics.push('INCONCLUSIVE: ' + item.inconclusiveReason);
       } else {
         item.failure = msg(e);
       }
@@ -1610,7 +1574,7 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(),
     appsWithLimitedScriptedInteractionSamples:results.filter(function(x){const n=performanceFor(x).interactionSamples||0;return n>0&&n<3;}).length,
     longAnimationFrames:results.reduce(function(n,x){return n+(performanceFor(x).longAnimationFrameCount||0);},0),
     firstPartyLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).firstParty||0);},0),
-    cloudflareEdgeLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).cloudflareEdge||0);},0),
+    hostingEdgeLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).hostingEdge||0);},0),
     thirdPartyLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).thirdParty||0);},0),
     mixedLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).mixed||0);},0),
     unattributedLongAnimationFrames:results.reduce(function(n,x){return n+(loafAttributionFor(x).unattributed||0);},0),
@@ -1644,11 +1608,11 @@ const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(),
   setupFailures: setupFailures, results: results };
 await writeFile(path.join(out, 'report.json'), JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
-  let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Inconclusive due to confirmed Cloudflare protection: **' + report.inconclusive + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
+  let summary = '# CURIOID live app-entry audit\n\n- Catalogue apps tested: **' + report.catalogueAppsTested + ' / ' + report.expectedCatalogueApps + '**\n- Extra routes tested: **' + report.additionalRoutesTested + '**\n- Passed: **' + report.passed + '**\n- Failed: **' + report.failed + '**\n- Inconclusive due to confirmed hosting protection: **' + report.inconclusive + '**\n- Console errors recorded: **' + report.consoleErrorCount + '**\n- Failed requests recorded: **' + report.requestFailureCount + '**\n- Target: ' + baseUrl + '\n\n';
   summary += '- Direct network thumbnails (service workers blocked): **' + report.thumbnailDelivery.verified + ' / ' + report.thumbnailDelivery.expected + '** verified; **' + report.thumbnailDelivery.failed + '** failed; **' + report.thumbnailDelivery.inconclusive + '** inconclusive.\n';
   summary += '- Safe interaction coverage: **' + report.interactionCoverage.appsMeetingThreeActionTarget + ' / ' + report.testedApps + '** apps completed at least three distinct non-destructive actions; **' + report.interactionCoverage.totalSafeActions + '** actions total. Interaction types: ' + Object.entries(report.interactionCoverage.actionTypeCounts).map(function(entry){return entry[0] + '=' + entry[1];}).join(', ') + '. Separate from Event Timing samples and field INP.\\n';
   summary += '- Axe audits: **' + report.accessibility.axeAuditedApps + ' / ' + report.testedApps + '** complete; unavailable: **' + report.accessibility.axeUnavailableApps.length + '**; incomplete/manual-review instances: **' + report.accessibility.axeIncompleteInstances + '** across **' + report.accessibility.axeIncompleteRules + ' unique rules** (not violations); serious/critical violations: **' + report.accessibility.serious + ' / ' + report.accessibility.critical + '**; unnamed controls: **' + report.accessibility.unnamedControls + '**; unlabeled form fields: **' + report.accessibility.unlabeledFormControls + '**; unresolved small-target manual-review candidates: **' + report.accessibility.unresolvedTargetSizeCandidates + '**; detected exception candidates: **' + report.accessibility.detectedTargetSizeExceptionCandidates + '**; duplicate IDs: **' + report.accessibility.duplicateIds + '**\\n';
-  summary += '- Performance samples: **' + report.performance.appsWithLcp + ' synthetic LCP**, **' + report.performance.appsWithInteractionSamples + ' apps with scripted interaction samples**; sample coverage ≥3 unique interactions: **' + report.performance.appsWithAtLeastThreeScriptedInteractions + '**; limited samples: **' + report.performance.appsWithLimitedScriptedInteractionSamples + '**; not field INP. LoAFs: **' + report.performance.longAnimationFrames + '** (first-party **' + report.performance.firstPartyLongAnimationFrames + '**, Cloudflare edge instrumentation **' + report.performance.cloudflareEdgeLongAnimationFrames + '**, third-party **' + report.performance.thirdPartyLongAnimationFrames + '**, mixed **' + report.performance.mixedLongAnimationFrames + '**, unattributed **' + report.performance.unattributedLongAnimationFrames + '**); first-party blocking LoAFs: **' + report.performance.firstPartyBlockingLongAnimationFrames + '** across **' + report.performance.firstPartyBlockingLoafApps.length + ' app(s)**; slow-resource candidates: **' + report.performance.slowResources + '**; duplicate-resource candidates: **' + report.performance.duplicateResources + '**. Browser-aborted requests are counted separately from failed deliveries.\\n\\n';
+  summary += '- Performance samples: **' + report.performance.appsWithLcp + ' synthetic LCP**, **' + report.performance.appsWithInteractionSamples + ' apps with scripted interaction samples**; sample coverage ≥3 unique interactions: **' + report.performance.appsWithAtLeastThreeScriptedInteractions + '**; limited samples: **' + report.performance.appsWithLimitedScriptedInteractionSamples + '**; not field INP. LoAFs: **' + report.performance.longAnimationFrames + '** (first-party **' + report.performance.firstPartyLongAnimationFrames + '**, hosting edge instrumentation **' + report.performance.hostingEdgeLongAnimationFrames + '**, third-party **' + report.performance.thirdPartyLongAnimationFrames + '**, mixed **' + report.performance.mixedLongAnimationFrames + '**, unattributed **' + report.performance.unattributedLongAnimationFrames + '**); first-party blocking LoAFs: **' + report.performance.firstPartyBlockingLongAnimationFrames + '** across **' + report.performance.firstPartyBlockingLoafApps.length + ' app(s)**; slow-resource candidates: **' + report.performance.slowResources + '**; duplicate-resource candidates: **' + report.performance.duplicateResources + '**. Browser-aborted requests are counted separately from failed deliveries.\\n\\n';
   const heapSummary = report.performance.jsHeapCounterQuality === 'variable'
     ? 'largest varied JS heap sample: **' + report.performance.maxJsHeapUsedBytes + ' bytes**'
     : report.performance.jsHeapCounterQuality === 'constant'
@@ -1713,7 +1677,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
    if(report.manualReviewCount) summary += '\n## Manual review items (not confirmed failures)\n' + report.manualReviewItems.map(function(item){return '- **'+item.title+' ('+item.app+')** ['+item.criterion+']: '+item.detail;}).join('\n') + '\n';
   if (report.coverageGapCount) summary += '\n## Diagnostic coverage gaps (not app failures)\n' + report.coverageGaps.map(function(gap){return '- **'+gap.title+' ('+gap.app+')**: '+gap.detail;}).join('\n') + '\n';
   if (report.accessibility.axeUnavailableApps.length) summary += '\n## Accessibility analyzer unavailable\n' + report.accessibility.axeUnavailableApps.map(function(app){return '- **'+app.title+' ('+app.id+')**: '+app.reason;}).join('\n') + '\n';
-  if (report.inconclusive) summary += '\n## Inconclusive due to Cloudflare protection\n' + report.inconclusiveApps.map(function (x) { return '- **' + x.title + '**: ' + x.reason + ' (sample challenged resources: ' + ((x.protectionChallenge?.sampleResources || []).length) + ')'; }).join('\n') + '\n';
+  if (report.inconclusive) summary += '\n## Inconclusive due to hosting protection\n' + report.inconclusiveApps.map(function (x) { return '- **' + x.title + '**: ' + x.reason + ' (sample challenged resources: ' + ((x.protectionChallenge?.sampleResources || []).length) + ')'; }).join('\n') + '\n';
   if (report.failed) summary += '\\n## Failures\\n' + results.filter(function (x) { return !x.ok && !x.inconclusive; }).map(function (x) { return '- **' + x.title + '**: ' + x.failure; }).join('\\n') + '\\n';
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
