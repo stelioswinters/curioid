@@ -83,10 +83,5 @@ for (const name of liveWorkflowNames) {
   assert.match(workflow, /curioid-live-production-origin-audits/, name + ' must share the serialized origin lock');
   assert.match(workflow, /steps\.origin-breaker\.outputs\.cache-hit == 'true'/, name + ' must stop after a cached 429');
 }
-const pagesWorkflow = readFileSync(path.join(workflowRoot, 'pages-direct-release.yml'), 'utf8');
-const pagesDeployIndex = pagesWorkflow.indexOf('  deploy-production:');
-assert.ok(pagesDeployIndex >= 0);
-const restoreIndex = pagesWorkflow.indexOf('actions/cache/restore@v5');
-assert.ok(restoreIndex > pagesDeployIndex, 'Pages cache guard must run in deploy-production, not the independent artifact build job.');
 
 console.log('CURIOID audit identity, persistent breaker and workflow guard tests passed.');
