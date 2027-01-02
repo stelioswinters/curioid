@@ -164,18 +164,22 @@ run_logged "Export initial edge security policy" node ../../.github/scripts/expo
 run_logged "Fix canonical routes" node ../../.github/scripts/fix-curioid-canonical.mjs dist
 run_logged "Astro type and accessibility checks (8-minute limit)" bash -c '
   report="$(mktemp)"
-  trap '\''rm -f "$report"'\'' EXIT
+  clean_report="$(mktemp)"
+  trap '\''rm -f "$report" "$clean_report"'\'' EXIT
   set +e
   timeout --signal=TERM --kill-after=20s 8m npx astro check >"$report" 2>&1
   status=$?
   set -e
-  echo "Astro diagnostics summary:"
-  grep -Ei "Result|[0-9]+ errors?|[0-9]+ warnings?|error[[:space:]]+ts\\(|error TS[0-9]+|\\berror:" "$report" | tail -n 220 || true
+  # Astro color output inserts ANSI codes between severity and TS code, which
+  # makes simple grep filters miss the fatal diagnostics. Normalize first.
+  sed -E '\''s/\\x1B\\[[0-9;]*[[:alpha:]]//g'\'' "$report" > "$clean_report"
+  echo "Astro diagnostics summary (ANSI-stripped):"
+  grep -Ei "Result|[0-9]+ errors?|[0-9]+ warnings?|error[[:space:]]+ts\\(|error TS[0-9]+|\\berror:" "$clean_report" | tail -n 260 || true
   if [[ "$status" -ne 0 ]]; then
     echo "::error::Astro type/accessibility check failed with exit code $status. Fatal diagnostics follow."
-    grep -Ei -B 3 -A 5 "error[[:space:]]+ts\\(|error TS[0-9]+|\\berror:|Error:" "$report" | tail -n 360 || true
-    echo "Last 100 lines of the full Astro report:"
-    tail -n 100 "$report"
+    grep -Ei -B 3 -A 5 "error[[:space:]]+ts\\(|error TS[0-9]+|\\berror:|Error:" "$clean_report" | tail -n 520 || true
+    echo "Last 100 lines of the ANSI-stripped Astro report:"
+    tail -n 100 "$clean_report"
   fi
   exit "$status"
 '
