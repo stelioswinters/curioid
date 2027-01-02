@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { createCurioidAuditUserAgent } from './curioid-audit-user-agent.mjs';
 
 const require=createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON||process.cwd()+'/package.json');
 const {chromium}=require('playwright');
@@ -13,6 +14,7 @@ if(!allowedHost||origin.pathname!=='/') {
 
 const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
 const context=await browser.newContext({
+  userAgent:createCurioidAuditUserAgent(browser,'Doors98-Native-Panel'),
   viewport:{width:1365,height:960},
   deviceScaleFactor:1,
   reducedMotion:'reduce',
