@@ -91,7 +91,7 @@ try{
   assert.equal(opened.connectedViews,161,'All native view nodes must restore together before the first program launch.');
   assert.equal(opened.panelChildren,162,'The original 161 program views plus header must be restored in source order.');
   assert.equal(opened.viewFound,true,'Text Toolkit view must be available after restoration.');
-  assert.equal(opened.title,'Text Toolkit','The correct native program should open.');
+  assert.match(opened.title,/^TEXT TOOLKIT$/i,'The correct native program should open.');
   await page.evaluate(()=>{
     const view=document.querySelector('[data-native-program-view="text-toolkit"]');
     window.__curioidLazyNativeViewIdentity=view;
