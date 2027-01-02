@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { createCurioidAuditUserAgent } from './curioid-audit-user-agent.mjs';
+import { attachCurioidOriginRateLimitBreaker, createCurioidAuditUserAgent } from './curioid-audit-user-agent.mjs';
 import { createRequire } from 'node:module';
 
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(process.cwd(), 'package.json'));
@@ -218,6 +218,7 @@ async function openPage(route, label) {
     serviceWorkers: 'block',
     acceptDownloads: true,
   });
+  attachCurioidOriginRateLimitBreaker(context);
   await context.addInitScript(installInstrumentation);
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
