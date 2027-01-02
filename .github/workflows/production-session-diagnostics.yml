@@ -99,19 +99,17 @@ jobs:
           set -Eeuo pipefail
           expected_commit=""
           if [[ "${GITHUB_EVENT_NAME:-}" == "push" ]]; then
-            # A tooling-only commit can immediately follow a Pages build input.
-            # Audit the newest build-affecting ancestor, not the pre-deploy live site.
-            while IFS= read -r candidate_commit; do
-              [[ -n "$candidate_commit" ]] || continue
-              if ! git cat-file -e "${candidate_commit}^" 2>/dev/null; then continue; fi
-              changed_paths="$(git diff --name-only "${candidate_commit}^" "$candidate_commit")"
-              while IFS= read -r build_input; do
-                [[ -n "$build_input" ]] || continue
-                if grep -Fxq -- "$build_input" <<<"$changed_paths"; then
-                  expected_commit="$candidate_commit"
-                  break 2
-                fi
-              done <<'PAGES_BUILD_INPUTS'
+            # Pin only when this push itself changes a Pages build input.
+            # Diagnostics and workflow-only pushes audit the currently served site;
+            # they must not wait for an older ancestor commit to reappear as live.
+            changed_paths="$(git diff --name-only HEAD^ HEAD)"
+            while IFS= read -r build_input; do
+              [[ -n "$build_input" ]] || continue
+              if grep -Fxq -- "$build_input" <<<"$changed_paths"; then
+                expected_commit="$GITHUB_SHA"
+                break
+              fi
+            done <<'PAGES_BUILD_INPUTS'
           CURIOID.zip
           .github/release-version.txt
           .github/scripts/build-curioid-pages.sh
@@ -127,8 +125,6 @@ jobs:
           .github/scripts/verify-pages-only-origin.mjs
           .github/scripts/patch-spark-palace-pages-origin.mjs
           .github/scripts/verify-spark-palace-pages-origin.mjs
-          .github/scripts/patch-sidebar-intent-navigation.mjs
-          .github/scripts/patch-service-worker-cache.mjs
           .github/scripts/patch-doors98-lazy-paint-canvas.mjs
           .github/scripts/patch-chromatic-fossils-performance.mjs
           .github/scripts/patch-curioids-battle-replay-layout.mjs
@@ -139,7 +135,6 @@ jobs:
           .github/scripts/enhance-health-check.mjs
           .github/fast-patch/enhance-performance-diagnostics.mjs
           PAGES_BUILD_INPUTS
-            done < <(git rev-list -n 50 HEAD)
           fi
           export CURIOID_EXPECTED_COMMIT="$expected_commit"
           echo "Production audit exact-commit gate: ${CURIOID_EXPECTED_COMMIT:-none (audit current live release)}"
