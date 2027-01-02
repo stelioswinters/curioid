@@ -19,6 +19,7 @@ on:
       - '.github/scripts/verify-spark-palace-pages-origin.mjs'
       - '.github/scripts/patch-doors98-lazy-paint-canvas.mjs'
       - '.github/scripts/verify-doors98-paint-lifecycle.mjs'
+      - '.github/diagnostics/inspect-isolated-frame-csp-source.mjs'
       - '.github/diagnostics/inspect-live-sandbox-preview.mjs'
       - '.github/scripts/patch-sidebar-intent-navigation.mjs'
       - '.github/scripts/patch-service-worker-cache.mjs'
@@ -111,6 +112,8 @@ jobs:
           CURIOID.zip
           .github/release-version.txt
           .github/scripts/build-curioid-pages.sh
+          .github/diagnostics/inspect-live-sandbox-preview.mjs
+          .github/diagnostics/inspect-isolated-frame-csp-source.mjs
           .github/scripts/export-edge-security-policy.mjs
           .github/scripts/patch-inline-script-csp.mjs
           .github/scripts/patch-stillwater-worker-policy.mjs
