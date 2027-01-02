@@ -71,4 +71,27 @@ try {
   else process.env.CURIOID_RATE_LIMIT_BREAKER_PATH = previousBreakerPathForBrowser;
 }
 
-console.log('CURIOID audit client identity and daily breaker unit tests passed.');
+
+const workflowRoot = path.resolve('.github/workflows');
+const liveWorkflowNames = [
+  'production-session-diagnostics.yml',
+  'live-app-entry-audit.yml',
+  'pages-direct-release.yml',
+];
+for (const name of liveWorkflowNames) {
+  const workflow = readFileSync(path.join(workflowRoot, name), 'utf8');
+  assert.match(workflow, /curioid-live-origin-429-v1-\$\(date -u \+%Y%m%d\)/, name + ' must use the shared UTC-day cache key');
+  assert.match(workflow, /actions\/cache\/restore@v5/, name + ' must restore the shared blocker before probing');
+  assert.match(workflow, /actions\/cache\/save@v5/, name + ' must persist a newly observed 429');
+  assert.match(workflow, /production-origin-rate-limit\/blocked\.json/, name + ' must use the shared sentinel path');
+  assert.match(workflow, /confirm_rate_limit_cooldown_complete/, name + ' must expose deliberate manual cooldown override');
+  assert.match(workflow, /curioid-live-production-origin-audits/, name + ' must share the serialized origin lock');
+  assert.match(workflow, /steps\.origin-breaker\.outputs\.cache-hit == 'true'/, name + ' must stop after a cached 429');
+}
+const pagesWorkflow = readFileSync(path.join(workflowRoot, 'pages-direct-release.yml'), 'utf8');
+const pagesDeployIndex = pagesWorkflow.indexOf('  deploy-production:');
+assert.ok(pagesDeployIndex >= 0);
+const restoreIndex = pagesWorkflow.indexOf('actions/cache/restore@v5');
+assert.ok(restoreIndex > pagesDeployIndex, 'Pages cache guard must run in deploy-production, not the independent artifact build job.');
+
+console.log('CURIOID audit identity, persistent breaker and workflow guard tests passed.');
