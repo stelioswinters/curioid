@@ -25,7 +25,15 @@ for(const file of files){
 const healthPath=path.join(dist,'runtime/diagnostics/health-check.js');
 if(fs.existsSync(healthPath)){
  let h=fs.readFileSync(healthPath,'utf8');
- const start=h.indexOf("const approvedInfrastructure = new Set(['https://static.cloudflareinsights.com']);");
+ const start=h.indexOf("const approvedInfrastructure = new Set(['https://static.cloudflareinsights.com']);"))
+  .replace(/Cloudflare Pages/gi,'GitHub Pages')
+  .replace(/Cloudflare edge-injected/gi,'hosting-platform injected')
+  .replace(/Cloudflare telemetry/gi,'external telemetry')
+  .replace(/Cloudflare/gi,'hosting provider')
+  .replace(/CF_PAGES_COMMIT_SHA/g,'CURIOID_SOURCE_SHA')
+  .replace(/CF_PAGES_BRANCH/g,'CURIOID_SOURCE_BRANCH')
+  .replace(/CF_PAGES_URL/g,'CURIOID_DEPLOYMENT_URL')
+  .replace(/CF_PAGES/g,'CURIOID_GITHUB_PAGES');
  const marker='const policyMismatch = approved.length > 0 && !policyAllowsCloudflare;';
  const end=h.indexOf(marker,start);
  if(start<0||end<0)throw new Error('Cannot safely replace the legacy external-telemetry diagnostic.');
@@ -78,7 +86,7 @@ for(const file of pages){
  for(const v of routeHashes(pathname,'styleAttributeHashes'))attributes.add(v);
  d.set('style-src-attr',[...attributes]);d.delete('frame-ancestors');d.delete('report-to');
  const next=serial(d).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
- if(meta)html=html.replace(meta[0],meta[0].replace(/\\bcontent=(["'])[\\s\\S]*?\\1/i,'content="'+next+'"'));
+ if(meta)html=html.replace(meta[0],meta[0].replace(/\bcontent=(["'])[\s\S]*?\1/i,'content="'+next+'"'));
  else html=html.replace(/<head\b[^>]*>/i,t=>t+'<meta http-equiv="Content-Security-Policy" content="'+next+'">');
  if(!/name=["']referrer["']/i.test(html))html=html.replace(/<head\b[^>]*>/i,t=>t+'<meta name="referrer" content="strict-origin-when-cross-origin">');
  if(!/github-pages-frame-guard\.js/.test(html))html=html.replace(/<\/head>/i,'<script src="/github-pages-frame-guard.js" defer></script></head>');
@@ -99,7 +107,7 @@ for(const file of pages){
   html=html.replace(/(<script\b[^>]*data-curioid-panel-bootstrap[^>]*data-panel-sri=")[^"]+("[^>]*>)/gi,'$1'+sri+'$2');
  }
  html=html.replace(/<(script|link|img|audio|video|source)\b[^>]*>/gi,tag=>{
-  const integrity=tag.match(/\\bintegrity\\s*=\\s*(["'])(.*?)\\1/i),url=tag.match(/\\b(?:src|href)\\s*=\\s*(["'])(.*?)\\1/i);
+  const integrity=tag.match(/\bintegrity\s*=\s*(["'])(.*?)\1/i),url=tag.match(/\b(?:src|href)\s*=\s*(["'])(.*?)\1/i);
   if(!integrity||!url||!url[2]||/^(?:[a-z][a-z\d+.-]*:|\/\/|data:|blob:)/i.test(url[2]))return tag;
   let pathname;try{pathname=new URL(url[2],origin+path.posix.dirname('/'+rel(file))+'/').pathname;}catch{return tag;}
   const target=path.resolve(dist,'.'+decodeURIComponent(pathname));
