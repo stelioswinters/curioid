@@ -37,6 +37,8 @@ run_logged "Inline HYPNOGRAFT Career Suite sync and refresh SRI/offline hashes" 
 
 run_logged "Check Spark Palace source inspector syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/inspect-spark-palace-source.mjs"
 run_logged "Inspect extracted Spark Palace source (3-minute limit)" timeout --signal=TERM --kill-after=20s 3m node "$ROOT/.github/scripts/inspect-spark-palace-source.mjs" "$ROOT/website"
+run_logged "Check isolated-frame CSP source inspector syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/inspect-isolated-frame-csp-source.mjs"
+run_logged "Inspect Sandbox and Blob-frame source for CSP violations (3-minute limit)" timeout --signal=TERM --kill-after=20s 3m node "$ROOT/.github/scripts/inspect-isolated-frame-csp-source.mjs" "$ROOT/website"
 run_logged "Check legacy sidebar restore syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/restore-legacy-sidebar-link.mjs"
 run_logged "Restore legacy sidebar link (3-minute limit)" timeout --signal=TERM --kill-after=20s 3m node "$ROOT/.github/scripts/restore-legacy-sidebar-link.mjs" "$ROOT/website"
 run_logged "Check app critical CSS placement patch syntax" timeout --signal=TERM --kill-after=20s 1m node --check "$ROOT/.github/scripts/optimize-app-critical-styles.mjs"
