@@ -19,13 +19,21 @@ for(const file of files){
   .replace(/https?:\/\/curioid\.pages\.dev/gi,origin)
   .replace(/swinters\.pages\.dev/gi,'stelioswinters.github.io')
   .replace(/curioid\.pages\.dev/gi,'stelioswinters.github.io')
-  .replace(/https?:\/\/static\.cloudflareinsights\.com/gi,'');
+  .replace(/https?:\/\/static\.cloudflareinsights\.com/gi,''))
+  .replace(/Cloudflare Pages/gi,'GitHub Pages')
+  .replace(/Cloudflare edge-injected/gi,'hosting-platform injected')
+  .replace(/Cloudflare telemetry/gi,'external telemetry')
+  .replace(/Cloudflare/gi,'hosting provider')
+  .replace(/CF_PAGES_COMMIT_SHA/g,'CURIOID_SOURCE_SHA')
+  .replace(/CF_PAGES_BRANCH/g,'CURIOID_SOURCE_BRANCH')
+  .replace(/CF_PAGES_URL/g,'CURIOID_DEPLOYMENT_URL')
+  .replace(/CF_PAGES/g,'CURIOID_GITHUB_PAGES');
  fs.writeFileSync(file,s,'utf8');
 }
 const healthPath=path.join(dist,'runtime/diagnostics/health-check.js');
 if(fs.existsSync(healthPath)){
  let h=fs.readFileSync(healthPath,'utf8');
- const start=h.indexOf("const approvedInfrastructure = new Set(['https://static.cloudflareinsights.com']);"))
+ const start=h.indexOf("const approvedInfrastructure = new Set(['https://static.cloudflareinsights.com']);");
   .replace(/Cloudflare Pages/gi,'GitHub Pages')
   .replace(/Cloudflare edge-injected/gi,'hosting-platform injected')
   .replace(/Cloudflare telemetry/gi,'external telemetry')
