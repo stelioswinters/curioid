@@ -68,17 +68,15 @@ if (!homepage.includes('id="all-experiences"')) {
 assert.equal((homepage.match(/id="all-experiences"/g) || []).length, 1, 'The top bar must contain exactly one ALL shortcut.');
 assert.ok(homepage.indexOf('id="random-experience"') < homepage.indexOf('id="all-experiences"'), 'The ALL shortcut must appear immediately after RANDOM in the top bar.');
 
-// Restore the personal-site shortcut using the destination and label recovered
-// from the pre-migration website source, not a guessed replacement.
+// Preserve the recovered creator shortcut but publish it at the single canonical GitHub route.
 const legacyLinkPath = path.resolve(scriptDirectory, '../../website/.curioid-legacy-sidebar-link.json');
 const legacyLink = JSON.parse(await readFile(legacyLinkPath, 'utf8'));
-const legacyHref = new URL(String(legacyLink.href || ''));
-assert.equal(legacyHref.protocol, 'https:', 'Legacy personal-site link must use HTTPS.');
-const legacyPathLower = legacyHref.pathname.toLowerCase();
-assert.ok(
-  legacyPathLower !== '/curioid' && !legacyPathLower.startsWith('/curioid/'),
-  'Legacy personal-site link must not point back to the CURIOID application path.',
-);
+const recoveredHref = new URL(String(legacyLink.href || ''));
+assert.equal(recoveredHref.protocol, 'https:', 'Recovered creator source must use HTTPS.');
+const recoveredPath = recoveredHref.pathname.toLowerCase();
+assert.ok(recoveredPath !== '/curioid' && !recoveredPath.startsWith('/curioid/'),
+  'Recovered creator source must not point back to the CURIOID application path.');
+const legacyHref = new URL('https://stelioswinters.github.io/creator/');
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;',
 })[character]);
