@@ -81,8 +81,8 @@ assert.equal(evaluateOrigin('https://stelioswinters.com/curioid/apps/spark-palac
   'The retired primary custom domain must be rejected.');
 assert.equal(evaluateOrigin('https://www.stelioswinters.com/curioid/apps/spark-palace/'), '',
   'The retired www custom domain must be rejected.');
-assert.equal(evaluateOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), '',
-  'GitHub Pages is not a production or fallback origin.');
+assert.equal(evaluateOrigin('https://stelioswinters.github.io/curioid/apps/spark-palace/'), pagesOrigin,
+  'The legacy nested path on the exact canonical GitHub origin remains trusted as the same origin.');
 assert.equal(evaluateOrigin('https://evil.example/'), '',
   'An untrusted origin must never be permitted to receive the House Chips channel.');
 assert.equal(evaluateOrigin('https://stelioswinters.github.io/', 'null', true), '',
@@ -92,4 +92,4 @@ for (const item of patched) {
   if (item.updated !== item.original) fs.writeFileSync(item.sourcePath, item.updated, 'utf8');
   console.log('Updated: ' + item.sourcePath + (item.updated === item.original ? ' (already patched)' : ' (patched idempotently).'));
 }
-console.log('Spark Palace trusted-parent origin verified in both game copies: only https://stelioswinters.github.io is allowed; retired custom domains, GitHub Pages, untrusted origins, wildcard Pages origins, and standalone parent channels are rejected.');
+console.log('Spark Palace trusted-parent origin verified in both game copies: only https://stelioswinters.github.io is allowed; retired custom domains, untrusted origins, wildcard Pages origins, and standalone parent channels are rejected; the old nested path remains same-origin until canonical route rewriting.');
