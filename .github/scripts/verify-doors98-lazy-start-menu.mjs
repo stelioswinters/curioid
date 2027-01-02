@@ -190,7 +190,7 @@ try{
   }
 
   await page.locator('[data-doors98-program-search]').fill('Text Toolkit');
-  const program=page.locator('.d98-program-catalogue [data-doors98-program][data-program-id="text-toolkit"]').first();
+  const program=page.locator('.d98-program-catalogue [data-doors98-action="program"][data-program-id="text-toolkit"]').first();
   assert.equal(await program.count(),1,'Text Toolkit launch entry must remain available.');
   await program.click();
   await page.waitForFunction(()=>{
