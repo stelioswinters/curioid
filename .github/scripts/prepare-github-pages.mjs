@@ -58,6 +58,7 @@ const allowlist=JSON.parse(fs.readFileSync(allowlistPath,'utf8'));
 if(allowlist.schemaVersion!==1||!Array.isArray(allowlist.rules))throw new Error('Reviewed app CSS hash allowlist is missing or invalid.');
 const styleRules=allowlist.rules;
 const policy=JSON.parse(fs.readFileSync(path.join(dist,'edge-security-policy.json'),'utf8'));
+const releaseTimestamp=new Date().toISOString();
 const globalCsp=policy.rules?.find(r=>r.pattern==='/*')?.headers?.['Content-Security-Policy']||'';
 if(!globalCsp)throw new Error('Generated global CSP policy is missing.');
 const attr=(tag,n)=>tag.match(new RegExp('\\b'+n+'\\s*=\\s*(["\\x27])([\\s\\S]*?)\\1','i'))?.[2]??null;
@@ -86,6 +87,7 @@ for(const file of pages){
  for(const v of routeHashes(pathname,'styleAttributeHashes'))attributes.add(v);
  d.set('style-src-attr',[...attributes]);d.delete('frame-ancestors');d.delete('report-to');
  const next=serial(d).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+ if(/(?:^|;)\s*(?:script-src|style-src-elem)[^;]*'unsafe-(?:inline|eval)'/i.test(next))throw new Error('GitHub Pages CSP contains a forbidden unsafe inline/eval directive in '+rel(file));
  if(meta)html=html.replace(meta[0],meta[0].replace(/\bcontent=(["'])[\s\S]*?\1/i,'content="'+next+'"'));
  else html=html.replace(/<head\b[^>]*>/i,t=>t+'<meta http-equiv="Content-Security-Policy" content="'+next+'">');
  if(!/name=["']referrer["']/i.test(html))html=html.replace(/<head\b[^>]*>/i,t=>t+'<meta name="referrer" content="strict-origin-when-cross-origin">');
@@ -126,16 +128,16 @@ fs.writeFileSync(path.join(dist,'duo.html'),'<meta charset="utf-8"><meta name="r
 for(const name of ['robots.txt','sitemap.xml']){
  const f=path.join(dist,name);if(!fs.existsSync(f))continue;let s=fs.readFileSync(f,'utf8');
  if(name==='robots.txt')s=s.replace(/https?:\/\/[^\s]+\/sitemap\.xml/gi,origin+'/sitemap.xml');
- else s=s.replace(/(<loc>)https?:\/\/[^<]+?(?=<\/loc>)/gi,'$1'+origin);
+ else s=s.replace(/<loc>https?:\/\/[^/]+/gi,'<loc>'+origin);
  fs.writeFileSync(f,s,'utf8');
 }
 const manifestPath=path.join(dist,'manifest.webmanifest');
 if(fs.existsSync(manifestPath)){const m=JSON.parse(fs.readFileSync(manifestPath,'utf8'));m.id='/';m.start_url='/';m.scope='/';fs.writeFileSync(manifestPath,JSON.stringify(m,null,2)+'\n');}
 for(const name of ['curioid-release.json','.well-known/curioid-release.json']){
  const f=path.join(dist,name);if(!fs.existsSync(f))continue;const m=JSON.parse(fs.readFileSync(f,'utf8'));
- m.commit=commit.toLowerCase();m.deploymentUrl=origin+'/';m.platform='GitHub Pages';m.buildTimeUtc=new Date().toISOString();
+ m.commit=commit.toLowerCase();m.deploymentUrl=origin+'/';m.platform='GitHub Pages';m.buildTimeUtc=releaseTimestamp;
  delete m.edgePolicyFingerprint;delete m.workerRevision;delete m.edgeWorker;
- fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,JSON.stringify(m,null,2)+'\\n');
+ fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,JSON.stringify(m,null,2)+'\n');
 }
 const forbidden=/(?:cloudflare|pages\.dev|CF_PAGES|edge-security-policy|_worker\.js)/i,remaining=[];
 for(const f of walk(dist))if(exts.has(path.extname(f).toLowerCase())&&forbidden.test(fs.readFileSync(f,'utf8')))remaining.push(rel(f));
