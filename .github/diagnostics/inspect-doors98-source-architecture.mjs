@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root=path.resolve(process.argv[2]||process.cwd());
+const INSPECTOR_SCHEMA_VERSION = 2;
 const siteRoot=fs.existsSync(path.join(root,'v2','src'))?path.join(root,'v2'):root;
 const target=path.join(siteRoot,'src','pages','apps','doors98','index.astro');
 if(!fs.existsSync(target))throw new Error('Doors98 index source not found: '+target);
@@ -109,6 +110,7 @@ for(const marker of markerList){
  }
 }
 const report={
+ inspectorSchemaVersion:INSPECTOR_SCHEMA_VERSION,
  source:path.relative(root,target),
  fileBytes:fs.statSync(target).size,
  sourceChars:source.length,
