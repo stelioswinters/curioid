@@ -32,6 +32,7 @@ const helpers=[
   "      const startMenuHeader = [...startMenu.children].find(child => child.tagName === 'HEADER') ?? null;",
   "      const startMenuCatalogue = startMenu.querySelector<HTMLElement>('.d98-program-catalogue');",
   '      let startMenuContentParked = false;',
+  "      startMenu.dataset.lazyMount = 'true';",
   '      const restoreStartMenuContent = (): void => {',
   '        if (!startMenuContentParked) return;',
   '        startMenu.append(startMenuContentFragment);',
