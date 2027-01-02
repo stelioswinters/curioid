@@ -11,7 +11,7 @@ SITE_ROOT="$ROOT/website/v2"
 # generator to one immutable commit before any of them run.
 if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   checked_out_commit="$(git -C "$ROOT" rev-parse --verify 'HEAD^{commit}')"
-  if [[ ! "$checked_out_commit" =~ ^[0-9a-f]{40}$ ]]; then
+  if [[ ! "$checked_out_commit" =~ ^[0-9a-f]{40,64}$ ]]; then
     echo "The checked-out CURIOID commit SHA is invalid." >&2
     exit 1
   fi
