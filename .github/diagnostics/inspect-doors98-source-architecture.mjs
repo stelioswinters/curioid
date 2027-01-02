@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root=path.resolve(process.argv[2]||process.cwd());
-const INSPECTOR_SCHEMA_VERSION = 3;
+const INSPECTOR_SCHEMA_VERSION = 4;
 const siteRoot=fs.existsSync(path.join(root,'v2','src'))?path.join(root,'v2'):root;
 const target=path.join(siteRoot,'src','pages','apps','doors98','index.astro');
 if(!fs.existsSync(target))throw new Error('Doors98 index source not found: '+target);
@@ -126,6 +126,16 @@ const runtimeLifecycle=runtimeRanges.map(range=>({
   line:range.start+index,text
  }))
 }));
+const startMenuPattern=/startMenu|startButton|programItems|programSearch|programGroup|programRoom|programCount|programEmpty|d98-program-catalogue|program directory|program-directory/i;
+const runtimeStartMenuFlow=[];
+const includedRuntimeLines=new Set();
+for(let index=0;index<runtimeLines.length;index++){
+ if(!startMenuPattern.test(runtimeLines[index]))continue;
+ for(let line=Math.max(0,index-4);line<=Math.min(runtimeLines.length-1,index+5);line++)includedRuntimeLines.add(line);
+}
+for(const line of [...includedRuntimeLines].sort((a,b)=>a-b)){
+ runtimeStartMenuFlow.push({line:line+1,text:runtimeLines[line]});
+}
 const report={
  inspectorSchemaVersion:INSPECTOR_SCHEMA_VERSION,
  source:path.relative(root,target),
@@ -139,6 +149,7 @@ const report={
  topNativeViews:views.slice(0,25),
  nativeAndMenuLines:moduleHits.sort((a,b)=>a.file.localeCompare(b.file)),
  sourceSnippets:snippets,
- runtimeLifecycle
+ runtimeLifecycle,
+ runtimeStartMenuFlow
 };
 console.log(JSON.stringify(report,null,2));
