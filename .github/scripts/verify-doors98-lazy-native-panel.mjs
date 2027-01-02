@@ -4,9 +4,11 @@ import { createRequire } from 'node:module';
 
 const require=createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON||process.cwd()+'/package.json');
 const {chromium}=require('playwright');
-const origin=new URL((process.argv[2]||'https://curioid.pages.dev/').replace(/\/?$/,'/'));
-if(origin.origin!=='https://curioid.pages.dev'||origin.pathname!=='/') {
-  throw new Error('Doors98 lazy-native-panel verification is restricted to the canonical production origin.');
+const origin=new URL((process.argv[2]||'http://127.0.0.1:4321/').replace(/\/?$/,'/'));
+const allowedHost=origin.origin==='https://curioid.pages.dev'||
+  origin.hostname==='127.0.0.1'||origin.hostname==='localhost';
+if(!allowedHost||origin.pathname!=='/') {
+  throw new Error('Doors98 lazy-native-panel verification only permits the canonical Pages root or an isolated root preview.');
 }
 
 const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});

@@ -410,6 +410,8 @@ if [[ "${CF_PAGES:-0}" != "1" || "${CURIOID_GITHUB_FULL_QA:-0}" == "1" ]]; then
   run_logged "Live app-entry audit" node ../../.github/scripts/live-app-entry-audit.mjs http://127.0.0.1:4321/
   node --check ../../.github/scripts/verify-doors98-paint-lifecycle.mjs
   run_logged "Verify Doors98 Paint lazy allocation, persistence, undo/redo and export" node ../../.github/scripts/verify-doors98-paint-lifecycle.mjs http://127.0.0.1:4321/
+  node --check ../../.github/scripts/verify-doors98-lazy-native-panel.mjs
+  run_logged "Verify Doors98 native panel lazy restoration, same-node reuse and state preservation" node ../../.github/scripts/verify-doors98-lazy-native-panel.mjs http://127.0.0.1:4321/
   kill "$preview_pid" 2>/dev/null || true
   wait "$preview_pid" 2>/dev/null || true
   trap - EXIT
