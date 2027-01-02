@@ -61,6 +61,7 @@ try{
   const initial=await page.evaluate(()=>{
     const menu=document.querySelector('[data-doors98-start-menu]');
     const header=menu?.querySelector(':scope > header')||null;
+    window.__curioidStartMenuHeader=header;
     const nativeViews=document.querySelectorAll('[data-native-program-view]').length;
     return {
       totalNodes:document.querySelectorAll('*').length,
@@ -88,8 +89,6 @@ try{
   assert.equal(initial.nativeViews,0,'The prior native-view fragment optimization must remain active.');
   assert.ok(initial.totalNodes<700,'Start Menu and native views should both be absent from the initial connected DOM.');
 
-  const menuHeader=await page.locator('[data-doors98-start-menu] > header').evaluate(element=>element);
-  assert.ok(menuHeader,'Original Start Menu header must remain connected.');
   const probeReady=await page.evaluate(()=>!!window.__curioidStartMenuOriginalNodes?.catalogue&&
     !!window.__curioidStartMenuOriginalNodes?.search&&!!window.__curioidStartMenuOriginalNodes?.group&&
     !!window.__curioidStartMenuOriginalNodes?.room&&!!window.__curioidStartMenuOriginalNodes?.firstProgram);
@@ -122,7 +121,7 @@ try{
       roomSameNode:room===originals?.room,
       catalogueSameNode:menu?.querySelector('.d98-program-catalogue')===originals?.catalogue,
       firstProgramSameNode:firstProgram===originals?.firstProgram,
-      headerSameNode:menu?.querySelector(':scope > header')===document.querySelector('[data-doors98-start-menu] > header'),
+      headerSameNode:menu?.querySelector(':scope > header')===window.__curioidStartMenuHeader,
       ariaExpanded:document.querySelector('[data-doors98-action="start"]')?.getAttribute('aria-expanded')||'',
       programCountText:menu?.querySelector('[data-doors98-program-count]')?.textContent?.trim()||''
     };
@@ -169,9 +168,9 @@ try{
     await page.locator('[data-doors98-program-search]').fill('');
     await page.locator('[data-doors98-program-group]').selectOption(nonAllGroup);
     await page.waitForFunction(()=>{
-      const count=document.querySelector('[data-doors98-program-count]')?.textContent||'';
-      return /[0-9]+ \/ 186/.test(count);
-    });
+      const count=Number.parseInt(document.querySelector('[data-doors98-program-count]')?.textContent||'',10);
+      return Number.isFinite(count)&&count>0&&count<186;
+    },null,{timeout:10000});
     groupFilter=await page.locator('[data-doors98-program-count]').textContent();
     const filteredCount=Number.parseInt(groupFilter||'',10);
     assert.ok(filteredCount>0&&filteredCount<186,'Group filter must narrow the original directory without emptying or removing it.');
