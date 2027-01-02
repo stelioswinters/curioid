@@ -346,6 +346,7 @@ async function probeResponseHeaders(label, target, useRange = true) {
       allPresent: missing.length === 0,
     };
   } catch (error) {
+    if (error?.code === 'CURIOID_AUDIT_RATE_LIMITED') throw error;
     return {
       label,
       requestType: useRange ? 'GET with one-byte Range' : 'ordinary GET',

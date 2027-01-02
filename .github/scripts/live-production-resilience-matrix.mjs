@@ -172,6 +172,15 @@ try{
   headers:{Accept:'application/json','User-Agent':'CURIOID-Resilience-Matrix/1.0 (+https://curioid.pages.dev/)'},
   signal:AbortSignal.timeout(20000)
  });
+ if(res.status===429){
+  report.auditStatus='BLOCKED_RATE_LIMITED';
+  report.blockedByRateLimit={
+   status:429,url:res.url||new URL('/app-thumbnails/manifest.json',origin).href,
+   retryAfter:res.headers.get('retry-after'),cfRay:res.headers.get('cf-ray'),
+   server:res.headers.get('server'),cfCacheStatus:res.headers.get('cf-cache-status')
+  };
+  throw new Error('Production resilience matrix stopped at the first HTTP 429; no app profiles were started.');
+ }
  if(!res.ok)throw new Error('Manifest HTTP '+res.status);
  const manifest=await res.json();if(!Array.isArray(manifest)||manifest.length!==59)throw new Error('Expected 59 manifest apps.');
  const focus=focusIds.map(id=>manifest.find(a=>a.id===id)).filter(Boolean).map(a=>({...a,route:new URL(a.route,origin).href}));
@@ -180,6 +189,12 @@ try{
  const plan=[{p:profiles[0],apps:focus,kind:'focus-14'},{p:profiles[1],apps:focus,kind:'focus-14'},{p:profiles[2],apps:focus,kind:'focus-14'},{p:profiles[3],apps:all,kind:'all-59'}];
  report.expected=plan.reduce((n,x)=>n+x.apps.length,0);
  for(const scenario of plan){for(const app of scenario.apps)await runOne(scenario.p,app,scenario.kind);console.log('PROFILE '+scenario.p.id+': '+scenario.apps.length+' routes; '+report.passed+' passed; '+report.failed+' failed.');}
+}catch(error){
+ if(report.auditStatus!=='BLOCKED_RATE_LIMITED'){
+  report.auditStatus='HARNESS_FAILED';
+  report.harnessError=String(error?.stack||error?.message||error).slice(0,1600);
+ }
+ console.error('CURIOID RESILIENCE MATRIX: '+report.auditStatus+'; '+(report.blockedByRateLimit?'HTTP 429 at '+report.blockedByRateLimit.url:report.harnessError||'unknown harness error'));
 }finally{if(browser)await browser.close().catch(()=>{});}
 report.durationMs=Date.now()-started;
 const desktopSnapshots=report.profiles.filter(item=>item.kind==='all-59'&&item.cdp?.active?.jsHeapUsedBytes!=null);
@@ -190,6 +205,9 @@ report.measurementCaveats=['CDP JS heap is a Chromium renderer JavaScript-heap m
  'Canvas RGBA figures are potential surface-size estimates based on width × height × 4 bytes, not confirmed allocated backing memory. Contexts may be lazy and browser/GPU allocation is implementation-dependent.'];
 report.summary={expected:report.expected,completed:report.completed,passed:report.passed,failed:report.failed,warnings:report.warnings.length,inputProbes:report.inputProbes.length,inputFields:report.inputProbes.reduce((n,x)=>n+(x.tested||0),0),keyboardSweeps:report.keyboardSweeps.length,resizeSweeps:report.resizeSweeps.length,cdpHeapSnapshots:desktopSnapshots.length,heapRanking,canvasRanking};
 const summary=['# CURIOID independent production resilience matrix','',
+'- Audit status: **'+(report.auditStatus||'COMPLETE')+'**',
+'- Blocked by production rate limit: **'+(report.blockedByRateLimit?'yes':'no')+'**',
+'- Rate-limit evidence: **'+(report.blockedByRateLimit?JSON.stringify(report.blockedByRateLimit):'none')+'**',
 '- Canonical production origin: **'+origin.href+'**',
 '- Profiles: **4**, ordered maximum-stress mobile → constrained mobile → tablet → light desktop.',
 '- App checks: **'+report.completed+' / '+report.expected+'**; passed: **'+report.passed+'**; failed: **'+report.failed+'**; warnings: **'+report.warnings.length+'**.',
