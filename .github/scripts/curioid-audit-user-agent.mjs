@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import path from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
+
 /**
  * Truthful, stable identity for automated Chromium checks against Cloudflare Pages.
  * Includes the real Chromium build and a descriptive CURIOID client token.
@@ -30,6 +31,11 @@ export function createCurioidAuditRequestHeaders(purpose = 'Production-Audit', a
   };
 }
 
+/**
+ * Persist a compact 429 sentinel for the current workflow run. Shared GitHub
+ * Actions cache stores it for the UTC day so later workflows stop before
+ * contacting the public Pages origin again.
+ */
 export function persistCurioidOriginRateLimit(evidence, source = 'production audit') {
   const target = process.env.CURIOID_RATE_LIMIT_BREAKER_PATH;
   if (!target) return false;
@@ -48,6 +54,6 @@ export function persistCurioidOriginRateLimit(evidence, source = 'production aud
     cfErrorType: evidence?.cfErrorType || null,
     cfErrorOrigin: evidence?.cfErrorOrigin || null,
   };
-  writeFileSync(file, JSON.stringify(record, null, 2) + '\\n', { mode: 0o600 });
+  writeFileSync(file, JSON.stringify(record, null, 2) + '\n', { mode: 0o600 });
   return true;
 }
