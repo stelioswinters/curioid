@@ -6,12 +6,12 @@ const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 if (!fs.existsSync(dist) || !fs.statSync(dist).isDirectory()) {
   throw new Error('Production output directory does not exist: ' + dist);
 }
-const commit = process.env.CF_PAGES_COMMIT_SHA || process.env.GITHUB_SHA || '';
-const branch = process.env.CF_PAGES_BRANCH || process.env.GITHUB_REF_NAME || 'local';
-const pagesUrl = process.env.CF_PAGES_URL || '';
-const isPagesBuild = process.env.CF_PAGES === '1';
+const commit = process.env.CURIOID_SOURCE_SHA || process.env.GITHUB_SHA || '';
+const branch = process.env.CURIOID_SOURCE_BRANCH || process.env.GITHUB_REF_NAME || 'local';
+const pagesUrl = process.env.CURIOID_DEPLOYMENT_URL || 'https://stelioswinters.github.io/';
+const isPagesBuild = process.env.CURIOID_GITHUB_PAGES === '1';
 if (isPagesBuild && !/^[a-f0-9]{40,64}$/i.test(commit)) {
-  throw new Error('Cloudflare Pages did not provide a valid CF_PAGES_COMMIT_SHA.');
+  throw new Error('GitHub production build does not have a valid CURIOID_SOURCE_SHA.');
 }
 if (isPagesBuild && branch !== 'main') {
   throw new Error('Refusing to stamp a non-production branch as the canonical production build: ' + branch);
