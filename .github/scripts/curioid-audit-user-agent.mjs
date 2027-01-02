@@ -57,3 +57,34 @@ export function persistCurioidOriginRateLimit(evidence, source = 'production aud
   writeFileSync(file, JSON.stringify(record, null, 2) + '\n', { mode: 0o600 });
   return true;
 }
+
+/**
+ * Attach the persistent rate-limit breaker to any Playwright browser context.
+ * It only records same-origin HTTP 429 responses; it never changes the request.
+ */
+export function attachCurioidOriginRateLimitBreaker(context, origin = 'https://curioid.pages.dev') {
+  if (!context || typeof context.on !== 'function') {
+    throw new TypeError('A Playwright BrowserContext is required for the CURIOID rate-limit breaker.');
+  }
+  context.on('response', response => {
+    try {
+      if (response.status() !== 429) return;
+      const url = new URL(response.url());
+      if (url.origin !== origin) return;
+      const headers = response.headers();
+      persistCurioidOriginRateLimit({
+        status: 429,
+        url: url.href,
+        retryAfter: headers['retry-after'] || null,
+        cfRay: headers['cf-ray'] || null,
+        server: headers.server || null,
+        cfErrorType: headers['cf-error-type'] || null,
+        cfErrorOrigin: headers['cf-error-origin'] || null,
+      }, 'Playwright browser context');
+    } catch (error) {
+      // Telemetry must not crash or mask the production test itself.
+      process.stderr.write('CURIOID rate-limit marker could not be saved: ' + String(error) + '\\n');
+    }
+  });
+  return context;
+}
