@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import path from 'node:path';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import {
   createCurioidAuditRequestHeaders,
   createCurioidAuditUserAgent,
+  persistCurioidOriginRateLimit,
 } from './curioid-audit-user-agent.mjs';
 
 const userAgent = createCurioidAuditUserAgent(
@@ -22,4 +26,27 @@ assert.throws(
   /Cannot identify the Chromium version/
 );
 
-console.log('CURIOID audit client identity unit tests passed.');
+
+const tempDir = mkdtempSync(path.join(os.tmpdir(), 'curioid-rate-limit-test-'));
+const previousBreakerPath = process.env.CURIOID_RATE_LIMIT_BREAKER_PATH;
+try {
+  const breakerPath = path.join(tempDir, 'state', 'blocked.json');
+  process.env.CURIOID_RATE_LIMIT_BREAKER_PATH = breakerPath;
+  assert.equal(persistCurioidOriginRateLimit({
+    status: 429,
+    url: 'https://curioid.pages.dev/.well-known/curioid-release.json',
+    cfRay: 'test-ray',
+    retryAfter: null,
+  }, 'unit-test'), true);
+  const marker = JSON.parse(readFileSync(breakerPath, 'utf8'));
+  assert.equal(marker.status, 'CURIOID_ORIGIN_RATE_LIMITED');
+  assert.equal(marker.statusCode, 429);
+  assert.equal(marker.cfRay, 'test-ray');
+  assert.equal(marker.source, 'unit-test');
+} finally {
+  if (previousBreakerPath === undefined) delete process.env.CURIOID_RATE_LIMIT_BREAKER_PATH;
+  else process.env.CURIOID_RATE_LIMIT_BREAKER_PATH = previousBreakerPath;
+  rmSync(tempDir, { recursive: true, force: true });
+}
+
+console.log('CURIOID audit client identity and daily breaker unit tests passed.');
