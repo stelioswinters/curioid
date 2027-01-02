@@ -140,41 +140,39 @@ for(const line of [...includedRuntimeLines].sort((a,b)=>a-b)){
 const canvasPattern=/canvas|getContext|OffscreenCanvas|devicePixelRatio|ResizeObserver|requestAnimationFrame|cancelAnimationFrame|transferControlToOffscreen/i;
 const canvasLifecycleCandidates=[];
 for(const file of candidates){
- const text=fs.readFileSync(file,'utf8');
- const lines=text.split('\\n');
+ const fileText=fs.readFileSync(file,'utf8');
+ const fileLines=fileText.split('\n');
  const relevant=[];
  const counts={
-  canvasTags:(text.match(/<canvas\\b/gi)||[]).length,
-  getContext:(text.match(/\\.getContext\\s*\\(/g)||[]).length,
-  widthWrites:(text.match(/\\.width\\s*=/g)||[]).length,
-  heightWrites:(text.match(/\\.height\\s*=/g)||[]).length,
-  devicePixelRatio:(text.match(/devicePixelRatio/g)||[]).length,
-  resizeObserver:(text.match(/ResizeObserver/g)||[]).length,
-  requestAnimationFrame:(text.match(/requestAnimationFrame/g)||[]).length,
-  cancelAnimationFrame:(text.match(/cancelAnimationFrame/g)||[]).length,
-  offscreenCanvas:(text.match(/OffscreenCanvas|transferControlToOffscreen/g)||[]).length,
-  contextLoss:(text.match(/contextlost|contextrestored|webglcontextlost|webglcontextrestored/g)||[]).length
+  canvasTags:(fileText.match(/<canvas\b/gi)||[]).length,
+  getContext:(fileText.match(/\.getContext\s*\(/g)||[]).length,
+  widthWrites:(fileText.match(/\.width\s*=/g)||[]).length,
+  heightWrites:(fileText.match(/\.height\s*=/g)||[]).length,
+  devicePixelRatio:(fileText.match(/devicePixelRatio/g)||[]).length,
+  resizeObserver:(fileText.match(/ResizeObserver/g)||[]).length,
+  requestAnimationFrame:(fileText.match(/requestAnimationFrame/g)||[]).length,
+  cancelAnimationFrame:(fileText.match(/cancelAnimationFrame/g)||[]).length,
+  offscreenCanvas:(fileText.match(/OffscreenCanvas|transferControlToOffscreen/g)||[]).length,
+  contextLoss:(fileText.match(/contextlost|contextrestored|webglcontextlost|webglcontextrestored/g)||[]).length
  };
- for(let i=0;i<lines.length;i++){
-  if(canvasPattern.test(lines[i])){
-   relevant.push({
-    line:i+1,
-    text:lines[i].trim().slice(0,420)
-   });
+ for(let i=0;i<fileLines.length;i++){
+  if(canvasPattern.test(fileLines[i])){
+   relevant.push({line:i+1,text:fileLines[i].trim().slice(0,420)});
   }
  }
  const total=Object.values(counts).reduce((sum,value)=>sum+value,0);
- if(total>0&&(/\\bumbra\\b|\\bkineta\\b|contact.?sheet|espen.?pro/i.test(path.relative(siteRoot,file))||counts.getContext>0)){
+ const priorityFile=/\bumbra\b|\bkineta\b|contact.?sheet|espen.?pro/i.test(path.relative(siteRoot,file));
+ if(total>0&&(priorityFile||counts.getContext>0)){
   canvasLifecycleCandidates.push({
    file:path.relative(siteRoot,file),
-   chars:text.length,
+   chars:fileText.length,
    counts,
    keyLines:relevant.slice(0,100)
   });
  }
 }
 canvasLifecycleCandidates.sort((a,b)=>{
- const priority=file=>/\\bumbra\\b/i.test(file)?0:/\\bkineta\\b/i.test(file)?1:/contact.?sheet/i.test(file)?2:/espen.?pro/i.test(file)?3:4;
+ const priority=file=>/\bumbra\b/i.test(file)?0:/\bkineta\b/i.test(file)?1:/contact.?sheet/i.test(file)?2:/espen.?pro/i.test(file)?3:4;
  return priority(a.file)-priority(b.file)||b.counts.getContext-a.counts.getContext||a.file.localeCompare(b.file);
 });
 const report={
