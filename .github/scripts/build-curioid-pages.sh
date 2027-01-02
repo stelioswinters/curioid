@@ -15,10 +15,10 @@ if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     echo "The checked-out CURIOID commit SHA is invalid." >&2
     exit 1
   fi
-  if [[ -n "${CF_PAGES_COMMIT_SHA:-}" && "$CF_PAGES_COMMIT_SHA" != "$checked_out_commit" ]]; then
-    echo "::warning::CF_PAGES_COMMIT_SHA did not match the checked-out source; using exact Git HEAD for this build."
+  if [[ -n "${CURIOID_SOURCE_SHA:-}" && "$CURIOID_SOURCE_SHA" != "$checked_out_commit" ]]; then
+    echo "::warning::CURIOID_SOURCE_SHA did not match the checked-out source; using exact Git HEAD for this build."
   fi
-  export CF_PAGES_COMMIT_SHA="$checked_out_commit"
+  export CURIOID_SOURCE_SHA="$checked_out_commit"
   export GITHUB_SHA="$checked_out_commit"
   echo "CURIOID release identity pinned to checked-out source commit: $checked_out_commit"
 else
@@ -33,7 +33,7 @@ run_logged() {
   local started="$SECONDS"
   echo "=== START: $label ==="
   # Stream output as it happens. Buffering long commands in a temporary file
-  # made Cloudflare Pages builds look frozen and hid which step was running.
+  # made GitHub Actions builds look frozen and hid which step was running.
   if "$@" 2>&1; then
     echo "=== PASS: $label ($((SECONDS - started))s) ==="
   else
@@ -105,7 +105,7 @@ run_logged "Park closed Doors98 Start Menu catalogue after bootstrap for on-dema
 
 cd "$SITE_ROOT"
 
-# Cloudflare Pages caches the project-level .npm directory between builds.
+# GitHub Actions caches the project-level .npm directory between builds.
 # Keep the Playwright browser binaries there, outside website/ because the source
 # archive is re-extracted on each build and would otherwise delete the cache.
 export PLAYWRIGHT_BROWSERS_PATH="$ROOT/.npm/ms-playwright"
@@ -122,7 +122,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(process.cwd() + '/package.json');
 const { chromium } = require('playwright');
 const browser = await chromium.launch({ headless: true });
-console.log('Cloudflare Pages Chromium ready: ' + browser.version());
+console.log('GitHub Actions Chromium ready: ' + browser.version());
 await browser.close();
 NODE
       then
@@ -195,7 +195,7 @@ for file in \
   dist/index.html \
   dist/_headers \
   dist/edge-security-policy.json \
-  "dist/edge-security-policy-${CF_PAGES_COMMIT_SHA}.json" \
+  "dist/edge-security-policy-${CURIOID_SOURCE_SHA}.json" \
   dist/service-worker-current.js \
   dist/manifest.webmanifest \
   dist/homepage-refinement.js \
@@ -292,8 +292,6 @@ node --check ../../.github/scripts/write-production-release-marker.mjs
 run_logged "Stamp primary custom-domain release identity" node ../../.github/scripts/write-production-release-marker.mjs dist
 node --check ../../.github/scripts/finalize-edge-security-release.mjs
 run_logged "Bind primary custom-domain policy fingerprint" node ../../.github/scripts/finalize-edge-security-release.mjs dist
-node --check ../../.github/scripts/publish-primary-edge-policy.mjs
-run_logged "Validate and capture exact primary custom-domain policy" node ../../.github/scripts/publish-primary-edge-policy.mjs capture dist "$ROOT/.curioid-primary-policy"
 
 # Capture the nested custom-domain bootstrap only after every HTML mutation and
 # release-version alignment. The generated verifier then requires this exact hash
@@ -302,10 +300,6 @@ node --check ../../.github/scripts/rewrite-curioid-pages-root.mjs
 run_logged "Rewrite final Pages HTML to hostname root and refresh CSP/SRI" node ../../.github/scripts/rewrite-curioid-pages-root.mjs dist
 node --check "$ROOT/.github/scripts/fix-duo-legacy-route.mjs"
 run_logged "Repair DUO companion links and preserve its canonical launch route" node "$ROOT/.github/scripts/fix-duo-legacy-route.mjs" dist
-node --check ../../.github/scripts/publish-primary-edge-policy.mjs
-run_logged "Publish immutable primary custom-domain policy beside the Pages alias" node ../../.github/scripts/publish-primary-edge-policy.mjs publish dist "$ROOT/.curioid-primary-policy"
-node --check "$ROOT/.github/scripts/patch-pages-text-compression.mjs"
-run_logged "Restore Cloudflare edge compression after root rewrite" node "$ROOT/.github/scripts/patch-pages-text-compression.mjs" dist
 # Derive exact inline style hashes only after the hostname-root rewrite. The CSP
 # hashes are over final response bytes; pre-rewrite hashes are not valid after URL rewrites.
 node --check ../../.github/scripts/export-edge-security-policy.mjs
@@ -325,9 +319,7 @@ node --check "$ROOT/.github/scripts/remove-retired-origin-access.mjs"
 run_logged "Remove retired custom-domain trust and align Pages diagnostics" node "$ROOT/.github/scripts/remove-retired-origin-access.mjs" dist
 node --check ../../.github/scripts/finalize-edge-security-release.mjs
 run_logged "Bind immutable CSP policy to the exact release fingerprint" node ../../.github/scripts/finalize-edge-security-release.mjs dist
-node -e 'const fs=require("node:fs"); const commit=process.env.CF_PAGES_COMMIT_SHA||""; if(!/^[a-f0-9]{40,64}$/i.test(commit)) throw new Error("Cloudflare Pages commit SHA is unavailable for immutable security-policy verification."); const stable=JSON.parse(fs.readFileSync("dist/edge-security-policy.json","utf8")); const immutablePath="dist/edge-security-policy-"+commit.toLowerCase()+".json"; if(!fs.existsSync(immutablePath)) throw new Error("Exact immutable release security policy is missing: "+immutablePath); const immutable=JSON.parse(fs.readFileSync(immutablePath,"utf8")); if(stable.version!==1||immutable.version!==1||stable.fingerprint!==immutable.fingerprint||JSON.stringify(stable.rules)!==JSON.stringify(immutable.rules)) throw new Error("Immutable release policy does not exactly match the final stable security policy."); console.log("Verified immutable edge policy for "+commit+" with fingerprint "+stable.fingerprint+".");'
-node --check "$ROOT/.github/scripts/verify-published-script-csp.mjs"
-run_logged "Verify nested custom-domain script CSP and immutable route policies" node "$ROOT/.github/scripts/verify-published-script-csp.mjs" dist
+node -e 'const fs=require("node:fs"); const commit=process.env.CURIOID_SOURCE_SHA||""; if(!/^[a-f0-9]{40,64}$/i.test(commit)) throw new Error("CURIOID source commit SHA is unavailable for immutable security-policy verification."); const stable=JSON.parse(fs.readFileSync("dist/edge-security-policy.json","utf8")); const immutablePath="dist/edge-security-policy-"+commit.toLowerCase()+".json"; if(!fs.existsSync(immutablePath)) throw new Error("Exact immutable release security policy is missing: "+immutablePath); const immutable=JSON.parse(fs.readFileSync(immutablePath,"utf8")); if(stable.version!==1||immutable.version!==1||stable.fingerprint!==immutable.fingerprint||JSON.stringify(stable.rules)!==JSON.stringify(immutable.rules)) throw new Error("Immutable release policy does not exactly match the final stable security policy."); console.log("Verified immutable edge policy for "+commit+" with fingerprint "+stable.fingerprint+".");'
 run_logged "Check final service worker syntax" node --check dist/service-worker-current.js
 run_logged "Reapply Chromatic Fossils optimization after all output transforms" node "$ROOT/.github/scripts/patch-chromatic-fossils-performance.mjs" dist
 run_logged "Syntax-check final Chromatic Fossils runtime" node --check dist/games/digital-art/legacy-category.js
@@ -343,14 +335,10 @@ run_logged "Normalize labelled app control groups and retire invalid navigation 
 node --check "$ROOT/.github/scripts/patch-doors98-lazy-paint-canvas.mjs"
 run_logged "Finalize Doors98 Paint lazy allocation after all HTML transforms" node "$ROOT/.github/scripts/patch-doors98-lazy-paint-canvas.mjs" dist
 run_logged "Syntax-check final lazily allocated Doors98 runtime" node --check dist/generated/doors98.js
-run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist --worker-policy
+run_logged "Verify final Pages asset and Health Check integrity" node ../../.github/scripts/verify-diagnostics-integrity.mjs dist
 run_logged "Verify homepage interaction dismissal SRI pin" node -e 'const fs=require("node:fs"); const html=fs.readFileSync("dist/index.html","utf8"); if (!html.includes("/interaction-dismissals.js") || !html.includes("integrity=")) throw new Error("Homepage does not load the globally pinned interaction dismissal controller.");'
 run_logged "Verify lazy Control Panel bootstrap and static cache strategy" node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); if (!h.includes("CURIOID_LAZY_CONTROL_PANEL_LOADER_V1") || !h.includes("data-panel-sri=")) throw new Error("Homepage does not contain the SRI-pinned lazy Control Panel bootstrap."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); if (!sw.includes("CURIOID_CACHE_FIRST_STATIC_V1")) throw new Error("The live static-cache strategy is missing.");'
-run_logged "Compact Pages headers and generate fingerprint-bound Advanced Mode worker" node "$ROOT/.github/scripts/write-pages-advanced-worker.mjs" dist
-node --check "$ROOT/.github/scripts/verify-pages-only-origin.mjs"
-run_logged "Verify Pages-only production origin closure across every published text asset" node "$ROOT/.github/scripts/verify-pages-only-origin.mjs" dist
 node -e 'const fs=require("node:fs"),crypto=require("node:crypto"); const p=JSON.parse(fs.readFileSync("dist/edge-security-policy.json","utf8")); const fp=crypto.createHash("sha256").update(JSON.stringify({version:p.version,source:p.source,rules:p.rules})).digest("hex"); if(fp!==p.fingerprint) throw new Error("Final edge-policy fingerprint mismatch."); console.log("Final edge-policy fingerprint is exact: "+fp);'
-run_logged "Verify final Pages Advanced Mode worker syntax" node --check dist/_worker.js
 
 
 for file in \
@@ -370,7 +358,6 @@ for file in \
   dist/apps/duo/index.html \
   dist/workbench/index.html \
   dist/interaction-dismissals.js \
-  dist/_worker.js \
   dist/curioid-release.json \
   dist/.well-known/curioid-release.json; do
   test -s "$file" || { echo "Missing or empty root-based Pages output: $file" >&2; exit 1; }
@@ -379,16 +366,16 @@ done
 node -e 'const fs=require("node:fs"); const rows=JSON.parse(fs.readFileSync("dist/app-thumbnails/manifest.json","utf8")); const app=rows.find(x=>x.id==="stillwater"); if (!app || !String(app.route||"").includes("apps/stillwater/")) throw new Error("Stillwater is missing or has an invalid root-based route."); console.log("Pages root output ready: " + rows.length + " app entries, including Stillwater.");'
 node -e 'const fs=require("node:fs"); const h=fs.readFileSync("dist/index.html","utf8"); const body=h.split("https://curioid.pages.dev/").join(""); if (!h.includes("CURIOID") || body.includes("/curioid/")) throw new Error("Homepage still contains nested /curioid URLs."); if (!h.includes("https://curioid.pages.dev/")) throw new Error("Pages-root canonical URL was not preserved.");'
 node -e 'const fs=require("node:fs"); const r=fs.readFileSync("dist/_redirects","utf8"); if (!r.includes("/curioid/* /:splat 301")) throw new Error("Legacy route redirects are missing."); const m=JSON.parse(fs.readFileSync("dist/manifest.webmanifest","utf8")); if(m.start_url!=="/"||m.scope!=="/") throw new Error("PWA manifest must use the Pages root scope."); const sw=fs.readFileSync("dist/service-worker-current.js","utf8"); const singleScope="SCOPE_PATH = "+String.fromCharCode(39)+"/"+String.fromCharCode(39)+";"; if(!sw.includes("SCOPE_PATH = \"/\";") && !sw.includes(singleScope)) throw new Error("Service worker scope must be /");'
-node -e 'const fs=require("node:fs"); for (const file of ["dist/curioid-release.json","dist/.well-known/curioid-release.json"]) { const marker=JSON.parse(fs.readFileSync(file,"utf8")); const expected=process.env.CF_PAGES_COMMIT_SHA; if (!expected || marker.commit!==expected || marker.branch!=="main" || marker.environment!=="production") throw new Error("The published release marker does not identify this exact Cloudflare production commit: " + file); } console.log("Root and well-known release markers verified for " + process.env.CF_PAGES_COMMIT_SHA + ".");'
+node -e 'const fs=require("node:fs"); for (const file of ["dist/curioid-release.json","dist/.well-known/curioid-release.json"]) { const marker=JSON.parse(fs.readFileSync(file,"utf8")); const expected=process.env.CURIOID_SOURCE_SHA; if (!expected || marker.commit!==expected || marker.branch!=="main" || marker.environment!=="production") throw new Error("The published release marker does not identify this exact GitHub production commit: " + file); } console.log("Root and well-known release markers verified for " + process.env.CURIOID_SOURCE_SHA + ".");'
 
 node --check ../../.github/scripts/static-preview-server.mjs
 
 # Run the exhaustive browser suite on the dedicated GitHub QA runner. The
-# Cloudflare Pages builder has a tighter memory budget and already builds the
+# GitHub Actions builder has a tighter memory budget and already builds the
 # same assets; duplicating a 59-app Playwright soak there can terminate the
 # production build after the output is complete. GitHub sets the explicit
 # flag below and keeps every acceptance test mandatory before publishing.
-if [[ "${CF_PAGES:-0}" != "1" || "${CURIOID_GITHUB_FULL_QA:-0}" == "1" ]]; then
+if [[ "${CURIOID_GITHUB_PAGES:-0}" != "1" || "${CURIOID_GITHUB_FULL_QA:-0}" == "1" ]]; then
   node ../../.github/scripts/static-preview-server.mjs dist 4321 / > /tmp/curioid-pages-preview.log 2>&1 &
   preview_pid=$!
   trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
@@ -416,7 +403,7 @@ if [[ "${CF_PAGES:-0}" != "1" || "${CURIOID_GITHUB_FULL_QA:-0}" == "1" ]]; then
   wait "$preview_pid" 2>/dev/null || true
   trap - EXIT
 else
-  echo "Cloudflare Pages build: final static integrity and CSP checks passed; exhaustive browser acceptance and all 59 app-entry tests are enforced by the GitHub QA workflow for this exact commit."
+  echo "GitHub Pages build: final static integrity and CSP checks passed; exhaustive browser acceptance and all 59 app-entry tests are enforced by the GitHub QA workflow for this exact commit."
 fi
 
 echo "CURIOID Pages verified at the hostname root. App routes are /apps/*, games are /games/*, and the previous /curioid/* path redirects to the root-based routes."
