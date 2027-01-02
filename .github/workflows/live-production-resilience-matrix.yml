@@ -1,6 +1,11 @@
 name: CURIOID Local App Resilience Matrix
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/scripts/live-production-resilience-matrix.mjs'
+      - '.github/workflows/live-production-resilience-matrix.yml'
   workflow_dispatch:
 
 permissions:
