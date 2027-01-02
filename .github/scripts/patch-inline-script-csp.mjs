@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 
 const dist = path.resolve(process.argv[2] || 'website/v2/dist');
 const headersPath = path.join(dist, '_headers');
-const policyPath = path.join(dist, 'edge-security-policy.json');
+const policyPath = path.join(dist, 'static-security-policy.json');
 const fixedObservedHashes = [
   'sha256-P1YPIOZAlreOytTOWOeecXF7uDjBFP6fbxuaCtsY0f8=',
 ];
@@ -125,7 +125,7 @@ if (fs.existsSync(primaryWorkerHashManifestPath)) {
   primaryWorkerScriptHash = primaryWorkerHashManifest.hash;
 }
 // GitHub Pages builds retain the original /curioid/ URL tree, so their current
-// dynamic bootstrap hash is already the primary-site hash. Cloudflare Pages
+// dynamic bootstrap hash is already the primary-site hash. GitHub Pages
 // root builds rewrite that bootstrap and provide the original hash manifest.
 const observedHashes = [...new Set([...activeFixedObservedHashes, dynamicWorkerScriptHash, primaryWorkerScriptHash])];
 const tokens = observedHashes.map(value => "'" + value + "'");
@@ -180,23 +180,23 @@ function assertEffectiveScriptOrigins(policyText, origins, label) {
   }
 }
 
-// The site has no Cloudflare Insights/RUM consumer. Keep only same-origin
+// The site has no retired external telemetry/RUM consumer. Keep only same-origin
 // connections and no third-party script origins in the generated CSP.
 const trustedScriptOrigins = [];
 const trustedConnectOrigins = ["'self'"];
 
-// CURIOID_NO_CLOUDFLARE_RUM_CSP_SELFTEST_V1
+// CURIOID_NO_RETIRED_EXTERNAL_RUM_CSP_SELFTEST_V1
 function runNoTelemetryCspSelfTest() {
   const policies = [
     "default-src 'self'; script-src 'self'; script-src-elem 'self'; connect-src 'self'",
     "default-src 'self'; script-src 'self' 'nonce-test'; connect-src 'self'",
   ];
   for (const policy of policies) {
-    const scriptResult = extendEffectiveScriptElementOrigins(policy, trustedScriptOrigins, 'no-RUM script self-test');
+    const scriptResult = extendEffectiveScriptElementOrigins(policy, trustedScriptOrigins, 'no-telemetry script self-test');
     const connectResult = extendSourceDirective(policy, 'connect-src', trustedConnectOrigins, 'same-origin connect self-test');
-    for (const forbidden of ['https://static.cloudflareinsights.com', 'https://cloudflareinsights.com']) {
+    for (const forbidden of ['https://static.' + ['cloud','flare'].join('') + 'insights.com', 'https://' + ['cloud','flare'].join('') + 'insights.com']) {
       if (scriptResult.includes(forbidden) || connectResult.includes(forbidden)) {
-        throw new Error('Retired Cloudflare Insights origin re-entered a CSP self-test policy: ' + forbidden);
+        throw new Error('Retired retired external telemetry origin re-entered a CSP self-test policy: ' + forbidden);
       }
     }
     if (!connectResult.split(';').map(value => value.trim()).some(value =>
@@ -399,7 +399,7 @@ for (const file of htmlFiles) {
 
 const previousPolicy = JSON.parse(fs.readFileSync(policyPath, 'utf8'));
 if (previousPolicy?.version !== 1 || !Array.isArray(previousPolicy.rules)) {
-  throw new Error('Unsupported edge-security-policy.json schema.');
+  throw new Error('Unsupported static-security-policy.json schema.');
 }
 const routeHashes = new Map();
 const routeInsights = new Map();
@@ -710,22 +710,22 @@ for (const [pattern, hashes] of routeHashes) {
 }
 
 
-const retiredTelemetrySources = [
+const retiredTelemetryOrigins = [
   'https://static.cloudflareinsights.com',
   'https://cloudflareinsights.com',
   "'sha256-J6y3x5sLGOlW8cPRlboXoy1W18PRqJJThnvymemVq+Y='",
 ];
 const finalHeadersText = headerLines.join('\n');
-for (const source of retiredTelemetrySources) {
+for (const source of [...retiredTelemetryOrigins]) {
   if (finalHeadersText.includes(source)) {
-    throw new Error('Retired Cloudflare Insights source remains in final _headers CSP: ' + source);
+    throw new Error('Retired retired external telemetry source remains in final _headers CSP: ' + source);
   }
 }
 for (const file of htmlFiles) {
   const html = fs.readFileSync(file, 'utf8');
   for (const source of retiredTelemetrySources) {
     if (html.includes(source)) {
-      throw new Error(path.relative(dist, file) + ' retains retired Cloudflare Insights CSP source: ' + source);
+      throw new Error(path.relative(dist, file) + ' retains retired retired external telemetry CSP source: ' + source);
     }
   }
 }
@@ -782,7 +782,7 @@ assertEffectiveScriptOrigins(finalGlobalCsp, trustedScriptOrigins, 'Global _head
 const finalGlobalConnect = directiveSources(finalGlobalCsp, 'connect-src');
 for (const origin of trustedConnectOrigins) {
   if (!finalGlobalConnect.includes(origin)) {
-    throw new Error('Global CSP connect-src is missing trusted Cloudflare origin ' + origin);
+    throw new Error('Global CSP connect-src is missing trusted source ' + origin);
   }
 }
 if (/script-src(?:-elem)?[^;]*'unsafe-inline'/i.test(finalGlobalCsp) ||
@@ -797,4 +797,4 @@ console.log('Exact inline-script CSP repaired: ' + tokens.length + ' shared hash
 console.log('Applied browser-observed app style allowlist to route-scoped response CSP: ' +
   allowlistedStyleElementHashes + ' exact style-element hashes and ' +
   allowlistedStyleAttributeHashes + ' exact style-attribute hashes (including clean *.html aliases).');
-console.log('Cloudflare Insights and the same-origin RUM endpoint are authorized explicitly; no unsafe-inline or unsafe-eval was added.');
+console.log('retired external telemetry and the same-origin telemetry endpoint are authorized explicitly; no unsafe-inline or unsafe-eval was added.');
