@@ -19,6 +19,7 @@ const expectedCommit = Object.prototype.hasOwnProperty.call(process.env, 'CURIOI
 const reportDir = path.resolve(process.env.CURIOID_REPORT_DIR || 'production-session-report');
 const waitBudgetMs = Number(process.env.CURIOID_RELEASE_WAIT_MS || 1200000);
 const startedAt = new Date().toISOString();
+let productionHttpRateLimit = null;
 await mkdir(reportDir, { recursive: true });
 
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
@@ -28,23 +29,28 @@ function cleanError(value) { return String(value || '').replace(/\s+/g, ' ').sli
 const ordinaryBrowserUserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 function curlGetText(target, options = {}) {
+  if (productionHttpRateLimit) {
+    const blocked = new Error('Production origin previously returned HTTP 429; no further production requests are sent in this audit.');
+    blocked.code = 'CURIOID_AUDIT_RATE_LIMITED';
+    blocked.details = productionHttpRateLimit;
+    throw blocked;
+  }
   const requested = new URL(target);
   if (requested.protocol !== 'https:') throw new Error('Public production probes require HTTPS.');
   const args = [
     '--location', '--silent', '--show-error',
     '--connect-timeout', '10', '--max-time', '25',
-    '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
     '--max-filesize', String(options.maxBytes || 1048576),
     '--proto', '=https', '--proto-redir', '=https',
     '--user-agent', ordinaryBrowserUserAgent,
     '--header', 'Accept: ' + (options.accept || '*/*'),
     '--header', 'Accept-Language: en-US,en;q=0.9',
-    '--header', 'Cache-Control: no-cache',
-    '--header', 'Pragma: no-cache',
     '--header', 'Upgrade-Insecure-Requests: 1',
   ];
   if (options.range) args.push('--header', 'Range: bytes=0-0');
-  args.push('--write-out', '\\n__CURIOID_HTTP__%{http_code}\\t%{url_effective}', requested.href);
+  args.push('--write-out',
+    '\\n__CURIOID_HTTP__%{http_code}\\t%{url_effective}\\t%header{retry-after}\\t%header{cf-ray}\\t%header{server}\\t%header{cf-cache-status}',
+    requested.href);
   const output = execFileSync('curl', args, {
     encoding: 'utf8',
     timeout: 35000,
@@ -52,13 +58,29 @@ function curlGetText(target, options = {}) {
   });
   const marker = output.match(/\n__CURIOID_HTTP__(\d{3})\t([^\r\n]+)$/);
   if (!marker) throw new Error('curl returned no HTTP status or final URL marker.');
-  const finalUrl = new URL(marker[2]);
+  const fields = marker[0].slice('\n__CURIOID_HTTP__'.length).split('\t');
+  const status = Number(fields[0]);
+  const finalUrl = new URL(fields[1]);
   if (finalUrl.origin !== requested.origin) throw new Error('Production probe redirected outside its selected origin.');
-  return {
-    status: Number(marker[1]),
-    finalUrl: finalUrl.href,
+  const response = {
+    status, finalUrl: finalUrl.href,
+    retryAfter: fields[2] || null, cfRay: fields[3] || null,
+    server: fields[4] || null, cfCacheStatus: fields[5] || null,
     body: output.slice(0, marker.index),
   };
+  if (status === 429) {
+    productionHttpRateLimit = {
+      status: 429, url: finalUrl.href, retryAfter: response.retryAfter,
+      cfRay: response.cfRay, server: response.server,
+      cfCacheStatus: response.cfCacheStatus, bodyPreview: cleanError(response.body),
+    };
+    const error = new Error('CURIOID production audit blocked by HTTP 429; stopping immediately to avoid amplifying the rate limit. ' +
+      JSON.stringify(productionHttpRateLimit));
+    error.code = 'CURIOID_AUDIT_RATE_LIMITED';
+    error.details = productionHttpRateLimit;
+    throw error;
+  }
+  return response;
 }
 function detailText(value) {
   if (typeof value === 'string') return cleanError(value);
@@ -567,42 +589,109 @@ async function waitForExpectedRelease() {
   const started = Date.now();
   let last = null;
   let attempts = 0;
-  const markerPaths = ['curioid-release.json', '.well-known/curioid-release.json'];
+  let delayMs = 5000;
+  const markerPaths = ['.well-known/curioid-release.json', 'curioid-release.json'];
+
   while (Date.now() - started < waitBudgetMs) {
     attempts += 1;
-    for (const markerPath of markerPaths) {
-      const url = new URL(markerPath, baseUrl);
+    let retryExpectedCommit = false;
+    for (const [index, markerPath] of markerPaths.entries()) {
+      let response;
       try {
-        // Use the same ordinary browser request profile as the deployment smoke
-        // tests. The previous undici default User-Agent plus a synthetic query
-        // string could trigger the custom domain's bot challenge even while the
-        // homepage, app routes, and release marker were publicly reachable.
-        const response = curlGetText(url.href, {
+        response = curlGetText(new URL(markerPath, baseUrl).href, {
           accept: 'application/json,text/plain,*/*',
           maxBytes: 65536,
         });
-        if (response.status === 200) {
-          const record = JSON.parse(response.body);
-          last = { path: markerPath, status: response.status, record };
-          const matchesCommit = !expectedCommit || record.commit === expectedCommit;
-          const isProduction = record.branch === 'main' && record.environment === 'production';
-          if (matchesCommit && isProduction) {
-            return { record, path: markerPath, attempts, waitMs: Date.now() - started };
-          }
-        } else {
-          last = { path: markerPath, status: response.status };
-        }
       } catch (error) {
+        if (error?.code === 'CURIOID_AUDIT_RATE_LIMITED') throw error;
         last = { path: markerPath, error: cleanError(error.message || error) };
+        if (expectedCommit) { retryExpectedCommit = true; break; }
+        throw new Error('Production release marker request failed for an unpinned audit; no polling retry is made. ' +
+          JSON.stringify(last));
       }
+      last = {
+        path: markerPath, status: response.status, retryAfter: response.retryAfter,
+        cfRay: response.cfRay, server: response.server, cfCacheStatus: response.cfCacheStatus,
+        bodyPreview: response.status === 200 ? null : cleanError(response.body),
+      };
+      if (response.status === 429) {
+        const error = new Error('CURIOID production audit blocked by HTTP 429. The release gate stopped immediately; ' +
+          'no dependent app tests will run. Response evidence: ' + JSON.stringify(last));
+        error.code = 'CURIOID_AUDIT_RATE_LIMITED';
+        error.details = last;
+        throw error;
+      }
+      if (response.status === 404 && index === 0) continue;
+      if (response.status === 200) {
+        let record;
+        try {
+          record = JSON.parse(response.body);
+        } catch (parseError) {
+          last.parseError = cleanError(parseError.message || parseError);
+          if (expectedCommit) { retryExpectedCommit = true; break; }
+          throw new Error('Production release marker returned invalid JSON: ' + JSON.stringify(last));
+        }
+        const matchesCommit = !expectedCommit || record.commit === expectedCommit;
+        const isProduction = record.branch === 'main' && record.environment === 'production';
+        if (matchesCommit && isProduction) {
+          return { record, path: markerPath, attempts, waitMs: Date.now() - started };
+        }
+        last.record = {
+          version: record.version || null, branch: record.branch || null,
+          commit: record.commit || null, environment: record.environment || null,
+        };
+        if (expectedCommit) { retryExpectedCommit = true; break; }
+        throw new Error('Production release marker does not identify a valid main/production release: ' +
+          JSON.stringify(last));
+      }
+      if (response.status >= 500 && expectedCommit) { retryExpectedCommit = true; break; }
+      if (response.status === 404 && index === markerPaths.length - 1 && expectedCommit) {
+        retryExpectedCommit = true; break;
+      }
+      throw new Error('Production release marker returned an unexpected HTTP status: ' + JSON.stringify(last));
     }
-    await sleep(10000);
+    if (!expectedCommit || !retryExpectedCommit) {
+      throw new Error('Production release marker is unavailable for this unpinned audit. Last response: ' +
+        JSON.stringify(last));
+    }
+    const remaining = waitBudgetMs - (Date.now() - started);
+    if (remaining <= 0) break;
+    const wait = Math.round(Math.min(delayMs, remaining) * (0.8 + Math.random() * 0.4));
+    console.warn('Production release has not reached commit ' + expectedCommit +
+      '; retrying after ' + wait + 'ms. HTTP 429 is never retried.');
+    await sleep(wait);
+    delayMs = Math.min(60000, delayMs * 2);
   }
   throw new Error('The live production marker did not reach expected commit ' +
     (expectedCommit || '(no expected commit)') + '. Last response: ' + JSON.stringify(last));
 }
 
-const release = await waitForExpectedRelease();
+let release;
+try {
+  release = await waitForExpectedRelease();
+} catch (error) {
+  const details = {
+    status: error?.code === 'CURIOID_AUDIT_RATE_LIMITED' ? 'BLOCKED_RATE_LIMITED' : 'BLOCKED_RELEASE_GATE',
+    classification: error?.code || 'CURIOID_RELEASE_GATE_UNAVAILABLE',
+    site: baseUrl.href, expectedCommit: expectedCommit || null,
+    checkedAt: new Date().toISOString(),
+    message: cleanError(error?.message || error),
+    response: error?.details || productionHttpRateLimit || null,
+  };
+  await writeFile(path.join(reportDir, 'production-release-gate.json'), JSON.stringify(details, null, 2) + '\n');
+  await writeFile(path.join(reportDir, 'production-session-summary.md'), [
+    '# CURIOID production session audit', '',
+    '- Status: **' + details.status + '**',
+    '- Canonical origin: **' + baseUrl.href + '**',
+    '- Expected commit: **' + (expectedCommit || 'current live production release') + '**',
+    '- Apps evaluated: **0** (release gate did not pass)',
+    '- Classification: ' + details.classification,
+    '- Detail: ' + details.message.replace(/\|/g, ' '),
+  ].join('\n') + '\n');
+  console.error('CURIOID AUDIT BLOCKED: ' + JSON.stringify(details));
+  throw error;
+}
+
 const browser = await chromium.launch({ headless: true });
 const chromiumVersion = String(browser.version() || '131.0.0.0').match(/\d+(?:\.\d+){1,3}/)?.[0] || '131.0.0.0';
 const browserRequestProfile = {
@@ -739,6 +828,13 @@ function watchPage(page, label, monitoredOrigin = baseUrl.origin) {
     try { url = new URL(response.url()); } catch { return; }
     if (url.origin !== monitoredOrigin) return;
     const headers = response.headers();
+    if (response.status() === 429 && !productionHttpRateLimit) {
+      productionHttpRateLimit = {
+        status: 429, url: response.url(), retryAfter: headers['retry-after'] || null,
+        cfRay: headers['cf-ray'] || null, server: headers.server || null,
+        cfCacheStatus: headers['cf-cache-status'] || null,
+      };
+    }
     const navigationChallenge = response.status() === 403 &&
       headers['cf-mitigated'] === 'challenge' && response.request().isNavigationRequest();
     if (navigationChallenge) {
@@ -1531,7 +1627,13 @@ try {
     { route: '/apps/doors98/', viewport: { width: 1365, height: 900 }, label: 'doors98-desktop' },
     { route: '/apps/stillwater/', viewport: { width: 1365, height: 900 }, label: 'stillwater-desktop' },
   ];
-  for (const item of performanceRoutes) await measureRoute(item.route, item.viewport, item.label);
+  for (const item of performanceRoutes) {
+    if (productionHttpRateLimit) {
+      throw new Error('Production audit stopped after HTTP 429; no remaining route probes were sent. ' +
+        JSON.stringify(productionHttpRateLimit));
+    }
+    await measureRoute(item.route, item.viewport, item.label);
+  }
   // The Cloudflare Pages hostname root is the canonical production origin.
   // Its release marker and immutable policy must be checked on this exact host.
   const pagesOrigin = baseUrl;

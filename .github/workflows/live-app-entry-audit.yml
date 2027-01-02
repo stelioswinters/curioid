@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: curioid-live-app-entry-audit
+  group: curioid-live-production-origin-audits
   cancel-in-progress: false
 
 jobs:

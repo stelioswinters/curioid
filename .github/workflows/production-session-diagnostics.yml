@@ -34,17 +34,15 @@ on:
       - '.github/workflows/production-session-diagnostics.yml'
       - '.github/workflows/pages-direct-release.yml'
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 4 * * *' # One full scheduled production audit per day; push and manual runs remain available.
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # Isolate each exact production commit so an audit waiting on a skipped or superseded
-  # release cannot block diagnostics for the current deployment. Push and deploy-completion
-  # events for the same commit remain serialized without cancelling an active audit.
-  group: curioid-production-session-diagnostics-${{ github.sha }}
+  # All production-origin probes share one lock; SHA-scoped locks allowed overlapping full-site audits.
+  group: curioid-live-production-origin-audits
   cancel-in-progress: false
 
 jobs:
@@ -191,7 +189,7 @@ jobs:
 
   live-app-entry:
     needs: [production-session]
-    if: ${{ always() && !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+    if: ${{ needs.production-session.result == 'success' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
     name: Audit every live CURIOID app independently
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -252,7 +250,7 @@ jobs:
           node .github/scripts/live-app-entry-audit.mjs https://curioid.pages.dev/
 
       - name: Verify Doors98 Paint lazy allocation and full lifecycle on live production
-        if: always() && !cancelled()
+        if: success() && !cancelled()
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json
@@ -262,7 +260,7 @@ jobs:
           node .github/scripts/verify-doors98-paint-lifecycle.mjs https://curioid.pages.dev/
 
       - name: Verify Doors98 native panel lazy mounting and state preservation on live production
-        if: always() && !cancelled()
+        if: success() && !cancelled()
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json
@@ -272,7 +270,7 @@ jobs:
           node .github/scripts/verify-doors98-lazy-native-panel.mjs https://curioid.pages.dev/
 
       - name: Verify Doors98 Start Menu lazy mounting, keyboard search and original program launch on live production
-        if: always() && !cancelled()
+        if: success() && !cancelled()
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json
@@ -282,7 +280,7 @@ jobs:
           node .github/scripts/verify-doors98-lazy-start-menu.mjs https://curioid.pages.dev/
 
       - name: Inspect exact live Sandbox Blob scripts and CSP hashes
-        if: always() && !cancelled()
+        if: success() && !cancelled()
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json
@@ -292,7 +290,7 @@ jobs:
           node .github/diagnostics/inspect-live-sandbox-preview.mjs https://curioid.pages.dev/
 
       - name: Inspect live Doors98 and Sandbox DOM structure without changing workspace state
-        if: always() && !cancelled()
+        if: success() && !cancelled()
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json
@@ -313,7 +311,7 @@ jobs:
           node .github/diagnostics/inspect-doors98-source-architecture.mjs "$source_root"
 
       - name: Bounded multi-round read-only production route stress probe
-        if: always()
+        if: success() && !cancelled()
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -468,7 +466,7 @@ jobs:
           NODE
 
       - name: Run multi-tier state, lifecycle, schema and interaction debug pass
-        if: always()
+        if: success() && !cancelled()
         shell: bash
         env:
           PLAYWRIGHT_PACKAGE_JSON: ${{ runner.temp }}/curioid-app-browser/package.json

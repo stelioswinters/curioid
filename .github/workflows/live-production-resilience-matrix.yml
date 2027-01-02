@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: curioid-independent-production-resilience
+  group: curioid-live-production-origin-audits
   cancel-in-progress: false
 
 jobs:
@@ -58,7 +58,7 @@ jobs:
           node --check .github/scripts/live-production-resilience-matrix.mjs
           node .github/scripts/live-production-resilience-matrix.mjs https://curioid.pages.dev/
       - name: Run multi-tier state, lifecycle, schema, timer, audio, print and filter audit independently
-        if: always()
+        if: success() && !cancelled()
         shell: bash
         env:
           CURIOID_MULTI_TIER_REPORT_DIR: production-independent-multi-tier
