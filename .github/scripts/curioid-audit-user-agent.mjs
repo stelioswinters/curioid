@@ -3,6 +3,7 @@
  * Truthful, stable identity for automated Chromium checks against Cloudflare Pages.
  * Includes the real Chromium build and a descriptive CURIOID client token.
  * This identifies the test client; it does not skip, weaken, or bypass edge controls.
+ * Keep this helper's version parsing covered by test-curioid-audit-user-agent.mjs.
  */
 export function createCurioidAuditUserAgent(browser, purpose = 'Production-Audit') {
   const version = String(browser?.version?.() || '').match(/\d+(?:\.\d+){1,3}/)?.[0];
