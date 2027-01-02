@@ -482,6 +482,7 @@ async function interact(page, popupScreenshotPath, context) {
 }
 
 const results = [], setupFailures = [];
+let rateLimitEvidence = null;
 let browser;
 let thumbnailDelivery = { expected:0, verified:0, failed:0, inconclusive:0, failures:[], inconclusiveItems:[] };
 let catalogueCount = 0, additionalRouteCount = 0, totalRoutes = 0;
@@ -492,25 +493,34 @@ try {
   const output = execFileSync('curl', [
     '--location', '--silent', '--show-error',
     '--connect-timeout', '10', '--max-time', '20',
-    '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
     '--max-filesize', '1048576',
     '--proto', curlProtocol, '--proto-redir', curlProtocol,
     '--user-agent', browserUserAgent,
     '--header', 'Accept: application/json,*/*',
     '--header', 'Accept-Language: en-US,en;q=0.9',
-    '--header', 'Cache-Control: no-cache',
     '--header', 'Upgrade-Insecure-Requests: 1',
-    '--write-out', '\\n__CURIOID_HTTP__%{http_code}\\t%{url_effective}',
+    '--write-out', '\n__CURIOID_HTTP__%{http_code}\t%{url_effective}\t%header{retry-after}\t%header{cf-ray}\t%header{server}\t%header{cf-cache-status}',
     manifestUrl.href
   ], { encoding: 'utf8', timeout: 35000, maxBuffer: 2 * 1024 * 1024 });
   const marker = output.match(/\n__CURIOID_HTTP__(\d{3})\t([^\r\n]+)$/);
   if (!marker) throw new Error('Canonical Pages manifest request returned no HTTP status marker.');
-  const effectiveUrl = new URL(marker[2]);
+  const markerFields = marker[0].slice('\n__CURIOID_HTTP__'.length).split('\t');
+  const manifestStatus = Number(markerFields[0] || 0);
+  const effectiveUrl = new URL(markerFields[1] || manifestUrl.href);
+  const manifestEvidence = {
+    status: manifestStatus, url: effectiveUrl.href,
+    retryAfter: markerFields[2] || null, cfRay: markerFields[3] || null,
+    server: markerFields[4] || null, cfCacheStatus: markerFields[5] || null,
+  };
+  if (manifestStatus === 429) {
+    rateLimitEvidence = manifestEvidence;
+    throw new Error('CURIOID audit stopped at the app manifest after HTTP 429: ' + JSON.stringify(manifestEvidence));
+  }
   if (effectiveUrl.origin !== canonicalBase.origin || effectiveUrl.pathname !== manifestUrl.pathname) {
     throw new Error('Canonical Pages manifest redirected outside the root-origin manifest URL: ' + effectiveUrl.href);
   }
-  if (Number(marker[1]) !== 200) {
-    throw new Error('Canonical Pages app manifest returned HTTP ' + marker[1] + '.');
+  if (manifestStatus !== 200) {
+    throw new Error('Canonical Pages app manifest returned an unexpected response: ' + JSON.stringify(manifestEvidence));
   }
   const manifest = JSON.parse(output.slice(0, marker.index));
   if (!Array.isArray(manifest) || manifest.length === 0) throw new Error('Expected a non-empty app manifest; got ' + (Array.isArray(manifest) ? manifest.length : 'non-array'));
@@ -555,14 +565,12 @@ try {
       const output = execFileSync('curl', [
         '--location', '--silent', '--show-error',
         '--connect-timeout', '8', '--max-time', '15',
-        '--retry', '1', '--retry-all-errors', '--retry-delay', '1',
         '--max-filesize', '2097152',
         '--proto', thumbnailAllowedProtocol, '--proto-redir', thumbnailAllowedProtocol,
         '--user-agent', browserUserAgent,
         '--header', 'Accept: image/webp,image/avif,image/*;q=0.9,*/*;q=0.5',
         '--header', 'Accept-Language: en-US,en;q=0.9',
-        '--header', 'Cache-Control: no-cache',
-        '--write-out', '\n__CURIOID_THUMB_HTTP__%{http_code}\t%{url_effective}\t%{content_type}\t%{size_download}',
+        '--write-out', '\n__CURIOID_THUMB_HTTP__%{http_code}\t%{url_effective}\t%{content_type}\t%{size_download}\t%header{retry-after}\t%header{cf-ray}\t%header{server}\t%header{cf-cache-status}',
         assetUrl.href
       ], { encoding: null, timeout: 18000, maxBuffer: 3 * 1024 * 1024 });
       const marker = Buffer.from('\n__CURIOID_THUMB_HTTP__');
@@ -574,6 +582,14 @@ try {
       const finalUrl = new URL(metadata[1] || assetUrl.href);
       const contentType = String(metadata[2] || '').split(';')[0].trim().toLowerCase();
       const reportedBytes = Number(metadata[3] || 0);
+      const retryAfter = metadata[4] || null, cfRay = metadata[5] || null;
+      const server = metadata[6] || null, cfCacheStatus = metadata[7] || null;
+      if (status === 429) {
+        rateLimitEvidence = { status: 429, url: finalUrl.href, retryAfter, cfRay, server, cfCacheStatus };
+        const blocked = new Error('Direct thumbnail pass stopped on HTTP 429: ' + JSON.stringify(rateLimitEvidence));
+        blocked.code = 'CURIOID_AUDIT_RATE_LIMITED';
+        throw blocked;
+      }
       const base = new URL(baseUrl);
       const sameOriginScope = finalUrl.origin === base.origin &&
         finalUrl.pathname.startsWith(base.pathname.replace(/\/?$/, '/') + 'app-thumbnails/');
@@ -595,6 +611,7 @@ try {
     } catch (error) {
       thumbnailDelivery.inconclusive += 1;
       thumbnailDelivery.inconclusiveItems.push({ id, url: assetUrl.pathname, reason: msg(error) });
+      if (error?.code === 'CURIOID_AUDIT_RATE_LIMITED') throw error;
     }
   }
   console.log('DIRECT NETWORK THUMBNAIL DELIVERY: ' + thumbnailDelivery.verified + '/' +
@@ -609,7 +626,7 @@ try {
     userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + chromiumVersion + ' Safari/537.36',
     locale: 'en-US',
   };
-  for (let index = 0; index < routesToTest.length; index++) {
+  for (let index = 0; index < routesToTest.length && !rateLimitEvidence; index++) {
     const app = routesToTest[index], url = new URL(app.route, baseUrl).toString();
     const context = await browser.newContext({ ...browserRequestProfile, viewport: { width: 1365, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', serviceWorkers: 'block' });
     await context.addInitScript(function () {
@@ -755,6 +772,14 @@ try {
       }
       try {
         const u = new URL(r.url()), b = new URL(baseUrl);
+        if (r.status() === 429 && u.origin === b.origin && !rateLimitEvidence) {
+          const h = r.headers();
+          rateLimitEvidence = {
+            status: 429, url: r.url(), retryAfter: h['retry-after'] || null,
+            cfRay: h['cf-ray'] || null, server: h.server || null,
+            cfCacheStatus: h['cf-cache-status'] || null,
+          };
+        }
         if (r.status() >= 400) {
           const responseHeaders = r.headers();
           const failure = {
@@ -783,6 +808,7 @@ try {
     try {
       const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
       item.httpStatus = response ? response.status() : null;
+      if (rateLimitEvidence) throw new Error('Production origin rate-limited the app-entry audit: ' + JSON.stringify(rateLimitEvidence));
       if (!response || !response.ok()) throw new Error('Route HTTP status ' + item.httpStatus);
       await page.waitForTimeout(app.id === 'duo' ? 2200 : 1100);
       if (app.id === 'duo') await page.locator('#catalog .game-card,.game-card').first().waitFor({ state: 'visible', timeout: 15000 });
@@ -1214,10 +1240,19 @@ try {
           else if(sameOrigin)mobileRequestFailures.push({url:request.url(),type:request.resourceType(),error:errorText});
         });
         mobilePage.on('response',function(response){
-          if(response.status()<400)return;
-          try{const u=new URL(response.url()),b=new URL(baseUrl);if(u.origin===b.origin&&u.pathname.startsWith(b.pathname))mobileHttpFailures.push({status:response.status(),url:response.url(),type:response.request().resourceType()});}catch(_){}
+          try{
+            const u=new URL(response.url()),b=new URL(baseUrl);
+            if(response.status()===429&&u.origin===b.origin&&!rateLimitEvidence){
+              const h=response.headers();
+              rateLimitEvidence={status:429,url:response.url(),retryAfter:h['retry-after']||null,
+                cfRay:h['cf-ray']||null,server:h.server||null,cfCacheStatus:h['cf-cache-status']||null};
+            }
+            if(response.status()>=400&&u.origin===b.origin&&u.pathname.startsWith(b.pathname))
+              mobileHttpFailures.push({status:response.status(),url:response.url(),type:response.request().resourceType()});
+          }catch(_){}
         });
         const mobileResponse = await mobilePage.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+        if(rateLimitEvidence)throw new Error('Production origin rate-limited the mobile app audit: '+JSON.stringify(rateLimitEvidence));
         if(!mobileResponse||!mobileResponse.ok())throw new Error('Mobile route returned HTTP '+(mobileResponse?mobileResponse.status():'no response'));
         await mobilePage.waitForTimeout(app.id==='duo'?1400:450);
         if(app.id==='duo')await mobilePage.locator('#catalog .game-card,.game-card').first().waitFor({state:'visible',timeout:12000});
@@ -1334,6 +1369,7 @@ try {
             'px during startup; maximum allowed movement is 8px.');
         }
       }
+      if(rateLimitEvidence)throw new Error('Production origin rate-limited the app audit: '+JSON.stringify(rateLimitEvidence));
       item.ok = true;
     } catch (e) {
       const confirmedBotChallenges = localFailures.filter(function (resource) {
@@ -1350,7 +1386,12 @@ try {
             request.error === 'net::ERR_ABORTED';
         }) &&
         !consoleErrors.some(function (message) { return /content security policy|violates the following/i.test(message); });
-      if (challengeOnly) {
+      if (rateLimitEvidence) {
+        item.inconclusive = true;
+        item.inconclusiveReason = 'The production origin returned HTTP 429; this app was not scored and remaining routes were not requested.';
+        item.rateLimitEvidence = rateLimitEvidence;
+        item.failure = null;
+      } else if (challengeOnly) {
         item.inconclusive = true;
         item.inconclusiveReason = 'Cloudflare Bot Fight Mode issued managed challenges to this automated browser; runtime was not marked as passed or as an application defect.';
         item.protectionChallenge = {
@@ -1518,13 +1559,20 @@ const safeInteractionApps=results.map(function(item){
 });
 const safeInteractionTypeCounts={};
 safeInteractionApps.forEach(function(app){app.actions.forEach(function(action){safeInteractionTypeCounts[action.type]=(safeInteractionTypeCounts[action.type]||0)+1;});});
-const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(), expectedCatalogueApps: catalogueCount, catalogueAppsTested: catalogueCount,
-  additionalRoutesTested: additionalRouteCount, totalRoutesExpected: totalRoutes, testedApps: results.length,
+const report = { baseUrl: baseUrl, testedAt: new Date().toISOString(),
+  auditStatus: rateLimitEvidence ? 'BLOCKED_RATE_LIMITED' : setupFailures.length ? 'SETUP_FAILED' : 'COMPLETE',
+  blockedByRateLimit: rateLimitEvidence,
+  expectedCatalogueApps: catalogueCount || null,
+  catalogueAppsTested: Math.min(results.length, catalogueCount),
+  additionalRoutesTested: Math.max(0, results.length - catalogueCount),
+  totalRoutesExpected: totalRoutes || null,
+  appsNotEvaluated: totalRoutes ? Math.max(0, totalRoutes - results.length) : null,
+  testedApps: results.length,
   thumbnailDelivery: thumbnailDelivery,
   passed: results.filter(function (x) { return x.ok; }).length,
   failed: results.filter(function (x) { return !x.ok && !x.inconclusive; }).length,
   inconclusive: results.filter(function (x) { return x.inconclusive; }).length,
-  inconclusiveApps: results.filter(function (x) { return x.inconclusive; }).map(function (x) { return {id:x.id,title:x.title,reason:x.inconclusiveReason,protectionChallenge:x.protectionChallenge}; }),
+  inconclusiveApps: results.filter(function (x) { return x.inconclusive; }).map(function (x) { return {id:x.id,title:x.title,reason:x.inconclusiveReason,protectionChallenge:x.protectionChallenge,rateLimitEvidence:x.rateLimitEvidence||null}; }),
   interactionCoverage:{targetActionsPerApp:3,appsWithAtLeastOneAction:safeInteractionApps.filter(function(app){return app.actionCount>0;}).length,
     appsMeetingThreeActionTarget:safeInteractionApps.filter(function(app){return app.actionCount>=3;}).length,
     appsBelowThreeActions:safeInteractionApps.filter(function(app){return app.actionCount<3;}),totalSafeActions:safeInteractionApps.reduce(function(sum,app){return sum+app.actionCount;},0),
@@ -1663,5 +1711,5 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   if (report.failed) summary += '\\n## Failures\\n' + results.filter(function (x) { return !x.ok && !x.inconclusive; }).map(function (x) { return '- **' + x.title + '**: ' + x.failure; }).join('\\n') + '\\n';
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary);
 }
-console.log('LIVE APP ENTRY AUDIT: ' + report.passed + ' passed; ' + report.failed + ' failed; ' + report.inconclusive + ' inconclusive due to confirmed edge protection (' + report.catalogueAppsTested + ' catalogue apps plus ' + report.additionalRoutesTested + ' extra route(s)). Console errors: ' + report.consoleErrorCount + '; failed requests: ' + report.requestFailureCount + '.');
+console.log('LIVE APP ENTRY AUDIT: ' + report.auditStatus + '; ' + report.passed + ' passed; ' + report.failed + ' failed; ' + report.inconclusive + ' inconclusive; ' + report.catalogueAppsTested + ' catalogue apps and ' + report.additionalRoutesTested + ' extra routes evaluated; ' + report.appsNotEvaluated + ' not evaluated.');
 if (setupFailures.length || report.failed || report.inconclusive > 0 || report.catalogueAppsTested !== report.expectedCatalogueApps || report.testedApps !== report.catalogueAppsTested + report.additionalRoutesTested || report.thumbnailDelivery.expected !== report.expectedCatalogueApps || report.thumbnailDelivery.verified !== report.thumbnailDelivery.expected || report.thumbnailDelivery.failed > 0 || report.thumbnailDelivery.inconclusive > 0) process.exitCode = 1;
