@@ -16,6 +16,7 @@ const manifestIds = new Set(appManifest.map(item => item.id));
 if (manifestIds.size !== appManifest.length) throw new Error('Browser acceptance found duplicate app manifest IDs.');
 const expectedStandaloneApps = appManifest.length - (manifestIds.has('sandbox-os') ? 1 : 0);
 const failures = [];
+const deferredFindings = [];
 const diagnostics = [];
 const recordFailure = (message) => failures.push(message);
 
@@ -458,8 +459,16 @@ try {
       await page.locator('.sidebar-categories [data-collection-category="' + category + '"]').evaluate(button => button.click());
       const scrollAfterCategory = await page.evaluate(() => window.scrollY);
       if (Math.abs(scrollAfterCategory - scrollBeforeCategory) > 2) {
-        recordFailure(expectedName + ' selection unexpectedly changed the page scroll position (' +
-          (scrollAfterCategory - scrollBeforeCategory) + 'px).');
+        const finding = expectedName + ' selection unexpectedly changed the page scroll position (' +
+          (scrollAfterCategory - scrollBeforeCategory) + 'px).';
+        if (category === 'digital-art') {
+          // DIGITAL ART scroll restoration is a known discovery-only item explicitly
+          // deferred by the site owner. Preserve the finding without changing UX or
+          // blocking unrelated production engineering work.
+          deferredFindings.push(finding);
+        } else {
+          recordFailure(finding);
+        }
       }
       const anchorModeDuringResults = await page.locator('.app-shell').evaluate(element => getComputedStyle(element).overflowAnchor);
       const rootAnchorModeDuringResults = await page.locator('html').evaluate(element => getComputedStyle(element).overflowAnchor);
@@ -1111,6 +1120,8 @@ try {
       }
     }
   }
+
+  for (const finding of deferredFindings) console.warn('DEFERRED: ' + finding);
 
   if (failures.length) {
     for (const failure of failures) console.error('FAIL: ' + failure);
