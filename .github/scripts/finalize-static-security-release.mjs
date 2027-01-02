@@ -21,7 +21,7 @@ marker.staticSecurityFingerprint = fingerprint;
 const serializedPolicy = JSON.stringify(policy) + '\n';
 const immutablePath = path.join(dist, 'static-security-policy-' + commit.toLowerCase() + '-' + fingerprint + '.json');
 fs.writeFileSync(immutablePath, serializedPolicy, 'utf8');
-// Keep the legacy commit-only filename current for existing read-only verifiers.
+// Keep the commit-only static policy filename current for existing read-only verifiers.
 // The Static finalization uses only the fingerprint-addressed immutable path.
 fs.writeFileSync(path.join(dist, 'static-security-policy-' + commit.toLowerCase() + '.json'), serializedPolicy, 'utf8');
 const serializedMarker = JSON.stringify(marker, null, 2) + '\n';
@@ -29,6 +29,6 @@ fs.writeFileSync(markerPath, serializedMarker, 'utf8');
 fs.mkdirSync(path.dirname(wellKnownMarkerPath), {recursive:true});
 fs.writeFileSync(wellKnownMarkerPath, serializedMarker, 'utf8');
 const verified = JSON.parse(fs.readFileSync(immutablePath, 'utf8'));
-if (verified.fingerprint !== marker.edgePolicyFingerprint || JSON.stringify(verified.rules) !== JSON.stringify(policy.rules)) throw new Error('Fingerprint-addressed immutable policy failed its final read-back check.');
+if (verified.fingerprint !== marker.staticSecurityFingerprint || JSON.stringify(verified.rules) !== JSON.stringify(policy.rules)) throw new Error('Fingerprint-addressed immutable policy failed its final read-back check.');
 console.log('Bound production release ' + commit + ' to exact static-policy fingerprint ' + fingerprint + '.');
 console.log('Published immutable policy: ' + path.basename(immutablePath) + '.');
