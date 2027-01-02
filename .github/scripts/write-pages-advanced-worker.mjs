@@ -261,6 +261,7 @@ const workerSource = [
   '  }',
   '  for (const [name, value] of Object.entries(edgePolicyMetadata)) updated.headers.set(name, value);',
   '  if (url.pathname === policyAssetPath) updated.headers.set("Cache-Control", "public, max-age=31536000, immutable");',
+  '  if (url.pathname === "/curioid-release.json" || url.pathname === "/.well-known/curioid-release.json") updated.headers.set("Cache-Control", "no-store");',
   '  return updated;',
   '}',
   '',
@@ -388,6 +389,11 @@ await testPath('/apps/espen-pro/');
 const doors98 = await testPath('/doors98-v86-frame.html');
 assert.match(doors98.headers.get('Content-Security-Policy') || '', /default-src 'none'/,
   'Doors98 isolated frame lost its restrictive CSP.');
+for (const markerPath of ['/curioid-release.json', '/.well-known/curioid-release.json']) {
+  const marker = await testPath(markerPath);
+  assert.equal(marker.headers.get('Cache-Control'), 'no-store',
+    markerPath + ' must never be cached across production revisions.');
+}
 const serviceWorker = await testPath('/service-worker-current.js');
 assert.match(serviceWorker.headers.get('Cache-Control') || '', /no-store/,
   'Service-worker no-store policy was not preserved.');
@@ -395,7 +401,7 @@ await testPath(policyAssetPath);
 assert.equal(policyFetches, 1, 'Immutable route policy should be fetched once per Worker isolate.');
 assert.equal(staticFetches.filter(pathname => pathname === policyAssetPath).length, 1,
   'The externally requested policy asset was not served as a normal static asset.');
-for (const pathname of ['/', '/apps/stillwater/', '/apps/espen-pro/', '/doors98-v86-frame.html', '/service-worker-current.js', policyAssetPath]) {
+for (const pathname of ['/', '/apps/stillwater/', '/apps/espen-pro/', '/doors98-v86-frame.html', '/service-worker-current.js', '/curioid-release.json', '/.well-known/curioid-release.json', policyAssetPath]) {
   assert.equal(staticFetches.filter(path => path === pathname).length, 1,
     pathname + ' was not forwarded exactly once to Pages assets.');
 }
