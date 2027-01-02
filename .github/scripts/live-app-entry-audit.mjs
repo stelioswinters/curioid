@@ -1244,6 +1244,7 @@ try {
               const h=response.headers();
               rateLimitEvidence={status:429,url:response.url(),retryAfter:h['retry-after']||null,
                 server:h.server||null,
+              };
               persistCurioidOriginRateLimit(rateLimitEvidence, 'App-entry mobile response');
             }
             if(response.status()>=400&&u.origin===b.origin&&u.pathname.startsWith(b.pathname))
