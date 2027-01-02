@@ -9,6 +9,7 @@ on:
     paths:
       - 'CURIOID.zip'
       - '.github/release-version.txt'
+      - '.github/scripts/curioid-audit-user-agent.mjs'
       - '.github/scripts/build-curioid-pages.sh'
       # Audit-script edits are syntax-tested by workflow-lint; they must not
       # automatically re-probe Pages and create a feedback loop during 429 recovery.
