@@ -66,8 +66,8 @@ try{
 
   await page.locator('[data-doors98-action="start"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-doors98-start-menu]')?.hidden===false);
-  const target=page.locator('.d98-start-menu [data-doors98-program][data-program-id="text-toolkit"]').first();
-  assert.equal(await target.count(),1,'Text Toolkit must remain accessible from the unchanged Doors98 directory.');
+  const target=page.locator('.d98-start-menu [data-doors98-action="program"][data-program-id="text-toolkit"]').first();
+  assert.equal(await target.count(),1,'Text Toolkit launch control must remain accessible from the Start Menu.');
   await target.click();
 
   await page.waitForFunction(()=>{
