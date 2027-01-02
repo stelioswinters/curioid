@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
+import { persistCurioidOriginRateLimit } from './curioid-audit-user-agent.mjs';
 
 const origin = new URL('https://curioid.pages.dev/');
 const reportDir = 'production-route-stress-report';
@@ -41,6 +42,7 @@ const timedFetch = async (url) => {
       cfErrorType: response.headers.get('cf-error-type'),
       cfErrorOrigin: response.headers.get('cf-error-origin'),
     };
+    persistCurioidOriginRateLimit(sharedOriginRateLimit, 'Production route stress');
     return {
       status: response.status,
       ttfbMs: Number((headersAt - started).toFixed(1)),
