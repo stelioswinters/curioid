@@ -10,8 +10,13 @@ import { createRequire } from 'node:module';
 const require = createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON || path.join(process.cwd(), 'package.json'));
 const { chromium } = require('playwright');
 const baseUrl = new URL((process.argv[2] || 'https://curioid.pages.dev/').replace(/\/?$/, '/'));
-if (baseUrl.hostname !== 'curioid.pages.dev' || baseUrl.pathname !== '/') {
-  throw new Error('Multi-tier production audit only permits https://curioid.pages.dev/ at the hostname root.');
+const isCanonicalProduction = baseUrl.protocol === 'https:' &&
+  baseUrl.origin === 'https://curioid.pages.dev' && baseUrl.pathname === '/';
+const isIsolatedLocalPreview = baseUrl.protocol === 'http:' &&
+  ['127.0.0.1', 'localhost'].includes(baseUrl.hostname) &&
+  baseUrl.port === '4321' && baseUrl.pathname === '/';
+if (!isCanonicalProduction && !isIsolatedLocalPreview) {
+  throw new Error('Multi-tier audit permits only the canonical Pages root or isolated local preview at 127.0.0.1:4321.');
 }
 const reportDir = path.resolve(process.env.CURIOID_MULTI_TIER_REPORT_DIR || 'production-multi-tier-report');
 await fs.mkdir(reportDir, { recursive: true });

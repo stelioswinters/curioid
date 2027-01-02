@@ -84,6 +84,14 @@ jobs:
           set -Eeuo pipefail
           node --check .github/scripts/live-production-resilience-matrix.mjs
           node .github/scripts/live-production-resilience-matrix.mjs http://127.0.0.1:4321/
+      - name: Run local state, lifecycle, schema, timer, audio, print and filter debug pass
+        shell: bash
+        env:
+          CURIOID_MULTI_TIER_REPORT_DIR: local-multi-tier-report
+        run: |
+          set -Eeuo pipefail
+          node --check .github/scripts/live-multi-tier-debug-audit.mjs
+          node .github/scripts/live-multi-tier-debug-audit.mjs http://127.0.0.1:4321/
       - name: Stop isolated local preview
         if: always()
         shell: bash
@@ -97,5 +105,13 @@ jobs:
         with:
           name: curioid-local-app-resilience-matrix
           path: local-app-resilience-matrix/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload local multi-tier debug findings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: curioid-local-multi-tier-debug
+          path: local-multi-tier-report/
           if-no-files-found: warn
           retention-days: 30
