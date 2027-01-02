@@ -38,12 +38,16 @@ try {
     url: 'https://curioid.pages.dev/.well-known/curioid-release.json',
     cfRay: 'test-ray',
     retryAfter: null,
+    curioidEdgePolicy: 'v1',
+    curioidEdgePolicyRevision: 'release-commit',
   }, 'unit-test'), true);
   const marker = JSON.parse(readFileSync(breakerPath, 'utf8'));
   assert.equal(marker.status, 'CURIOID_ORIGIN_RATE_LIMITED');
   assert.equal(marker.statusCode, 429);
   assert.equal(marker.cfRay, 'test-ray');
   assert.equal(marker.source, 'unit-test');
+  assert.equal(marker.curioidEdgePolicy, 'v1');
+  assert.equal(marker.curioidEdgePolicyRevision, 'release-commit');
 } finally {
   if (previousBreakerPath === undefined) delete process.env.CURIOID_RATE_LIMIT_BREAKER_PATH;
   else process.env.CURIOID_RATE_LIMIT_BREAKER_PATH = previousBreakerPath;
@@ -61,11 +65,13 @@ try {
   responseListener({
     status: () => 429,
     url: () => 'https://curioid.pages.dev/apps/example/',
-    headers: () => ({ 'cf-ray': 'browser-ray', server: 'cloudflare' }),
+    headers: () => ({ 'cf-ray': 'browser-ray', server: 'cloudflare', 'x-curioid-edge-policy': 'v1', 'x-curioid-edge-policy-revision': 'browser-release' }),
   });
   const browserMarker = JSON.parse(readFileSync(browserBreakerPath, 'utf8'));
   assert.equal(browserMarker.cfRay, 'browser-ray');
   assert.equal(browserMarker.source, 'Playwright browser context');
+  assert.equal(browserMarker.curioidEdgePolicy, 'v1');
+  assert.equal(browserMarker.curioidEdgePolicyRevision, 'browser-release');
 } finally {
   if (previousBreakerPathForBrowser === undefined) delete process.env.CURIOID_RATE_LIMIT_BREAKER_PATH;
   else process.env.CURIOID_RATE_LIMIT_BREAKER_PATH = previousBreakerPathForBrowser;
