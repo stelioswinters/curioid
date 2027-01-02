@@ -10,19 +10,19 @@ const textExtensions = new Set([
 ]);
 const rootPrefix = new RegExp('(?<![A-Za-z0-9._~%+-])/curioid(?=/|[^A-Za-z0-9._~%+-]|$)', 'g');
 const canonicalOriginMappings = [
-  ['https://www.stelioswinters.com/curioid', 'https://curioid.pages.dev'],
-  ['https://stelioswinters.com/curioid', 'https://curioid.pages.dev'],
-  ['http://www.stelioswinters.com/curioid', 'https://curioid.pages.dev'],
-  ['http://stelioswinters.com/curioid', 'https://curioid.pages.dev'],
-  ['https://stelioswinters.github.io/curioid', 'https://curioid.pages.dev'],
-  ['http://stelioswinters.github.io/curioid', 'https://curioid.pages.dev'],
-  ['https://www.stelioswinters.com', 'https://curioid.pages.dev'],
-  ['https://stelioswinters.com', 'https://curioid.pages.dev'],
-  ['http://www.stelioswinters.com', 'https://curioid.pages.dev'],
-  ['http://stelioswinters.com', 'https://curioid.pages.dev'],
-  ['https://stelioswinters.github.io', 'https://curioid.pages.dev'],
-  ['http://stelioswinters.github.io', 'https://curioid.pages.dev'],
-  ['https://curioid.pages.dev/curioid', 'https://curioid.pages.dev'],
+  ['https://www.stelioswinters.com/curioid', 'https://stelioswinters.github.io'],
+  ['https://stelioswinters.com/curioid', 'https://stelioswinters.github.io'],
+  ['http://www.stelioswinters.com/curioid', 'https://stelioswinters.github.io'],
+  ['http://stelioswinters.com/curioid', 'https://stelioswinters.github.io'],
+  ['https://stelioswinters.github.io/curioid', 'https://stelioswinters.github.io'],
+  ['http://stelioswinters.github.io/curioid', 'https://stelioswinters.github.io'],
+  ['https://www.stelioswinters.com', 'https://stelioswinters.github.io'],
+  ['https://stelioswinters.com', 'https://stelioswinters.github.io'],
+  ['http://www.stelioswinters.com', 'https://stelioswinters.github.io'],
+  ['http://stelioswinters.com', 'https://stelioswinters.github.io'],
+  ['https://stelioswinters.github.io', 'https://stelioswinters.github.io'],
+  ['http://stelioswinters.github.io', 'https://stelioswinters.github.io'],
+  ['https://stelioswinters.github.io/curioid', 'https://stelioswinters.github.io'],
 ];
 let rewrittenFiles = 0;
 let rewrittenReferences = 0;
@@ -393,7 +393,7 @@ if (stale.length) throw new Error('Old root-relative /curioid paths remain in: '
 
 const rootHomepage = await readFile(path.join(dist, 'index.html'), 'utf8');
  if (!/rel=["']canonical["']\s+href=["']https:\/\/curioid\.pages\.dev\//i.test(rootHomepage)) {
-   throw new Error('Pages-root homepage canonical URL must be https://curioid.pages.dev/.');
+   throw new Error('GitHub Pages homepage canonical URL must be https://stelioswinters.github.io/.');
  }
  if (/rel=["']canonical["'][^>]*href=["']https:\/\/stelioswinters\.com\/curioid/i.test(rootHomepage)) {
    throw new Error('Legacy custom-domain canonical URL remains in the Pages-root homepage.');
