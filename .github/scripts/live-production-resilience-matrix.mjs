@@ -4,8 +4,8 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 const require=createRequire(process.env.PLAYWRIGHT_PACKAGE_JSON||path.join(process.cwd(),'package.json'));
 const {chromium}=require('playwright');
-const origin=new URL(process.argv[2]||'https://curioid.pages.dev/');
-const isCanonicalProduction=origin.protocol==='https:'&&origin.origin==='https://curioid.pages.dev'&&origin.pathname==='/';
+const origin=new URL(process.argv[2]||'https://stelioswinters.github.io/');
+const isCanonicalProduction=origin.protocol==='https:'&&origin.origin==='https://stelioswinters.github.io'&&origin.pathname==='/';
 const isIsolatedLocalPreview=origin.protocol==='http:'&&['127.0.0.1','localhost'].includes(origin.hostname)&&origin.port==='4321'&&origin.pathname==='/';
 if(!isCanonicalProduction&&!isIsolatedLocalPreview)throw new Error('Only the canonical production Pages root or the isolated local root preview at 127.0.0.1:4321 is allowed.');
 const out=path.resolve(process.env.CURIOID_RESILIENCE_OUTPUT_DIR||'production-resilience-matrix');await fs.mkdir(out,{recursive:true});
@@ -171,7 +171,7 @@ async function runOne(p,app,kind){
 try{
  browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--mute-audio']});
  const res=await fetch(new URL('/app-thumbnails/manifest.json',origin),{
-  headers:{Accept:'application/json','User-Agent':'CURIOID-Resilience-Matrix/1.0 (+https://curioid.pages.dev/)'},
+  headers:{Accept:'application/json','User-Agent':'CURIOID-Resilience-Matrix/1.0 (+https://stelioswinters.github.io/)'},
   signal:AbortSignal.timeout(20000)
  });
  if(res.status===429){
