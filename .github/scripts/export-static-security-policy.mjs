@@ -60,7 +60,7 @@ const serializedPolicy = JSON.stringify(policy) + '\n';
 const output = path.join(dist, 'static-security-policy.json');
 fs.writeFileSync(output, serializedPolicy);
 
-// The GitHub release finalizer loads the policy from an immutable path that
+// The GitHub static finalizer reads the policy from an immutable path that
 // contains the exact GitHub source commit. This avoids dependence on CDN query
 // string cache-key settings when a new release changes its CSP hashes.
 const releaseCommit = process.env.CURIOID_SOURCE_SHA || process.env.GITHUB_SHA || '';
@@ -69,5 +69,5 @@ if (/^[a-f0-9]{40,64}$/i.test(releaseCommit)) {
   versionedOutput = path.join(dist, 'static-security-policy-' + releaseCommit.toLowerCase() + '.json');
   fs.writeFileSync(versionedOutput, serializedPolicy);
 }
-console.log('Exported edge security policy: ' + rules.length + ' path rules, ' + required.length + ' mandatory security headers, fingerprint ' + policy.fingerprint + '.');
+console.log('Exported static security policy: ' + rules.length + ' path rules, ' + required.length + ' mandatory security headers, fingerprint ' + policy.fingerprint + '.');
 if (versionedOutput) console.log('Exported immutable release policy: ' + path.basename(versionedOutput) + '.');
