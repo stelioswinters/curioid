@@ -114,8 +114,9 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Share one repository-wide lock with every production Pages probe.
     concurrency:
-      group: curioid-pages-production-verify
+      group: curioid-live-production-origin-audits
       cancel-in-progress: false
     steps:
       - name: Check out source
